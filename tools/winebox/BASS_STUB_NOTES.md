@@ -121,3 +121,47 @@ clock is an override, not a default.
 
 **Status: complete.** `make` in this directory builds `BASS.DLL`; drop it beside
 the exe (a local DLL wins) and drive it with the environment variables above.
+
+## Energia upgrade (2026-08-22)
+
+Energia (Sunflower) imports six BASS calls and **no position query**: its show
+clock is `QueryPerformanceCounter`/`Frequency` straight from KERNEL32. Three
+additions, verified in the winebox against `Energia_FIXED.exe`:
+
+- **`BASS_Stop`** exported (0 args, like `Start`). Without it the loader
+  refuses the stub and the exe never starts — this was the plan's "won't even
+  load" prediction, confirmed and fixed.
+- **The QPC hold**, lifted from `fsoundstub.c` with the SAME `SUNF_QPC*`
+  environment names so scripts do not fork per stub. Energia has no order
+  table, so `SUNF_QPC_HOLD` is **absolute show seconds**. Verified at hold=20:
+  frames 9+ are **byte-identical** (228,631 GL calls, same hash) and differ
+  from the boundary frame — one instant, held, repeatable.
+- **`SUNF_PEEK`/`SUNF_PEEK_PTR`/`SUNF_SCAN`**, lifted verbatim; the per-frame
+  trigger rides the QPC hook (energia's one guaranteed per-frame call — it has
+  no `FMUSIC_GetOrder` to ride), counted after the latch phase. Verified:
+  `SUNF_PEEK=400000:20` dumps the MZ header.
+
+Two measured caveats for probe scripts:
+
+- **Particle emitters advance per rendered frame, not per show-second.** At
+  hold=60 (compositor mode 2 live) each frame appends exactly +12 GL calls —
+  two emitters × one particle — while the first 26,688 calls stay
+  byte-identical. A held instant inside a particle part is therefore stable
+  only in its common prefix; strict byte-stability checks belong at
+  non-particle times, and snapshot-based comparisons inside 44–82/132–157
+  carry a small run-dependent particle population.
+- **The demo needs a display mode it can match: it hangs before `BASS_Init`
+  on a 640x480 Xvfb, and runs at 1024x768x24.** Pin the probe screen size.
+- **The hold carries a constant +14.9 s bias: a hold of H renders the frame
+  the capture shows at show H+14.9.** Measured by correlating held glretrace
+  frames against the aligned capture — hold 20 → show 34.90 (r 0.959), hold
+  28 → show 42.90 (r 0.987), hold 60 → ~74.9 (visual; the EXP scene is too
+  self-similar for a sharp pixel lock). Slope exactly 1. The oracle tools
+  compensate (`oracle.holdBiasSeconds` in prod.json), shows ≤ ~15 s are
+  unaddressable, and the MECHANISM IS UNRESOLVED — the stub emits only 0 and
+  HOLD×freq, so no simple epoch-latch story produces +14.9; finding the
+  engine's time globals with SUNF_PEEK is the open hunt. Those correlations
+  double as the instrument's validation: llvmpipe matches the real-hardware
+  capture at 0.96–0.99 through the codec. Any draw-stream comparison made
+  BEFORE the bias was compensated (2026-08-22, capture 17/57 acceptance runs)
+  compared different instants and is void.

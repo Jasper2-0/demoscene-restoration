@@ -47,9 +47,9 @@ if (!fs.existsSync(metaPath)) {                 // 2 = invocation error, not a m
 const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
 const oracle = meta.oracle;
 // 77 = the oracle is absent for this production, not a failure of the measurement.
-if (!oracle?.orderEnvelope) {
-  process.stderr.write(`${prod} declares no "oracle" block in prod.json — no order `
-    + `envelope, so a capture time cannot be turned into an addressable instant.\n`);
+if (!oracle || (oracle.clock !== 'qpc-absolute' && !oracle.orderEnvelope)) {
+  process.stderr.write(`${prod} declares no usable "oracle" block in prod.json — no order `
+    + `envelope or clock model, so a capture time cannot be turned into an addressable instant.\n`);
   process.exit(77);
 }
 const offMs = meta.captures?.[0]?.alignmentOffsetMs ?? 0;
@@ -61,12 +61,29 @@ if (oracle.captureOffsetFrom) {
   const m = /captureOffsetMs = parameters\.has\('capoff'\).*?: ([\d.]+)/s.exec(src);
   if (m) off = Number(m[1]) / 1000;
 }
-const envPath = `productions/${prod}/${oracle.orderEnvelope}`;
-const t = envelopeTimes(parseEnvelope(fs.readFileSync(envPath, 'utf8'), oracle.orderEnvelope));
 const show = cap - off;
-let o = 0;
-for (let i = 0; i < t.length; i++) if (t[i] <= show) o = i;
-process.stdout.write(`ORDER=${o}\nHOLD=${(show - t[o]).toFixed(4)}\nSHOW=${show.toFixed(4)}\n`);
+// Stub selection rides the oracle block too, so this tool stays production-blind:
+// the defaults (fsoundstub, wONDEr.exe) are wonder ones, applied by sunf-probe.sh.
+const extra = `EXE=${oracle.exe ?? ''}\nSTUB=${oracle.stub ?? ''}\n`;
+if (oracle.clock === 'qpc-absolute') {
+  // No order table: the engine reads elapsed QPC directly, so HOLD addresses
+  // absolute show time — MINUS the measured hold bias of the production
+  // (energia: a hold of H renders show H+14.9; see oracle.holdBiasNote).
+  const bias = Number(oracle.holdBiasSeconds ?? 0);
+  const hold = show - bias;
+  if (hold <= 0) {
+    process.stderr.write(`show ${show.toFixed(3)}s is below the addressable floor `
+      + `(holdBiasSeconds ${bias}) — the wine instrument cannot reach it.\n`);
+    process.exit(2);
+  }
+  process.stdout.write(`ORDER=\nHOLD=${hold.toFixed(4)}\nSHOW=${show.toFixed(4)}\n${extra}`);
+} else {
+  const envPath = `productions/${prod}/${oracle.orderEnvelope}`;
+  const t = envelopeTimes(parseEnvelope(fs.readFileSync(envPath, 'utf8'), oracle.orderEnvelope));
+  let o = 0;
+  for (let i = 0; i < t.length; i++) if (t[i] <= show) o = i;
+  process.stdout.write(`ORDER=${o}\nHOLD=${(show - t[o]).toFixed(4)}\nSHOW=${show.toFixed(4)}\n${extra}`);
+}
 JS
 )
 # Propagate the node exit status. `eval "$(...)"` discards it, so a production with no
@@ -75,14 +92,15 @@ JS
 RC=$?
 [ "$RC" -eq 0 ] || exit "$RC"
 eval "$CONV"
-echo "capture ${CAP}s -> show ${SHOW}s -> order ${ORDER} hold ${HOLD}s"
+echo "capture ${CAP}s -> show ${SHOW}s -> order ${ORDER:-<none>} hold ${HOLD}s"
 
 DEMO=${SUNF_DEMO:-}
 [ -n "$DEMO" ] || { echo "set SUNF_DEMO to the original distribution directory" >&2; exit 2; }
 mkdir -p "$OUT"
 docker run --rm --platform linux/386 -e SUNF_QPC_HOLD="$HOLD" \
+  ${EXE:+-e SUNF_EXE="$EXE"} ${STUB:+-e SUNF_STUB="$STUB"} \
   -v "$DEMO:/demo:ro" -v "$REPO/tools/winebox:/work" -v "$OUT:/out" \
-  haujobb-winebox:latest sh /work/sunf-probe.sh "$ORDER" /out 45 >"$OUT/probe.log" 2>&1 || {
+  haujobb-winebox:latest sh /work/sunf-probe.sh "$ORDER" /out "${SUNF_SECS:-45}" >"$OUT/probe.log" 2>&1 || {
     echo "probe failed:" >&2; tail -5 "$OUT/probe.log" >&2; exit 1; }
 grep -E "order=" "$OUT/probe.log" | sed 's/^/  /'
 

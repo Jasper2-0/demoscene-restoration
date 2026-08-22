@@ -80,6 +80,14 @@
       "captureFps": 30
     }
   ],
+  "oracle": {
+    "note": "Inputs tools/winebox/oracle-at.sh needs to address an instant in the original under Wine. Energia has NO order table and NO BASS position query: the show clock is QueryPerformanceCounter read straight from KERNEL32 (import table, verified 2026-08-22), so clock qpc-absolute means SUNF_QPC_HOLD is the absolute show time itself. The stub rides bassstub (BASS_Stop was added for exactly this exe) and the alignment comes from captures[0].alignmentOffsetMs like everywhere else.",
+    "clock": "qpc-absolute",
+    "holdBiasSeconds": 14.9,
+    "holdBiasNote": "EMPIRICAL, mechanism unresolved: a hold of H renders the frame the capture shows at show H+14.9. Measured 2026-08-22 by correlating held glretrace frames against the aligned capture: hold 20 -> show 34.90 (r 0.959), hold 28 -> show 42.90 (r 0.987), hold 60 -> show ~74.9 (confirmed visually; the EXP scene is too self-similar for a sharp pixel lock). Slope exactly 1, bias constant across the opening and the EXP scene. Tools therefore set HOLD = show - 14.9, and shows below ~15s are UNADDRESSABLE by this instrument until the mechanism is found (candidate hunt: SUNF_PEEK the 0x40eb50 clock's epoch globals). The high correlations are also the instrument's validation: llvmpipe frames match the real-hardware capture at 0.96-0.99 through the codec.",
+    "exe": "Energia_FIXED.exe",
+    "stub": "bassstub/BASS.DLL"
+  },
   "status": {
     "web": "engineering",
     "pagesRepo": null

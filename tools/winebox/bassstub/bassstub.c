@@ -37,6 +37,29 @@
  * DLL also takes that clock, by patching the MAIN MODULE's import thunk for
  * GetTickCount once it is loaded. Nothing on disk is modified; the original
  * executable is untouched and the patch lives only in the running process.
+ *
+ * ENERGIA (Sunflower) is the third clock shape. Its import table names six BASS
+ * calls (Init, Free, Start, Stop, StreamCreateFile, StreamPlay) and NO position
+ * query at all — the show clock is QueryPerformanceCounter/Frequency, read
+ * directly from KERNEL32. So for energia this stub's audio side only has to
+ * LOAD (BASS_Stop was missing and the exe would not even start against the
+ * stub), and the actual instrument is the QPC IAT patch lifted from
+ * fsoundstub.c, with the SAME environment names so oracle scripts do not fork
+ * per stub:
+ *
+ *   SUNF_QPC / SUNF_QPC_STEP / SUNF_QPC_FREQ    free-running pinned counter
+ *   SUNF_QPC_HOLD / SUNF_QPC_LATCH              two-phase latch: 0 for the first
+ *                                               LATCH calls, then HOLD*freq
+ *                                               forever — one instant, held.
+ *                                               For energia there is no order
+ *                                               table: HOLD is ABSOLUTE show
+ *                                               seconds.
+ *   SUNF_PEEK / SUNF_PEEK_PTR / SUNF_SCAN...    engine-memory dumps, as in
+ *                                               fsoundstub.c. Triggered from the
+ *                                               QPC hook here: energia calls it
+ *                                               every frame, and unlike wonder it
+ *                                               has no FMUSIC_GetOrder to ride.
+ *   SUNF_TRACE                                  same as HJB_TRACE.
  */
 #include <windows.h>
 #include <stdlib.h>
@@ -50,6 +73,22 @@ static int    g_forced    = 0;        /* HJB_POS_MS / HJB_POS_BYTES was given */
 static DWORD  g_handle    = 0x1000;   /* distinct handle per creating call, so a
                                        * later call that binds one is attributable
                                        * to which — the recorder lesson, applied. */
+static double g_qpc = 0.0, g_qpc_step = 0.0;
+static long long g_qpc_freq = 1000000;
+static int    g_qpc_forced = 0;
+static double g_qpc_hold = -1.0;      /* absolute show seconds; <0 = disabled */
+static long   g_qpc_latch = 8;        /* calls reported as 0 before the jump */
+static long   g_qpc_calls = 0;
+
+static void parse_peek(const char *v, int deref);   /* defined below */
+static void do_peek(void);
+static void do_scan(void);
+static long g_peek_frames = 0;
+static unsigned long g_peek_back = 0;
+static unsigned char g_scan[32]; static int g_scan_len = 0;
+static unsigned long g_scan_lo = 0x1000000, g_scan_hi = 0x8000000;
+static unsigned long g_scan_count = 0;
+static unsigned long g_scan_norm = 0;
 
 static const char *envs(const char *n) {
     static char buf[64];
@@ -61,11 +100,34 @@ static void init_once(void) {
     if (done) return;
     done = 1;
     const char *v;
-    g_trace = envs("HJB_TRACE") != NULL;
+    g_trace = envs("HJB_TRACE") != NULL || envs("SUNF_TRACE") != NULL;
     if ((v = envs("HJB_BASS_VERSION"))) g_version = (DWORD)strtoul(v, NULL, 0);
     if ((v = envs("HJB_POS_STEP_MS")))  g_step_ms = atof(v);
     if ((v = envs("HJB_POS_MS")))    { g_pos_bytes = atof(v) * 176.4; g_forced = 1; }
     if ((v = envs("HJB_POS_BYTES")))  { g_pos_bytes = atof(v);         g_forced = 1; }
+    if ((v = envs("SUNF_QPC")))        { g_qpc = atof(v); g_qpc_forced = 1; }
+    if ((v = envs("SUNF_QPC_STEP")))     g_qpc_step = atof(v);
+    if ((v = envs("SUNF_QPC_FREQ")))     g_qpc_freq = atoll(v);
+    if ((v = envs("SUNF_QPC_LATCH")))    g_qpc_latch = atol(v);
+    if ((v = envs("SUNF_QPC_HOLD")))   { g_qpc_hold = atof(v); g_qpc_forced = 1; }
+    if ((v = envs("SUNF_PEEK_BACK")))    g_peek_back = strtoul(v, NULL, 16);
+    if ((v = envs("SUNF_SCAN_LO")))      g_scan_lo = strtoul(v, NULL, 16);
+    if ((v = envs("SUNF_SCAN_HI")))      g_scan_hi = strtoul(v, NULL, 16);
+    if ((v = envs("SUNF_SCAN_COUNT")))   g_scan_count = strtoul(v, NULL, 10);
+    if ((v = envs("SUNF_SCAN_NORM")))    g_scan_norm = strtoul(v, NULL, 10);
+    if ((v = envs("SUNF_SCAN"))) {
+        int i = 0;
+        while (v[i * 2] && v[i * 2 + 1] && i < (int)sizeof g_scan) {
+            int hi = v[i*2], lo = v[i*2+1];
+            hi = (hi <= '9') ? hi - '0' : (hi | 32) - 'a' + 10;
+            lo = (lo <= '9') ? lo - '0' : (lo | 32) - 'a' + 10;
+            g_scan[i] = (unsigned char)((hi << 4) | lo);
+            i++;
+        }
+        g_scan_len = i;
+    }
+    parse_peek(envs("SUNF_PEEK"), 0);
+    parse_peek(envs("SUNF_PEEK_PTR"), 1);
 }
 #define TR(...) do { init_once(); if (g_trace) { fprintf(stderr, "[bassstub] " __VA_ARGS__); fputc('\n', stderr); fflush(stderr); } } while (0)
 
@@ -77,6 +139,9 @@ __declspec(dllexport) BOOL __stdcall BASS_Init(int device, DWORD freq, DWORD fla
     return TRUE;
 }
 __declspec(dllexport) BOOL __stdcall BASS_Start(void) { TR("Start"); return TRUE; }
+/* Energia imports BASS_Stop; without this export the loader refuses the DLL and
+ * the exe never starts. 0 args, same shape as Start (published BASS 1.x). */
+__declspec(dllexport) BOOL __stdcall BASS_Stop(void)  { TR("Stop");  return TRUE; }
 __declspec(dllexport) BOOL __stdcall BASS_Free(void)  { TR("Free");  return TRUE; }
 
 __declspec(dllexport) DWORD __stdcall BASS_StreamCreateFile(BOOL mem, const void *file,
@@ -133,6 +198,42 @@ static DWORD WINAPI hooked_GetTickCount(void) {
     return r;
 }
 
+/* ---- the QPC clock, lifted from fsoundstub.c. For energia this IS the show
+ * clock: no BASS position query exists in its import table, so holding the
+ * counter holds the show. Unlike wonder there is no order table to latch a
+ * start against — the engine reads elapsed = (now - first)/freq directly, so
+ * with the two-phase latch HOLD is ABSOLUTE show seconds.
+ *
+ * The peek/scan trigger lives HERE rather than on an audio export because this
+ * hook is the one call energia guarantees per frame (fsoundstub rides
+ * FMUSIC_GetOrder for the same guarantee). Counted AFTER the latch phase so
+ * "a few frames in" means frames of the held instant, not of the latch. */
+static BOOL WINAPI hooked_QueryPerformanceCounter(LARGE_INTEGER *out) {
+    if (!out) return FALSE;
+    if (g_qpc_hold >= 0.0) {
+        /* Two-phase: zero while the engine latches its epoch, then a constant
+         * offset forever. elapsed == HOLD exactly, on every call after. */
+        LONGLONG held = (g_qpc_calls++ < g_qpc_latch)
+            ? (LONGLONG)0
+            : (LONGLONG)(g_qpc_hold * (double)g_qpc_freq);
+        out->QuadPart = held;
+        if (g_qpc_calls > g_qpc_latch && ++g_peek_frames >= 2) {
+            do_peek();
+            static int scanned = 0;
+            if (!scanned) { scanned = 1; do_scan(); }
+        }
+        return TRUE;
+    }
+    out->QuadPart = (LONGLONG)g_qpc;
+    g_qpc += g_qpc_step;
+    return TRUE;
+}
+static BOOL WINAPI hooked_QueryPerformanceFrequency(LARGE_INTEGER *out) {
+    if (!out) return FALSE;
+    out->QuadPart = g_qpc_freq;
+    return TRUE;
+}
+
 /* Overwrite one IAT slot of the process's main image. Walking the import
  * descriptors by name is deliberate: the thunk's position is a build detail,
  * its name is the contract. */
@@ -165,6 +266,133 @@ static int patch_iat(const char *dll, const char *fn, void *repl) {
     return 0;
 }
 
+/* ---- reading the engine's own memory: lifted verbatim from fsoundstub.c.
+ * The stub is loaded INTO the process; these PEs have no ASLR and Wine honours
+ * the 0x400000 ImageBase, so absolute addresses are directly readable. Guarded
+ * with IsBadReadPtr because a wrong address takes the whole process down. */
+static unsigned long g_peek_addr = 0, g_peek_len = 0;
+static int g_peek_deref = 0, g_peek_done = 0;
+
+static void parse_peek(const char *v, int deref) {
+    if (!v) return;
+    char buf[64]; size_t i = 0;
+    while (v[i] && i < sizeof buf - 1) { buf[i] = v[i]; i++; }
+    buf[i] = 0;
+    char *colon = buf;
+    while (*colon && *colon != ':') colon++;
+    if (*colon != ':') return;
+    *colon = 0;
+    g_peek_addr = strtoul(buf, NULL, 16);
+    g_peek_len = strtoul(colon + 1, NULL, 16);
+    g_peek_deref = deref;
+    if (g_peek_len > 0x8000) g_peek_len = 0x8000;
+}
+
+static void do_scan(void) {
+    if (!g_scan_len) return;
+    TR("scan: %d-byte pattern over %#lx..%#lx", g_scan_len, g_scan_lo, g_scan_hi);
+    unsigned long hits = 0;
+    for (unsigned long page = g_scan_lo; page < g_scan_hi; page += 0x10000) {
+        unsigned char *p = (unsigned char *)page;
+        if (IsBadReadPtr(p, 0x10000)) continue;
+        for (unsigned long o = 0; o + g_scan_len <= 0x10000; o++) {
+            int k = 0;
+            while (k < g_scan_len && p[o + k] == g_scan[k]) k++;
+            if (k != g_scan_len) continue;
+            unsigned long hit = page + o;
+            if (hit < 0x30) continue;
+            unsigned char *v = (unsigned char *)(hit - 0x30);
+            if (IsBadReadPtr(v, 0x74)) continue;
+            unsigned long f = *(unsigned long *)(v + 0x4c);
+            unsigned long lit = *(unsigned long *)(v + 0x10);
+            TR("scan hit %#lx  vertex@%#lx  +0x4c = %#lx  +0x10 = %#lx",
+               hit, (unsigned long)v, f, lit);
+            if (lit == 0xff && g_scan_count) {
+                unsigned long nz = 0, n = g_scan_count, i;
+                char line[80]; int ln = 0;
+                for (i = 0; i < n; i++) {
+                    unsigned char *vi = v + i * 0x74;
+                    if (IsBadReadPtr(vi, 0x74)) break;
+                    unsigned long fi = *(unsigned long *)(vi + 0x4c);
+                    if (fi) nz++;
+                }
+                line[ln] = 0;
+                if (g_scan_norm) {
+                    unsigned long k3;
+                    for (k3 = 0; k3 < i && k3 < g_scan_norm; k3++) {
+                        unsigned char *vk = v + k3 * 0x74;
+                        unsigned long nx = *(unsigned long *)(vk + 0x3c);
+                        unsigned long ny = *(unsigned long *)(vk + 0x40);
+                        unsigned long nzv = *(unsigned long *)(vk + 0x44);
+                        TR("nrm %lu %lx %lx %lx %lu", k3, nx, ny, nzv,
+                           *(unsigned long *)(vk + 0x4c));
+                    }
+                }
+                { unsigned long r; for (r = 0; r < i; r += 64) {
+                    unsigned long c; int m = 0;
+                    for (c = r; c < r + 64 && c < i; c++)
+                        line[m++] = (*(unsigned long *)(v + c * 0x74 + 0x4c)) ? '1' : '0';
+                    line[m] = 0;
+                    TR("bits %04lu %s", r, line);
+                } }
+                TR("scan   array of %lu: %lu non-zero +0x4c (%lu%%), first24=%s",
+                   i, nz, i ? (nz * 100 / i) : 0, line);
+                {
+                    unsigned long shown = 0, k2;
+                    for (k2 = 0; k2 < i && shown < 6; k2++) {
+                        unsigned long fv = *(unsigned long *)(v + k2 * 0x74 + 0x4c);
+                        if (!fv) continue;
+                        TR("scan     v[%lu] +0x4c = %#lx%s", k2, fv,
+                           (fv > 0x400000 && fv < 0x8000000) ? "  (pointer-like)" : "  (small)");
+                        shown++;
+                    }
+                }
+            }
+            if (++hits >= 12) { TR("scan: stopping at 12 hits"); return; }
+        }
+    }
+    TR("scan: %lu hits", hits);
+}
+
+static void do_peek(void) {
+    if (!g_peek_addr || g_peek_done) return;
+    TR("peek: firing at addr=%#lx len=%#lx deref=%d after %ld calls",
+       g_peek_addr, g_peek_len, g_peek_deref, g_peek_frames);
+    unsigned char *p = (unsigned char *)g_peek_addr;
+    if (IsBadReadPtr(p, 4)) { TR("peek: %#lx unreadable", g_peek_addr); g_peek_done = 1; return; }
+    if (g_peek_deref) {
+        unsigned long target = *(unsigned long *)p;
+        TR("peek: [%#lx] -> %#lx", g_peek_addr, target);
+        if (!target) { TR("peek: null target"); g_peek_done = 1; return; }
+        target -= g_peek_back;
+        if (IsBadReadPtr((void *)target, g_peek_len)) {
+            TR("peek: target %#lx unreadable", target); g_peek_done = 1; return;
+        }
+        TR("peek: dumping from %#lx (back %#lx)", target, g_peek_back);
+        p = (unsigned char *)target;
+    } else if (IsBadReadPtr(p, g_peek_len)) {
+        TR("peek: range unreadable"); g_peek_done = 1; return;
+    }
+    static const char HEX[] = "0123456789abcdef";
+    for (unsigned long off = 0; off < g_peek_len; off += 16) {
+        char line[80]; int n = 0;
+        /* FOUR nibbles: a dump longer than 0xfff bytes otherwise prints
+         * colliding offsets and silently reconstructs 4 KB of a 24 KB region. */
+        line[n++] = '+';
+        line[n++] = HEX[(off >> 12) & 0xf]; line[n++] = HEX[(off >> 8) & 0xf];
+        line[n++] = HEX[(off >> 4) & 0xf];  line[n++] = HEX[off & 0xf];
+        line[n++] = ' ';
+        for (int k = 0; k < 16 && off + k < g_peek_len; k++) {
+            line[n++] = HEX[p[off + k] >> 4];
+            line[n++] = HEX[p[off + k] & 0xf];
+            line[n++] = ' ';
+        }
+        line[n] = 0;
+        TR("peek %s", line);
+    }
+    g_peek_done = 1;
+}
+
 BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) {
         init_once();
@@ -177,6 +405,15 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved) {
             int ok = patch_iat("KERNEL32.dll", "GetTickCount", (void *)hooked_GetTickCount);
             TR("GetTickCount IAT patch: %s (ticks=%lu step=%.3f)",
                ok ? "installed" : "NOT FOUND", (unsigned long)g_ticks, g_tick_step);
+        }
+        if (g_qpc_forced) {
+            int a = patch_iat("KERNEL32.dll", "QueryPerformanceCounter",
+                              (void *)hooked_QueryPerformanceCounter);
+            int b = patch_iat("KERNEL32.dll", "QueryPerformanceFrequency",
+                              (void *)hooked_QueryPerformanceFrequency);
+            TR("QPC IAT patch: counter=%s frequency=%s (qpc=%.0f step=%.3f freq=%lld hold=%.3f latch=%ld)",
+               a ? "installed" : "NOT FOUND", b ? "installed" : "NOT FOUND",
+               g_qpc, g_qpc_step, (long long)g_qpc_freq, g_qpc_hold, g_qpc_latch);
         }
     }
     return TRUE;

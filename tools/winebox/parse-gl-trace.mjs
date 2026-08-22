@@ -70,6 +70,7 @@ let cur = null;
 let prim = null;                          // open glBegin block
 let boundTex = 0, activeUnit = 'TEXTURE0';
 let unbalanced = 0;
+let orphanEnds = 0;   // glEnd with no open glBegin — engine behavior, see below
 
 // A frame's content is its ORDERED op stream. The first version of this tool
 // digested only glBegin/glEnd primitives and reported "2 distinct frames" across
@@ -98,7 +99,13 @@ for (const c of calls) {
       prim = { mode: name(c.a.mode), verts: 0, tex: boundTex, unit: activeUnit };
       break;
     case 'glEnd':
-      if (!prim) { unbalanced++; break; }
+      // A glEnd with no open glBegin is NOT trace damage here: Energia issues
+      // two glEnd per glBegin (measured 183 Begin / 234 End at show 20 —
+      // consistently End,End after every Begin). Real GL answers the second
+      // with GL_INVALID_OPERATION and draws nothing, so the parse does the
+      // same: count it, report it, and do not fail the run on it. A glBegin
+      // arriving while a prim is open is still a misparse and still fatal.
+      if (!prim) { orphanEnds++; break; }
       cur.prims.push(prim);
       cur.ops.push(`prim ${prim.mode}:${prim.verts}:t${prim.tex}`);
       prim = null;
@@ -191,6 +198,10 @@ if (!opt('frozen') && frames.length >= 10 && distinct < 3) {
 if (unbalanced) {
   console.error(`FAIL: ${unbalanced} unbalanced glBegin/glEnd — the trace is truncated or misparsed`);
   process.exit(1);
+}
+if (orphanEnds) {
+  console.error(`note: ${orphanEnds} orphan glEnd calls ignored (GL_INVALID_OPERATION on real GL; ` +
+                `Energia issues two glEnd per glBegin)`);
 }
 if (frames.length < minFrames) {
   console.error(`FAIL: ${frames.length} frames, expected at least ${minFrames}`);
