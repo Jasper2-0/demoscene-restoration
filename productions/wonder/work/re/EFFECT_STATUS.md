@@ -3228,3 +3228,195 @@ wrong quantity — the raw object-space normal in [-1,1], which has no counterpa
 original at all — with one that reproduces the executable's own submitted coordinates to
 five decimals. Three earlier instants suggested -0.15, but they were unrepresentative of
 the part, let alone the production.
+
+## Issue #39 (d1_face overlay size) — verified correct against the executable's own quads; the observation was the scale illusion again
+
+The claim: the `d1_face.jpg` overlay is larger in ours than in the reference, "could be
+another one of those spline interpolation issues". Both halves are now measured, and
+both acquit the port.
+
+**The executable's own quads, held at the observed instant.** `sunf-apitrace-probe.sh`
+with `SUNF_QPC_HOLD=2.2047` (capture 3.492s → show 3.4087s → order 1, hold 2.2047)
+submits the three overlay quads, from frame 5 of the recording onward, at:
+
+| quad | executable z | port z = −500 ± p2 |
+|---|--:|--:|
+| title (tex 7, `d1_wonder2`) | −163.3408 | −163.3142 |
+| face (tex 8, `d1_face`) | −836.6592 | −836.6858 |
+| circle (tex 9, `d1_circle2`) | −836.6592 | −836.6858 |
+
+with p2 = `sampleEnvelope(wondertext_pos.env, 3.408667)` = 336.6858 against the
+executable's 336.6592. Same static base quad (the 12 floats at `0x436224` are
+(±100, ±100, −500); texcoords at `0x436254`), same sign convention (title −500+p2,
+face and circle −500−p2), envelope agreement to 0.03 in 336.7. The projection and
+modelview around the draws (calls 95188–95193) are the frustum and identity the port
+sets. There is nothing left in this path for a spline defect to hide in.
+
+**The frozen-counter control doubled as a second verification.** The first recording
+ignored the hold — `sunf-apitrace-probe.sh` froze QPC and landed on the order-1
+boundary, exactly the failure `oracle-at.sh`'s header warns about — and drew
+title −926.6803 / face −73.3197, i.e. p2 = −426.6803 at show 1.204s. The port:
+`sampleEnvelope(wondertext_pos, 1.204)` = **−426.6802**. Four decimals, on the steep
+−3600→−400 opening zoom where an interpolation difference would be loudest. Two
+instants, two segments, exact agreement: the envelope sampler is not merely plausible,
+it reproduces the engine's own submitted values.
+
+**The size on the tape.** `check-global-scale.py` on a 200×200 face crop of the
+observed instant: best scale **1.00**, r 0.9686 (whole frame: best 1.02 by +0.08 r,
+within the tool's stated coarseness near 1.00). The face is the same size in ours and
+the reference. The observation was the same eyeball failure the tool's header already
+records for this part's window — the reference frame is darker, and a dimmer fringe
+reads as a smaller face. A luma-threshold measurement of the face's extent shrinks by
+exactly the amount that was being attributed to geometry.
+
+**Probe lesson, kept with the tool.** `SUNF_QPC_LATCH=8` works under apitrace; 64 does
+not — a 45s apitrace run makes only ~58 QPC calls, so the two-phase jump never fires
+and every frame is silently the boundary frame. The hold must be verified per run by
+diffing an overlay-sensitive value between frame 0 and frame 5+: frame 0 is always the
+boundary, and a run whose late frames still match frame 0 measured nothing.
+
+## Issues #42 and #43 — the credits/clock window verified draw-for-draw; the "blend mode issue" and "missing flash" are both disproven
+
+Both observations live in the shared 104–135s window (`effect_40fa30` + `effect_40fc00`,
+one composited score). The executable was recorded at both filed instants with the QPC
+hold (`order 14 hold 0.6134` = show 113.208s; `order 16 hold 1.5920` = show 131.325s)
+and the port's stream captured with `record-minigl-draws.mjs` at the same show times.
+
+**The command streams match on all 20 draws, at both instants:**
+
+| draws | state (both sides, identical) |
+|---|---|
+| design_bw 1536v | design2.jpg, blend DISABLED, color 1,1,1,1 |
+| design_bw 6×6v | design2.jpg, SRC_ALPHA/ONE_MINUS_SRC_ALPHA, alpha 0.3 |
+| credits 6×384v | Credit_*.jpg, **SRC_ALPHA/ONE (additive)**, alpha 0.4 |
+| credits 2592v | MAX_t21.jpg, additive, alpha 0.35, texture offset [0, t*4] |
+| clock 6×450v | **untextured**, SRC_ALPHA/ONE_MINUS_SRC_ALPHA, color (0.0078,0,0,0.25) |
+
+Modelview matrices agree to four significant figures on every draw. The fan draws'
+"t10" in the port recorder is the *last bound* texture, not an applied one — the
+renderer disables texturing for the textureless clock material exactly as the
+executable does (`clock.exp` has one material, no textures). Texture CONTENT was
+verified with the promoted extractors: design2.jpg 0.55, Credit_Virgill1.jpg 0.56,
+MAX_t21.jpg 1.11 mean abs diff — same pictures.
+
+**The port's picture matches the executable's own replay.** `glretrace -D` framebuffer
+dumps at both instants are visually near-identical to the port's frames. At the #42
+instant the executable's replay shows the design geometry BRIGHTER than ours — the
+reference is the odd one out (fainter geometry), not the port. So the #42 "alpha
+blending / blend mode issue" is disproven: the state is byte-identical to the binary's,
+and the pixels match the binary's own output.
+
+**#43's flash is not missing.** The reference's luma in this window spikes 57→142 at
+capture 131.40s, decaying over ~0.4s — and six more such flashes in 104–135
+(106.5, 108.6, 110.7, 111.3, 119.25, 125.25). A dense sweep
+(`--parts=effect_40fc00 --step=0.25 --tag=flashscan`) shows the port reproduces EVERY
+one of them at the same grid times; at the filed instant itself ours is 113.9 luma
+against the reference's 140.1, on a ~56 baseline. What the filed 2s-grid sample caught
+was the peak of a sub-second transient: ours reaches ~81% of the reference's one-frame
+peak, and r during the transient (0.53) is limited by the transient itself — the
+reference's own next-frame ceiling in this window is 0.786, BELOW the parts' current
+0.848 median.
+
+**Dead ends recorded:** (a) the flash is not music-driven — wONDEr.exe imports no
+per-beat FMUSIC/FSOUND call (only GetOrder, called ~3 times a run); (b) it is not an
+extra draw — a free-running winebox trace (SUNF_QPC_STEP=50000) across the window shows
+the same 20 draws with the same colors on every frame; (c) both distribution zips carry
+byte-identical wONDEr.exe and WON.DER, so it is not a version difference; (d) a
+per-pixel tone-curve fit between the executable's replay and the capture is NOT a
+usable instrument here — fast motion makes pixel pairing regress toward the scene
+mean and it reports opposite "curves" on dark and bright frames.
+
+**What remains is capture-side.** The reference runs brighter/contrastier than the
+executable's own replayed output in this window (visible in both framebuffer triples).
+That difference has no port-side address, and the whole-frame r for both parts already
+exceeds the window's reference self-ceiling. Parked unless a capture-side transfer
+question is opened for the production as a whole (the same signature is what remains of
+#32's bright-part deltas).
+
+## Issue #44 (faceted texture shift) — verified draw-identical at the held instant; the "3.82 alpha ratio" retracted as a boundary artifact
+
+The executable held at the filed instant (order 18, hold 7.1377 = show 154.009s, local
+15.707) against the port's stream at the same show time:
+
+| | executable (frame 6+) | port |
+|---|---|---|
+| layer 1, 5×36v | faceted tex, α **0.0603**, S [23.474..24.646], additive | α **0.0603**, U offset 23.5601 + the same base, additive |
+| layer 2, 5×36v | faceted2 + env on unit 1, α **0.3272**, S = layer1 + 8.000 exactly | α **0.3271**, offset 31.5601, env unit 1 |
+
+Modelview matrices agree to four significant figures on all ten draws. The scroll
+arithmetic is exact: between the boundary frame (local 8.569) and the held frame the
+executable's S advanced 10.706 = 1.5 × Δt to four decimals, with the same texcoord base
+(−0.086) at both instants — the port's `1.5·t` and `+8` are the executable's own.
+
+**Correcting an earlier entry.** The "constant alpha ratio 3.82" (port 0.183/0.379 vs
+original 0.0479/0.0993) was measured at a frozen ORDER BOUNDARY, where the beat pulse
+envelope reads its maximum (firstAlpha 1−0.8·1 = 0.2) while the port sampled the
+envelope at the boundary's nominal time (pulse 0.294). At the held instant — a real,
+addressable comparison — the alphas agree to the fourth decimal. There are not four
+collapsed passes; there are 5+5 draws on both sides. The 3.82 was the frozen-clock
+artifact `oracle-at.sh`'s header warns about, in a new costume.
+
+**Why the filed sample scores 0.27.** The reference decorrelates with ITSELF to 0.4516
+two capture frames (33 ms) apart at this instant — the scene strobes at beat rate while
+the texture scrolls at 1.5 U/s (2.5% of the texture per frame). A half-frame phase
+difference between the port clock and the capture grid reads as "the texture is
+shifted slightly to the right"; a shift search confirms no clean spatial offset exists
+(best +26 px recovers only 0.29 of a 0.45-ceiling correlation). The part's sweep median
+is 0.940 against a measured part ceiling of 0.805 — the instrument is past its floor
+here.
+
+## Issue #45, continued — the named framebuffer test is done, and it exonerates the port's reading of the stream
+
+The open question was whether the white in the capture is the card or `end.exp` drawn
+over it. `glretrace -D` colour-buffer dumps at the held instant (order 21, hold 0.6473,
+show 173.225s), extracted after the card quad (call 241164) and at frame end (243527):
+**the executable's own replayed framebuffer matches the PORT's frame** — photograph
+visible through the card, warm colours, face overlay present — not the capture's white
+emboss. The card's fade alpha at the held draw is 0.612648 against the port's 0.6126
+(local 1.2253 / 2 exactly); the eight draws are [4, 36, 36, 576, 36, 36, 36, 192] on
+both sides, as before.
+
+The full combiner state was read out of the trace (calls 241122–241146): unit 0 is
+`COMBINE4_NV` — RGB MODULATE(TEXTURE·SRC_COLOR, PREVIOUS·SRC_COLOR), alpha
+ADD_SIGNED with the four-term form texA·1 + (1−tex1A)·1 − 0.5 (the emboss difference,
+in ALPHA, via the TEXTURE1 crossbar source); unit 1 is plain COMBINE — RGB
+ADD_SIGNED(PREVIOUS·SRC_COLOR, PREVIOUS·SRC_ALPHA), i.e. the emboss alpha is added
+onto the modulated photo. Evaluated per the extension text, the flat-area result is
+photo·0.5 — the photo stays visible, which is what the port, minigl's combine4
+emulation, AND Mesa's replay all produce. The capture alone shows the white card.
+
+So the residual is narrower than before: not the stream, not the port's reading of it,
+not Mesa's — but what a 1999 NV combiner actually produced for this state. One honest
+caveat: whether the winebox Mesa truly honours `COMBINE4_NV` (rather than silently
+ignoring the enum) was not established, so the replay agreeing with the port is
+corroboration, not proof, on the combiner question specifically. A capture-calibrated
+hardware-behaviour model in minigl (drive the emboss term to match the tape) is the
+only route left, and it must be landed as a documented deviation-from-spec if taken —
+METHOD §7: the capture is ground truth.
+
+Also noted: the reference fades in from black over ~1.6s from part start while the
+port's fade takes 2.0s linear — at the filed instant the reference is ~85% faded in,
+ours 61%. The 2s constant matched the binary's own held draw (0.6126 at local 1.2253),
+so the difference is in the capture's fade SHAPE, not the port's constant — worth a
+curve comparison if this part is revisited.
+
+## Issue #32, continued — effect_40b040's level parameters verified at an addressable instant
+
+Held probe at the worst sample (order 19, hold 3.3184 = show 158.758, local 3.319):
+the executable draws the tunnel as ~16 flat grey steps per pass — glColor4f of 0,
+0.0625, 0.125 … 0.9375 (sixteenths), every draw at alpha **0.9567429**, additive,
+one texture per pass. The port's three 2160-vertex passes carry per-vertex colours
+spanning [0 .. 0.938] at alpha **0.957** — same endpoints, same alpha to four
+decimals, same blend.
+
+The earlier "alpha 0.67 vs 0.3" and "rgb 0.062..0.5" readings do not reproduce at
+this addressable instant; like faceted's 3.82, they are best treated as frozen-clock
+artefacts until re-measured with a held probe.
+
+One real, addressable difference found: the executable draws each ring FLAT (24-vert
+draws, one grey per ring — 16 hard bands across the tunnel) where the port
+interpolates the ramp per vertex (1426 distinct colours — smooth gradient). A
+banding-faithful port would draw each ring at its flat grey. Score effect unknown;
+the part's remaining −18.5 mean-luma delta sits in the bright-scene pattern that the
+#42/#43 investigation traced to the capture side, and its worst sample is
+near-saturated white (ceiling 0.567).

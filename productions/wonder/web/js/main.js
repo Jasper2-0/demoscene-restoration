@@ -43,16 +43,15 @@ const inspect = parameters.has('inspect');
 // Both modes skip the module, the AudioContext and the transport.
 const headless = fixedTime !== null || inspect;
 const debug = parameters.has('debug');
-// Wonder's per-frame triangle rejection (wonderFacingFlags), derived from
-// FUN_004070d0 and proven at 100% against the engine's own dumped flags.
+// Wonder's per-frame triangle rejection, derived from FUN_004070d0 and proven at
+// 100% against the engine's own dumped flags.
 //
-// SCOPED TO woah3.exp, because the consumer's bypass is not resolved yet: the gate
-// at 0x004076cf skips rejection entirely when material[+0x94] != 0, and no port
-// field is known to correspond to that runtime offset. Applying rejection to every
-// scene costs parts whose materials evidently bypass it — effect_40c760 falls
-// 0.939 -> 0.565, effect_40f8e0 0.922 -> 0.812, effect_40d060 0.902 -> 0.809.
-// woah3's B2.LWO0n are the meshes the rule was actually verified against.
-// `?cull=all` applies it everywhere, `?cull=off` disables it.
+// The consumer's bypass IS resolved: the gate at 0x004076cf skips rejection when
+// material[+0x94] != 0, and that runtime byte is loaded from the record's +0x84 —
+// the same byte exp.js reads as doubleSided (see exp-renderer's draw loop). So the
+// derived rule ships everywhere as the default, with doubleSided materials
+// bypassing it exactly as the executable does. `?cull=fitted` selects the
+// superseded fixed-direction fit (woah3 only), `?cull=off` disables rejection.
 const cullMode = parameters.get('cull') ?? 'proven';
 const onlyEffects = new Set(parameters.getAll('only')
   .flatMap((value) => value.split(','))

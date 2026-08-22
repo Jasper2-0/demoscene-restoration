@@ -121,6 +121,9 @@ behavior, so a human signs off.
   other "measurements that quietly lie" rules.
 
 - [ ] **Capture alignment backfill** — `alignmentOffsetMs` is recorded for
-  ptct (+4431 ms) and wonder (0); lost-vegas and sonnet captures are pinned
+  ptct (+4431 ms); wonder's measured offset is **+83.3 ms** but lives as
+  `captureOffsetMs` in `productions/wonder/web/js/main.js` (comparison-only;
+  prod.json's `alignmentOffsetMs: 0` is not read by any tool — see the
+  provenance note in prod.json). lost-vegas and sonnet captures are pinned
   but their offsets are still null in `prod.json` — recover them from the
   existing cross-correlation data when next touched.

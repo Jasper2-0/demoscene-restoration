@@ -167,14 +167,16 @@ export function buildMeshGeometry(mesh, { wonderNormals = false, facingCull = nu
  * fixed-DIRECTION model plateaued at 96.04%. That plateau was the far-field
  * approximation of a point, and the residual 4% was the parallax.
  *
- * TWO SIGN CORRECTIONS, both measured rather than chosen:
+ * ONE SIGN CORRECTION, measured rather than chosen:
  *  - `buildWonderVertexNormals` returns the engine's normals NEGATED. Measured
  *    dot(Nengine, Nport) = -1.0000 on 100% of vertices in all three arrays. So with
  *    port normals the comparison is `> 0`, which is what this function applies.
- *  - Clocal needs its Z negated relative to inverse(objectMatrix) * cameraWorld;
- *    see the call site.
- * Getting only one of the two right is worse than getting neither, which is exactly
- * what happened twice before they were measured.
+ * An earlier version of this note also required Clocal's Z to be negated. That was
+ * superseded when the call site was verified against the oracle: Clocal is
+ * inverse(objectMatrix) * cameraWorld with NO sign correction (see
+ * exp-renderer.js's draw loop — all eight woah3 meshes reproduce the executable's
+ * vertex counts exactly, 0.00% error). The apparent need for a flip came from
+ * searching over guessed frame numbers.
  */
 export function wonderFacingFlags(mesh, portNormals, cameraLocal, output = null) {
   const count = mesh.vertexCount;
@@ -212,11 +214,12 @@ export function wonderFacingIndices(mesh, flags, output = null) {
 }
 
 /**
- * SUPERSEDED, kept as the shipping default until the per-frame rule below is
- * finished. wonderFacingFlags() is the real criterion and is proven at 100%
- * against the engine's own flags, where this fit plateaus at 96.04% — but the
- * port cannot yet compute the per-frame Clocal to the same accuracy, so this
- * still renders woah3 better. See EFFECT_STATUS.md.
+ * SUPERSEDED and no longer the shipping default. The derived per-frame rule
+ * (`wonderFacingIndicesFromGeometry` with Clocal = inverse(objectMatrix) *
+ * cameraWorld, no sign correction) ships everywhere as `?cull=proven`, the
+ * default in wonder's main.js. This fit (96.04% against the engine's own flags,
+ * vs the rule's 100%) is kept only behind `?cull=fitted` for comparison runs.
+ * See EFFECT_STATUS.md.
  */
 export const WONDER_FACING_FIT = Object.freeze({
   direction: Object.freeze([-0.50391, -0.80190, +0.32099]),

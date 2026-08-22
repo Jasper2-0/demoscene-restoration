@@ -90,16 +90,12 @@
     "web": "engineering",
     "pagesRepo": "wonder-webgl"
   },
-  "placeholders": [
+  "placeholders": [],
+  "resolvedPlaceholders": [
     {
       "id": "wonder/facing-cull",
-      "what": "Per-vertex triangle rejection (the byte at vertex+0x4c, gated at 0x004076cf), modelled as dot(vertexNormal, D) > t with D and t fitted to measured behaviour.",
-      "where": "shared/sunflower/js/mesh-geometry.js (WONDER_FACING_FIT); enabled for woah3.exp only, in productions/wonder/web/js/main.js",
-      "why": "The rejection is proven real and geometric: enabling it lifts effect_410300 0.328->0.588 and effect_40dab0 0.359->0.566, and resolves 4 of the 5 anti-correlating samples in issue #31, while touching no colour, blend or envelope state. Applying it to every scene instead COSTS 14 parts, which proves D is not an engine-wide constant.",
-      "notDerived": "SUPERSEDED 2026-08-20. The rule IS now derived and proven: FUN_004070d0 writes vertex[+0x4c] = dot(P - Clocal, Nengine) < 0 per frame, and solving the engine's own dumped flags for a single point C reproduces 100.00% of them on three instances, against this fit's 96.04% plateau. What ships is still the fit only because the port cannot yet compute Clocal to that accuracy: the render-time Z (or YZ) convention is unresolved, and material[+0x94] -- the bypass that governs every other scene -- is unidentified. `?cull=proven` selects the derived path (medianR 0.7739 vs the fit's 0.7741); `?cull=off` disables rejection (0.7694).",
-      "knownWrong": "A fixed direction cannot express parallax. The solved points shrink across instances differing only in scale ([-1.839,+1.375,-1.841] / [-1.521,+0.990,-1.508] / [-1.259,+0.671,-1.331]), which is what inverse(objectMatrix) does; this fit gives all four copies the same 2406 vertices where the original gives 2502/2439/2391/2328.",
-      "disableWith": "?cull=off",
-      "measured": "2026-08-20"
+      "resolved": "2026-08-21",
+      "note": "The fixed-direction facing fit no longer ships: the derived per-frame rule (FUN_004070d0, Clocal = inverse(objectMatrix) * cameraWorld with no sign correction; the material[+0x94] bypass identified as the doubleSided byte +0x84) is the default everywhere and is verified per mesh against the oracle (0.00% vertex-count error on woah3 at show 102.7967). The fit survives only behind ?cull=fitted for comparison runs; ?cull=off disables rejection. History: EFFECT_STATUS.md and this entry's git log."
     }
   ]
 }

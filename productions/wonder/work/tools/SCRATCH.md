@@ -60,3 +60,43 @@ Nothing below is cited as evidence anywhere except through the write-ups named h
 * `tc.sh`, `tc2.sh`, `tc3.sh` — texcoord dumps, superseded by `extract-uv-range.sh`.
 * `imp.mjs` — attempted to resolve GL entry points from the PE import table; Wonder
   resolves them dynamically, so they are not there. Negative result, recorded here only.
+
+## 2026-08-22 — the issue-verification campaign (#31, #39, #42, #43, #44, #45, #32, #40)
+
+Investigation: bring every open `prod:wonder` issue to a truthful state. Closed five
+issues (#31, #39, #42, #43, #44) by verifying the port against the executable's own
+held draw streams; advanced #45, #32 and #40. All findings in `../re/EFFECT_STATUS.md`.
+
+### Not promoted — question recorded, scripts let go
+
+All one-shot apitrace-dump readers, written in the session scratchpad, re-derivable in
+minutes; every finding they produced is written up in EFFECT_STATUS.md and the issue
+closes. None is the only access to its layer (the traces and the probe scripts that
+produced them are the durable artifacts).
+
+* `framestate.py`, `drawstate2.py`, `drawstate3.py`, `drawstate4.py` — per-frame
+  state+draw extractors over `apitrace dump`. drawstate2's false finding is the lesson
+  (below). drawstate4 added texcoord ranges and texture matrices (used for #44).
+* `drawcolors.py`, `drawmv.py` — per-draw first-color and modelview extractors (used
+  for #42/#43 and #44 matrix comparisons).
+* quad extractors — pulled the intro overlay's three immediate-mode quads per frame
+  (used for #39).
+
+### Lessons, recorded here because the scripts are gone
+
+* **Snapshot draw state at glBegin, not at glEnd.** Wonder tears texturing down
+  INSIDE each begin/end block (ActiveTexture/Disable between the last vertex and
+  glEnd). A tracker that folds those into the draw's state reports every draw
+  untextured — a fully-formed false finding that survived one write-up draft. The
+  fix: snapshot at glBegin; state changes inside the block are teardown.
+* **`sunf-apitrace-probe.sh` honours SUNF_QPC_HOLD (via the stub), but silently.**
+  Two failure modes measured: a frozen counter lands on the order boundary
+  (oracle-at.sh's documented warning — this produced #39's initial "sign swap"
+  misreading), and SUNF_QPC_LATCH larger than the run's ~58 QPC calls starves the
+  jump so every frame is the boundary. Verify per run: an overlay-sensitive value
+  must differ between frame 0 and frame 5+. Now in the probe's header.
+* **Order-boundary instants are not addressable comparisons.** Two prior findings —
+  faceted's "3.82 alpha ratio" and the design tunnel's "0.67 vs 0.3" — were both
+  measured at frozen boundaries where beat-pulse envelopes read a different phase.
+  Both dissolve at held instants (alphas match to four decimals). Treat any
+  boundary-frame number as suspect until re-measured with a hold.

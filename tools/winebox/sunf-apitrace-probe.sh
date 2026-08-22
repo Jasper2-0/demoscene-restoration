@@ -15,6 +15,17 @@
 # REJECTS triangles (same positions, fewer of them) or it MORPHS the mesh
 # (different positions). Those are different bugs and the fix for one is wrong for
 # the other, so the positions decide it.
+#
+# HOLDING AN INSTANT: pass SUNF_QPC_HOLD (docker -e) exactly as for sunf-probe.sh —
+# the FSOUND stub reads it from the environment; this script's SUNF_QPC/STEP
+# exports are the fallback when no hold is set. Two hard-won rules (issue #39):
+#  * Leave SUNF_QPC_LATCH at its default 8. A 45s apitrace run makes only ~58 QPC
+#    calls, so a larger latch (64) starves the two-phase jump and every frame is
+#    silently the order boundary.
+#  * VERIFY the hold took: diff a time-sensitive value (an animated vertex, not a
+#    static mesh) between frame 0 and frame 5+. Frame 0 is ALWAYS the boundary
+#    frame; a run whose late frames still match frame 0 measured nothing, and it
+#    exits 0 looking exactly like a run that worked.
 set -eu
 ORDER=$1; OUT=$2; SECS=${3:-60}
 rm -rf /tmp/w; cp -r /demo /tmp/w; chmod -R u+w /tmp/w
