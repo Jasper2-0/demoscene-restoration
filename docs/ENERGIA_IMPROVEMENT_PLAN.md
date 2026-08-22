@@ -1,8 +1,27 @@
 # Improving Energia across the board
 
-> **Status: PARKED 2026-08-20.** Researched and written, then set aside to finish
-> Wonder. Nothing in it has been executed. Phase 0 (the capture survey) IS complete
-> and its result is recorded below — that work does not need repeating.
+> **Status: RESUMED 2026-08-22** under `ENERGIA_WINE_ORACLE_PLAN.md`, which
+> supersedes the phasing here but executes this document's substance. Progress so
+> far: hygiene gates done (drift synced comment-only, test 34 rewritten to the
+> disasm's exclusive-both-ends gates, `?only=` isolation ported, `verify:energia`
+> green); capture alignment RESOLVED from audio — mono 8 kHz cross-correlation at
+> capture 10/100/210 s gives a fixed 3.023 s offset (r 0.979/0.990/0.958, no
+> drift), `alignmentOffsetMs: -3023` adopted in prod.json and verified at the
+> show-56 hard cut. The earlier video-probe failure was the port's own low
+> fidelity, not a wrong model: the duration ledger closes exactly
+> (255.068 + 3.023 head + 3.368 tail = 261.459 s), so no rate map. Instrument
+> decision (Jasper, 2026-08-22): the r ≥ 0.9 claim is carried by wine-rendered
+> original frames; the aligned capture is the real-hardware cross-check, and no
+> claim is made from samples past show 258.0 (capture end).
+>
+> Re-baseline (2026-08-22, tag `aligned`): **medianR 0.3028** across 355
+> samples / 21 parts (sweep itself dropped 32 samples past the capture end) —
+> up from 0.1419 purely from the alignment. Ceiling (`ceiling.mjs`): median
+> 0.9642, 0/21 parts saturated, but compositor_mode_2 (0.801),
+> compositor_mode_4 (0.869) and overlay_413050 (0.892) ceiling BELOW 0.9 — so
+> "every part ≥ 0.9" is unreachable on the capture instrument no matter how
+> good the port gets, which confirms the wine-frame instrument decision rather
+> than merely motivating it.
 
 ## Context
 
