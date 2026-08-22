@@ -3420,3 +3420,26 @@ banding-faithful port would draw each ring at its flat grey. Score effect unknow
 the part's remaining −18.5 mean-luma delta sits in the bright-scene pattern that the
 #42/#43 investigation traced to the capture side, and its worst sample is
 near-saturated white (ceiling 0.567).
+
+## Wonder closed out at median r 0.8963 (2026-08-22)
+
+Every `prod:wonder` issue is closed. The production parks at sample-median r 0.8963
+(median over parts 0.9365), against a measured median reference self-ceiling of 0.9682
+with 11 of 22 parts at or above their own ceiling. The gap between here and the tape is
+not addressable by further port work:
+
+* Every instant probed with a held oracle in this campaign — #39's overlay, #42/#43's
+  credits/clock window, #44's faceted layers, #45's bump card, #32's design tunnel —
+  matched the executable's command stream, and where framebuffers were compared, the
+  executable's own replay matched the PORT, not the capture.
+* The remaining deviations are recorded, each with its evidence: the NV-combiner white
+  on the bump card (§#45), the ~0.009 env-T gap on the bubble (§#40), the capture's
+  bright-scene level/contrast character and its fade shapes (§#42/#43, §#45), and the
+  tunnel's flat-per-ring banding (§#32).
+* The score-bar caveat stands: parts in strobe/flash windows (40fa30/40fc00, 40c990,
+  40de00) already score ABOVE their reference self-ceilings, so r cannot certify
+  further improvement there even if one were made.
+
+Anyone reopening wonder should start from the tagged runs (`run-bubble` = the closing
+state), the ceilings (`ceiling.mjs`), and the frozen-boundary warning in
+`work/tools/SCRATCH.md` — three findings died of it in one day.
