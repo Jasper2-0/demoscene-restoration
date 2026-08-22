@@ -100,6 +100,14 @@ constants live in the executable's read-only data near VAs `0x437608` through
 `0x437640`; the dispatch code identifies which function or texture each range
 controls.
 
+Every `a--b` range in this table is **exclusive at both ends**: the gate fires
+for `a < t < b`, never on the boundary itself. The paired x87 comparisons at
+`0x40eb56--0x40eb74` (`FCOMP` then `TEST AH,0x41`/`JNZ` on the lower bound,
+`TEST AH,0x05`/`JP` on the upper) both reject equality. The four-entry EXP
+scene manager at `0x4031a0` is the opposite — inclusive at both ends,
+`start <= t <= end` — which is why the 56/82/157 scene handovers overlap on
+the boundary frame while phase gates never do.
+
 ## Recovered 0–56 second renderer
 
 Ghidra's indirect-call recovery drops several OpenGL arguments in this code,
@@ -134,7 +142,7 @@ reference-signed-off.
 ## Recovered compositor mode 2
 
 Raw dispatch at `0x40eccf–0x40ece9` proves that mode 2 is invoked only for
-`44 <= t < 82`. The mode dispatcher at `0x406dc0` selects vtable `0x4372ec`;
+`44 < t < 82` (exclusive both ends, like every 0x40eb50 gate). The mode dispatcher at `0x406dc0` selects vtable `0x4372ec`;
 that class is a standalone particle system, not an EXP scene:
 
 - `0x408400` allocates a 4,000-particle pool and two emitters with masses 1
@@ -171,7 +179,8 @@ The layer is executable-derived but still awaits reference-difference signoff.
 
 ## Recovered compositor mode 4
 
-Raw dispatch at `0x40eee8` selects mode 4 for `132 <= t < 157`. Dispatcher
+Raw dispatch at `0x40eee8` selects mode 4 for `132 < t < 157` (exclusive both
+ends, like every 0x40eb50 gate). Dispatcher
 `0x406dc0` enters vtable `0x437314`; constructor `0x409240` builds a second
 standalone particle system and loads `sotku2.jpg` plus `water2.jpg`:
 

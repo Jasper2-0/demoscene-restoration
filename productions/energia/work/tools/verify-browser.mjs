@@ -61,8 +61,10 @@ const CHECKPOINTS = Object.freeze([
 ]);
 
 await withPage({
-  root: 'productions/energia/web',
-  path: '/index.html',
+  // Production root, not web/: main.js reads ../../prod.json for the capture
+  // alignment offset, and sweep.mjs already serves this same shape.
+  root: 'productions/energia',
+  path: '/web/index.html',
   query: '?t=0&debug',
   width: 1024,
   height: 768,

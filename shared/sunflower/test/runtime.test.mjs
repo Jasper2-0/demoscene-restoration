@@ -845,45 +845,46 @@ test('recovered master schedules retain compiled intervals and overlaps', () => 
   assert.ok(energia.active(128).some((clip) => clip.id === 'effect_40f070'));
   assert.ok(energia.active(12).some((clip) => clip.id === 'effect_40f070_opening'));
 
-  // THE FOUR EXPECTATIONS BELOW WERE STALE AND THIS TEST HAD BEEN RED FOR A
-  // LONG TIME. Each is re-derived from the compiled gate table in
-  // productions/energia/work/re/TIMELINE.md — the ranges read out of the frame
-  // callback at 0x40eb50 — rather than from what the code happens to return.
-  // Every one of the 16 phase clips in show-data.js matches that table gate for
-  // gate, so the DATA is the authority here and the test was the drift.
-  //
-  // Starts are inclusive, ends exclusive, which is what the passing active(60)
-  // case above already implies.
+  // GATE SEMANTICS, settled by disasm rather than by what the code happens
+  // to return. Master frame 0x40eb50 compares the show clock against each
+  // phase gate with paired x87 tests that BOTH reject equality
+  // (0x40eb56–0x40eb74: FCOMP then TEST AH,0x41 / JNZ on the lower bound,
+  // TEST AH,0x05 / JP on the upper), so phase clips are EXCLUSIVE both ends:
+  // start < t < end. The four EXP scene clips go through manager 0x4031a0
+  // instead, which accepts start <= t <= end — inclusive both ends.
+  // show-data.js encodes exactly that split; this test pins the boundaries.
 
-  // t=0: three separate gates are documented as 0--56 — the early renderer
-  // (0x411e10/0x410470), the timed 0x40f070 call, and 0x40c6f0 plus the logo
-  // overlay 0x412750. A show with four clips defined to start at 0 cannot also
-  // render nothing at 0, which is what `[]` claimed.
-  assert.deepEqual(energia.active(0).map((clip) => clip.id), [
+  // t=0: the four 0-start phase gates are all strict, so the timeline is
+  // empty ON the boundary and the openers appear immediately after it.
+  assert.deepEqual(energia.active(0).map((clip) => clip.id), []);
+  assert.deepEqual(energia.active(0.001).map((clip) => clip.id), [
     'early_renderer_411e10_410470', 'effect_40f070_opening',
     'opening_dots_40c6f0', 'opening_logo_412750',
   ]);
-  // t=56: every 0--56 gate has ended, and 56--157 (0x410f90) begins here.
+  // t=56: every 0–56 phase gate has ended (exclusive end) and 56–157
+  // (0x410f90) has not begun (exclusive start) — but the two 56–82 EXP
+  // scenes are already on, because the scene manager's bounds are inclusive.
   assert.deepEqual(energia.active(56).map((clip) => clip.id), [
-    'main_effect_410f90', 'kurwa2_scene', 'freak_scene', 'compositor_mode_2',
+    'kurwa2_scene', 'freak_scene', 'compositor_mode_2',
   ]);
-  // t=82: 44--82 (mode 2) and both 56--82 scenes have ended; 82--136
-  // (the 0x411e10(0) reuse) begins, alongside the 82--122 scene.
+  // t=82: the 44–82 phase gate (mode 2) is off and 82–136 has not begun;
+  // both 56–82 scenes are STILL on (inclusive end) exactly as the 82–122
+  // scene comes on (inclusive start) — the scene handover overlaps on the
+  // boundary frame, the phase gates never do.
   assert.deepEqual(energia.active(82).map((clip) => clip.id), [
-    'main_effect_410f90', 'kurwa_scene', 'transition_wave_dot',
+    'main_effect_410f90', 'kurwa2_scene', 'kurwa_scene', 'freak_scene',
   ]);
-  // t=157: 56--157, 132--157 and the 136--157 scene have all ended; only the
-  // 156--182 overlay is still running.
-  assert.deepEqual(energia.active(157).map((clip) => clip.id), ['overlay_413050']);
+  // t=157: the 56–157 and 132–157 phase gates are off; the 136–157 scene
+  // holds its final boundary frame alongside the 156–182 overlay mid-flight.
+  assert.deepEqual(energia.active(157).map((clip) => clip.id), [
+    'scene6_scene', 'overlay_413050',
+  ]);
 
-  // The native master clock is float32: a sub-ULP debug seek remains exactly on
-  // the boundary, just as it does in Energia_FIXED.exe. Asserted as
-  // INDISTINGUISHABILITY, which is the actual claim — the previous form said
-  // main_effect_410f90 was inactive at 56+ULP while the line above has it
-  // active at 56, so it could only ever have passed if the boundary were
-  // exclusive. It is also worth noting 56 + Number.EPSILON === 56 in double
-  // before float32 is even reached, so this pins the collapse rather than
-  // measuring a step across it.
+  // The native master clock is float32: a sub-ULP debug seek remains exactly
+  // on the boundary, just as it does in Energia_FIXED.exe. Asserted as
+  // INDISTINGUISHABILITY: 56 + Number.EPSILON === 56 in double before float32
+  // is even reached, so the seek stays ON the exclusive boundary and
+  // main_effect_410f90 stays off until a representable step past it.
   assert.equal(56 + Number.EPSILON, 56);
   assert.deepEqual(
     energia.active(56 + Number.EPSILON).map((clip) => clip.id),

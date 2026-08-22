@@ -6,13 +6,12 @@ behavior, so a human signs off.
 
 ## Decisions
 
-- [ ] **Energia vendored-runtime drift.** `node tools/sync-shared-runtime.mjs
-  --check` reports four files in `productions/energia/web/js/shared/` drifted
-  from canonical `shared/sunflower/js/` (exp-renderer, mesh-geometry, scene,
-  timeline). Adjudicate which side is current — canonical may have gained
-  wonder-era fixes energia never re-vendored, or energia's copies may carry
-  fixes that never flowed back. Then either sync or fold the energia changes
-  into canonical, and re-run the energia effect signoffs.
+- [x] **Energia vendored-runtime drift.** CLOSED 2026-08-22. By the time of
+  adjudication the drift was down to ONE file, `mesh-geometry.js`, and the
+  diff was comment-only (the woah3 facing-rule notes canonical gained during
+  the wonder campaign — no code paths differ). Canonical wins:
+  `node tools/sync-shared-runtime.mjs` applied, `check:shared-runtime` green.
+  Comment-only ⇒ no energia effect re-signoff needed.
 
 - [ ] **Push the synced Pages checkouts** (all rsynced at `~/Developer/pages/`,
   none pushed):

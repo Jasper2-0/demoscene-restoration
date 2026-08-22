@@ -33,6 +33,18 @@ const inspect = parameters.has('inspect');
 // Both modes skip the soundtrack, the AudioContext and the transport.
 const headless = fixedTime !== null || inspect;
 const debug = parameters.has('debug');
+// ?only=<clip-id>[,<clip-id>...] renders just those clips (wonder's isolation
+// pattern, verbatim). Repeatable and comma-separable.
+const onlyEffects = new Set(parameters.getAll('only')
+  .flatMap((value) => value.split(','))
+  .map((value) => value.trim())
+  .filter(Boolean));
+// Set by __demo.render({ only }) for the duration of one call. It is a separate
+// binding rather than a mutation of onlyEffects because the two have different
+// empty cases: an empty ?only= means "no filter", while an empty explicit whitelist
+// means "composite nothing" — which is what an inspector unchecking every layer asks
+// for. Collapsing them would draw the whole frame at the moment the user expects none.
+let onlyOverride = null;
 
 async function loadBytes(url) {
   const response = await fetch(url);
@@ -138,7 +150,9 @@ try {
   const renderAt = (requestedSeconds) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
     const seconds = Math.max(0, Math.min(requestedSeconds, 290));
-    const activeClips = showTimeline.active(seconds);
+    const activeClips = showTimeline.active(seconds).filter((clip) => (onlyOverride
+      ? onlyOverride.has(clip.id)
+      : onlyEffects.size === 0 || onlyEffects.has(clip.id)));
     const sceneClips = activeClips.filter((clip) => clip.data?.scene);
     const lateOverlayClip = activeClips.find((clip) => [
       'overlay_413050', 'main_effect_mode_3_overlay',
@@ -300,13 +314,26 @@ try {
       captureStart: c.start + captureOffsetS,
     })),
     // plan() intentionally omitted — tools/inspect/plan.mjs owns the grid.
-    async render({ part, local }) {
+    //
+    // `only` swaps the isolation whitelist for the duration of one call; it is
+    // restored in a finally so a throwing render cannot leave the page filtered
+    // (wonder's adapter, verbatim — the sweep depends on that purity).
+    async render({ part, local, only = null }) {
       const c = CLIPS.find((x) => x.name === part);
       if (!c) return null;
-      const info = renderAt(c.start + local);
-      lastState = { ...info, part, local, glError: mgl.gl ? mgl.gl.getError() : 0 };
-      return lastState;
+      const previous = onlyOverride;
+      if (only) onlyOverride = new Set(only);
+      try {
+        const info = renderAt(c.start + local);
+        lastState = { ...info, part, local, glError: mgl.gl ? mgl.gl.getError() : 0 };
+        return lastState;
+      } finally {
+        onlyOverride = previous;
+      }
     },
+    // What this adapter supports beyond the required surface, so the inspector
+    // can hide controls that would silently do nothing on a port without them.
+    features: { only: true },
     state: () => lastState,
     assets: (part) => CLIPS.find((x) => x.name === part)?.assets ?? null,
   };
