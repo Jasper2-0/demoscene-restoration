@@ -24,6 +24,19 @@
 > findings are void. The calibration scan doubles as the instrument's
 > validation: held llvmpipe frames match the capture at r 0.959/0.987 —
 > which effectively banks the "llvmpipe ceiling ≳0.97" measurement too.
+> Calibrated smoke: opening_logo r 0.3618 (was -0.04 uncalibrated).
+>
+> **RESUME HERE.** The full wine baseline
+> (`node tools/inspect/wine-sweep.mjs energia --tag=baseline`) was started by
+> Jasper 2026-08-22; it writes `run-wine-baseline.json` and caches originals
+> under `work/verify/inspect/wine-frames/`. Exit 1 with a few recorded
+> failures is EXPECTED (samples below the ~15s addressable floor). Then
+> Phase 4, worst part first, ordered by `run-wine-baseline.json` — and the
+> first two draw-stream probes to redo (the pre-calibration ones were void):
+> `oracle-at.sh energia 17` (opening: the port's 4,680-vertex dot-lattice
+> groups deficit and one -60.8% group were confirmed AFTER calibration) and
+> `oracle-at.sh energia 57` (EXP scene tessellation). Remember the standing
+> rule: audit the minigl shim before declaring any residual binary-exhausted.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
