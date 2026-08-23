@@ -182,6 +182,28 @@ function setupMatrices(obj) {
 }
 
 /**
+ * The per-object half of HandleNode: evaluate an object's splines at `t` and
+ * rebuild its matrices. Exported because a plugin that has taken an object
+ * under external control still has to drive this itself — slierten does
+ * exactly that with its flags ^1 / Handle / |1 dance, and an object whose
+ * transform is never evaluated keeps an all-zero world matrix, which
+ * projects every vertex to w = 0 and makes the mesh vanish.
+ */
+export function evaluateObjectTransform(obj, t) {
+  obj.rotation ??= new Float64Array(16);
+  obj.posSpline?.evaluate(t, obj.pos);
+  obj.scaleSpline?.evaluate(t, obj.scale);
+  if (obj.rotSpline?.keys.length) {
+    const q = quat();
+    obj.rotSpline.evaluate(t, q);
+    quatToMatrix(obj.rotation, q);
+  } else {
+    matIdentity(obj.rotation);
+  }
+  setupMatrices(obj);
+}
+
+/**
  * cScene::HandleNode @ 0x10007310 — evaluate every object's splines at `t`.
  * An object with FLAG_EXTERNAL set is being driven by a plugin and is skipped,
  * which is how fire, smoke and slierten take control of their geometry.
