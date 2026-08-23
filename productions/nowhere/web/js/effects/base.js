@@ -1,0 +1,119 @@
+// base.js — the effect base class every .srx plugin statically links.
+//
+// Read from the copy compiled into kubus.srx (ctor FUN_10001d50 @ 0x10001d50)
+// and confirmed against the other thirteen: same layout, same vtable shape,
+// same three base parameters.
+//
+// Object layout the specs in work/re/plugins/ refer to:
+//   +0x10 u8  loaded        +0x14 f32 SPEED      +0x18 u8  RUN
+//   +0x1c i32 LAYER         +0x28 u32 lastTimer  +0x2c f32 phase
+//
+// The vtable is the plugin interface: slot 2 RegisterParam, 3 RegisterCommand,
+// 4 Load, 5 Draw, 6 SetParam, 8 ExecuteCommand -> 9 OnCommand, 12 dtor.
+
+export const PARAM_FLOAT = 0;
+export const PARAM_INT = 1;
+export const PARAM_STRING = 2;
+export const PARAM_BOOL = 3;
+
+export class Effect {
+  constructor(demo, instanceName) {
+    this.demo = demo;
+    this.device = demo.device;
+    this.instanceName = instanceName;
+
+    this.loaded = false;      // +0x10
+    this.speed = 1.0;         // +0x14 — every derived ctor overrides this to 30
+    this.run = false;         // +0x18
+    this.layer = 0;           // +0x1c
+    this.lastTimer = 0;       // +0x28
+    this.phase = 0;           // +0x2c
+
+    this.params = new Map();  // lowercased name -> { type, get, set }
+    this.commands = new Set();
+
+    // The three the base constructor registers for every effect.
+    this.registerParam('speed', PARAM_FLOAT, () => this.speed, (v) => { this.speed = v; });
+    this.registerParam('run', PARAM_BOOL, () => this.run, (v) => { this.run = !!v; });
+    this.registerParam('layer', PARAM_INT, () => this.layer, (v) => { this.layer = v | 0; });
+  }
+
+  /** vtable slot 2. */
+  registerParam(name, type, get, set) {
+    this.params.set(name.toLowerCase(), { type, get, set });
+  }
+
+  /** vtable slot 3. */
+  registerCommand(name) { this.commands.add(name.toLowerCase()); }
+
+  /**
+   * vtable slot 6 — SetParam. The script always hands over a string; the
+   * declared type decides how it is read, and `__ftol` truncation applies
+   * wherever an int is wanted.
+   */
+  setParam(name, rawValue) {
+    const p = this.params.get(String(name).toLowerCase());
+    if (!p) return false;
+    switch (p.type) {
+      case PARAM_FLOAT: p.set(parseFloat(rawValue)); return true;
+      case PARAM_INT: p.set(Math.trunc(parseFloat(rawValue))); return true;
+      case PARAM_BOOL: p.set(parseFloat(rawValue) !== 0); return true;
+      default: p.set(String(rawValue)); return true;
+    }
+  }
+
+  /** vtable slot 8 -> 9. Unknown commands are ignored, as in the original. */
+  executeCommand(name) {
+    const key = String(name).toLowerCase();
+    if (!this.commands.has(key)) return false;
+    this.onCommand(key);
+    return true;
+  }
+
+  /** vtable slot 9 — derived classes override. */
+  onCommand() {}
+
+  /** vtable slot 4 — derived classes override; Draw calls it lazily. */
+  load() { this.loaded = true; }
+
+  /**
+   * The phase advance every ported Draw starts with:
+   *   phase += (now - lastTimer) * 0.001 * SPEED
+   * Wall clock, NOT the music clock — see the note in kernel.js.
+   */
+  advancePhase() {
+    const now = this.demo.axGetTimer();
+    this.phase += (now - this.lastTimer) * 0.001 * this.speed;
+    this.lastTimer = now;
+  }
+
+  /**
+   * The lazy-load prologue shared by every Draw: an effect that has never
+   * been loaded loads itself on its first drawn frame, then stamps the timer
+   * so its first phase delta is zero rather than "everything since boot".
+   */
+  beginFrame() {
+    if (!this.loaded) {
+      this.load();
+      this.loaded = true;
+      this.lastTimer = this.demo.axGetTimer();
+      this.phase = 0;
+    }
+    this.advancePhase();
+  }
+
+  /** vtable slot 5 — derived classes override. */
+  draw() {}
+}
+
+/**
+ * The colour-packing idiom shared by kubus, anim and picture: each component
+ * is multiplied by -255, truncated toward zero by __ftol, and accumulated
+ * into an ARGB word. There is no clamping anywhere, so a component above 1.0
+ * or below 0 wraps — preserved deliberately.
+ */
+export function packColorNegative(a, r, g, b) {
+  const t = (v) => Math.trunc(v * -255);
+  const acc = ((t(a) * 256 + t(r)) * 256 + t(g)) * -256 + Math.trunc(b * 255);
+  return acc >>> 0;
+}
