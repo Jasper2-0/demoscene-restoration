@@ -21,6 +21,7 @@ import { FireEffect } from './fire.js';
 import { PictureEffect } from './picture.js';
 import { SphereEffect } from './sphere.js';
 import { KaleidoEffect } from './kaleido.js';
+import { KubusEffect } from './kubus.js';
 
 /**
  * A placeholder that behaves correctly at the ABI level and renders nothing.
@@ -82,6 +83,7 @@ const PORTED = {
   picture: PictureEffect,
   sphere: SphereEffect,
   kaleido: KaleidoEffect,
+  kubus: KubusEffect,
 };
 
 export function buildRegistry() {
