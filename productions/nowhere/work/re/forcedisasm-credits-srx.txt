@@ -1,0 +1,5 @@
+block .text 10001000-10009fff execute=true
+undefined bytes in executable blocks: 25966
+disassembly attempted at 20444 addresses, 523 produced code
+instructions 10822 -> 13221  (+2399)
+functions    309 -> 400  (+91, 90 created here)

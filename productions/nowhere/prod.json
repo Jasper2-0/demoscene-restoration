@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "slug": "nowhere",
+  "title": "Nowhere",
+  "group": "Threestate",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2000-06-17",
+  "party": {
+    "name": "Takeover 2000",
+    "compo": "PC Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 50646,
+    "pouet": 161
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/50646/",
+    "pouet": "https://www.pouet.net/prod.php?which=161",
+    "youtube": "https://www.youtube.com/watch?v=8Pr8D_WITfc"
+  },
+  "credits": [
+    {
+      "name": "Sarix",
+      "role": "Code",
+      "note": "conceived and realized by sarix&stevie (info.txt)"
+    },
+    {
+      "name": "Stevie",
+      "role": "Graphics",
+      "note": "design; conceived and realized by sarix&stevie (info.txt)"
+    },
+    {
+      "name": "Vic",
+      "role": "Music"
+    },
+    {
+      "name": "Sagacity",
+      "role": "Code",
+      "note": "backing code (info.txt)"
+    },
+    {
+      "name": "Kalms",
+      "role": "Code",
+      "note": "extreme coding session (info.txt); credited on Demozoo as assistance"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/threestate/3s-nowhere.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2000/takeover00/demo/3s-nowhere.zip"
+      ],
+      "sha256": "d71f09da490826bf8e6261251889f484fb0ab8c699b86b70dcb4a71ee4ac3f49",
+      "bytes": 6257026,
+      "note": "party release, Takeover 2000"
+    },
+    {
+      "path": "originals/threestate/3s-nowhere-patched.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2000/takeover00/demo/3s-nowhere-patched.zip"
+      ],
+      "sha256": "6391536b56b44f22788a6846b376f6a544aec4cbd7d7cc464796796204b0b2f5",
+      "bytes": 6255407,
+      "note": "2014 patch: Axiom.dll and sound.vic replaced (timestamps 2014-10-20), no changelog shipped — diff against party release during RE"
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "8Pr8D_WITfc",
+      "path": "productions/nowhere/work/reference/nowhere_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": "dc345d0c3f4bd3b0e09c39358b4467cefd5a16c9ff536e40b27d1a420ac5b65f",
+      "alignmentOffsetMs": 92,
+      "captureFps": 60,
+      "note": "designated the good capture by Jasper 2026-08-22. 'Overdoze of the demoscene' channel, uploaded 2019-08-21, 2880x2160 (4:3) VP9 60fps + opus, 205.427 s vs the 206.524 s sound.vic. ALIGNED 2026-08-22 from audio (work/tools/scratch/align-capture.py, mono 8 kHz windows, r 0.85-0.95): show = capture + offset, PIECEWISE - the capture drops ~70 ms between capture 183-186 s (at the slierten scene entry, show 182.4). Segment A (capture 0-183): offset(+capture t) = 0.0930 - 53.5e-6*t seconds (measured 10s:+0.0925 ... 180s:+0.0834). Segment B (capture 186-end): offset = 0.0233 - 53.5e-6*t (189s:+0.0129 ... 198s:+0.0124). Same -53.5 us/s drift in both segments, so one skip, not a rate change. alignmentOffsetMs=92 is segment A near the head, for coarse seeking only; sub-100ms claims must use the piecewise map. Capture misses show 0-0.09 and the tail past show ~205.5 (script exits at 206.4)."
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  }
+}

@@ -124,3 +124,13 @@ tools/winebox/bassstub/BASS.DLL
 productions/genoaux/work/unpacked/hjb_geno/Data/mouthwash.mp3
 # Built FSOUND stub — source and .def are committed, the PE is not.
 tools/winebox/fsoundstub/FSOUND.DLL
+# Nowhere's extracted pack: stevie's artwork, the .zeu scenes and the script,
+# all straight out of nowhere.stv. `work/unpack-stv.mjs` + `work/MANIFEST.sha256`
+# are committed, so the extraction is reproducible and verifiable without this
+# repo redistributing the payload. Same call as lapsus above: nothing ships
+# publicly yet, so it stays out until there is a publication decision — flip
+# this line and commit the files to match energia's unpacked/ if that changes.
+# Rehydrate: `node tools/fetch/originals.mjs nowhere` (or unzip
+# originals/threestate/3s-nowhere.zip), then
+# `node productions/nowhere/work/unpack-stv.mjs`.
+productions/nowhere/work/unpacked/
