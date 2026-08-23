@@ -112,7 +112,13 @@ export class KaleidoEffect extends Effect {
     const cot = Math.cos(60.0) / Math.sin(60.0);
     this.proj.fill(0);
     this.proj[0] = cot;
-    this.proj[5] = cot / (640 / 480);
+    // _22 at 0x1000158f is `FDIVR double [esp+0x5c]` — memory DIVIDED BY st0,
+    // i.e. cot / (demo[0]/demo[1]). demo+0 is the HEIGHT and demo+4 the WIDTH
+    // (NOTES.md, AxiomMain stores them in that order), so the divisor is h/w
+    // and this multiplies by w/h. Getting it the other way round squashes the
+    // disc to an ellipse: the viewport already scales y by H/2 and x by W/2,
+    // so only _22 = _11·(W/H) puts the two pixel scales at 320·cot each.
+    this.proj[5] = cot * (640 / 480);
     this.proj[10] = 1.0;
     this.proj[11] = 1.0;
     dev.SetTransform(D3DTS_VIEW, this.view);

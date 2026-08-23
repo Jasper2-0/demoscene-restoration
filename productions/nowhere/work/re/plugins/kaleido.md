@@ -75,7 +75,7 @@ SetTransform(2 /*VIEW*/, view);
 
 // PROJECTION: cMatrix::Clear, then
 //   _11 = cos(60.0)/sin(60.0)      // f64 60.0 @0x10009180, RADIANS → ≈ 3.12460
-//   _22 = _11 / (screenW/screenH)  // demo[0]/demo[1]  → ≈ 2.34345 at 4:3
+//   _22 = _11 / (demo[0]/demo[1])  // = _11 * (W/H) ≈ 4.16613 at 4:3 — see below
 //   _33 = 1.0, _34 = 1.0, _43 = 0
 SetTransform(3 /*PROJECTION*/, proj);
 
@@ -104,6 +104,29 @@ vp = { (int)vtlx, (int)vtly, 639 (0x27f), 479 (0x1df), 0.0, 1.0 };
 ```
 
 Notes:
+- **`_22`'s aspect term, read instruction by instruction** (0x100014c3–0x10001593), because
+  writing it backwards squashes the disc into an ellipse and nothing else in this plugin
+  can produce that symptom:
+
+  ```
+  100014c3  fld  qword [0x10009180]   ; 60.0
+  100014c9  fcos
+  1000157a  fld  qword [0x10009180]
+  10001580  fsin
+  10001582  fdivp                     ; st0 = cos(60)/sin(60) = 3.124600
+  10001584  fstp qword [esp+0x5c]     ; cot
+  10001588  fild dword [eax]          ; demo+0  = HEIGHT = 480
+  1000158a  fild dword [eax+4]        ; demo+4  = WIDTH  = 640
+  1000158d  fdivp                     ; st0 = 480/640 = 0.75   (h/w)
+  1000158f  fdivr qword [esp+0x5c]    ; st0 = MEM / st0 = cot/0.75 = cot*(4/3)
+  10001593  fstp dword [esp+0x54]     ; _22 = 4.166133
+  ```
+
+  `FDIVR m64fp` is *reversed* divide — `st0 = mem / st0`, not `st0 / mem` — and `eax` is
+  the cAxDemo object (`[0x10009030]` dereferenced twice; the same base is used at
+  0x10001390 for `+0x10`, the material manager). So `_22 = _11·(W/H)`, and the two pixel
+  scales come out equal at 320·cot: the disc is a **circle**, 1:1. Reading either the
+  FDIVR or the demo-field order backwards gives `_11·(H/W)` and a disc 1.78× too wide.
 - `M(θ)` (built inline at 0x10001806–0x1000184a and reused at 0x100018b4–0x100018e8) is `[1][1]=cosθ, [1][2]=sinθ, [2][1]=−sinθ, [2][2]=cosθ` on top of a fresh `cMatrix()`, with **θ = f64 @0x10009178 = 0.0** ⇒ M is the identity. So effectively: draws #3 = RotZ(−rot), #4 = identity (the base wedge drawn twice — brighter under additive blend).
 - Matrix multiply helper `FUN_10001e40 @ 0x10001e40`: `out = A·B` (row-major 4×4, out[i][j] = Σk A[i][k]·B[k][j]).
 - Zeus imports used only for matrix math: `cMatrix::Identity` 0x10009120, `Clear` 0x10009124, `RotateX/Y/Z` 0x10009128/2c/30, ctor 0x10009134.
