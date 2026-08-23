@@ -13,6 +13,7 @@
 import { Effect, PARAM_FLOAT, PARAM_INT, PARAM_STRING } from './base.js';
 import { BackgrEffect } from './backgr.js';
 import { ZeusPlayEffect } from './zeusplay.js';
+import { SbsEffect } from './sbs.js';
 
 /**
  * A placeholder that behaves correctly at the ABI level and renders nothing.
@@ -66,6 +67,7 @@ const STUB_PARAMS = {
 const PORTED = {
   backgr: BackgrEffect,
   zeusplay: ZeusPlayEffect,
+  sbs: SbsEffect,
 };
 
 export function buildRegistry() {

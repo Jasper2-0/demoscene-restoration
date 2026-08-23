@@ -91,7 +91,16 @@ export class Effect {
    * The lazy-load prologue shared by every Draw: an effect that has never
    * been loaded loads itself on its first drawn frame, then stamps the timer
    * so its first phase delta is zero rather than "everything since boot".
+   *
+   * Also usable on its own as `tick()`: it carries ALL the per-frame state an
+   * effect keeps (loaded flag, lastTimer, phase), so a harness can fast-forward
+   * to an instant by ticking without drawing. That is not a shortcut around
+   * the render path — it is how the sweep reaches a sample point without
+   * replaying a million draw calls into a headless context, which cost one
+   * lost WebGL context before it existed.
    */
+  tick() { return this.beginFrame(); }
+
   beginFrame() {
     if (!this.loaded) {
       this.load();

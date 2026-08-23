@@ -136,11 +136,12 @@ export class Demo {
    * the music clock; a harness passes both so a sweep is reproducible, while
    * the live page passes real time and real audio position.
    */
-  step(wallMs, showMs = this.showTimeMs()) {
+  step(wallMs, showMs = this.showTimeMs(), { render = true } = {}) {
     this.wallMs = wallMs;
     this.applyEvents(showMs);
     if (this.finished) return false;
-    this.drawFrame();
+    if (render) this.drawFrame();
+    else for (const fx of this.effects) if (fx.run) fx.tick();
     return true;
   }
 }

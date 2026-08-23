@@ -136,11 +136,16 @@ async function boot() {
       const target = seconds * 1000;
       if (target < showMs) { demo.eventCursor = 0; demo.finished = false; showMs = 0; }
       const dt = 1000 / fps;
+      // Advance clocks and events without rendering, then draw the frame we
+      // actually want. Every effect's phase still accumulates one dt at a
+      // time, so the state at the sample point is the state the demo would
+      // have reached — only the intermediate pixels are skipped.
       while (showMs < target && !demo.finished) {
         showMs = Math.min(target, showMs + dt);
         wallMs += dt;
-        demo.step(wallMs, showMs);
+        demo.step(wallMs, showMs, { render: showMs >= target });
       }
+      if (!demo.finished) demo.drawFrame();
       return { showMs, frame: demo.frame, finished: demo.finished };
     },
     step(dtMs = 1000 / 60) {
