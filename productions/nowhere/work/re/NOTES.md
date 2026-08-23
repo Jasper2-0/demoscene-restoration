@@ -566,6 +566,36 @@ unit face normals, **never renormalized** (length < 1 wherever adjacent
 faces disagree). CalcEnv uses the same accum.xyz/accum.w. This softens the
 env-map exactly where geometry curves — part of the look, preserve.
 
+### Script language — details that decide behaviour (read 2026-08-23)
+
+- **The whole language is case-insensitive because Load lowercases every
+  line as it reads it** (`cAxStr::toLower` at 0x10005fd1, before comments are
+  blanked and before defines are substituted). Load-bearing: script.txt
+  writes `PREDEMo` on five lines, and without that lowercase they would miss
+  the `#define PREDEMO` and be read by atoi as time 0 instead of init.
+- `#define true 1` / `#define false 0` are in the script itself, so every
+  `run true` line reaches the event table as the value **"1"**, not "true".
+- `LoadBaseEffects` @ 0x10003530 scans `*.srx` (and `*.sag`), then registers
+  **one instance per plugin under the plugin's own name** — that is why the
+  timeline can address `sphere`, `fire`, `kubus` with no REGISTER line.
+  Script REGISTERs create ADDITIONAL instances (`332` is a second instance of
+  plugin `33`; the three `credits*` are three instances of `credits`). Cap is
+  100 base effects ("Sarix is lam! maxbaseEffects is t…").
+  Compiled totals for this pack: 27 textures, 23 materials, **36 instances**
+  (14 plugins + 22 distinct REGISTER names), 196 events, 85 of them PREDEMO.
+- **Material keywords are matched by a chain of equality tests with no else
+  and no diagnostic — unknown keywords are silently ignored.** smoke.txt
+  writes `envcalc` where it means `calcenv` (the string `envcalc` does not
+  exist anywhere in Axiom), so `smokemat` gets NO env mode. Nobody noticed
+  because the smoke plugin computes its own env UVs. Preserved.
+- `calcenv` resolves against the textures the material ended up with:
+  two textures → env mode 2 (UVs into TEX2), one → mode 1 (into TEX1),
+  none → 0. `cull none|cw|ccw` maps to D3DCULL 1/2/3. `additive` and
+  `envmodulate` are flags.
+- Watch out when counting the pack with the shell: `kubus/kubus.txt` has NO
+  trailing newline, so `cat script.txt */*.txt | grep -c register` fuses it
+  onto the next file and returns 21 instead of 22.
+
 ### Script compiler (cAxScript::Load @ 0x10005f80, Translate @ 0x10006530)
 
 Translate tokenizes line-wise; first token lowercased and classified:

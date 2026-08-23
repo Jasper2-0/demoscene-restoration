@@ -6,6 +6,18 @@
 
 Production-local tools (in `work/`, not scratch):
 
+- `verify/script-check.mjs` — CHECK, the script compiler against the SHIPPED
+  script.txt and its includes: counts, the declared end (206400 / sound
+  206488), event targets resolving, PREDEMO ordering, calcenv resolution, and
+  the preserved `envcalc` typo. Validated by two defects
+  (`SCRIPT_CHECK_SABOTAGE=order|env`). It found four real bugs in the
+  compiler on its first run — missing case-insensitivity, missing
+  plugin-name instances, and two thresholds I had guessed instead of counted.
+
+- `verify/fvf-check.mjs` — CHECK, vertex-format arithmetic of the shared
+  minid3d7 shim; pins the two formats lost vegas ships to their historic
+  numbers as literals. Validated by `FVF_CHECK_SABOTAGE=offset`.
+
 - `verify/zeu-check.mjs` — CHECK, properties of the ported scene loader
   (`web/js/zeu.js`): per-bucket counts against the file's own declarations,
   index range, reversed winding compared by POSITION against the file, normals
