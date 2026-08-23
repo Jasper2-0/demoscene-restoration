@@ -13,6 +13,7 @@ import { Demo, SCREEN_WIDTH, SCREEN_HEIGHT } from './kernel.js';
 import { compileScript, buildMaterials } from './script.js';
 import { buildRegistry, ALL_PLUGINS, stubbedPlugins, portedPlugins } from './effects/registry.js';
 import { Texture, decodePcxAsAlpha } from './materials.js';
+import { loadZeu } from './zeu.js';
 
 const params = new URLSearchParams(location.search);
 const PACK = 'assets/stv';
@@ -22,6 +23,12 @@ const packText = async (path) => {
   const res = await fetch(`${PACK}/${rel}`);
   return res.ok ? res.text() : null;
 };
+
+async function loadPackBytes(path) {
+  const rel = String(path).replace(/^\.[\\/]/, '').replace(/\\/g, '/');
+  const res = await fetch(`${PACK}/${rel}`);
+  return res.ok ? new Uint8Array(await res.arrayBuffer()) : null;
+}
 
 /** Decode a pack image; JPEG through the browser, PCX through our decoder. */
 async function loadPackImage(path) {
@@ -57,13 +64,33 @@ async function boot() {
   // Images an effect asks for at `execute load` time. Pre-decoded here so the
   // effects stay synchronous, exactly as the original's blocking loads are.
   const imageCache = new Map();
+  const want = new Set();
+  // Two sources, and missing either leaves geometry untextured: images an
+  // effect loads by event (`<inst> filename <path>` / `alphaname`), and images
+  // a `texture` DECLARATION names in an effect's .txt. The declarations never
+  // appear as event values, so populating the cache from events alone gives
+  // every scene mesh a null texture — which renders as flat white and looks
+  // like a material bug rather than a missing load.
   for (const e of compiled.events) {
-    if (e.param === 'filename' || e.param === 'alphaname') {
-      if (/\.(jpg|pcx)$/i.test(e.value) && !imageCache.has(e.value)) {
-        imageCache.set(e.value, await loadPackImage(e.value));
-      }
+    if (e.param === 'filename' || e.param === 'alphaname') want.add(e.value);
+  }
+  for (const t of compiled.textures) want.add(t.path);
+  for (const path of want) {
+    if (/\.(jpg|pcx)$/i.test(path) && !imageCache.has(path)) {
+      imageCache.set(path, await loadPackImage(path));
     }
   }
+  // .zeu scenes an effect asks for at `execute load` time, pre-parsed for the
+  // same reason the images are: the original's loads block, so ours can too.
+  const sceneCache = new Map();
+  for (const e of compiled.events) {
+    if (e.param === 'filename' && /\.zeu$/i.test(e.value) && !sceneCache.has(e.value)) {
+      const bytes = await loadPackBytes(e.value);
+      sceneCache.set(e.value, bytes ? loadZeu(bytes) : null);
+    }
+  }
+  demo.loadScene = (filename) => sceneCache.get(filename) ?? null;
+
   demo.loadImage = (filename, alphaname) => {
     const base = imageCache.get(filename);
     if (!base) return null;

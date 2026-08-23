@@ -12,6 +12,7 @@
 // unported effect must be visible as a hole, never as a quietly black scene.
 import { Effect, PARAM_FLOAT, PARAM_INT, PARAM_STRING } from './base.js';
 import { BackgrEffect } from './backgr.js';
+import { ZeusPlayEffect } from './zeusplay.js';
 
 /**
  * A placeholder that behaves correctly at the ABI level and renders nothing.
@@ -64,6 +65,7 @@ const STUB_PARAMS = {
 /** Plugins with a real port. */
 const PORTED = {
   backgr: BackgrEffect,
+  zeusplay: ZeusPlayEffect,
 };
 
 export function buildRegistry() {
