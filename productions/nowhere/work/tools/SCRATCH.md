@@ -6,6 +6,15 @@
 
 Production-local tools (in `work/`, not scratch):
 
+- `verify/zeu-check.mjs` — CHECK, properties of the ported scene loader
+  (`web/js/zeu.js`): per-bucket counts against the file's own declarations,
+  index range, reversed winding compared by POSITION against the file, normals
+  averaged-not-normalized, camera/Target binding. Validated by two deliberate
+  defects (`ZEU_CHECK_SABOTAGE=winding|normalize`), both of which make it
+  exit 1. It earned its keep on its first run: it found two real defects in
+  the loader (an over-strict dedup assertion, and NaN normals treated as an
+  error when they are the original's own behaviour on zero-area faces).
+
 - `verify/spline-check.mjs` — CHECK, 10 decidable properties of the ported
   cSpline evaluator (ease identity/monotonicity, two-key linearity,
   endpoint hold, key continuity, cursor-independence, Catmull-Rom interior

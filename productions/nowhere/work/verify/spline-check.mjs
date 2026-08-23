@@ -315,7 +315,7 @@ else ok(`corpus contains ${multi.length} multi-key splines (of ${corpus.length})
 }
 
 // --- property 7: the corpus preconditions this port's verified envelope ----
-// MEASURED 2026-08-23 over all 8 shipped scenes: every ANIMATED (multi-key)
+// MEASURED 2026-08-23 over all 11 shipped scenes: every ANIMATED (multi-key)
 // spline has tension = continuity = bias = easeTo = easeFrom = 0. The nonzero
 // values that do occur (134 tension / 155 continuity / 90 bias / 36 easeTo /
 // 102 easeFrom of 628 keys) sit exclusively on SINGLE-KEY splines, where the

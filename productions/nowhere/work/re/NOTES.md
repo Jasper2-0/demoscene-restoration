@@ -170,11 +170,11 @@ pass 2 inverted). Gating read out of the handlers: **pass 1 loads CAMERA
 need cameras to exist because a helper whose first string is "Target" calls
 cCamera::SetTarget on its parent camera. SCENE runs in both passes.
 
-### .zeu grammar — CONFIRMED against all 8 shipped files
+### .zeu grammar — CONFIRMED against all 11 shipped files
 
 Full grammar with per-field provenance lives in the header of
 `../parse-zeu.mjs` (a CHECK: exact chunk-boundary + EOF + monotonic-key-time
-+ index-range assertions; all 8 files pass). Summary:
++ index-range assertions; all 11 files pass). Summary:
 
 - chunk: u16 id, u32 size incl the 6-byte header; children follow the
   handler's fixed part inside the chunk. String: u8 len + raw bytes, no NUL.
@@ -541,6 +541,20 @@ normal n (4-wide): u = (M00·nx+M10·ny+M20·nz)·(1/n.w)·0.5+0.5,
 v = (M01·nx+M11·ny+M21·nz)·(1/n.w)·0.5+0.5 — written to UV1 when material
 +0x14 == 1, else UV2 (env mode 2). Constants: 1.0/0.5 are f64 at
 0x10011138/0x10011190.
+
+### Two data quirks the ported loader must reproduce (found 2026-08-23)
+
+- **NaN normals are correct.** `tv01`..`tv04` in flower/flower2 are FLAT
+  quads exported as 8-vertex boxes: 4 vertex pairs coincide, so 8 of each
+  mesh's 12 faces have zero area. CalcNormals divides by the unguarded
+  `sqrt(0)`, so those vertices get NaN normals in the original too (x87:
+  1/0 → inf, inf*0 → NaN). Harmless because the `screen` material has no
+  `calcenv` and lighting is off. 64 vertices across the corpus.
+- **Buckets may declare more vertices than they use.** slierten's
+  `sliertmat` declares 3376 and references 3374. AllocateVertices takes the
+  declared count and the fill loop only touches referenced ones, so two
+  slots stay uninitialised heap in the original; they are unreachable
+  through the index buffer. The port zeroes them (deterministic, invisible).
 
 ### c3dObject::CalcNormals @ 0x10003a00 — averaged, non-unit normals
 

@@ -39,7 +39,7 @@ export function ease(u, a, b) {
  * One key of a spline. `value` is 1 (scalar), 3 (vector) or 4 (quaternion)
  * floats; `dd`/`ds` are the incoming/outgoing tangents CompDeriv computes.
  *
- * File field order — CONFIRMED against all 8 shipped scenes:
+ * File field order — CONFIRMED against all 11 shipped scenes:
  *   i32 time, f32 tension, f32 continuity, f32 bias, f32 easeTo, f32 easeFrom
  * The engine's sKey stores them at +4 tension, +8 bias, +0xc continuity,
  * +0x10 easeTo, +0x14 easeFrom — i.e. it swaps continuity and bias on load.
