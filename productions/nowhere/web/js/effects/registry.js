@@ -18,6 +18,8 @@ import { CreditsEffect } from './credits.js';
 import { AnimEffect } from './anim.js';
 import { GreetsEffect } from './greets.js';
 import { FireEffect } from './fire.js';
+import { PictureEffect } from './picture.js';
+import { SphereEffect } from './sphere.js';
 
 /**
  * A placeholder that behaves correctly at the ABI level and renders nothing.
@@ -76,6 +78,8 @@ const PORTED = {
   anim: AnimEffect,
   greets: GreetsEffect,
   fire: FireEffect,
+  picture: PictureEffect,
+  sphere: SphereEffect,
 };
 
 export function buildRegistry() {
