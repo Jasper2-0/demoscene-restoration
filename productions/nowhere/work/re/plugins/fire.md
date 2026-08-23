@@ -107,3 +107,33 @@ No explicit render-state changes — blending comes entirely from the material (
 - Vertex-corner ordering above is derived from write offsets; exact mapping only matters if the .zeu box's normals/UVs per corner matter (they are untouched originals).
 - Slot 0's semantic (writes cAxStr at +0x08) is unknown (likely SetOwner/group name). Harmless.
 - __ftol uses default FPU rounding in these builds (round-to-nearest via CRT __ftol truncates: it sets truncation mode) — `i = trunc(objectsize)`, `c = trunc(colorf)`.
+
+
+## 9. KNOWN DEVIATION and an uninitialised parameter (2026-08-23)
+
+**`objectsize` has no initialiser.** The ctor's disassembly does
+`LEA EBP,[ESI + 0xcd8]` to register the parameter and then never writes that
+dword; only `+0xcdc` (stevieparm = 30.0) and `+0xce0` (stevieadd = 4.0) get
+defaults. The shipped script sets stevieparm and stevieadd for `fire` but
+never objectsize. So the half-size of every cube is whatever
+`operator_new(0xce4)` handed back — uninitialised heap.
+
+That value cannot be recovered by reading, and it cannot be recovered from the
+capture either. Fitting it against the reference frame at show 155.3 s gives a
+flat SSIM curve — 5:0.416, 10:0.523, 15:0.532, 20:0.516, 25:0.512, 30:0.504,
+40:0.486 — a shallow bump with no real peak, which says the cube size is NOT
+what makes the port differ from the capture. Taking the 15 would be exactly
+the kind of convincing-looking empirical fit METHOD.md warns about. The port
+keeps 10 as an explicitly marked placeholder.
+
+**The scene still does not match the capture.** An SSIM scan of the port's
+frame against reference frames from 143 s to 167 s is flat at 0.47-0.54 with
+no peak, so it is not a phase offset either. All the curve constants were
+re-read from .rdata and are exactly as documented above (including that
+`sqrt(1.87 - t*t)` genuinely goes negative for the last two of the 914
+iterations, so the original produces two NaN cubes as well).
+
+What would settle it: running the original under the Wine oracle and reading
+back both the objectsize dword and the actual draw stream. Until then fire is
+a KNOWN DEVIATION — right curve family, right colours, right camera, wrong
+cube field density.
