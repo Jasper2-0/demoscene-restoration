@@ -44,7 +44,21 @@ async function loadPackImage(path) {
   return { width: bmp.width, height: bmp.height, rgba: new Uint8Array(data.data.buffer) };
 }
 
+/**
+ * A status line over the canvas. Booting decodes 27 textures, 24 sprite frames
+ * and 11 scenes before the first frame, which is a second or two of black on a
+ * cold load — indistinguishable from a broken page without this.
+ */
+function makeOverlay() {
+  const el = document.createElement('div');
+  el.id = 'status';
+  el.textContent = 'loading\u2026';
+  document.body.appendChild(el);
+  return el;
+}
+
 async function boot() {
+  const overlay = makeOverlay();
   const canvas = document.getElementById('screen');
   canvas.width = SCREEN_WIDTH;
   canvas.height = SCREEN_HEIGHT;
@@ -58,6 +72,7 @@ async function boot() {
     includes.set(m[1], await packText(m[1]));
   }
   const compiled = compileScript(rootText, (p) => includes.get(p) ?? null, { plugins: ALL_PLUGINS });
+  overlay.textContent = 'decoding assets\u2026';
 
   const demo = new Demo(device, { plugins: buildRegistry() });
 
@@ -152,8 +167,23 @@ async function boot() {
 
   demo.build(compiled);
 
-  const audio = params.get('mute') === '1' ? null : new Audio('assets/sound.vic');
-  if (audio) { audio.preload = 'auto'; demo.audio = audio; }
+  // The soundtrack is an MP3 that the release named `sound.vic`, and no static
+  // server has a MIME type for `.vic` — ours and GitHub Pages both send
+  // application/octet-stream, which a browser may refuse to decode. Fetching
+  // it and re-wrapping the bytes as audio/mpeg removes the dependency on the
+  // host's MIME table entirely.
+  let audio = null;
+  if (params.get('mute') !== '1') {
+    try {
+      const res = await fetch('assets/sound.vic');
+      if (res.ok) {
+        const blob = new Blob([await res.arrayBuffer()], { type: 'audio/mpeg' });
+        audio = new Audio(URL.createObjectURL(blob));
+        audio.preload = 'auto';
+        demo.audio = audio;
+      }
+    } catch { /* fall through to the silent clock below */ }
+  }
 
   const stepped = params.get('step') === '1';
   const seek = parseFloat(params.get('t') ?? '');
@@ -186,7 +216,10 @@ async function boot() {
       showMs += dtMs; wallMs += dtMs;
       return demo.step(wallMs, showMs);
     },
-    get showMs() { return showMs; },
+    // The effective show clock: the MP3 position when there is audio, the
+    // wall clock when there is not. Reporting the local variable instead would
+    // read 0 for the entire run of an audio-driven page.
+    get showMs() { return demo.audio ? demo.showTimeMs() : showMs; },
     glError: () => device.gl.getError(),
   };
 
@@ -200,8 +233,36 @@ async function boot() {
       if (!demo.audio) showMs += dt;
       if (demo.step(wallMs, demo.audio ? demo.showTimeMs() : showMs)) requestAnimationFrame(frame);
     };
-    if (demo.audio) demo.audio.play().catch(() => {});
-    requestAnimationFrame(frame);
+
+    // THE SHOW CLOCK IS THE MP3 POSITION. That is faithful — it is what
+    // cAxPlayer::GetPosition returns — but it means a browser that blocks
+    // autoplay leaves currentTime pinned at 0, no timeline event ever fires,
+    // and the page sits on a black screen indefinitely. The first `sbs run
+    // true` is at exactly 0 ms and the ladder fires on `time < pos`, so even
+    // the opening effect never starts.
+    //
+    // So: try to play, and if the browser refuses, say so and wait for a
+    // click rather than pretending to run.
+    const start = () => {
+      overlay.remove();
+      requestAnimationFrame(frame);
+    };
+    if (demo.audio) {
+      demo.audio.play().then(start).catch(() => {
+        overlay.textContent = 'click to start';
+        overlay.style.cursor = 'pointer';
+        const go = () => {
+          document.removeEventListener('pointerdown', go);
+          demo.audio.play().catch(() => { demo.audio = null; });  // silent fallback
+          start();
+        };
+        document.addEventListener('pointerdown', go);
+      });
+    } else {
+      start();
+    }
+  } else {
+    overlay.remove();
   }
 
   window.__ready = true;

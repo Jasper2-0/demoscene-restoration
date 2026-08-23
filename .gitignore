@@ -136,6 +136,14 @@ tools/winebox/fsoundstub/FSOUND.DLL
 productions/nowhere/work/unpacked/
 # Nowhere's web tree symlinks the extracted pack in as its assets; the pack
 # itself is ignored above, so the link would dangle in a fresh clone. It is
-# recreated by `ln -s ../../work/unpacked/stv productions/nowhere/web/assets/stv`
+# recreated by `ln -s ../../work/unpacked/stv productions/nowhere/web/assets/stv
+# ...and the soundtrack, which is NOT inside nowhere.stv — it is a separate
+# file in the release zip. Recreate with
+# `ln -s ../../../../originals/threestate/3s-nowhere/sound.vic productions/nowhere/web/assets/sound.vic`.
+productions/nowhere/web/assets/sound.vic`
 # after unpack-stv.mjs runs.
 productions/nowhere/web/assets/stv
+# ...and the soundtrack, which is NOT inside nowhere.stv — it is a separate
+# file in the release zip. Recreate with
+# `ln -s ../../../../originals/threestate/3s-nowhere/sound.vic productions/nowhere/web/assets/sound.vic`.
+productions/nowhere/web/assets/sound.vic
