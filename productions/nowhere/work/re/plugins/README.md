@@ -9,6 +9,10 @@ All 14 shipped plugins are now specified: the 11 here plus **kubus**,
 **backgr** and **ZeusPlay**, whose specs live in `../NOTES.md` (they were
 read before this directory existed).
 
+**All 14 are also ported** — `productions/nowhere/web/js/effects/` — and every
+scene of the demo renders. `work/verify/sweep.mjs` drives the show front to
+back and reports per scene; its stub list is empty.
+
 | plugin | what it is | script instances | slot |
 |---|---|---|---|
 | `sbs.md` | 40×20 UV-rippled double-textured fullscreen grid (intro + outro) | sbs | 0–8.5 s, 196.2–206.4 s |

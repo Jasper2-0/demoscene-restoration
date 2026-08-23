@@ -4,12 +4,16 @@
 // because that is what LoadBaseEffects registers them under and what the
 // script's REGISTER lines refer to.
 //
-// STUBS ARE DECLARED, NOT HIDDEN. A plugin that has been specified in
-// work/re/plugins/ but not yet ported gets a StubEffect: it registers the
-// parameters the script sets on it so the timeline runs end to end and the
-// event dispatcher is exercised, and it draws nothing. `stubbedPlugins()`
-// reports them, and the sweep harness prints the list with every run — an
-// unported effect must be visible as a hole, never as a quietly black scene.
+// ALL FOURTEEN PLUGINS ARE PORTED — `stubbedPlugins()` returns nothing and the
+// sweep prints an empty stub list.
+//
+// The stub machinery below is kept deliberately. It is what made the port
+// possible to build incrementally: an unported plugin still registered the
+// parameters the script sets on it, so the timeline ran end to end and the
+// event dispatcher was exercised from the first day, and every sweep printed
+// which scenes were holes rather than letting them pass as black frames. The
+// STUB_PARAMS table also remains the compact record of which parameters the
+// shipped script actually sets on each plugin.
 import { Effect, PARAM_FLOAT, PARAM_INT, PARAM_STRING } from './base.js';
 import { BackgrEffect } from './backgr.js';
 import { ZeusPlayEffect } from './zeusplay.js';
