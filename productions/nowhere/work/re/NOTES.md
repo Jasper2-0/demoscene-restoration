@@ -528,11 +528,20 @@ world-Y against dir ((−dx·dy, 1−dy·dy, −dz·dy) normalized); if ‖up‖
 the same Y branch is (redundantly) retried, then a Z-axis fallback
 (−dx·dz, −dy·dz, 1−dz·dz). right = up × dir. D3D LH view rows [r|u|d] with
 −dot translations. Then Roll(−rollSpline). Projection:
-SetProjection(near+0xd8, far+0xdc, fovDeg×π/180 [0x10011198], w, h) where
-w,h = demo[0],demo[1] (ints, the screen size):
-xScale = cot(fov/2), **yScale = cot(fov/2)/(w/h)** (fov is HORIZONTAL —
-nonstandard vs D3DX fovY), Q=far/(far−near), M[2][2]=Q, M[3][2]=−Q·near,
-M[2][3]=1.
+SetProjection(near+0xd8, far+0xdc, fovDeg×π/180 [0x10011198], demo[0],
+demo[1]). **demo+0 is the HEIGHT (0x1e0 = 480) and demo+4 the WIDTH
+(0x280 = 640)** — AxiomMain stores them in that order (axiom-decomp.c:50-51),
+so the two arguments are (h, w), not (w, h):
+xScale = cot(fov/2), **yScale = cot(fov/2)/(h/w) = cot(fov/2)·(w/h)** —
+the vertical field of view is NARROWER than the horizontal one. fov is
+HORIZONTAL, in degrees (nonstandard vs D3DX's fovY). Q=far/(far−near),
+M[2][2]=Q, M[3][2]=−Q·near, M[2][3]=1.
+Reading the pair as (w, h) inverts the aspect term, widens the vertical view
+by (4/3)² and shows far too much of every scene — it presents as "the camera
+is too far back", not as a projection bug. Caught by comparing greets against
+the capture: the helix filled the reference frame and sat small in the port.
+Clip planes: cCamera's constructor ends with **SetClip(10.0, 5000.0)**
+(0x10004559) and nothing else ever changes them.
 
 ### c3dObject::CalcEnv @ 0x10003c60 — sphere-map UV generation
 

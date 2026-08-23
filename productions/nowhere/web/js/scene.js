@@ -68,7 +68,14 @@ export function setProjection(m, near, far, fovDegrees, width, height) {
   const cot = Math.cos(half) / Math.sin(half);
   const q = far / (far - near);
   m[0] = cot;                       // _11
-  m[5] = cot / (width / height);    // _22
+  // _22 = cot / (demo[0] / demo[1]) — and demo+0 is the HEIGHT (0x1e0 = 480)
+  // while demo+4 is the WIDTH (0x280 = 640), stored in that order by
+  // AxiomMain. So the divisor is h/w and the vertical scale is cot * (w/h),
+  // i.e. the vertical field of view is NARROWER than the horizontal one.
+  // Reading the pair as (width, height) inverts it, which widens the vertical
+  // view by 16/9ths and shows far too much of every scene — it looks like the
+  // camera is too far back rather than like a projection error.
+  m[5] = cot * (width / height);    // _22
   m[10] = q;                        // _33
   m[11] = 1;                        // _34  (D3D left-handed, w = z)
   m[14] = -q * near;                // _43
