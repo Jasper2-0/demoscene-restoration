@@ -91,6 +91,40 @@ async function boot() {
   }
   demo.loadScene = (filename) => sceneCache.get(filename) ?? null;
 
+  // anim's frame lists are pack text files named by an event value; the PCX
+  // frames they name are not, so both are pulled in here.
+  const textCache = new Map();
+  for (const e of compiled.events) {
+    if (e.param === 'filename' && /\.txt$/i.test(e.value) && !textCache.has(e.value)) {
+      textCache.set(e.value, await packText(e.value));
+    }
+  }
+  const spriteFrames = new Set();
+  for (const text of textCache.values()) {
+    for (const line of String(text ?? '').split(/\r?\n/)) {
+      const n = line.trim();
+      if (/\.pcx$/i.test(n)) spriteFrames.add(n);
+    }
+  }
+  for (const n of spriteFrames) if (!imageCache.has(n)) imageCache.set(n, await loadPackImage(n));
+  demo.loadText = (filename) => textCache.get(filename) ?? null;
+
+  // cAxTextureManager::AddTexture(name, "primary", file, false, "ALPHA") —
+  // the "ALPHA" keyword sets the has-alpha flag WITHOUT a separate mask file,
+  // because the PCX's own palette index is the alpha channel.
+  const spriteIds = new Map();
+  demo.addSpriteTexture = (path) => {
+    if (spriteIds.has(path)) return spriteIds.get(path);
+    const img = imageCache.get(path);
+    if (!img) return -1;
+    const handle = device.createTexture(img.rgba, img.width, img.height, 0);
+    const id = demo.textures.add(new Texture(path, {
+      stage: 0, hasAlpha: true, width: img.width, height: img.height, glTexture: handle,
+    }));
+    spriteIds.set(path, id);
+    return id;
+  };
+
   demo.loadImage = (filename, alphaname) => {
     const base = imageCache.get(filename);
     if (!base) return null;

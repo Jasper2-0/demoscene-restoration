@@ -15,6 +15,7 @@ import { BackgrEffect } from './backgr.js';
 import { ZeusPlayEffect } from './zeusplay.js';
 import { SbsEffect } from './sbs.js';
 import { CreditsEffect } from './credits.js';
+import { AnimEffect } from './anim.js';
 
 /**
  * A placeholder that behaves correctly at the ABI level and renders nothing.
@@ -70,6 +71,7 @@ const PORTED = {
   zeusplay: ZeusPlayEffect,
   sbs: SbsEffect,
   credits: CreditsEffect,
+  anim: AnimEffect,
 };
 
 export function buildRegistry() {
