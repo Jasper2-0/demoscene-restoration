@@ -80,6 +80,27 @@ export class Demo {
   }
 
   /**
+   * Rewind to the state the demo is in before its first frame.
+   *
+   * Rewinding the event cursor alone is NOT enough and the difference is not
+   * subtle: every effect keeps its own phase and lastTimer, so replaying the
+   * timeline without rebuilding them leaves phases carrying all the wall time
+   * spent in the abandoned future. A sweep that sampled 22.7s and then 14.8s
+   * reached 28s with a credits phase of 891 instead of 210 — the geometry had
+   * animated four times too far and left the screen, which looks exactly like
+   * an effect that fails to draw.
+   */
+  reset() {
+    this.eventCursor = 0;
+    this.finished = false;
+    this.frame = 0;
+    this.wallMs = 0;
+    this.effects = [];
+    this.effectsByName = new Map();
+    if (this.script) this.build(this.script);
+  }
+
+  /**
    * The event ladder from cAxDemo::Run. Events are applied in FILE ORDER while
    * their timestamp is strictly less than the current show position, and the
    * cursor never rewinds — a slow frame therefore catches up by applying

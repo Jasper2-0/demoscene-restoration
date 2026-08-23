@@ -154,8 +154,13 @@ export class Camera extends SceneObject {
     this.roll = 0;
     this.fov = 45;
     this.target = null;                 // +0xc0, set by a "Target" helper
-    this.near = 1;                      // +0xd8
-    this.far = 10000;                   // +0xdc
+    // cCamera::cCamera @ 0x10004490 ends with SetClip(10.0, 5000.0), so these
+    // are the engine's own defaults and nothing in the .zeu or the plugins
+    // ever changes them. They are not cosmetic: with a near/far of 1/10000
+    // every scene lands at device depth ~0.9994, and sbs — which fills the
+    // screen at z=0.999 with depth writes on — then occludes the entire demo.
+    this.near = 10;                     // +0xd8
+    this.far = 5000;                    // +0xdc
     this.view = new Float64Array(16);
     this.projection = new Float64Array(16);
   }

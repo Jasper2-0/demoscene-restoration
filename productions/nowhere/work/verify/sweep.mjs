@@ -47,7 +47,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { withPage, warmUp, shootCanvas, assertClean } from '../../../../tools/harness/index.mjs';
+import { withPage, warmUp, assertClean } from '../../../../tools/harness/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(here, '..', '..', '..', '..');
@@ -93,7 +93,12 @@ await withPage(
       }
       const exit = window.__demo.compiled.events.find((e) => e.target === 'system' && e.param === 'core');
       for (const [name, start] of open) out.push({ name, start, end: exit?.timeMs ?? start + 1000 });
-      out.sort((a, b) => a.start - b.start || a.name.localeCompare(b.name));
+      // Sorted by the instant each is SAMPLED, not by when it starts: the
+      // sweep walks time forwards, so a scene whose slot starts earlier but
+      // whose midpoint is later is visited later. Seeking backwards works
+      // (Demo.reset rebuilds the effects) but replays the whole timeline, so
+      // ordering the samples avoids paying for it 33 times.
+      out.sort((a, b) => (a.start + a.end) - (b.start + b.end) || a.name.localeCompare(b.name));
       return out;
     });
 
@@ -117,7 +122,17 @@ await withPage(
       const glErr = await page.evaluate(() => window.__demo.glError());
       const running = await page.evaluate(() => window.__demo.demo.effects.filter((f) => f.run).map((f) => f.instanceName));
 
-      const png = await shootCanvas(page);
+      // Capture from the canvas BACKING STORE, in the same page task as the
+      // draw. tools/harness's shootCanvas takes an element screenshot, which
+      // composites at the element's CSS size (900x675 here) and, in stepped
+      // mode, can hand back a composite from before the last draw — the frame
+      // read back by GL had the credits text in it while the screenshot did
+      // not. Going through toDataURL keeps the image at the real 640x480 and
+      // keeps pixel coordinates equal to canvas coordinates, which is also
+      // what makes a crop of a shot comparable to a readPixels probe.
+      const png = Buffer.from(await page.evaluate(
+        () => document.getElementById('screen').toDataURL('image/png').slice('data:image/png;base64,'.length),
+      ), 'base64');
       // "Non-empty" = more than one distinct pixel value in the frame. A frame
       // that is a single flat colour has had nothing drawn into it (the clear
       // colour is black and no ported effect paints a uniform screen).

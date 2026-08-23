@@ -134,7 +134,7 @@ async function boot() {
     /** Advance to an absolute show time, running the event ladder in order. */
     seek(seconds, { fps = 60 } = {}) {
       const target = seconds * 1000;
-      if (target < showMs) { demo.eventCursor = 0; demo.finished = false; showMs = 0; }
+      if (target < showMs) { demo.reset(); showMs = 0; wallMs = 0; }
       const dt = 1000 / fps;
       // Advance clocks and events without rendering, then draw the frame we
       // actually want. Every effect's phase still accumulates one dt at a
