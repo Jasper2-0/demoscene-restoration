@@ -24,6 +24,7 @@
 // audio clock, however tempting that is for reproducibility. Doing so would
 // change every effect's motion.
 import { MaterialManager, TextureManager } from './materials.js';
+import { D3DCLEAR_TARGET, D3DCLEAR_ZBUFFER } from './shared/minid3d7.js';
 
 export const SCREEN_WIDTH = 640;    // sAxiomSettings +0x18, set by demo.exe
 export const SCREEN_HEIGHT = 480;   // sAxiomSettings +0x1c
@@ -145,7 +146,16 @@ export class Demo {
   /** cAxDemo::Draw @ 0x100028d0. */
   drawFrame() {
     const dev = this.device;
-    dev.Clear(this.clearColor);
+    // ID3DXContext::Clear takes FLAGS, and Axiom passes the global set to 3
+    // at 0x1000?: D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER. The colour comes from
+    // SetClearColor, not from this call.
+    //
+    // Passing the colour here instead of the flags means 0xff000000 & 1 == 0,
+    // so NOTHING is cleared — colour or depth. The demo then accumulates every
+    // frame on top of the last, and a scene that has ended stays on screen
+    // under the next one. It presented as "the sphere effect is still running
+    // during kaleido", which is the one thing it was not.
+    dev.Clear(D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, this.clearColor, 1.0);
     dev.BeginScene();
     this.drawEffects();
     dev.EndScene();
