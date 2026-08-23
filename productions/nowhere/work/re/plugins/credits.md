@@ -111,7 +111,18 @@ modified, this effect is UV+diffuse only):
 
 ```
 xs = x/360; ys = y/360; zs = z/360
-a  = atan2f-style FPATAN: a = atan(zs / xs)        // NOT full atan2 — see notes
+a  = FPATAN with TWO operands = atan2(zs, xs), range (-pi, pi]
+     // CORRECTED 2026-08-24. This line previously read "NOT full atan2".
+     // The disassembly at 0x100016df is `fld st0` / `fld [esp+0x1c]` /
+     // `fpatan`, i.e. two values on the x87 stack, and FPATAN takes the
+     // quadrant from both signs. It IS atan2, and it has to be: the branch
+     // below wraps `a` into [0, 2pi) and reflects about pi, which is
+     // unreachable if `a` can only be (-pi/2, pi/2).
+     //
+     // Porting it as Math.atan(zs/xs) collapses the sphere's back hemisphere
+     // onto its front, forces cos(a') >= 0 for every vertex, and so pins every
+     // u at or above scroll + 0.5. Under this effect's CLAMP addressing the
+     // whole sphere then samples one edge column and the credit text vanishes.
 r  = sqrt(xs² + zs²)
 d  = 1 + 2·|xs|·pow(r, e)        // e = 1.2000000477 (sphere1), 1.5 (sphere2)
 if (−π/2 < a < π/2)   a' = a / d

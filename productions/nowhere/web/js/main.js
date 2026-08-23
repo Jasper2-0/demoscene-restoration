@@ -5,6 +5,8 @@
 //   ?t=<seconds>   seek the show clock (the harness uses this to sample)
 //   ?step=1        do not run free: advance only when __demo.step() is called
 //   ?mute=1        build without audio (the wall clock then drives the show)
+//   ?inspect=1     implement the tools/inspect adapter contract and let the
+//                  tooling drive every frame: no audio, no autoplay, no loop.
 //   ?keep=1        preserveDrawingBuffer, so a harness can read the frame back
 //                  in a LATER task than the one that drew it. Off by default:
 //                  it costs performance and the live page never needs it.
@@ -97,14 +99,21 @@ async function boot() {
   }
   // .zeu scenes an effect asks for at `execute load` time, pre-parsed for the
   // same reason the images are: the original's loads block, so ours can too.
-  const sceneCache = new Map();
+  // The BYTES are cached, not the parsed scene: effects rebuild geometry into
+  // the scene they are handed (greets replaces Spring01 entirely, slierten
+  // snapshots Slierten's vertices), so handing out the same object twice means
+  // the second load snapshots the FIRST run's deformed mesh. Parsing is cheap
+  // and this keeps every load pristine.
+  const sceneBytes = new Map();
   for (const e of compiled.events) {
-    if (e.param === 'filename' && /\.zeu$/i.test(e.value) && !sceneCache.has(e.value)) {
-      const bytes = await loadPackBytes(e.value);
-      sceneCache.set(e.value, bytes ? loadZeu(bytes) : null);
+    if (e.param === 'filename' && /\.zeu$/i.test(e.value) && !sceneBytes.has(e.value)) {
+      sceneBytes.set(e.value, await loadPackBytes(e.value));
     }
   }
-  demo.loadScene = (filename) => sceneCache.get(filename) ?? null;
+  demo.loadScene = (filename) => {
+    const bytes = sceneBytes.get(filename);
+    return bytes ? loadZeu(bytes) : null;
+  };
 
   // anim's frame lists are pack text files named by an event value; the PCX
   // frames they name are not, so both are pulled in here.
@@ -173,7 +182,7 @@ async function boot() {
   // it and re-wrapping the bytes as audio/mpeg removes the dependency on the
   // host's MIME table entirely.
   let audio = null;
-  if (params.get('mute') !== '1') {
+  if (params.get('mute') !== '1' && params.get('inspect') !== '1') {
     try {
       const res = await fetch('assets/sound.vic');
       if (res.ok) {
@@ -186,6 +195,7 @@ async function boot() {
   }
 
   const stepped = params.get('step') === '1';
+  const inspect = params.get('inspect') === '1';
   const seek = parseFloat(params.get('t') ?? '');
   let showMs = Number.isFinite(seek) ? seek * 1000 : 0;
   let wallMs = 0;
@@ -223,7 +233,138 @@ async function boot() {
     glError: () => device.gl.getError(),
   };
 
+  // ---- tools/inspect adapter (see tools/inspect/ADAPTER.md) --------------
+  //
+  // The shared inspector knows nothing about any production; everything
+  // specific lives behind these methods. Implementing them is what lets
+  // `node tools/inspect/sweep.mjs nowhere` and the frame/compare tools work
+  // here at all.
+  //
+  // Nowhere has ONE clock — the MP3 — so every part reports phase 0, unlike
+  // lapsus where `phase` selects which of two tracks a part belongs to.
+
+  /** Scenes, derived from the compiled timeline rather than a hand-kept list. */
+  const schedule = () => {
+    const ev = compiled.events.filter((e) => e.param === 'run' && e.timeMs >= 0);
+    const open = new Map();
+    const parts = [];
+    for (const e of ev) {
+      if (e.value === '1') open.set(e.target, e.timeMs);
+      else if (open.has(e.target)) {
+        parts.push({ name: e.target, startMs: open.get(e.target), endMs: e.timeMs });
+        open.delete(e.target);
+      }
+    }
+    const exit = compiled.events.find((x) => x.target === 'system' && x.param === 'core');
+    for (const [name, startMs] of open) parts.push({ name, startMs, endMs: exit?.timeMs ?? startMs + 1000 });
+    parts.sort((a, b) => a.startMs - b.startMs || a.name.localeCompare(b.name));
+    return parts.map((p) => ({
+      name: p.name,
+      phase: 0,
+      start: p.startMs / 1000,
+      dur: (p.endMs - p.startMs) / 1000,
+      captureStart: showToCapture(p.startMs / 1000),
+    }));
+  };
+
+  /**
+   * show -> capture, the piecewise map measured in prod.json: a fixed offset
+   * with a -53.5 us/s drift, and a ~70 ms skip the capture takes at show
+   * ~182.4 (the slierten entry). Using one offset for the whole show would be
+   * 70 ms out across the last two scenes.
+   */
+  function showToCapture(showSeconds) {
+    const drift = 53.5e-6 * showSeconds;
+    const offset = showSeconds < 183 ? 0.0930 - drift : 0.0233 - drift;
+    return showSeconds - offset;
+  }
+
+  /** Count what a frame actually submitted, by tallying the device calls. */
+  function countingFrame() {
+    let objects = 0, triangles = 0, texturedGroups = 0;
+    const dev = device;
+    const origDraw = dev.DrawPrimitive.bind(dev);
+    const origIndexed = dev.DrawIndexedPrimitive.bind(dev);
+    const origSetTex = dev.SetTexture.bind(dev);
+    let boundTexture = null;
+    dev.SetTexture = (stage, tex) => { if (stage === 0) boundTexture = tex; return origSetTex(stage, tex); };
+    dev.DrawPrimitive = (type, fvf, v, count, flags) => {
+      objects++; if (boundTexture) texturedGroups++;
+      if (type === 4) triangles += count / 3; else if (type === 5 || type === 6) triangles += Math.max(0, count - 2);
+      return origDraw(type, fvf, v, count, flags);
+    };
+    dev.DrawIndexedPrimitive = (type, fvf, v, nv, idx, ni, flags) => {
+      objects++; if (boundTexture) texturedGroups++;
+      triangles += ni / 3;
+      return origIndexed(type, fvf, v, nv, idx, ni, flags);
+    };
+    demo.drawFrame();
+    dev.DrawPrimitive = origDraw;
+    dev.DrawIndexedPrimitive = origIndexed;
+    dev.SetTexture = origSetTex;
+    return { objects, triangles: Math.round(triangles), texturedGroups };
+  }
+
+  let lastInfo = null;
+
+  Object.assign(window.__demo, {
+    id: 'nowhere',
+    schedule,
+    // plan() is deliberately not overridden: the shared grid in
+    // tools/inspect/plan.mjs keeps the sample floor identical across
+    // productions, and plan-identity.mjs guards that.
+
+    /**
+     * Draw one instant deterministically. Resets and replays rather than
+     * continuing from wherever the page happens to be, because a sweep is
+     * free to sample out of order — and because effect phase accumulates,
+     * so continuing would carry time from an abandoned future.
+     */
+    async render({ part, local }) {
+      const entry = schedule().find((p) => p.name === part);
+      if (!entry) return null;
+      const target = (entry.start + Math.max(0, local)) * 1000;
+
+      // Rewind only when the sample is BEHIND the current position. Replaying
+      // the whole show for every sample re-runs all eleven scene loads each
+      // time, which exhausted the heap at around 225 samples. Continuing
+      // forward is equivalent: phase accumulates additively over the same
+      // 1/60 steps whether they are taken in one run or several.
+      if (target < showMs) { demo.reset(); showMs = 0; wallMs = 0; }
+      const dt = 1000 / 60;
+      while (showMs < target && !demo.finished) {
+        showMs = Math.min(target, showMs + dt);
+        wallMs += dt;
+        demo.step(wallMs, showMs, { render: false });
+      }
+      const counts = countingFrame();
+      device.gl.finish();
+      const running = demo.effects.filter((f) => f.run).map((f) => f.instanceName);
+      lastInfo = {
+        scene: part,
+        showSeconds: +(showMs / 1000).toFixed(3),
+        running,
+        ...counts,
+        glError: device.gl.getError(),
+      };
+      return lastInfo;
+    },
+
+    state() { return lastInfo; },
+    features: {},
+  });
+
+  // The contract's readiness flag, which the shared tools wait on.
+  window.__demoReady = true;
+
   if (Number.isFinite(seek)) window.__demo.seek(seek);
+
+  if (inspect) {
+    // The tooling drives every frame itself: no audio, no autoplay, no loop.
+    overlay.remove();
+    window.__ready = true;
+    return;
+  }
 
   if (!stepped) {
     let last = performance.now();

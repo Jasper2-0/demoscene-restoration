@@ -65,10 +65,17 @@ export class CreditsEffect extends Effect {
           const o = i * VERTEX_FLOATS;
           const xs = v[o] / 360, ys = v[o + 1] / 360, zs = v[o + 2] / 360;
 
-          // FPATAN on (zs, xs) — the original divides and takes a single
-          // atan, so the result is a half-turn ambiguous angle, and the
-          // branch below is what puts the seam at +-pi/2.
-          let a = Math.atan(zs / xs);
+          // x87 FPATAN with TWO operands on the stack (fld st0 / fld [zs] /
+          // fpatan at 0x100016e5) is atan2, not a single-argument atan: it
+          // takes the quadrant from both signs and returns (-pi, pi].
+          //
+          // Using Math.atan(zs/xs) instead collapses the sphere's back
+          // hemisphere onto its front, which makes the else-branch below
+          // unreachable, forces cos(ap) >= 0 for every vertex, and so pins
+          // every u at or above scroll + 0.5. With CLAMP addressing the whole
+          // sphere then samples one edge column of the texture and the credit
+          // text disappears — which is what it looked like: a texturing error.
+          let a = Math.atan2(zs, xs);
           const r = Math.sqrt(xs * xs + zs * zs);
           const d = 1 + 2 * Math.abs(xs) * Math.pow(r, exponent);
           let ap;
