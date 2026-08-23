@@ -70,9 +70,10 @@ export const D3DPT_TRIANGLELIST = 4;   // the intro uses this
 export const D3DPT_TRIANGLESTRIP = 5;
 export const D3DPT_TRIANGLEFAN = 6;    // ...and this
 
-// --- FVF bits and the two flexible vertex formats the intro uses ---
+// --- FVF bits and the flexible vertex formats these productions use ---
 export const D3DFVF_XYZ = 0x002;
 export const D3DFVF_XYZRHW = 0x004;
+export const D3DFVF_NORMAL = 0x010;
 export const D3DFVF_DIFFUSE = 0x040;
 export const D3DFVF_TEX1 = 0x100;
 export const D3DFVF_TEX2 = 0x200;
@@ -80,6 +81,18 @@ export const D3DFVF_TEX2 = 0x200;
 export const FVF_XYZ_DIFFUSE_TEX2 = 0x242;
 /** XYZRHW | DIFFUSE | TEX2 — 36-byte stride, pre-transformed 2D overlays. */
 export const FVF_XYZRHW_DIFFUSE_TEX2 = 0x244;
+/**
+ * XYZ | NORMAL | DIFFUSE | TEX2 — 44-byte stride. Nowhere's Zeus engine uses
+ * this one format for every piece of 3D geometry it draws.
+ *
+ * The normal is DECLARED but never consumed by the pipeline: Zeus disables
+ * D3D lighting entirely, and the one thing that reads a normal — CalcEnv's
+ * sphere-map UV generation — runs on the CPU and writes its result into the
+ * second texture coordinate set. So the shim carries the normal in the stride
+ * and does not bind it to an attribute. That is not an optimisation to revisit
+ * later: binding it would change nothing, because no shader path reads it.
+ */
+export const FVF_XYZ_NORMAL_DIFFUSE_TEX2 = 0x252;
 
 // --- D3DRENDERSTATETYPE (the subset the intro touches, per D3D7_API.md §3) ---
 export const D3DRS_TEXTUREPERSPECTIVE = 4;
@@ -230,8 +243,21 @@ export function rhwOf(fvf) { return fvf === FVF_XYZRHW_DIFFUSE_TEX2; }
 
 // Stride (bytes) of each supported FVF.
 export function fvfStride(fvf) {
-  if (fvf === FVF_XYZ_DIFFUSE_TEX2) return 32;    // 3f + 1dw + 2f + 2f
-  if (fvf === FVF_XYZRHW_DIFFUSE_TEX2) return 36; // 4f + 1dw + 2f + 2f
+  if (fvf === FVF_XYZ_DIFFUSE_TEX2) return 32;           // 3f + 1dw + 2f + 2f
+  if (fvf === FVF_XYZRHW_DIFFUSE_TEX2) return 36;        // 4f + 1dw + 2f + 2f
+  if (fvf === FVF_XYZ_NORMAL_DIFFUSE_TEX2) return 44;    // 3f + 3f + 1dw + 2f + 2f
+  throw new Error('minid3d7: unsupported FVF 0x' + fvf.toString(16));
+}
+
+/**
+ * Byte offset of the D3DCOLOR within a vertex. Everything after it (the two
+ * texture coordinate pairs) follows at +4 and +12, so this one number places
+ * the whole tail of the record.
+ */
+export function fvfColorOffset(fvf) {
+  if (fvf === FVF_XYZ_DIFFUSE_TEX2) return 12;           // after xyz
+  if (fvf === FVF_XYZRHW_DIFFUSE_TEX2) return 16;        // after xyzrhw
+  if (fvf === FVF_XYZ_NORMAL_DIFFUSE_TEX2) return 24;    // after xyz + normal
   throw new Error('minid3d7: unsupported FVF 0x' + fvf.toString(16));
 }
 
@@ -422,7 +448,7 @@ export function makeVertexScratch(fvf, vertexCount) {
     f32: new Float32Array(bytes.buffer),
     u32: new Uint32Array(bytes.buffer),
     /** index of the DIFFUSE dword for vertex i, in the u32 view */
-    colorIndex(i) { return i * (stride >> 2) + (fvf === FVF_XYZRHW_DIFFUSE_TEX2 ? 4 : 3); },
+    colorIndex(i) { return i * (stride >> 2) + (fvfColorOffset(fvf) >> 2); },
     /** index of the first float of vertex i, in the f32 view */
     base(i) { return i * (stride >> 2); },
   };
@@ -1510,9 +1536,12 @@ export class MiniD3D7 {
     this._transformedNow = rhwOf(fvf);
     if (this._boundFVF !== fvf) {
       const rhw = this._transformedNow;
-      const cOff = rhw ? 16 : 12;
+      const cOff = fvfColorOffset(fvf);
       // Attribute layout only depends on the FVF, and the data always starts at
       // offset 0, so this is re-issued only when the vertex format changes.
+      // A NORMAL, where the format carries one, sits between the position and
+      // the colour and is skipped: nothing downstream reads it (see the note
+      // on FVF_XYZ_NORMAL_DIFFUSE_TEX2).
       gl.vertexAttribPointer(0, rhw ? 4 : 3, gl.FLOAT, false, stride, 0);
       // D3DCOLOR: 4 normalised unsigned bytes, in memory order B,G,R,A —
       // unswizzled in the vertex shader (impedance note 4).

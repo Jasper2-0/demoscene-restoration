@@ -44,10 +44,28 @@ const PACKAGES = {
     files: ['minigl.js', 'mathlib.js'],
     targets: ['productions/lapsus/web/js/shared'],
   },
+  // The D3D7 immediate-mode shim, written for `lost vegas` and now also the
+  // substrate for `nowhere` — the second consumer is what promoted it out of
+  // one production's tree (METHOD.md: "Production-local becomes shared only
+  // when the same observable has been required by a SECOND production").
+  //
+  // Note the first target: lost-vegas is vendored at web/js/ rather than
+  // web/js/shared/, which is where its files already live. That keeps every
+  // `import './minid3d7.js'` in the shipped site exactly as it was — the
+  // promotion changes who OWNS the file, not a single line of the page that
+  // consumes it — while putting lost-vegas under the same drift gate as
+  // everyone else. Nowhere takes the conventional vendored subdirectory.
+  minid3d7: {
+    source: 'shared/threestate/js',
+    files: ['minid3d7.js', 'mathlib.js'],
+    targets: [
+      'productions/lost-vegas/web/js',
+      'productions/nowhere/web/js/shared',
+    ],
+  },
   // Planned (unification happens one library at a time, each behind the
   // production's own verify gates — see the monorepo plan):
   //   minigl:   OpenGL 1.x FF over WebGL2   (ptct, wonder, energia)
-  //   minid3d7: D3D7 immediate mode         (lost-vegas)
   //   minid3d8: D3D8 fixed function         (sonnet)
   //   xm:       XM replayer                 (lost-vegas, sonnet, sunflower pair)
 };
