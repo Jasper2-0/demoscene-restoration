@@ -332,11 +332,38 @@ async function boot() {
       // 1/60 steps whether they are taken in one run or several.
       if (target < showMs) { demo.reset(); showMs = 0; wallMs = 0; }
       const dt = 1000 / 60;
-      while (showMs < target && !demo.finished) {
-        showMs = Math.min(target, showMs + dt);
+
+      // Fast-forward silently, but stop ONE frame short of the sample.
+      while (showMs < target - dt && !demo.finished) {
+        showMs = Math.min(target - dt, showMs + dt);
         wallMs += dt;
         demo.step(wallMs, showMs, { render: false });
       }
+
+      // THE PRIMING DRAW, and why it is not optional. cScene::Render is
+      // Handle(t) then the node walk, so the splines that position every
+      // camera and object are evaluated INSIDE renderScene — that is, only on
+      // a frame that is actually drawn. Every effect then calls
+      // SetAsCurrent() BEFORE Render(), exactly as the original does, so the
+      // view matrix a frame is drawn with comes from the PREVIOUS drawn
+      // frame's Handle. Live at 60 Hz that is a 16 ms lag and invisible.
+      //
+      // Ticking silently to the sample and drawing once turns that one frame
+      // into one SAMPLE: the counting frame gets the camera from two seconds
+      // earlier, or — on a part's first sample — the .zeu's load-time values,
+      // which is why several parts scored as though their geometry were wrong
+      // while every still frame looked structurally right. Drawing the frame
+      // before the sample restores the real 1/60 lag.
+      if (!demo.finished) demo.step(wallMs, showMs, { render: true });
+
+      // Then step the clocks onto the sample instant without drawing, so the
+      // counting frame below is the sample's own draw.
+      if (!demo.finished && showMs < target) {
+        wallMs += target - showMs;
+        showMs = target;
+        demo.step(wallMs, showMs, { render: false });
+      }
+
       const counts = countingFrame();
       device.gl.finish();
       const running = demo.effects.filter((f) => f.run).map((f) => f.instanceName);
