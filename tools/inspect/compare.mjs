@@ -144,6 +144,61 @@ export function classify({ r, meanOurs, meanRef }) {
   return { kind: 'ok', ratio, reason: `r ${r.toFixed(3)}, luma ${ratio.toFixed(2)}x` };
 }
 
+/** One frame as rgb24 at the comparison resolution, same crop rule as grayOf. */
+export const rgbOf = (png, crop = null) => execFileSync('ffmpeg',
+  ['-v', 'error', '-i', png, '-vf', chain(crop).replace('format=gray', 'format=rgb24'),
+    '-f', 'rawvideo', '-'], { maxBuffer: 1 << 28 });
+
+/**
+ * COLOUR, the fault the luma path is structurally blind to. lapsus's flu2 sat
+ * at r 0.84 for weeks while visibly the wrong colour, because correlation is
+ * invariant to the affine change a cast produces and grayOf() has already
+ * thrown the channels away by the time anything is measured. channels.mjs
+ * could see it — but only when pointed at an instant someone already
+ * suspected. This makes the cast a per-sample number the sweep can threshold.
+ *
+ * castDelta is LEVEL-INVARIANT by construction: each channel's ours/ref mean
+ * ratio is divided by the overall luma ratio before the deviation is taken,
+ * so a fade or an exposure error — which classify() already names as LEVEL —
+ * cancels, and only a DIFFERENTIAL channel shift survives. 0 = the channels
+ * agree up to a level change; 0.3 = one channel is 30% off relative to the
+ * others, a visible cast.
+ *
+ * Means are taken over pixels lit on EITHER side (channels.mjs's rule, kept:
+ * "we are black where the capture is not" must be included rather than
+ * dropped by the very condition it violates).
+ */
+export function colorStats(A, B, lit = 40) {
+  const luma = (b, i) => 0.2126 * b[i] + 0.7152 * b[i + 1] + 0.0722 * b[i + 2];
+  let n = 0;
+  const a = [0, 0, 0], b = [0, 0, 0];
+  for (let p = 0; p < N; p++) {
+    const i = p * 3;
+    if (luma(A, i) < lit && luma(B, i) < lit) continue;
+    n++;
+    for (let c = 0; c < 3; c++) { a[c] += A[i + c]; b[c] += B[i + c]; }
+  }
+  if (!n) return { castDelta: 0, castValid: false, litShare: 0, ours: [0, 0, 0], ref: [0, 0, 0] };
+  const ours = a.map((x) => x / n), ref = b.map((x) => x / n);
+  const lumaOf = ([r, g, bl]) => 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+  // +1 on BOTH sides of every ratio: a channel that is 0 in both frames is
+  // agreement, and an asymmetric guard (max(ref,1)) read it as total
+  // disagreement — castDelta 1 on two IDENTICAL dark frames.
+  const level = (lumaOf(ours) + 1) / (lumaOf(ref) + 1);
+  const castDelta = Math.max(...ours.map((x, c) =>
+    Math.abs(((x + 1) / (ref[c] + 1)) / level - 1)));
+  // A cast needs light to be measured in. On a mostly-dark frame the means
+  // cover a handful of pixels of 4:2:0 compression chroma, and the number is
+  // noise wearing a unit: nowhere's sbs read castDelta 0.27 at r 0.98 from
+  // frames under 2% lit. Below the floor the cast is an ABSENT MEASUREMENT,
+  // exactly like a flat reference in corr() — reported, never thresholded.
+  const litShare = n / N;
+  return {
+    castDelta, castValid: litShare >= 0.02, litShare,
+    ours: ours.map((x) => +x.toFixed(1)), ref: ref.map((x) => +x.toFixed(1)),
+  };
+}
+
 /** Score one pair of PNGs, with the flat-reference guard applied. */
 export function scorePair(oursPng, refPng, crop = null) {
   const flat = isFlat(refPng);

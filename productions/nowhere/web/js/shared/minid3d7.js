@@ -236,7 +236,12 @@ export const D3DDP_DONOTLIGHT = 0x10;
 // --- texture creation flags (mirrors FUN_00403bd6's `flags` byte) ---
 export const D3DTEX_ALPHA = 0x4;    // pick the alpha pixel format (ignored: RGBA8)
 export const D3DTEX_16BIT = 0x2;    // force 16-bit surface   (ignored: RGBA8)
-export const D3DTEX_MIPMAP = 0x100; // [shim ext] build a mip chain (original never did)
+// [shim ext] build a mip chain. NOT always a remaster-only flag: lost vegas
+// asks for it only off the authentic path, but nowhere's Axiom really does
+// mipmap — cAxTexture::Create builds 5 levels unless a texture declaration
+// says `nomipmap`, and Axiom's device setup sets D3DTSS_MIPFILTER = POINT on
+// both stages (Axiom.dll 0x1000891a), so the levels are sampled.
+export const D3DTEX_MIPMAP = 0x100;
 
 /** True if the FVF carries pre-transformed (XYZRHW) vertices. */
 export function rhwOf(fvf) { return fvf === FVF_XYZRHW_DIFFUSE_TEX2; }
@@ -1324,9 +1329,17 @@ export class MiniD3D7 {
    * @param {number} h
    * @param {number} [flags] D3DTEX_* — 16BIT/ALPHA are accepted and ignored
    *        (we always keep RGBA8); D3DTEX_MIPMAP builds a mip chain.
+   * @param {number} [maxLevel] highest mip level to build and sample. Omit for
+   *        the full chain, which is what generateMipmap does and what a
+   *        remaster wants. Pass a number to match an engine that builds a
+   *        FIXED number of levels: nowhere's cAxTexture::Create makes 5
+   *        (levels 0..4) and D3D then clamps there, so a full chain keeps
+   *        blurring past the point the original stops and washes out anything
+   *        drawn at extreme minification. Set before generateMipmap so only
+   *        the wanted levels are generated and the texture stays complete.
    * @returns {{tex:WebGLTexture,width:number,height:number,hasMips:boolean}}
    */
-  createTexture(pixels, w, h, flags = 0) {
+  createTexture(pixels, w, h, flags = 0, maxLevel = null) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
@@ -1338,9 +1351,13 @@ export class MiniD3D7 {
     else if (pixels) data = pixels instanceof Uint8Array ? pixels : new Uint8Array(pixels.buffer || pixels);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
     const hasMips = !!(flags & D3DTEX_MIPMAP);
-    if (hasMips) gl.generateMipmap(gl.TEXTURE_2D);
-    // No texParameteri here on purpose: filtering/addressing live in the
-    // per-stage sampler objects (impedance note 5).
+    if (hasMips) {
+      if (Number.isFinite(maxLevel)) gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, maxLevel);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    // No other texParameteri here on purpose: filtering/addressing live in the
+    // per-stage sampler objects (impedance note 5). TEXTURE_MAX_LEVEL is not
+    // sampler state in GL — it belongs to the texture — so it has to be here.
     gl.bindTexture(gl.TEXTURE_2D, null);
     this._invalidateTexBinding();
     return { tex, width: w, height: h, hasMips };

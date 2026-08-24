@@ -113,13 +113,23 @@ export function compileScript(rootText, readFile, { plugins = [] } = {}) {
       }
 
       if (head === 'texture') {
-        // texture <name> primary|secondary <path>
+        // texture <name> primary|secondary [nomipmap] <path>
         const kind = (t[2] ?? '').toLowerCase();
         if (kind !== 'primary' && kind !== 'secondary') {
           // Axiom errors here: "Only primary or secondary are valid".
           throw new Error(`${sourceName}:${ln + 1}: texture '${t[1]}': only primary or secondary are valid, got '${t[2]}'`);
         }
-        textures.push({ name: t[1], stage: kind === 'primary' ? 0 : 1, path: t[3] });
+        // `nomipmap` is a KEYWORD ANYWHERE IN THE TOKEN LIST, not a fixed
+        // column: Axiom's parser (0x1000750b) walks the remaining tokens and
+        // compares each against the literal, clearing the mip flag at
+        // [ESP+0x5c] and consuming the token when it matches; everything else
+        // accumulates into the path. The flag is pushed straight into
+        // AddTexture at 0x100075c6, and defaults SET — so a texture that says
+        // nothing gets mipmaps, which is nearly all of them here.
+        const rest = t.slice(3).filter(Boolean);
+        const mipmap = !rest.some((x) => x.toLowerCase() === 'nomipmap');
+        const path = rest.find((x) => x.toLowerCase() !== 'nomipmap');
+        textures.push({ name: t[1], stage: kind === 'primary' ? 0 : 1, path, mipmap });
         continue;
       }
 

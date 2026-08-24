@@ -43,7 +43,8 @@ import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { defaultPlan, safePart } from './plan.mjs';
 import { refFrame as sharedRefFrame, assertUniqueParts } from './demo.mjs';
-import { W, H, N, grayOf, corr, rmse, meanOf, classify } from './compare.mjs';
+import { W, H, N, grayOf, corr, rmse, meanOf, classify, rgbOf, colorStats } from './compare.mjs';
+import { partCeiling } from './ceiling.mjs';
 
 const argv = process.argv.slice(2);
 const prodName = argv.find((a) => !a.startsWith('--'));
@@ -181,11 +182,17 @@ await withPage(
       const ours = path.join(FRAMES, `ours${suffix}_${safePart(s.part)}_${s.local}.png`);
       fs.writeFileSync(ours, Buffer.from(dataUrl.png.split(',')[1], 'base64'));
       const a = grayOf(ours, FRAME_RECT), b = grayOf(refFrame(s.captureTime));
+      // COLOUR rides along on every sample. The luma path is structurally
+      // blind to a cast (flu2 sat at r 0.84 for weeks), so the cast is now a
+      // number the issue pass can threshold rather than a fact someone has to
+      // suspect first and reach for channels.mjs to confirm.
+      const col = colorStats(rgbOf(ours, FRAME_RECT), rgbOf(refFrame(s.captureTime)));
       samples.push({
         ...s, ours,
         r: +corr(a, b).toFixed(4),
         rmse: +rmse(a, b).toFixed(2),
         meanOurs: +meanOf(a).toFixed(1), meanRef: +meanOf(b).toFixed(1),
+        cast: +col.castDelta.toFixed(3), castValid: col.castValid,
         info: dataUrl.info ?? null,
       });
       if (++i % 10 === 0) process.stdout.write(`\r  rendered ${i}/${plan.length}`);
@@ -205,17 +212,41 @@ for (const s of samples) {
 const median = (xs) => { const v = [...xs].sort((x, y) => x - y); return v[v.length >> 1]; };
 
 const issues = [];
+const fps = Number(cap.captureFps) || 60;
 for (const [part, ss] of byPart) {
   const mr = median(ss.map((s) => s.r));
   const mrm = median(ss.map((s) => s.rmse));
   const mo = median(ss.map((s) => s.meanOurs)), mf = median(ss.map((s) => s.meanRef));
+  // The best score anything could reach here — a property of the capture, not
+  // the port. Every structure threshold below is judged AGAINST the ceiling:
+  // "r 0.71 of a 0.74 ceiling" and "r 0.71 of 0.99" are different findings,
+  // and before this was in the score path the sweep ranked greets worst at
+  // r 0.188 while its stills were right (b08da63) — the instrument could not
+  // resolve better and nothing said so.
+  const ceiling = partCeiling(prodName, CAPTURE, fps, ss.map((s) => s.captureTime));
   const gl = ss.filter((s) => s.info?.glError);
   if (gl.length) issues.push({ part, sev: 'error', kind: 'gl',
     text: `raises gl.getError 0x${(gl[0].info.glError).toString(16)} on ${gl.length}/${ss.length} samples` });
-  if (mr < 0.55) issues.push({ part, sev: 'major', kind: 'structure',
-    text: `median r ${mr.toFixed(3)} — the picture is wrong, not just the shading` });
-  else if (mr < 0.75) issues.push({ part, sev: 'minor', kind: 'structure',
-    text: `median r ${mr.toFixed(3)}` });
+  const nearCeiling = ceiling != null && mr >= ceiling - 0.05;
+  if (mr < 0.55 && !nearCeiling) issues.push({ part, sev: 'major', kind: 'structure',
+    text: `median r ${mr.toFixed(3)}${ceiling != null ? ` (ceiling ${ceiling.toFixed(3)})` : ''} — the picture is wrong, not just the shading` });
+  else if (mr < 0.75 && !nearCeiling) issues.push({ part, sev: 'minor', kind: 'structure',
+    text: `median r ${mr.toFixed(3)}${ceiling != null ? ` (ceiling ${ceiling.toFixed(3)})` : ''}` });
+  else if (mr < 0.75 && nearCeiling) issues.push({ part, sev: 'note', kind: 'instrument',
+    text: `median r ${mr.toFixed(3)} against a ceiling of ${ceiling.toFixed(3)} — the reference `
+      + `does not correlate with ITSELF here, so the low score is the instrument's resolution, not a finding` });
+  // COLOUR, only where the structure is broadly right (a structure issue
+  // already owns the part) and only over samples lit enough to measure.
+  // Threshold measured 2026-08-24 on nowhere run.json: 124 believed-good
+  // valid samples, castDelta median 0.038 / p97 0.079 / max 0.088 — 0.15
+  // clears the noise with headroom; a 120-degree hue rotation measures 0.59.
+  const castable = ss.filter((s) => s.castValid);
+  if (mr >= 0.55 && castable.length >= 3) {
+    const mcast = median(castable.map((s) => s.cast));
+    if (mcast > 0.15) issues.push({ part, sev: 'minor', kind: 'color',
+      text: `castDelta ${mcast.toFixed(3)} over ${castable.length} lit samples — a channel is off `
+        + `beyond any level change (noise floor 0.088, measured); luma r ${mr.toFixed(3)} cannot see this` });
+  }
   // Brightness is only worth reporting when the structure is broadly right,
   // otherwise it is a symptom of the structure issue already raised. The
   // LEVEL/STRUCTURE call is the shared classifier's, not a second local copy —
@@ -228,9 +259,9 @@ for (const [part, ss] of byPart) {
   const spread = Math.max(...ss.map((s) => s.r)) - Math.min(...ss.map((s) => s.r));
   if (spread > 0.45 && ss.length > 2) issues.push({ part, sev: 'minor', kind: 'unstable',
     text: `r ranges ${Math.min(...ss.map((s) => s.r)).toFixed(2)}..${Math.max(...ss.map((s) => s.r)).toFixed(2)} across the part — suspect timing or a transition` });
-  byPart.set(part, Object.assign(ss, { mr, mrm, mo, mf }));
+  byPart.set(part, Object.assign(ss, { mr, mrm, mo, mf, ceiling }));
 }
-const SEV = { error: 0, major: 1, minor: 2 };
+const SEV = { error: 0, major: 1, minor: 2, note: 3 };
 issues.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.part.localeCompare(b.part));
 
 const worst = [...samples].sort((a, b) => a.r - b.r).slice(0, 12);
@@ -246,7 +277,16 @@ const run = {
   parts: [...byPart].map(([name, ss]) => ({
     name, samples: ss.length, medianR: +ss.mr.toFixed(4), medianRmse: +ss.mrm.toFixed(2),
     meanOurs: +ss.mo.toFixed(1), meanRef: +ss.mf.toFixed(1),
+    ceiling: ss.ceiling != null ? +ss.ceiling.toFixed(4) : null,
+    headroom: ss.ceiling != null ? +(ss.mr - ss.ceiling).toFixed(4) : null,
   })).sort((a, b) => a.medianR - b.medianR),
+  // The instrument's own resolution, declared on every run: scores at or
+  // above their ceiling cannot be improved and must not be ranked as work.
+  instrument: (() => {
+    const c = [...byPart.values()].map((ss) => ss.ceiling).filter((x) => x != null);
+    const sat = [...byPart.values()].filter((ss) => ss.ceiling != null && ss.mr >= ss.ceiling - 0.02).length;
+    return { medianCeiling: c.length ? +median(c).toFixed(4) : null, saturatedParts: sat, partsWithCeiling: c.length };
+  })(),
   issues, samples,
 };
 fs.writeFileSync(path.join(OUT, `run${suffix}.json`), JSON.stringify(run, null, 2));
@@ -299,7 +339,7 @@ ${samples.filter((s) => s.r < 0.55).map((s) => `<circle cx="${X(s.captureTime)}"
 }
 
 // ---- the issue report
-const sevMark = { error: '🔴', major: '🟠', minor: '🟡' };
+const sevMark = { error: '🔴', major: '🟠', minor: '🟡', note: '🔵' };
 const md = [
   `# ${prodName} — sweep${TAG ? ` (${TAG})` : ''}`,
   '',
@@ -313,9 +353,9 @@ const md = [
   '',
   '## Parts, worst first',
   '',
-  '| part | samples | median r | median RMSE | mean ours | mean ref |',
-  '|---|--:|--:|--:|--:|--:|',
-  ...run.parts.map((p) => `| ${p.name} | ${p.samples} | ${p.medianR.toFixed(3)} | ${p.medianRmse.toFixed(1)} | ${p.meanOurs} | ${p.meanRef} |`),
+  '| part | samples | median r | ceiling | median RMSE | mean ours | mean ref |',
+  '|---|--:|--:|--:|--:|--:|--:|',
+  ...run.parts.map((p) => `| ${p.name} | ${p.samples} | ${p.medianR.toFixed(3)} | ${p.ceiling != null ? p.ceiling.toFixed(3) : '—'} | ${p.medianRmse.toFixed(1)} | ${p.meanOurs} | ${p.meanRef} |`),
   '',
   '## Worst samples',
   '',

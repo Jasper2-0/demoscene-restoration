@@ -27,10 +27,39 @@
 // The ceiling is a property of the CAPTURE and the content, not of the port, so it
 // does not move when the port is fixed — it can be measured once and reused.
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { grayOf, corr } from './compare.mjs';
 import { captureOf, refFrame } from './demo.mjs';
 import { fromRepo } from '../harness/index.mjs';
 
+const _med = (a) => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : NaN; };
+
+/**
+ * Median next-frame self-correlation of the REFERENCE over a part's sample
+ * instants — the best score anything could reach there. Exported so the sweep
+ * can print every score against its ceiling instead of leaving this tool
+ * optional: an unrun bound is no bound (b08da63 ranked greets worst at r 0.188
+ * while its frames were right, and nothing said the instrument could not
+ * resolve better). Returns null when no ceiling is measurable (past the end
+ * of the capture).
+ */
+export function partCeiling(prod, capFile, fps, captureTimes, samplesToTake = 4) {
+  const ceils = [];
+  const step = Math.max(1, Math.floor(captureTimes.length / samplesToTake));
+  for (let i = 0; i < captureTimes.length; i += step) {
+    const t = captureTimes[i];
+    try {
+      const a = grayOf(refFrame(prod, capFile, +t.toFixed(3)));
+      const b = grayOf(refFrame(prod, capFile, +(t + 1 / fps).toFixed(3)));
+      ceils.push(corr(a, b));
+    } catch { /* past the end of the capture */ }
+  }
+  return ceils.length ? _med(ceils) : null;
+}
+
+// ---- CLI ----
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) await main();
+async function main() {
 const [prod, tag = ''] = process.argv.slice(2);
 if (!prod) {
   console.error('usage: node tools/inspect/ceiling.mjs <production> [tag]');
@@ -53,22 +82,12 @@ for (const s of run.samples) {
 
 const rows = [];
 for (const [part, samples] of byPart) {
-  const ceils = [];
-  // Sample a few instants per part rather than all of them: the ceiling varies
-  // with content, and the median of four is enough to separate "saturated" from
-  // "reachable" without decoding hundreds of extra frames.
-  const step = Math.max(1, Math.floor(samples.length / 4));
-  for (let i = 0; i < samples.length; i += step) {
-    const t = samples[i].captureTime;
-    try {
-      const a = grayOf(refFrame(prod, cap.file, +t.toFixed(3)));
-      const b = grayOf(refFrame(prod, cap.file, +(t + 1 / fps).toFixed(3)));
-      ceils.push(corr(a, b));
-    } catch { /* past the end of the capture */ }
-  }
-  if (!ceils.length) continue;
+  // A few instants per part rather than all of them: the ceiling varies with
+  // content, and the median of four is enough to separate "saturated" from
+  // "reachable" without decoding hundreds of extra frames. (partCeiling above.)
+  const ceiling = partCeiling(prod, cap.file, fps, samples.map((s) => s.captureTime));
+  if (ceiling == null) continue;
   const r = med(samples.map((s) => s.r));
-  const ceiling = med(ceils);
   rows.push({ part, n: samples.length, r, ceiling, headroom: r - ceiling });
 }
 
@@ -86,3 +105,4 @@ console.log(`\n  median ceiling ${med(rows.map((x) => x.ceiling)).toFixed(4)}`
   + `   ${saturated}/${rows.length} parts saturated`);
 console.log('  total reachable gain if every part hit its ceiling: '
   + `${rows.reduce((t, x) => t + Math.max(0, -x.headroom), 0).toFixed(2)} summed over parts`);
+}

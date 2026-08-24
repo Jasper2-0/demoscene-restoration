@@ -117,7 +117,12 @@ for (const slug of slugs) {
 
     const { status, out } = runGate(gate);
     executed++;
-    if (status === 0) {
+    if (status === 77) {
+      // The repo-wide skip convention (parse-gl-trace.mjs established it): the
+      // gate's precondition is absent — no oracle block, no run.json yet.
+      // Counted and shown, so a skip can never be mistaken for a pass.
+      console.log(`  skip  ${gate.name} (exit 77 — precondition absent)`);
+    } else if (status === 0) {
       console.log(`  ok    ${gate.name}`);
     } else {
       failed++;
@@ -131,7 +136,9 @@ for (const slug of slugs) {
           const r = runGate(gate, { [env]: mode });
           // Self-sabotage: pretend the sabotaged gate exited 0, as a gate gone
           // blind would. The BLIND path below must fire and the run exit 1.
-          const survived = SELF_SABOTAGE === 'blind' ? true : r.status === 0;
+          // A skip (77) under sabotage is also blindness: the gate dodged the
+          // injected defect instead of failing on it.
+          const survived = SELF_SABOTAGE === 'blind' ? true : (r.status === 0 || r.status === 77);
           if (survived) {
             blind++;
             console.error(`  BLIND ${gate.name} survived ${env}=${mode} — the gate can no longer fail`);

@@ -696,8 +696,43 @@ the HIGHEST dwRGBBitCount ≤32 (alpha class also requires DDPF_ALPHAPIXELS
 and tie-breaks equal-depth candidates by alpha-mask popcount — more alpha
 bits win). On 32-bit-capable hardware all three globals resolve to
 ARGB8888 → the port can use plain RGBA8 textures, no 16-bit dithering to
-emulate. MIPFILTER is never set anywhere seen so far (D3D7 default NONE) —
-mips exist but are unused unless a plugin enables them; verify per plugin.
+emulate. **CORRECTED 2026-08-24: MIPFILTER IS SET, and the mips are live.** An earlier
+pass here concluded "MIPFILTER is never set anywhere seen so far (D3D7
+default NONE) — mips exist but are unused". That was wrong, and the port
+believed it and created no mip levels at all. Axiom's device setup
+(FUN_10008570) does it once for both stages:
+
+```
+1000891a  push 0x2      ; D3DTFP_POINT
+1000891c  push 0x12     ; D3DTSS_MIPFILTER
+1000891e  push 0x0      ; stage 0
+10008923  call [edx+0x94]           ; IDirect3DDevice7::SetTextureStageState
+1000892e  push 0x2 / push 0x12 / push 0x1   ; and again for stage 1
+```
+
+(+0x94 is SetTextureStageState on the D3D7 device vtable, consistent with the
++0x50 SetRenderState and +0x64 DrawPrimitive used everywhere else.) So the
+chain is sampled with POINT selection between levels and LINEAR within one —
+GL's LINEAR_MIPMAP_NEAREST.
+
+`nomipmap` is a KEYWORD ANYWHERE in a texture declaration's token list, not a
+fixed column: the parser at 0x1000750b walks the remaining tokens, and on a
+match clears the flag byte at [ESP+0x5c] and consumes the token, everything
+else accumulating into the path. That byte is pushed straight into AddTexture
+at 0x100075c6 and DEFAULTS SET, so a declaration that says nothing gets mip
+levels. Only the three credits RING textures opt out; every other texture in
+the pack is mipmapped. The anim sprite path passes it false, so PCX sprites
+are not.
+
+Measured when the port started building them (225 samples): kaleido's mean
+luma went from 1.23x the reference to 1.03x and its "something scales the
+whole frame" issue cleared. Two variants were tried and rejected. Capping the
+chain at Axiom's 5 levels (dwMipMapCount=5) changes nothing measurable but is
+kept because it is what the engine does. Filling the levels by POINT sampling
+— the literal reading of "filled by surface blits", since a 2:1 stretch-blit
+on that hardware point-samples — scores WORSE (median r 0.9159 vs 0.9181), so
+box filtering is used. That is a measurement, not a reading of the binary: the
+Blt's filtering is a driver behaviour and is not in this executable.
 
 ## Launcher settings (demo.exe FUN_00401280)
 

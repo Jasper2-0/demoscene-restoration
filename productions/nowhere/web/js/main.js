@@ -10,7 +10,7 @@
 //   ?keep=1        preserveDrawingBuffer, so a harness can read the frame back
 //                  in a LATER task than the one that drew it. Off by default:
 //                  it costs performance and the live page never needs it.
-import { MiniD3D7 } from './shared/minid3d7.js';
+import { MiniD3D7, D3DTEX_MIPMAP } from './shared/minid3d7.js';
 import { Demo, SCREEN_WIDTH, SCREEN_HEIGHT } from './kernel.js';
 import { compileScript, buildMaterials } from './script.js';
 import { buildRegistry, ALL_PLUGINS, stubbedPlugins, portedPlugins } from './effects/registry.js';
@@ -169,7 +169,27 @@ async function boot() {
     loadTexture: (decl) => {
       const img = imageCache.get(decl.path) ?? null;
       if (!img) return null;
-      const handle = device.createTexture(img.rgba, img.width, img.height, 0);
+      // MIPMAPS ARE LIVE, and this port had none. cAxTexture::Create builds 5
+      // levels unless the declaration says `nomipmap`, and Axiom's device
+      // setup (FUN_10008570 @ 0x1000891a) sets D3DTSS_MIPFILTER = 2
+      // (D3DTFP_POINT) on BOTH stages — so the levels are sampled, not merely
+      // present. re/NOTES.md said MIPFILTER "is never set anywhere seen so
+      // far"; that was wrong, and it is corrected there.
+      //
+      // Only the three credits ring textures carry `nomipmap`; every other
+      // texture in the pack gets mip levels. Without them a minified texture
+      // aliases instead of averaging, which is BRIGHTER and harsher — the
+      // credits spheres ran 1.55x the reference's luma and kaleido 1.23x, both
+      // flagged as "something scales the whole frame".
+      //
+      // FIVE LEVELS, NOT A FULL CHAIN. dwMipMapCount is 5, so D3D clamps at
+      // level 4; generateMipmap's full chain keeps halving past that and
+      // over-blurs whatever is drawn at extreme minification. That is not
+      // theoretical here — the credits swirl compresses its texture enormously
+      // near the sphere's silhouette, and an uncapped chain cost creditssrx
+      // 0.963 -> 0.857 while fixing kaleido's brightness.
+      const flags = decl.mipmap === false ? 0 : D3DTEX_MIPMAP;
+      const handle = device.createTexture(img.rgba, img.width, img.height, flags, 4);
       return new Texture(decl.name, { stage: decl.stage, width: img.width, height: img.height, glTexture: handle });
     },
   });
