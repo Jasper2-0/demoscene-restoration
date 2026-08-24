@@ -518,6 +518,34 @@
 > measured before three port fixes landed and should not be acted on. Ablation is
 > cheap; re-run it after anything lands.
 >
+> **The wave field's CAMERA is wrong, measured against the executable's own
+> matrix.** apitrace at hold 87.1 (show 102.1) records four distinct modelview
+> translations in the settled frame; two carry the large z of a distant camera, and
+> they are the wave and dot fields:
+>
+>     original wave-field translation      0.00, -1083.16, -3619.84
+>     port, as shipped (cameraStart 82)  1091.28,   -43.25, -5435.50   dist 2359.9
+>     port, if cameraStart were 0        1092.06,   -48.70, -5838.18   dist 2680.2
+>
+> So it is not a `cameraStart` mistake — neither value comes close. Two structural
+> tells: the original's x translation is **exactly 0** where the port's is ~1091, and
+> the magnitudes differ, |eye| about **3778** for the original against **5543** for
+> the port. The port's camera is both displaced sideways and too far out.
+>
+> That is a satisfying match for the ablation's time-dependence: `energiaWaveCamera`
+> mixes two clocks — the `CAMERA_X`/`CAMERA_Z` channels are sampled at
+> `seconds - cameraStart` while the `sin(seconds * 0.4)` and `sin(seconds * 0.3)`
+> terms use ABSOLUTE seconds — so the error is small when the two agree near the
+> window start and grows as they separate. Note the channel boundaries
+> `[0, 6, 7, 12, 45, 46, 66]` are NOT the problem: local 20.1 sits well inside them,
+> so nothing is clamping.
+>
+> **This is the most actionable defect on the page.** It has a measured target
+> (reproduce translation `0, -1083.16, -3619.84` at show 102.1), a cheap oracle
+> (one apitrace probe per instant), and it is worth up to +0.35 of r on its own.
+> Get a second matrix at another instant before fitting, so the fix is constrained
+> by two points rather than one.
+>
 > **WHERE THE CAMPAIGN ACTUALLY STANDS, scored without spending container time.**
 > Re-rendering the port against the 45 cached original frames — which carry the
 > corrected +15.000s bias — gives **median r 0.4358** across 45 instants. Written to
