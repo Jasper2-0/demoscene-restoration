@@ -829,6 +829,40 @@ over a production asks *what did this one teach the method*, and promotes the
 answer into this document. Every section above arrived that way — the ones
 that almost didn't are the ones this rule exists for.
 
+## Read the port before indicting it
+
+A difference between the binary and the port is not automatically a port defect.
+Sometimes the port is right and the difference is a documented, necessary
+adaptation — and the fastest way to find out is to read the port's own account of
+the code you are about to accuse.
+
+Energia's `compositor_mode_2` cost two commits to this. The executable draws its
+particles as three `GL_LINES` passes at widths 1, 4 and 12; the port emits quads.
+That looked like a clear finding, and it was written up as "the third
+lines-vs-fills mismatch in this port", followed by a second commit reading the
+widths out of the disassembly and reporting 1/4/12 as newly recovered. Three lines
+below where the reading of the port had stopped:
+
+    // GL line widths above one are not portable in WebGL. Recreate the
+    // executable's three paired line passes as clipped screen-space quads.
+    for (const width of [1, 4, 12]) { ... }
+
+The port already had the widths, both colour branches, the alpha constant and the
+three passes. `minigl.js` clamps `lineWidth` to `ALIASED_LINE_WIDTH_RANGE`, which
+is [1,1] on essentially every WebGL implementation, so wide lines are not available
+at all and the quad expansion is the only correct implementation.
+
+The detail worth keeping is which way the strongest clue pointed. The port's alpha
+constant is named `LINE_ALPHA`, and that was cited in the accusation as evidence
+that someone had ported a line routine carelessly and left the name behind. It was
+the opposite: evidence that they knew exactly what the routine drew and had
+converted it deliberately. **A clue that fits your hypothesis and also fits its
+negation is not evidence.**
+
+So: before writing that the port is wrong, read the port — the function, its
+comments, and the constants it already carries. The binary tells you what the
+original did. Only the port can tell you whether it already knows.
+
 ## Reconstruction, not restoration
 
 None of this is the original source code. It is a reconstruction from the
