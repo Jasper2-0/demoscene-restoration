@@ -596,6 +596,30 @@
 > what it is and the engine does not round it.
 >
 >
+> **THE SHOW ENDS BETWEEN 267.5 AND 270, MEASURED.** Four `frame-at.sh` probes,
+> brightness of the settled frame:
+>
+>     show 261.6   mean 25.63   max 255    content
+>     show 265.0   mean 38.90   max 255    content, BRIGHTER than 261.6
+>     show 267.5   mean 25.93   max 255    content
+>     show 270.0   mean  0.00   max   0    black
+>     show 280.5   mean  0.00   max   0    black
+>
+> Max 0, not a dim frame — the output stops rather than fading, and 265 being
+> brighter than 261.6 rules out a fade-out entirely. The MP3 is 261.459s, so the
+> demo outlives its music by six to eight seconds and then stops.
+>
+> **The port is wrong for roughly twenty seconds of show.** `show-data.js` gates
+> `late_effect_pair_410f90_410470` and `effect_40f570` to 233-290, and that 290 is a
+> genuine rodata constant near `0x437608`, so the GATES match the binary. The exe
+> nevertheless goes black around 268-270 for some other reason, and until that
+> reason is found the port keeps drawing where a viewer would see nothing. The
+> instrument shows it as r = 0 at show 280.5, which is a degenerate correlation
+> against a constant frame rather than a fidelity score.
+>
+> Do not read this as "the 290 gate is wrong" — that was checked and it is not. The
+> missing thing is a second end condition, and the mechanism is unidentified.
+>
 > Also standing: the per-part ranking is really a per-INSTANT ranking; the show ends
 > near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
 > constant); the wine-frame cache is 45 frames, not 46.
