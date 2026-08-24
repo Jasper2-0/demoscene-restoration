@@ -125,9 +125,15 @@ export class EnergiaLateCylinderEffect {
     this.dispBytes = dispBytes;
     this.waveBytes = waveBytes;
     this.texture = texture;
+    // 0x40f570 fills the SAME builder struct with its own numbers — +0x14
+    // 0x43fa0000 (500), +0x18 0x42a00000 (80), +0x1c = +0x20 = 0x28 (40) — so the
+    // length and radius are stated here now that they are no longer this effect's
+    // values masquerading as the builder's defaults. See hardcoded-cylinder.js.
     this.geometry = buildEnergiaHardcodedCylinder({
       lengthSegments: 40,
       radialSegments: 40,
+      length: 500,
+      radius: 80,
     });
     this.scratch = new Float32Array(this.geometry.positions.length);
     this.positions = new Float32Array(this.geometry.positions.length);

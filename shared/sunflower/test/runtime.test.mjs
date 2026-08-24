@@ -920,16 +920,26 @@ test('Energia opening procedural constants retain their executable values', () =
 });
 
 test('Energia 0x40f070 retains its native cylinder and linked height modifiers', () => {
+  // 40 rings x 20 radial (+1 seam), length 400, radius 35 — the struct 0x40f070
+  // fills before calling the builder. This used to assert 150x150 / 500 / 80,
+  // which are 0x40f570's numbers; the two effects share a builder and this one had
+  // the wrong sibling's dimensions, drawing 44,700 triangles where the original
+  // draws 1,560.
+  //
+  // The counts are confirmed by the executable's OWN draw stream, not only by the
+  // disassembly: Wine logs glVertex3fv by pointer, and one recorded copy touches
+  // 840 distinct addresses at a uniform 16-byte stride stepping +336 (21 vertices)
+  // per row, submitting 39 * 20 * 6 = 4,680 vertices per glBegin(GL_TRIANGLES).
   const geometry = buildEnergiaHardcodedCylinder();
-  assert.equal(geometry.positions.length, 150 * 151 * 3);
+  assert.equal(geometry.positions.length, 40 * 21 * 3);
   assert.equal(geometry.normals.length, geometry.positions.length);
-  assert.equal(geometry.texcoords.length, 150 * 151 * 2);
-  assert.equal(geometry.indices.length, 149 * 150 * 6);
-  assert.deepEqual([...geometry.positions.slice(0, 3)], [
-    -248.3333282470703, 0, 80,
-  ]);
+  assert.equal(geometry.texcoords.length, 40 * 21 * 2);
+  assert.equal(geometry.indices.length, 39 * 20 * 6);
+  assert.equal(geometry.indices.length, 4680);   // the oracle's group size, exactly
+  assert.deepEqual([...geometry.positions.slice(0, 3)], [-195, 0, 35]);
   assert.deepEqual([...geometry.texcoords.slice(-2)], [1, 1]);
-  assert.deepEqual([...geometry.indices.slice(0, 6)], [0, 151, 152, 0, 152, 1]);
+  // The engine's own quad walk, read off the trace as (v, v+21, v+22, v, v+22, v+1).
+  assert.deepEqual([...geometry.indices.slice(0, 6)], [0, 21, 22, 0, 22, 1]);
 
   const empty = new Uint8Array(256 * 256);
   const unchanged = deformEnergiaHardcodedCylinder(geometry, empty, empty, 12);
@@ -967,6 +977,8 @@ test('Energia 0x40f570 retains its 40x40 DISP2/wave cylinder and six-pass channe
   const geometry = buildEnergiaHardcodedCylinder({
     lengthSegments: 40,
     radialSegments: 40,
+    length: 500,
+    radius: 80,
   });
   assert.equal(geometry.positions.length, 40 * 41 * 3);
   assert.equal(geometry.texcoords.length, 40 * 41 * 2);

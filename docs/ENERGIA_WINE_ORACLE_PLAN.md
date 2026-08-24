@@ -115,33 +115,63 @@
 > cached frames inside the two cylinder gates, 15 of 17 improved, 130.233 by
 > +0.2047. Test 36 now asserts both measured anchors.
 >
-> **RESUME HERE.** Three named, measured leads:
+> **Tessellation lead CLOSED. The draw stream at show 20.123 is now exact:
+> 20/20 groups, 88,504 vertices on both sides.** `0x40f070` fills the builder
+> struct with its OWN dimensions — `+0x14` 0x43c80000 (400.0 length), `+0x18`
+> 0x420c0000 (35.0 radius), `+0x1c` 0x28 (40 length segments), `+0x20` 0x14 (20
+> radial). The port had 500 / 80 / 150 / 150, which are `0x40f570`'s numbers
+> (`+0x14` 0x43fa0000, `+0x18` 0x42a00000, `+0x1c` = `+0x20` = 0x28): the two
+> effects share a builder and this one inherited the wrong sibling's dimensions.
+> TIMELINE.md's "150 axial rings, 150 radial" cites a `0x4031f0` call that belongs
+> to `FUN_0040d690`, a different effect — that line is now wrong and should be
+> corrected when the file is next touched.
 >
->   1. **The cylinder is over-tessellated 28.65x.** The original submits each of
->      the 15 copies as ONE glBegin(GL_TRIANGLES) of 4,680 vertices = 1,560
->      triangles; the port submits 134,100 indices = 44,700. Same units, both
->      sides now visible. `work/re/TIMELINE.md` says `0x4031f0` builds 150x150
->      (22,650 verts / 44,700 tris) and the port implements exactly that, so
->      either the constructor was misread or the engine draws a decimated subset.
->      1,560 triangles = 780 quads = (L-1)*R. Re-read `0x4031f0`.
->   2. **Two original draw groups have no port counterpart**, both visible at
->      show 20.123: `tr -30,800,-700` with `rot 180` and `bind 25`, and
->      `tr 0,0,-500` with `bind 13`. Note the first tracks the cylinder height
->      plus 700 exactly (800 = 100+700, and 1080.512 = 380.512+700 at the second
->      instant), so it is a linked layer, not an unrelated one.
->   3. **The EXP scenes are the dominant pixel defect, and `main_effect_410f90`
->      is NOT** — measured by ablation against the original, not argued. Dropping
->      a layer and re-scoring: at show 63 dropping `kurwa2_scene` is +0.1893, at
->      115.233 dropping `kurwa_scene` is +0.1536, at 146.5 dropping
->      `compositor_mode_4` is +0.1256. Dropping `main_effect_410f90` is worth
->      -0.003 / -0.0001 / -0.003 — it was live in all ten worst instants and is
->      innocent. Those scene layers are actively worse than not drawing at all.
+> Confirmed independently of the disassembly, which is what makes it safe: Wine
+> logs `glVertex3fv` by POINTER, so the trace carries the topology. One recorded
+> copy touches **840 distinct addresses at a uniform 16-byte stride, stepping +336
+> (21 vertices) per row** — 40 rings of 20+1 seam — walking each quad as
+> (v, v+21, v+22, v, v+22, v+1) for 39*20*6 = **4,680** vertices, exactly the group
+> size the oracle reports. The port's index generator already emitted that walk;
+> only the dimensions were wrong. Builder now takes `length`/`radius`;
+> `late-cylinder.js` states 500/80 explicitly instead of relying on defaults that
+> were never its to rely on.
 >
-> Also standing: the per-part ranking is really a per-INSTANT ranking (only 6 of
-> 46 instants have a single live layer; 40 have three or more), and the show ends
-> near 261.5s while `show-data.js` gates two parts to 290 — the 290 is a genuine
-> rodata constant near `0x437608`, so the gate is right and the exe simply never
-> reaches it. At show 280.4 the original is black and the port still draws.
+> **Its pixel effect is essentially nil: +0.0042 mean r over the 16 cached frames
+> in the two cylinder gates, 10 of 16 improved.** Say so plainly. A draw stream
+> that matches the executable group for group cannot be wrong, but it can stop
+> masking other error — the cylinder was 28.65x over-tessellated under additive
+> `SRC_ALPHA, ONE`, so it was also badly over-bright, and some of that was
+> compensating. The ablation says where the pixel error actually lives, and it is
+> not here.
+>
+> **RESUME HERE.** Leads, in the order the evidence favours:
+>
+>   1. **The EXP scenes are the dominant pixel defect** and `main_effect_410f90`
+>      is innocent — by ABLATION against the original, not argument. Dropping a
+>      layer and re-scoring: show 63 without `kurwa2_scene` +0.1893, show 115.233
+>      without `kurwa_scene` +0.1536, show 146.5 without `compositor_mode_4`
+>      +0.1256; dropping `main_effect_410f90` is worth -0.003 / -0.0001 / -0.003
+>      though it is live in all ten worst instants. Those scene layers are
+>      actively worse than not drawing at all. ABLATION IS THE TOOL THAT
+>      ATTRIBUTES HERE — only 6 of 46 instants have a single live layer.
+>   2. **The cylinder's DEFORMED positions are still unverified.** The trace logs
+>      vertex pointers, not values, so this instrument confirms topology and
+>      counts but says nothing about where the vertices ended up. The height-map
+>      amplitudes (223 and 64) were read against a radius that has now changed
+>      from 80 to 35, so they deserve a re-read at `0x403a30` before being
+>      trusted. `exe-draw-state.sh` reads real values.
+>   3. **Eight of twenty pairs still fail the TRANSFORM check** at show 20.123
+>      even with every size exact. Two original translates have no port
+>      counterpart — `tr -30,800,-700` (which sits at the cylinder height plus
+>      700 at both probed instants, so it is a LINKED layer) and `tr 0,0,-500`.
+>      The groups are all present and correctly sized, so this is transform
+>      composition, not missing geometry.
+>
+> Also standing: the per-part ranking is really a per-INSTANT ranking, and the
+> show ends near 261.5s while `show-data.js` gates two parts to 290 — the 290 is a
+> genuine rodata constant near `0x437608`, so the gate is right and the exe simply
+> never reaches it. The wine-frame cache is 45 frames, not 46: one was destroyed
+> by the +0.100s relabel (see its README).
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its

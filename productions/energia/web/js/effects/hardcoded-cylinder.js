@@ -1,5 +1,24 @@
-const LENGTH_SEGMENTS = 150;
-const RADIAL_SEGMENTS = 150;
+// 0x40f070's OWN cylinder, from the struct it fills at 0x40f070 before calling
+// the builder 0x4031f0:
+//     +0x14 = 0x43c80000   400.0   length
+//     +0x18 = 0x420c0000    35.0   radius
+//     +0x1c = 0x28            40   length segments
+//     +0x20 = 0x14            20   radial segments
+// These were 500 / 80 / 150 / 150, which are 0x40f570's numbers (it fills the same
+// struct at +0x14 = 0x43fa0000, +0x18 = 0x42a00000, +0x1c = +0x20 = 0x28) — the two
+// effects share a builder and this one inherited the wrong sibling's dimensions.
+// TIMELINE.md's "150 axial rings, 150 radial" reads a 0x4031f0 call that belongs to
+// FUN_0040d690, a different effect entirely.
+//
+// Confirmed independently by the executable's own draw stream, which is what caught
+// it: Wine logs glVertex3fv by POINTER, and one recorded copy walks 840 distinct
+// addresses at a uniform 16-byte stride, stepping +336 (= 21 vertices) per row —
+// 40 rings of 20+1 seam. Its quad walk (v, v+21, v+22, v, v+22, v+1) submits
+// 39 * 20 * 6 = 4,680 vertices, exactly the group size the oracle reports.
+const LENGTH_SEGMENTS = 40;
+const RADIAL_SEGMENTS = 20;
+const LENGTH = 400;
+const RADIUS = 35;
 const RADIAL_STRIDE = RADIAL_SEGMENTS + 1;
 const HEIGHT_MAP_SIZE = 256;
 const HEIGHT_MAP_PERIOD = 255;
@@ -30,6 +49,8 @@ function positiveModulo(value, divisor) {
 export function buildEnergiaHardcodedCylinder({
   lengthSegments = LENGTH_SEGMENTS,
   radialSegments = RADIAL_SEGMENTS,
+  length = LENGTH,
+  radius = RADIUS,
 } = {}) {
   const radialStride = radialSegments + 1;
   const vertexCount = lengthSegments * radialStride;
@@ -37,9 +58,9 @@ export function buildEnergiaHardcodedCylinder({
   const normals = new Float32Array(vertexCount * 3);
   const texcoords = new Float32Array(vertexCount * 2);
   const indices = new Uint32Array((lengthSegments - 1) * radialSegments * 6);
-  const lengthStep = Math.fround(500 / lengthSegments);
+  const lengthStep = Math.fround(length / lengthSegments);
   const angleStep = Math.fround(6.2831853 / radialSegments);
-  let x = (lengthStep - 500) * 0.5;
+  let x = (lengthStep - length) * 0.5;
 
   for (let lengthIndex = 0; lengthIndex < lengthSegments; lengthIndex++) {
     const u = Math.fround(lengthIndex / (lengthSegments - 1));
@@ -49,8 +70,8 @@ export function buildEnergiaHardcodedCylinder({
       const sine = radialIndex === radialSegments ? 0 : Math.sin(angle);
       const cosine = radialIndex === radialSegments ? 1 : Math.cos(angle);
       positions[vertex * 3] = Math.fround(x);
-      positions[vertex * 3 + 1] = Math.fround(sine * 80);
-      positions[vertex * 3 + 2] = Math.fround(cosine * 80);
+      positions[vertex * 3 + 1] = Math.fround(sine * radius);
+      positions[vertex * 3 + 2] = Math.fround(cosine * radius);
       normals[vertex * 3] = 0;
       normals[vertex * 3 + 1] = Math.fround(sine);
       normals[vertex * 3 + 2] = Math.fround(cosine);
