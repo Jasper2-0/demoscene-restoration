@@ -18,6 +18,12 @@ export class GreetsEffect extends Effect {
   constructor(demo, instanceName) {
     super(demo, instanceName);
     this.speed = 30.0;
+    // greets is the one plugin whose ms->phase constant is not 0.001: the
+    // FMUL at 0x10001331 reads f32 0.002 from 0x1000a174. With SPEED 30 its
+    // phase advances 60 units a second, so the .zeu camera spline (2 keys,
+    // frames 0..399) finishes in about 6.7 s of the 14.05 s slot and holds
+    // its last key for the rest.
+    this.phaseScale = 0.002;
     this.filename = '';
     this.straal = 60;        // radius
     this.hoogte = 20;        // ribbon height
@@ -119,14 +125,11 @@ export class GreetsEffect extends Effect {
 
   draw() {
     if (!this.scene) return;
-    // NOTE the 0.002: greets is the one plugin whose ms->phase constant is
-    // twice the family standard, so with SPEED 30 its phase advances 60 units
-    // a second and the .zeu splines (frames 0..400) finish in about 6.7s of a
-    // 14s slot, holding the last key afterwards. Ported literally.
-    if (!this.loaded) { this.load(); this.loaded = true; this.lastTimer = this.demo.axGetTimer(); this.phase = 0; }
-    const now = this.demo.axGetTimer();
-    this.phase += (now - this.lastTimer) * 0.002 * this.speed;
-    this.lastTimer = now;
+    // The 0.002 lives on this.phaseScale (set in the constructor), not here.
+    // Keeping it here meant tick() advanced greets at the family-standard
+    // 0.001 while draw() used 0.002, so the sweep — which ticks to a sample
+    // and draws once — ran this effect at half speed.
+    this.beginFrame();
 
     this.scrollU();
     const cam = this.scene.get('camera01');

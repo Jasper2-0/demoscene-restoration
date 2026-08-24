@@ -29,6 +29,16 @@ export class Effect {
     this.lastTimer = 0;       // +0x28
     this.phase = 0;           // +0x2c
 
+    // The f32 each plugin's Draw multiplies its millisecond delta by before
+    // SPEED. Thirteen of the fourteen use 0.001; greets ships 0.002 (f32 at
+    // greets.srx 0x1000a174, read from the binary). It lives HERE, as data,
+    // rather than as a literal inside each Draw, because the effect clock has
+    // to be implemented exactly once: tick() and draw() both advance phase,
+    // and a constant that only one of them knows about makes the two paths
+    // disagree. greets did exactly that, and only the harness could see it —
+    // see the note on advancePhase.
+    this.phaseScale = 0.001;
+
     this.params = new Map();  // lowercased name -> { type, get, set }
     this.commands = new Set();
 
@@ -78,12 +88,20 @@ export class Effect {
 
   /**
    * The phase advance every ported Draw starts with:
-   *   phase += (now - lastTimer) * 0.001 * SPEED
+   *   phase += (now - lastTimer) * phaseScale * SPEED
    * Wall clock, NOT the music clock — see the note in kernel.js.
+   *
+   * This is the ONLY place phase may advance. greets used to carry its own
+   * copy inside draw() because its constant is 0.002 rather than 0.001, and
+   * the copy was invisible to tick(): under the sweep's fast-forward, which
+   * ticks without drawing, greets ran at exactly half speed while the live
+   * page — which draws every frame — was correct. It read as a rendering
+   * fault (r 0.293, "the picture is wrong") in the one place nobody watches
+   * with their eyes. work/verify/clock-check.mjs now forbids a second copy.
    */
   advancePhase() {
     const now = this.demo.axGetTimer();
-    this.phase += (now - this.lastTimer) * 0.001 * this.speed;
+    this.phase += (now - this.lastTimer) * this.phaseScale * this.speed;
     this.lastTimer = now;
   }
 
