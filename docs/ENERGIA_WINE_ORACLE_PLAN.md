@@ -298,13 +298,37 @@
 > `glLineWidth(1.0)`, `glBegin(GL_LINES)`, `GL_LINE_SMOOTH` on, `SRC_ALPHA/ONE`,
 > both texture targets disabled, depth test on, `glDepthMask(GL_FALSE)`.
 >
-> **RESUME HERE.** One unknown left before this can be written: WHERE THE RECORDS
-> ARE SEEDED, which fixes the normal convention. Candidate writers of the count at
-> `+0x360`: `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65`, `0x0041a8c3`.
-> The 22 vertices that did not match a naive area-weighted normal are cap-centre
-> and seam vertices, and the `.exp` meshes carry `faceFlags` (smoothing groups) with
-> no stored normals — so the seeding routine is what says how the engine averages
-> them. Then implement ENERGIA-SIDE, per `da5b958`.
+> **CORRECTION: the direction is NOT a vertex normal.** 75f3ede and 44ea0f0 both
+> assert it is, on the strength of "170 of 192 match". That used `|dot| > 0.99`,
+> which is 8.1 degrees — a threshold loose enough to confirm the hypothesis it was
+> testing. Tightened, and against three different averaging rules:
+>
+>     rule                              within 1 deg   mean error
+>     area-weighted                       11/192          8.25 deg
+>     unit-weighted (equal per face)      11/192          7.93 deg
+>     smoothing-group via faceFlags       11/192          8.59 deg
+>     radial from the model axis           0/192         16.53 deg
+>
+> and the error distribution is not noise: 11 vertices within 1 degree, NOTHING
+> between 1 and 2, **144 packed into 2-5 degrees**, nothing between 5 and 10, then
+> 15 at 10-20, 18 at 20-45 and 4 beyond. A tight band with clear gaps either side is
+> a systematic construction, not an averaging detail. `faceFlags` on this mesh is 36
+> faces flagged 1 and 360 flagged 8 — caps and sides of an 18-sided cylinder — and
+> honouring those groups makes the fit slightly WORSE, not better.
+>
+> So the honest state of the direction is: it lies within about 8 degrees of a
+> smooth vertex normal for most vertices and equals one for almost none. Everything
+> else in the spec stands, because it comes from the disassembly and the PE rather
+> than from a fit — record layout, S = 500.0, |direction| = 1, the colours, the
+> state, and near = the object-space vertex.
+>
+> **RESUME HERE.** The direction has to be READ, not fitted. It is stored at `+0x18`
+> of a 64-byte record, so find the seeding site: writers of the count at `+0x360`
+> are `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65` and `0x0041a8c3`, and
+> `FUN_00418e00` is a constructor that copies the count from a source object at
+> `+0x24` rather than computing it, so the producer is upstream of that. Failing
+> that, `SUNF_PEEK` can read the array out of the running engine. Then implement
+> ENERGIA-SIDE, per `da5b958`.
 >
 > **A CAVEAT ON ab56f6d, found while reading FORMATS.md.** It records that energia's
 > renderer `FUN_00414f40` maps FOUR blend modes — 0 to 3 as
