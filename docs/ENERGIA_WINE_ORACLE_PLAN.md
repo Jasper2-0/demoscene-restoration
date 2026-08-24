@@ -559,7 +559,25 @@
 > issues. It stops the next scene that uses mode 2 or 3 from silently rendering as
 > mode 0 with depth writes on.
 >
-> Also open: the cylinder's deformed positions are unverified; the three
+> **The cylinder's deformed positions are VERIFIED, and the dimension change did not
+> break the deform.** This stayed open because the `+opengl` recorder logs vertex
+> POINTERS; apitrace serialises the values, so a probe at hold 5.123 — show 20.123,
+> the instant already used for the draw-stream comparison — settles it. The settled
+> frame carries the expected profile (1890, 9870, and fifteen 4680s) and the first
+> triangle's three vertices match the port's deformed output EXACTLY:
+>
+>     v0    [-283.475, 0.000, 50.880]   dist 0.000
+>     v21   [-283.228, 0.000, 53.584]   dist 0.000
+>     v22   [-332.554, 19.442, 59.836]   dist 0.000
+>
+> `uniq` is 837 distinct positions against the port's 840 vertices, the difference
+> being coincident cap-centre vertices. This mattered because 4c48b87 rebuilt the
+> cylinder from 500/80/150/150 to 400/35/40/20 while the height-map amplitudes 223
+> and 64 were read against the OLD radius, so the deform could have been silently
+> wrong. It is not. Three vertices is a spot check, not a proof over all 840:
+> `extract-prims.py` keeps only `first` and a `uniq` count.
+>
+> Also open: the three
 > `LINES:2499` blocks are unidentified, and `FUN_00408270` — three passes at
 > different `glLineWidth` values, including one that would explain the stray
 > `GL_LINE_WIDTH 12` — is the likely source.
