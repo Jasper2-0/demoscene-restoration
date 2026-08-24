@@ -228,7 +228,13 @@ async function boot() {
     /** Advance to an absolute show time, running the event ladder in order. */
     seek(seconds, { fps = 60 } = {}) {
       const target = seconds * 1000;
-      if (target < showMs) { demo.reset(); showMs = 0; wallMs = 0; }
+      // ALWAYS rewind. Continuing forward is NOT equivalent, and the argument
+      // that it was ("phase accumulates additively over the same 1/60 steps")
+      // was wrong: effects rebuild GEOMETRY in draw(), not in tick(), so how
+      // many frames happened to be DRAWN before a sample changes the scene
+      // state it is drawn from. repeatability.mjs caught it — 25 of 40 samples
+      // depended on render order and 2 of 4 differed from a fresh page.
+      demo.reset(); showMs = 0; wallMs = 0;
       const dt = 1000 / fps;
       // Advance clocks and events without rendering, then draw the frame we
       // actually want. Every effect's phase still accumulates one dt at a
@@ -367,12 +373,18 @@ async function boot() {
       if (!entry) return null;
       const target = (entry.start + Math.max(0, local)) * 1000;
 
-      // Rewind only when the sample is BEHIND the current position. Replaying
-      // the whole show for every sample re-runs all eleven scene loads each
-      // time, which exhausted the heap at around 225 samples. Continuing
-      // forward is equivalent: phase accumulates additively over the same
-      // 1/60 steps whether they are taken in one run or several.
-      if (target < showMs) { demo.reset(); showMs = 0; wallMs = 0; }
+      // Rewinding for EVERY sample was once too expensive — replaying the show
+      // re-ran all eleven scene loads each time and exhausted the heap around
+      // sample 225 — so this used to continue forward when the sample was
+      // ahead. Caching scenes as BYTES rather than parsed objects removed that
+      // cost: a full sweep is 100 s now.
+      // ALWAYS rewind. Continuing forward is NOT equivalent, and the argument
+      // that it was ("phase accumulates additively over the same 1/60 steps")
+      // was wrong: effects rebuild GEOMETRY in draw(), not in tick(), so how
+      // many frames happened to be DRAWN before a sample changes the scene
+      // state it is drawn from. repeatability.mjs caught it — 25 of 40 samples
+      // depended on render order and 2 of 4 differed from a fresh page.
+      demo.reset(); showMs = 0; wallMs = 0;
       const dt = 1000 / 60;
 
       // Fast-forward silently, but stop ONE frame short of the sample.
