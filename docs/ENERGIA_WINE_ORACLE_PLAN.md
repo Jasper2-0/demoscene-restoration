@@ -212,7 +212,11 @@
 > that stops masking other error — the same thing the cylinder fix showed.
 >
 > SHARED CODE, AND THE RISK WAS MEASURED RATHER THAN ARGUED: `exp-renderer.js` is
-> vendored by wonder and lapsus. A full wonder sweep before and after is
+> vendored by **wonder and energia only** — NOT by lapsus, which takes just
+> `minigl.js` and `mathlib.js` from the shared runtime. (ab56f6d's message says
+> "wonder and lapsus"; that is wrong, carried over from the `minigl.js` change in
+> b3ab1e8 where lapsus WAS in scope and was checked. The blast radius here is
+> smaller than claimed, not larger.) A full wonder sweep before and after is
 > BYTE-IDENTICAL — median r 0.895, median RMSE 26.09, the same four issues, zero
 > of 22 parts changed and every one of the 120 samples equal — so wonder's parts
 > use no additive material that was writing depth.
