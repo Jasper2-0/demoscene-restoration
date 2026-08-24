@@ -281,13 +281,30 @@
 > with scalar ambient/diffuse/specular/opacity — and every energia material reads
 > `flags: 3`, so nothing there discriminates one scene from another anyway.
 >
-> **RESUME HERE.**
+> **The pass is now specified EXACTLY, from the disassembly.** The decompilation's
+> `far = 2 * position` was a Ghidra artifact collapsing two different fields;
+> tracking ESP through the `glColor4f` pushes at `0x0041b533`-`0x0041b5b7` gives:
 >
->   1. **Read `FUN_0041b490`'s second offset off the disassembly** (Ghidra collapsed
->      it to `+0x24`), and find where the 64-byte records are seeded so the normal
->      convention comes from the engine rather than from a guessed smooth normal —
->      that also resolves the 22 cap-centre and seam vertices that did not match.
->   2. **Then implement it energia-side**, as a pass over the scene's meshes.
+>     record stride 0x40:   +0x18,+0x1c,+0x20  direction
+>                           +0x24,+0x28,+0x2c  position
+>     near = position                                colour (0.9, 0.51, 0.2, 0.21)
+>     far  = position + S * direction                colour (0.9, 0.51, 0.2, 0.0)
+>
+> and **S is the float at `0x00440a38`, read out of the executable: exactly
+> 500.0**. It is referenced from this one site and nowhere else, so it is a fixed
+> constant, not an animated channel. Since every measured segment is exactly 500.000
+> long, `|direction| == 1` — THE RECORD STORES A UNIT VECTOR, which is why it
+> matched the vertex normals in the first place. Around the loop:
+> `glLineWidth(1.0)`, `glBegin(GL_LINES)`, `GL_LINE_SMOOTH` on, `SRC_ALPHA/ONE`,
+> both texture targets disabled, depth test on, `glDepthMask(GL_FALSE)`.
+>
+> **RESUME HERE.** One unknown left before this can be written: WHERE THE RECORDS
+> ARE SEEDED, which fixes the normal convention. Candidate writers of the count at
+> `+0x360`: `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65`, `0x0041a8c3`.
+> The 22 vertices that did not match a naive area-weighted normal are cap-centre
+> and seam vertices, and the `.exp` meshes carry `faceFlags` (smoothing groups) with
+> no stored normals — so the seeding routine is what says how the engine averages
+> them. Then implement ENERGIA-SIDE, per `da5b958`.
 >
 > **A CAVEAT ON ab56f6d, found while reading FORMATS.md.** It records that energia's
 > renderer `FUN_00414f40` maps FOUR blend modes — 0 to 3 as
