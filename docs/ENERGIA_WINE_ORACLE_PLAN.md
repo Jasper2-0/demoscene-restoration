@@ -596,48 +596,32 @@
 > what it is and the engine does not round it.
 >
 >
-> **compositor_mode_2 draws LINES in the engine and QUADS in the port.** Found by
-> pulling on the `LINES:2499` thread. `mode2-particles.js` already carries the
-> engine's own colours and even names its constant `LINE_ALPHA` —
-> `[0.8, 0.8, 0.8, LINE_ALPHA]` and `[0.8, 0.28, 0.18, remaining * LINE_ALPHA]` —
-> and cites `0x40881d` for the branch between them. That address is inside
-> `FUN_004087a0`, which is one of the executable's four `glBegin(GL_LINES)` sites:
+> **WITHDRAWN: `compositor_mode_2` is NOT a defect, and the port was right all
+> along.** Two commits claimed the engine draws mode 2 as lines while the port
+> draws quads. The engine does draw lines — that part is correct — but the port
+> converts them deliberately, and says so in a comment three lines below where I
+> stopped reading:
 >
->     0x4087f0  FILD dword ptr [ESP + EDI*0x4 + 0x8]   integer width, indexed by pass
->     0x4087f8  CALL glLineWidth
->     0x4087fe  PUSH 0x1
->     0x408800  CALL glBegin                            GL_LINES
->     0x40881d  TEST AH,0x5                             the branch the port cites
->     colours   0x3f4ccccd 0.8   0x3e8f5c29 0.28   0x3e3851ec 0.18   0x3e24dd2f 0.161
+>     // GL line widths above one are not portable in WebGL. Recreate the
+>     // executable's three paired line passes as clipped screen-space quads.
+>     for (const width of [1, 4, 12]) { ... }
 >
-> So the port has the right colours, the right branch and the right alpha, and
-> renders them with `mgl.begin(mgl.QUADS)`. The engine renders multi-pass GL_LINES
-> at integer widths, the same shape as the glow at `FUN_00408270`.
+> The port already had the widths 1, 4 and 12 — the ones I then went and "found" in
+> `FUN_004087a0`'s setup block — already had the two colour branches, already had
+> `LINE_ALPHA` = 0.161 matching the constant at `0x0043741c`, and already ran three
+> passes. `minigl.js`'s `lineWidth()` clamps to `ALIASED_LINE_WIDTH_RANGE`, which is
+> [1,1] on essentially every WebGL implementation, so drawing real wide lines is not
+> available and the quad expansion is the correct adaptation rather than a
+> substitution for one.
 >
-> This is the THIRD lines-vs-fills mismatch in this port and they are not
-> independent: the EXP streak pass, the `FUN_00408270` glow, and now mode 2. The
-> engine draws wide additive LINES where the port draws geometry. `compositor_mode_2`
-> is live 44-82, which is inside the worst-scoring band of the whole show.
+> What that leaves standing from those commits is only the READING of the engine:
+> mode 2 is three additive `GL_LINES` passes at widths 1/4/12, `SRC_ALPHA/ONE`,
+> depth test off, ONE `glVertex3fv` per particle so consecutive particles form the
+> segments — which is why the block length 2499 is odd and GL discards the last
+> vertex. Useful confirmation of the port; not a defect in it.
 >
-> **The widths are read, and they are the SAME three: 1, 4, 12.** `FUN_004087a0`'s
-> setup block stores them as integers exactly as the glow does:
->
->     0x4087aa  MOV [ESP+0xc],  0x1        width 1
->     0x4087b2  MOV [ESP+0x10], 0x4        width 4
->     0x4087ba  MOV [ESP+0x14], 0xc        width 12
->     glEnable(0xbe2 GL_BLEND) / glDisable(0xb71 GL_DEPTH_TEST)
->     glBlendFunc(0x302 GL_SRC_ALPHA, 1 GL_ONE)
->
-> So mode 2 is three additive `GL_LINES` passes at widths 1, 4 and 12 with depth
-> test off — structurally identical to `FUN_00408270`'s glow, and the colours
-> already in `mode2-particles.js` are right. The whole pass is now specified: what
-> is missing on the port side is only that it emits `QUADS` once instead of lines
-> three times.
->
-> Two of the three lines-vs-fills mismatches are therefore fully specified —
-> mode 2 here, and the EXP streak pass (position, position + 500.0 * unit
-> direction, colours 0.9/0.51/0.2 fading 0.21 to 0). Only the streak's DIRECTION
-> is still unread, and that is the vertex `+0x18` gap in `work/re/RUNTIME_MESH.md`.
+> **So there are TWO lines-vs-fills mismatches, not three**, and the third was me
+> not reading the port before reading the binary.
 >
 > **THE SHOW ENDS BETWEEN 267.5 AND 270, MEASURED.** Four `frame-at.sh` probes,
 > brightness of the settled frame:
