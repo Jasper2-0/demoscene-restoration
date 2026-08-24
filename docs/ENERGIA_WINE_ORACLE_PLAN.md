@@ -577,10 +577,24 @@
 > wrong. It is not. Three vertices is a spot check, not a proof over all 840:
 > `extract-prims.py` keeps only `first` and a `uniq` count.
 >
-> Also open: the three
-> `LINES:2499` blocks are unidentified, and `FUN_00408270` — three passes at
-> different `glLineWidth` values, including one that would explain the stray
-> `GL_LINE_WIDTH 12` — is the likely source.
+> **The three `LINES:2499` blocks are `FUN_00408270`, and it explains the stray
+> `GL_LINE_WIDTH 12`.** The widths are stored as INTEGERS on the stack and converted
+> per pass:
+>
+>     MOV [ESP+0xc],  0x1      width 1
+>     MOV [ESP+0x10], 0x4      width 4
+>     MOV [ESP+0x14], 0xc      width 12
+>     glColor4f(0x3f4ccccd, 0x3f000000, 0x3e4ccccd, 0x3d79db23) = 0.8, 0.5, 0.2, 0.061
+>
+> Three `glBegin(GL_LINES)` passes over the same linked list — `for (n =
+> *(DAT_00556c4c + 0x28); n; n = *(n + 0x30))` — at widths 1, 4 and 12 in one dim
+> orange. A thin bright core inside a wide dim halo, which is a glow drawn the way
+> 2001 hardware allowed. The last pass leaves `glLineWidth(12)` set, which is why a
+> later draw's state dump reports 12 with no width-setting call of its own.
+>
+> 2499 is odd, so GL discards the final vertex of each block; the list length is
+> what it is and the engine does not round it.
+>
 >
 > Also standing: the per-part ranking is really a per-INSTANT ranking; the show ends
 > near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
