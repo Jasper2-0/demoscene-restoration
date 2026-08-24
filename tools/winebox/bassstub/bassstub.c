@@ -54,6 +54,9 @@
  *                                               For energia there is no order
  *                                               table: HOLD is ABSOLUTE show
  *                                               seconds.
+ *   SUNF_SCAN_DUMP / SUNF_SCAN_PRE              generic scan: hexdump N bytes
+ *                                               around each hit instead of
+ *                                               reading it as a wonder vertex.
  *   SUNF_PEEK / SUNF_PEEK_PTR / SUNF_SCAN...    engine-memory dumps, as in
  *                                               fsoundstub.c. Triggered from the
  *                                               QPC hook here: energia calls it
@@ -89,6 +92,14 @@ static unsigned char g_scan[32]; static int g_scan_len = 0;
 static unsigned long g_scan_lo = 0x1000000, g_scan_hi = 0x8000000;
 static unsigned long g_scan_count = 0;
 static unsigned long g_scan_norm = 0;
+/* GENERIC scan: dump raw bytes around each hit instead of reading it as a
+ * WONDER vertex. do_scan's analysis below is hard-coded to that struct — 0x74
+ * stride, a 0xff sentinel at +0x10, facing at +0x4c, normal at +0x3c — so it
+ * finds nothing useful in any other production. Energia's runtime vertex is
+ * 0x40 with position at +0x24 and a unit vector at +0x18, and locating THAT by
+ * content is what these two add. Unset, nothing changes for wonder. */
+static unsigned long g_scan_dump = 0;   /* bytes to hexdump per hit */
+static unsigned long g_scan_pre  = 0;   /* bytes BEFORE the hit to include */
 
 static const char *envs(const char *n) {
     static char buf[64];
@@ -115,6 +126,8 @@ static void init_once(void) {
     if ((v = envs("SUNF_SCAN_HI")))      g_scan_hi = strtoul(v, NULL, 16);
     if ((v = envs("SUNF_SCAN_COUNT")))   g_scan_count = strtoul(v, NULL, 10);
     if ((v = envs("SUNF_SCAN_NORM")))    g_scan_norm = strtoul(v, NULL, 10);
+    if ((v = envs("SUNF_SCAN_DUMP")))    g_scan_dump = strtoul(v, NULL, 0);
+    if ((v = envs("SUNF_SCAN_PRE")))     g_scan_pre  = strtoul(v, NULL, 0);
     if ((v = envs("SUNF_SCAN"))) {
         int i = 0;
         while (v[i * 2] && v[i * 2 + 1] && i < (int)sizeof g_scan) {
@@ -300,6 +313,29 @@ static void do_scan(void) {
             while (k < g_scan_len && p[o + k] == g_scan[k]) k++;
             if (k != g_scan_len) continue;
             unsigned long hit = page + o;
+            /* GENERIC path: report the hit and hexdump around it, making no
+             * assumption about what struct it sits in. Taken before the wonder
+             * analysis so a production with a different vertex layout is not
+             * silently dropped by the 0x74 readability check below. */
+            if (g_scan_dump) {
+                unsigned long start = (hit >= g_scan_pre) ? hit - g_scan_pre : hit;
+                unsigned char *d = (unsigned char *)start;
+                if (IsBadReadPtr(d, g_scan_dump)) continue;
+                TR("scan hit %#lx  dumping %#lx bytes from %#lx (hit at +%#lx)",
+                   hit, g_scan_dump, start, hit - start);
+                {
+                    unsigned long r;
+                    for (r = 0; r < g_scan_dump; r += 16) {
+                        char line[80]; int ln = 0; unsigned long c;
+                        for (c = r; c < r + 16 && c < g_scan_dump; c++)
+                            ln += sprintf(line + ln, "%02x ", d[c]);
+                        line[ln] = 0;
+                        TR("scan   %#lx  %s", start + r, line);
+                    }
+                }
+                if (++hits >= 12) { TR("scan: stopping at 12 hits"); return; }
+                continue;
+            }
             if (hit < 0x30) continue;
             unsigned char *v = (unsigned char *)(hit - 0x30);
             if (IsBadReadPtr(v, 0x74)) continue;

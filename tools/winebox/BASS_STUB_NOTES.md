@@ -136,6 +136,28 @@ additions, verified in the winebox against `Energia_FIXED.exe`:
   table, so `SUNF_QPC_HOLD` is **absolute show seconds**. Verified at hold=20:
   frames 9+ are **byte-identical** (228,631 GL calls, same hash) and differ
   from the boundary frame — one instant, held, repeatable.
+- **`SUNF_SCAN_DUMP`/`SUNF_SCAN_PRE`** (2026-08-24): a GENERIC scan path. The
+  existing `do_scan` analysis is hard-coded to WONDER's vertex struct — 0x74
+  stride, a `0xff` sentinel at `+0x10`, facing at `+0x4c`, normal at `+0x3c` — and
+  its readability check `IsBadReadPtr(hit-0x30, 0x74)` silently drops hits that do
+  not sit in one. Energia's runtime vertex is 0x40 with position at `+0x24` and a
+  unit vector at `+0x18`, so none of that applies. With `SUNF_SCAN_DUMP=<bytes>`
+  set, each hit is instead hexdumped raw, `SUNF_SCAN_PRE=<bytes>` before it, and
+  the wonder analysis is skipped. Unset, wonder's behaviour is untouched.
+
+  **NOT YET USABLE, and the reason is performance, not correctness.** It compiles
+  and the path demonstrably fires — `scan: 12-byte pattern over 0x1000000..
+  0x8000000` appears — but over the default 112 MB range it does not reach its
+  `scan: N hits` line within a 240-second run. The inner loop is a byte-at-a-time
+  compare over ~117M positions, which is fine natively and is not fine under
+  qemu-i386 on ARM. Before using it: bound `SUNF_SCAN_LO`/`SUNF_SCAN_HI` to the
+  heap, or replace the inner loop with a first-byte skip.
+
+  Pattern bytes must be the EXACT stored floats. Reconstructing them from
+  apitrace's printed decimals cost a run here: `-26.46119` as printed rounds to
+  `84b0d3c1`, while the stored value `-26.461185455322266` is `82b0d3c1`. Take the
+  bytes from the parsed asset, not from a trace listing.
+
 - **`SUNF_PEEK`/`SUNF_PEEK_PTR`/`SUNF_SCAN`**, lifted verbatim; the per-frame
   trigger rides the QPC hook (energia's one guaranteed per-frame call — it has
   no `FMUSIC_GetOrder` to ride), counted after the latch phase. Verified:
