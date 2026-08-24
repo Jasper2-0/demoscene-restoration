@@ -492,6 +492,85 @@ and each one turns a habit into an exit code:
   author's prose — the author's prose is what shipped "all clean" over a red
   test.
 
+## The bar has a name, and the metric has a ceiling
+
+Two numbers frame every score target, and both are looked up, not chosen.
+
+**The bar is the best port in the repository, not the sweep's warning
+threshold.** Wonder once cleared "no part below 0.55" — the sweep's own
+`major` line — at a median of 0.774, and the target was declared met. The
+actual expectation was Lapsus: median 0.9499, five of 22 parts below 0.9,
+worst part 0.712. Those three numbers — median, count below 0.9, worst
+part — are what a bar is, because a good median hides a bad tail. Before
+setting a target for a new production, read the benchmark port's current
+per-part distribution and quote it; a round number pulled from the air is
+how a tool's diagnostic threshold gets mistaken for a goal.
+
+**The ceiling is a property of the capture, not the port.**
+`tools/inspect/ceiling.mjs` correlates the reference against its *own* next
+frame; a part whose content moves fast enough that adjacent capture frames
+only correlate at 0.73 cannot be scored above 0.73 by any port, however
+perfect, because the metric cannot resolve differences finer than the
+capture's own temporal step. Nine of nowhere's 33 part-entries have ceilings
+below 0.925, so "0.925 across the board" was unreachable on the day it was
+set — and measuring that on day one is worth more than weeks of chasing it.
+
+The corollary changes what to work on and how to report it. Ranking by raw
+score sends you to the wrong part: 0.936 against a ceiling of 0.567 is
+saturated and finished, while 0.802 against a ceiling of 1.000 holds two
+tenths of real, reachable error. The gap between score and ceiling —
+headroom — is the ranking that matters, and the summed *total reachable
+gain* is the honest progress figure: nowhere's went 6.11 → 1.48 across a
+campaign in which the median only moved 0.729 → 0.940. The sweep files
+at-ceiling lows as instrument notes rather than defects for the same reason.
+
+## The sampler must be a pure function
+
+The largest single gain of the nowhere campaign was not a port fix. It was
+two bugs in the *measuring* adapter — the `tools/inspect` `render()` that
+seeks the demo to a sample — and each is a shape worth knowing.
+
+**First: state that only advances on drawn frames lags a tick-only replay.**
+The adapter fast-forwarded with `render: false` and then drew once. But
+nowhere evaluates its camera and object splines *inside the draw path*
+(`cScene::Render` is `Handle(t)` plus the node walk), so everything the
+engine updates while drawing sat a full sample behind — a faithful 16 ms lag
+live at 60 Hz became a 2-second-stale camera under the harness. Five of 33
+ranked issues evaporated when the fast-forward was made to stop one frame
+short, draw that frame, and step onto the sample — median r 0.678 → 0.729
+with no port change; sphere, fire, smoke, boarder and animtext had never
+been broken. Note the fix reproduces the original's real one-frame lag
+rather than removing it, so the port is not flattered. The symptom is
+distinctive: the sweep insists the picture is structurally wrong while every
+still you pull looks right. When the sweep disagrees with your eyes on a
+still, suspect the harness before the port. And when writing any adapter,
+ask what the engine only does on a *drawn* frame — that is the state a
+tick-only replay will silently desynchronise.
+
+**Second, and worse: the priming draw made `render()` stateful.** The
+adapter continued forward from wherever the page happened to be instead of
+rewinding, justified by "phase accumulates additively over the same 1/60
+steps." Phase does. Geometry does not: effects rebuild meshes in `draw()`,
+not `tick()`, so once frames are drawn during a fast-forward, the number of
+draws before a sample depends on the *path taken to reach it*.
+`repeatability.mjs` measured it: 25 of 40 samples changed with render order.
+The contaminated scores were biased low — median 0.918 → 0.940 on the fix,
+saturated parts 6 → 10, one part 0.678 → 0.935. Rewinding every sample had
+genuinely been too expensive once, but caching scenes as bytes had since
+removed that cost, and the shortcut it justified was never revisited: when
+the cost that justified an impurity disappears, the impurity does not
+disappear with it — someone has to go back.
+
+The tell that caught it is free and general: three parts covering the *same
+six capture times* scored 0.978, 0.859 and 0.859. One set of frames cannot
+have three scores. Wherever two parts share a capture window, their scores
+are a standing consistency check on the instrument.
+
+The rule is one sentence: **an adapter's `render(part, local)` must be a
+pure function of its arguments.** Optimising it into a stateful walk
+silently makes every score after the first depend on the ones before —
+same-order stable, and wrong.
+
 ## Count the population before naming a field
 
 Reverse engineering a container tempts you to read structure off a hex dump, and
@@ -661,6 +740,20 @@ not an identity: two live effects both submitted 4719 vertices, and pairing on i
 three wrong fixes and a −0.14 regression. `sort | uniq -c` is for inventory and is
 forbidden before pairing, because it destroys the relation the comparison needs.
 
+**The chain of observables ends in a layer you wrote, and that layer is a
+suspect too.** Every port here reaches the screen through a hand-written
+shim — `minigl.js`, `minid3d7.js` — that emulates a fixed-function API over
+WebGL, and a residual is not "resolved as far as the binary can take it"
+until that shim has been explicitly ruled in or out. On one Wonder residual,
+every piece of evidence compared the port's *computed* texture coordinates
+against the executable's submitted ones — a comparison that was correct and
+still could not close the issue, because nothing in it verified what the
+shim actually hands WebGL: wrap and clamp state, texture-environment
+emulation, precision. Comparing computation against computation leaves the
+emulation layer unexamined on both sides. Before closing or down-scoping a
+rendering difference, audit the shim path for the affected draws as a
+decidable check — what the shim submitted, not what the effect calculated.
+
 ### Validation grows with the tool
 
 Scratch, to cross the gate: one independent control, one exercised failure path, a
@@ -712,6 +805,10 @@ compatible with preventing its bad answer from re-entering the investigation.
 - Don't assume image row order; prove it with an asymmetric control.
 - Don't manufacture a known answer from the assumption under test.
 - Don't call it a check until a real defect has made it exit non-zero.
+- Don't accept a score target before measuring each part's capture ceiling.
+- Don't rank parts by raw score; rank by headroom against the ceiling.
+- Don't close a residual as binary-exhausted until your own shim is audited.
+- Don't let a sampler carry state between samples; `render()` is pure.
 
 ### Close the scratch ledger before closing the investigation
 
@@ -725,6 +822,12 @@ prevent, or **deleted**, recording only the discarded question.
 No investigation closes while an evidence-bearing script exists only in `/tmp` or shell
 history. This does not preserve every throwaway; it preserves every instrument the
 reconstruction came to depend on.
+
+The same discipline applies one level up. A campaign does not close while its
+lessons live only in a session's notes or one person's memory: the final pass
+over a production asks *what did this one teach the method*, and promotes the
+answer into this document. Every section above arrived that way — the ones
+that almost didn't are the ones this rule exists for.
 
 ## Reconstruction, not restoration
 
