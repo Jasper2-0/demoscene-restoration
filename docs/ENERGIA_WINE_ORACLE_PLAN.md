@@ -322,6 +322,14 @@
 > than from a fit — record layout, S = 500.0, |direction| = 1, the colours, the
 > state, and near = the object-space vertex.
 >
+> **The direction is STATIC per-vertex mesh data.** All ten `LINES:420` blocks in
+> one frame — the ten `kurwa2_.exp` meshes, all v200/i1188 — carry directions that
+> agree to **0.000 degrees**, vertex for vertex. So it is not a per-instance
+> simulation and not a per-frame quantity: it is one array derived from the mesh
+> once, shared by every instance. That is good news for the port, which can compute
+> it per mesh at load rather than per frame, and it narrows the hunt to a
+> load-time derivation from the `.exp` data.
+>
 > **RESUME HERE.** The direction has to be READ, not fitted. It is stored at `+0x18`
 > of a 64-byte record, so find the seeding site: writers of the count at `+0x360`
 > are `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65` and `0x0041a8c3`, and
