@@ -346,7 +346,38 @@
 > where the mesh is degenerate and departs from it by a fixed amount everywhere
 > else. Whatever the seeding site computes must reproduce those three numbers.
 >
-> **RESUME HERE.** The direction has to be READ, not fitted. It is stored at `+0x18`
+> **The 64-byte record is the engine's runtime VERTEX struct, not a particle
+> array.** `FUN_0041a8b0` allocates it: `operator_new(param_1 << 6)` stored at
+> `+0x300` with the count at `+0x360` — count times 64, which is the 0x40 stride
+> confirmed from a second direction. It allocates a whole family alongside: a vec3
+> array at `+0x304` sized by a second count at `+0x364`, and 32-byte, 60-byte and
+> 6-byte arrays at `+0x308`, `+0x30c`, `+0x354`, `+0x358` sized by a third at
+> `+0x368`. That is a mesh, not an emitter.
+>
+> **So `+0x18` is a per-vertex unit vector in the engine's own vertex struct, and
+> the streak pass just draws it.** The question was never "what is the streak
+> direction" — it is **WHAT IS ENERGIA'S VERTEX-NORMAL ROUTINE**. `+0x18` is
+> almost certainly the stored normal; `buildWonderVertexNormals` reproduces
+> WONDER's `FUN_00406e20`, and energia differs from wonder in the mesh and material
+> formats already, so it plausibly differs here too. The 3.9-degree constant is then
+> the gap between two normal rules, not evidence that the direction is not a normal.
+>
+> **`SUNF_SCAN` cannot be used for this as it stands.** It is hard-coded to WONDER's
+> vertex struct — 0x74 stride, a `0xff` sentinel at `+0x10`, the facing flag at
+> `+0x4c`, the normal at `+0x3c`. Energia's record is 0x40 with none of those, so
+> peeking the array means either editing `bassstub.c` and rebuilding the DLL in the
+> mingw container, or walking a pointer chain — and `FUN_0041a8b0` has NO direct
+> call site, it is reached through the vtable the constructor installs at
+> `PTR_FUN_00437994`.
+>
+> **RESUME HERE.** Find energia's vertex-normal routine — the writer of `+0x18` on
+> a 0x40-stride array, reached from the `PTR_FUN_00437994` vtable. Its acceptance
+> test is already measured and sharp: exact on the far cap centre, exactly 3.9 deg
+> from `buildWonderVertexNormals` on every mid ring, 24.5 and 27.1 deg on the two
+> end rings. Generalising `SUNF_SCAN` off wonder's struct is the fallback and would
+> pay for itself across future probes.
+>
+> Superseded: the direction has to be READ, not fitted. It is stored at `+0x18`
 > of a 64-byte record, so find the seeding site: writers of the count at `+0x360`
 > are `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65` and `0x0041a8c3`, and
 > `FUN_00418e00` is a constructor that copies the count from a source object at
