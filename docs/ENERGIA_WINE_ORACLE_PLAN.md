@@ -476,7 +476,26 @@
 > normals must therefore differ from the ones computed off the port's index list,
 > which is exactly the check already queued.
 >
-> **RESUME HERE.** Verify the port's face list IS the engine's: whether `.exp` face
+> **CHECKED, and it is: the port does NOT re-triangulate.** `exp.js:160-168` reads
+> `faceCount * 3` vertex indices plus a flags word straight out of the file, in
+> file order, into `indices` and `faceFlags`. Positions come from the same reader.
+> So the face list, the winding and the vertices the port computes normals from are
+> all the engine's own, and cross-product sign is irrelevant because every test used
+> `|dot|`.
+>
+> That eliminates the leading explanation and leaves a genuine contradiction on the
+> table: the mesh data is identical, group resolution reduces to flat shading on a
+> cylinder, and flat shading is 10.13 deg off while the average of incident faces is
+> 7.93 deg off. The measured direction is closer to the average than to any single
+> incident face, so it is an average over a set that is not "the faces touching this
+> vertex".
+>
+> **RESUME HERE.** The unread step is the one that populates the 0x40 VERTEX
+> record's float `+0x18` from the resolved per-corner pointers — nothing read so far
+> does that, and the vertex array is the UV-SPLIT render array (210 entries for 200
+> positions, matching `texcoordCount`). Whatever builds it decides which corner's
+> normal a split vertex inherits, and that is the last place the systematic can
+> hide. Superseded: verify the port's face list IS the engine's: whether `.exp` face
 > indices are used as-is or re-triangulated, and whether winding matches. That is
 > local and free, and every normal rule tested so far inherits the answer.
 > Superseded: read what happens AFTER the grouping — `0x41b300` onward — to
