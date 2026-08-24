@@ -86,6 +86,16 @@ const ok = (m) => console.log(`ok   ${m}`);
 // --- property 2: each class's phaseScale, pinned to its binary -------------
 // These are the f32 the FMUL in each plugin's Draw reads. Written as literals:
 // the point is agreement with the .srx files, not with the code under test.
+//
+// ALL FOURTEEN WERE READ OUT OF THE BINARIES, not copied from the specs —
+// greets' spec was right but only because someone checked, and a table of
+// numbers taken on trust is exactly what this file exists to prevent. Eleven
+// were found by matching the Draw prologue in the disassembly exports
+// (FILD delta / FMUL [const] / FMUL [+0x14] SPEED / FADD [+0x2c] phase); 33,
+// sbs and ZeusPlay have no Draw body in those exports at all — the vtable-only
+// gap noted in re/plugins/README.md — so their .srx files were byte-scanned
+// for `d8 0d <imm32>` followed by `d8 4x 14` and `d8 4x 2c`, and the constant
+// resolved through the section table. greets is the only 0.002.
 const EXPECTED_SCALE = {
   BackgrEffect: 0.001, ZeusPlayEffect: 0.001, SbsEffect: 0.001,
   CreditsEffect: 0.001, AnimEffect: 0.001, FireEffect: 0.001,
