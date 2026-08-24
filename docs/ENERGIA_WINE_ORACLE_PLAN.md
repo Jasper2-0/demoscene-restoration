@@ -490,6 +490,34 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **THE ABLATION HAS REVERSED, AND THERE IS A NEW TOP TARGET.** Re-run after the
+> depth-write fix, the EXP scenes now HELP everywhere — dropping `kurwa_scene`,
+> `kurwa2_scene`, `freak_scene` or `scene6_scene` makes every instant WORSE. The
+> finding they were "actively worse than not drawing at all" was true of the port
+> before ab56f6d and is not true now; that fix did what it claimed.
+>
+> `transition_wave_dot` (live 82-136) is the new worst, and its signature is
+> TIME-DEPENDENT rather than uniform:
+>
+>     show  88.867  local  6.9   dropping it  -0.8674   it CARRIES the frame
+>     show 102.100  local 20.1   dropping it  +0.3515
+>     show 115.333  local 33.3   dropping it  +0.2301
+>     show 130.333  local 48.3   dropping it  +0.1330
+>
+> At local 6.9 it is nearly the whole picture and the port scores **0.8978**, its
+> best instant anywhere. Twelve seconds later, removing it is worth +0.35. So the
+> effect is RIGHT at the start of its window and diverges as its own local time
+> advances — which is a much more specific defect than "this layer is wrong", and
+> points at phase, camera or an accumulating term rather than at geometry or state.
+>
+> `renderAt` drives it as `waveField.render(seconds, { cameraStart: 82 })` plus
+> `dotField.render(seconds)`. The divergence is not monotonic (+0.35 at local 20,
+> +0.13 at local 48), so it is not a simple drift either.
+>
+> **This supersedes "the EXP scenes are the dominant pixel defect"**, which was
+> measured before three port fixes landed and should not be acted on. Ablation is
+> cheap; re-run it after anything lands.
+>
 > **WHERE THE CAMPAIGN ACTUALLY STANDS, scored without spending container time.**
 > Re-rendering the port against the 45 cached original frames — which carry the
 > corrected +15.000s bias — gives **median r 0.4358** across 45 instants. Written to
