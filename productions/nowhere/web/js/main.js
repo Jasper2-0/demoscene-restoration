@@ -377,6 +377,24 @@ async function boot() {
       return lastInfo;
     },
 
+    /**
+     * NOT a letterbox: this canvas IS the frame, all 640x480 of it.
+     *
+     * What this drops is the band the CAPTURE never recorded. Its geometry was
+     * measured by work/verify/capture-geometry.mjs and is written down in
+     * prod.json's captureRect: the demo sits about a pixel right and 1.25%
+     * taller in the capture than 4.5x scaling would put it, which means the
+     * capture's own frame runs out roughly one column and six rows before the
+     * demo's does. Those pixels are simply not in the video.
+     *
+     * prod.json's captureRect makes the reference the region holding demo
+     * (0,0)-(637,472). This drops the same band from our side, so the two are
+     * the same picture. Without it the reference would be stretched back over
+     * content the capture never contained, which is worse than the misalignment
+     * it set out to fix.
+     */
+    frameRect() { return { x: 0, y: 0, w: 637, h: 472 }; },
+
     state() { return lastInfo; },
     features: {},
   });

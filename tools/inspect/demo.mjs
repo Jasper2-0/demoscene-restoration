@@ -36,14 +36,59 @@ export function captureOf(prodName) {
   return { ...cap, file };
 }
 
+/**
+ * `captures[0].captureRect`, or null. The sub-rect of the capture's own frame
+ * that holds the demo's output, in the capture's native pixels.
+ *
+ * A capture's GEOMETRY is no more trustworthy than its clock, and prod.json has
+ * carried a time alignment since lapsus. Nowhere's capture is a 2880x2160
+ * upload of a 640x480 demo — exactly 4.5x — and still does not present it 1:1:
+ * it is shifted about a pixel right and zoomed 1.25% vertically, so by the
+ * bottom of the frame the reference is six rows out. On fine detail that is
+ * fatal (slierten's halftone dither is a 1-2 pixel pattern) and it reads as a
+ * port defect: "the picture is wrong, not just the shading", on a picture that
+ * is right.
+ *
+ * It is measured, not guessed — productions/nowhere/work/verify/capture-
+ * geometry.mjs fits the affine band by band — and confirmed WITHOUT this
+ * renderer: `backgr` blits its .jpg 1:1 with POINT filtering, so that file's
+ * pixels are the demo's output pixels, and correlating the file itself against
+ * the capture finds the same offset.
+ *
+ * ABSENT FIELD MEANS NO CROP, so every production that has not measured its own
+ * capture keeps exactly the frames, and the scores, it had before.
+ *
+ * When the rect implies the capture cropped part of the demo away — it does
+ * here, by ~1 column and ~6 rows — those pixels are gone and cannot be
+ * recovered. The adapter must then declare a matching frameRect() so the same
+ * band is dropped from OUR frame; otherwise the reference is compared against
+ * content the capture never contained.
+ */
+function captureRectOf(prodName) {
+  const prod = JSON.parse(
+    fs.readFileSync(fromRepo('productions', prodName, 'prod.json'), 'utf8'));
+  const r = prod.captures?.[0]?.captureRect ?? null;
+  if (!r) return null;
+  for (const k of ['x', 'y', 'w', 'h']) {
+    if (!Number.isFinite(r[k])) throw new Error(`${prodName}: captureRect.${k} is not a number`);
+  }
+  return r;
+}
+
 /** Reference frame at capture time T, cached beside the sweep's own frames. */
 export function refFrame(prodName, captureFile, t) {
   const dir = fromRepo('productions', prodName, 'work/verify/inspect/frames');
   fs.mkdirSync(dir, { recursive: true });
-  const f = path.join(dir, `ref_${t.toFixed(3)}.png`);
+  const rect = captureRectOf(prodName);
+  // The rect is part of the cache KEY, not just the filter: a cached frame from
+  // before a geometry change is a different picture, and silently reusing it
+  // would make a re-measurement agree with the measurement it replaced.
+  const tag = rect ? `_r${rect.x}-${rect.y}-${rect.w}-${rect.h}` : '';
+  const f = path.join(dir, `ref_${t.toFixed(3)}${tag}.png`);
   if (!fs.existsSync(f)) {
+    const vf = (rect ? `crop=${rect.w}:${rect.h}:${rect.x}:${rect.y},` : '') + `scale=${W}:${H}`;
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', captureFile,
-      '-frames:v', '1', '-vf', `scale=${W}:${H}`, f]);
+      '-frames:v', '1', '-vf', vf, f]);
   }
   return f;
 }

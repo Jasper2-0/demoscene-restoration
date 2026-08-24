@@ -42,6 +42,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { defaultPlan, safePart } from './plan.mjs';
+import { refFrame as sharedRefFrame } from './demo.mjs';
 import { W, H, N, grayOf, corr, rmse, meanOf, classify } from './compare.mjs';
 
 const argv = process.argv.slice(2);
@@ -85,14 +86,13 @@ fs.mkdirSync(FRAMES, { recursive: true });
 
 // Reference frames are cached: the capture never changes, and re-extracting
 // thousands of them dominates a re-run.
-function refFrame(t) {
-  const f = path.join(FRAMES, `ref_${t.toFixed(3)}.png`);
-  if (!fs.existsSync(f)) {
-    execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', CAPTURE,
-      '-frames:v', '1', '-vf', `scale=${W}:${H}`, f]);
-  }
-  return f;
-}
+//
+// This used to be a local copy of demo.mjs's extractor, which is precisely the
+// drift that file's header warns about — and it bit as soon as captureRect
+// existed, because the one-instant tools honoured the capture's geometry and
+// the sweep did not. The two then disagreed about what "the reference at time
+// T" is, which is the one thing they must never do. It delegates now.
+const refFrame = (t) => sharedRefFrame(prodName, CAPTURE, t);
 
 console.log(`sweep ${prodName}  step ${STEP}s${TAG ? `  tag ${TAG}` : ''}`);
 

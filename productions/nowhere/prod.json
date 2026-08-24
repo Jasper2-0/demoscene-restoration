@@ -63,7 +63,7 @@
       ],
       "sha256": "6391536b56b44f22788a6846b376f6a544aec4cbd7d7cc464796796204b0b2f5",
       "bytes": 6255407,
-      "note": "2014 patch: Axiom.dll and sound.vic replaced (timestamps 2014-10-20), no changelog shipped — diff against party release during RE"
+      "note": "2014 patch: Axiom.dll and sound.vic replaced (timestamps 2014-10-20), no changelog shipped \u2014 diff against party release during RE"
     }
   ],
   "captures": [
@@ -74,7 +74,14 @@
       "sha256": "dc345d0c3f4bd3b0e09c39358b4467cefd5a16c9ff536e40b27d1a420ac5b65f",
       "alignmentOffsetMs": 92,
       "captureFps": 60,
-      "note": "designated the good capture by Jasper 2026-08-22. 'Overdoze of the demoscene' channel, uploaded 2019-08-21, 2880x2160 (4:3) VP9 60fps + opus, 205.427 s vs the 206.524 s sound.vic. ALIGNED 2026-08-22 from audio (work/tools/scratch/align-capture.py, mono 8 kHz windows, r 0.85-0.95): show = capture + offset, PIECEWISE - the capture drops ~70 ms between capture 183-186 s (at the slierten scene entry, show 182.4). Segment A (capture 0-183): offset(+capture t) = 0.0930 - 53.5e-6*t seconds (measured 10s:+0.0925 ... 180s:+0.0834). Segment B (capture 186-end): offset = 0.0233 - 53.5e-6*t (189s:+0.0129 ... 198s:+0.0124). Same -53.5 us/s drift in both segments, so one skip, not a rate change. alignmentOffsetMs=92 is segment A near the head, for coarse seeking only; sub-100ms claims must use the piecewise map. Capture misses show 0-0.09 and the tail past show ~205.5 (script exits at 206.4)."
+      "note": "designated the good capture by Jasper 2026-08-22. 'Overdoze of the demoscene' channel, uploaded 2019-08-21, 2880x2160 (4:3) VP9 60fps + opus, 205.427 s vs the 206.524 s sound.vic. ALIGNED 2026-08-22 from audio (work/tools/scratch/align-capture.py, mono 8 kHz windows, r 0.85-0.95): show = capture + offset, PIECEWISE - the capture drops ~70 ms between capture 183-186 s (at the slierten scene entry, show 182.4). Segment A (capture 0-183): offset(+capture t) = 0.0930 - 53.5e-6*t seconds (measured 10s:+0.0925 ... 180s:+0.0834). Segment B (capture 186-end): offset = 0.0233 - 53.5e-6*t (189s:+0.0129 ... 198s:+0.0124). Same -53.5 us/s drift in both segments, so one skip, not a rate change. alignmentOffsetMs=92 is segment A near the head, for coarse seeking only; sub-100ms claims must use the piecewise map. Capture misses show 0-0.09 and the tail past show ~205.5 (script exits at 206.4).",
+      "captureRect": {
+        "x": 5,
+        "y": 1,
+        "w": 2867,
+        "h": 2151
+      },
+      "captureRectNote": "MEASURED 2026-08-24 by work/verify/capture-geometry.mjs, which fits the demo->capture affine band by band across samples from seven parts: capture_x = 1.00010*demo_x + 1.09, capture_y = 1.01249*demo_y + 0.27 (in demo pixels). The capture is 2880x2160, exactly 4.5x the demo's 640x480, and still does not present it 1:1 - it sits about a pixel right and is zoomed 1.25% vertically, so the reference is ~6 rows out by the bottom of the frame. CONFIRMED WITHOUT THE RENDERER: backgr blits its .jpg 1:1 with POINT filtering (re/NOTES.md, from the binary), so sliertenback.jpg's pixels ARE the demo's output pixels; correlating that file against the capture finds the same dx=1, dy=4. The rect above is the region holding demo (0,0)-(637,472); the capture cropped ~1 column and ~6 rows away and they cannot be recovered, so the adapter declares frameRect {0,0,637,472} to drop the same band from our frame."
     }
   ],
   "smoke": {
