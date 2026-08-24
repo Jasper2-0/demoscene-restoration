@@ -39,7 +39,16 @@ trap 'kill $XP 2>/dev/null || true' EXIT
 # One dump pass: the call number and vertex count of every draw, and where frames
 # end. Empty glBegin/glEnd pairs are dropped here — the executable issues many and
 # they have no counterpart in the port, so keeping them only shifts pairings.
+# VERTEX-ARRAY DRAWS COUNT AS DRAWS. Reading only glBegin/glEnd blocks made this
+# tool blind to exactly the submissions the question was about: energia's EXP
+# scenes fill each mesh with glDrawElements and then overlay a GL_LINES block, so
+# a state dump of the immediate-mode half alone cannot say anything about why the
+# FILL looks wrong. Same blind spot as parse-gl-trace.mjs and
+# record-minigl-draws.mjs had, in a third tool.
 apitrace dump "$TRACE" 2>/dev/null | awk '
+/glDrawElements\(|glDrawArrays\(/{
+  c=$0; sub(/.*count = /,"",c); sub(/[,)].*/,"",c);
+  if (c+0 > 0) printf "%s %d\n", $1, c+0; next }
 /glVertex[234]f/{ n++; next }
 /glBegin\(/{ n=0; next }
 /glEnd\(\)/{ if (n>0) printf "%s %d\n", $1, n; n=0; next }

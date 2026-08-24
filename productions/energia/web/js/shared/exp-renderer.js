@@ -192,6 +192,19 @@ export class ExpSceneRenderer {
       // format carries values it does not.
       else if (blendMode === 1) mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
       else mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
+      // AN ADDITIVE MATERIAL DOES NOT WRITE DEPTH. depthMask was set once for the
+      // whole frame, so an additive mesh occluded everything drawn after it —
+      // which is how energia's kurwa2_scene managed to be WORSE than not drawing
+      // at all (ablation: dropping it at show 63 is worth +0.1893).
+      //
+      // Measured from a real driver, not assumed: glretrace -D on the held frame
+      // at show 63 reports, for the two materials the scenes use there,
+      //   t20  SRC_ALPHA/ONE            GL_DEPTH_WRITEMASK GL_FALSE
+      //   t23  SRC_ALPHA/ONE_MINUS_SRC  GL_DEPTH_WRITEMASK GL_TRUE
+      // Two materials is two data points, and they are the only two fills in that
+      // frame; if a third class ever contradicts "additive implies no depth write",
+      // this is the line that is wrong.
+      mgl.depthMask(depthWrite && blendMode !== 1);
       mgl.enableCullFace(cullFaceOverride ?? material?.doubleSided === false);
       const explicitEnvironmentUnits = materialEnvironmentMapUnits?.get(mesh.materialIndex);
       const nativeEnvironmentUnit = material?.mapMode && material?.maps?.[2]

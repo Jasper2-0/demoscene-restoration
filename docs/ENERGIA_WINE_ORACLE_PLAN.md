@@ -183,33 +183,61 @@
 >     transform lives in the executable's code — the disassembly of the scene draw
 >     path, not GL state, is what identifies it.
 >
-> **RESUME HERE.** Two questions, in order:
+> **An additive material does not write depth — and the port made it write depth.**
+> That was the answer to "why is the port's fill so much more visible": it is not
+> that the fill is drawn brighter, it is that it OCCLUDES what follows.
+> `exp-renderer.js` set `depthMask` once for the whole frame; the engine sets it
+> per material. Read off a real driver with `glretrace -D` on the held frame at
+> show 63, for the only two fill materials in it:
 >
->   1. **Why is the port's fill so much more visible than the original's?** The
->     fills match vertex for vertex, yet `?only=kurwa2_scene` at show 63 is a flat
->     grey fan over two thirds of the frame and the original shows no such fan, and
->     ablation says dropping the layer is worth +0.1893. Same geometry, different
->     appearance means STATE — blend, texture, colour, depth. `exe-draw-state.sh`
->     reports per-draw state from a real driver and is the tool.
->   2. **Then the missing line pass**, once its second endpoint is identified from
->     the disassembly. `exp-renderer.js` has no line path at all today.
+>     t20  SRC_ALPHA / ONE                 GL_DEPTH_WRITEMASK  GL_FALSE
+>     t23  SRC_ALPHA / ONE_MINUS_SRC_ALPHA GL_DEPTH_WRITEMASK  GL_TRUE
 >
-> Still open, unchanged: the cylinder's DEFORMED positions are unverified (the
-> +opengl recorder logs pointers, not values, so it proves topology and nothing
-> about coordinates); 8 of 20 pairs failed the transform check at show 20.123 with
-> every size exact.
+> `mgl.depthMask(depthWrite && blendMode !== 1)`. Two materials is two data points
+> and they are the only fills in that frame; if a third class ever contradicts
+> "additive implies no depth write", that line is where it is wrong.
 >
-> Two live instrument caveats, both recorded rather than resolved: the three
-> `LINES:2499` blocks read as `LINES:16` through `parse-gl-trace.mjs` and as 2499
-> through apitrace on the SAME recording — apitrace serialises the actual calls
-> and is the more trustworthy of the two, and neither block is identified.
-> `extract-prims.py` parses only `glVertex3fv`, so it silently returns nothing for
-> the line blocks, which use `glVertex3f`.
+> Worth **median r 0.4164 -> 0.4358** over the 45 cached frames, but the median
+> badly understates it — the four worst instants in the whole campaign were the
+> ones being occluded:
+>
+>     show 75.667   -0.1583 -> 0.7055   +0.864
+>     show 77.667   -0.2469 -> 0.3216   +0.569
+>     show 60.533    0.3237 -> 0.8336   +0.510
+>     show 63.100   -0.2200 -> 0.0166   +0.237
+>     show 115.333  -0.1143 -> 0.0794   +0.194
+>
+> 19 frames moved, 9 up and 10 down; net mean +0.0447. The regressions are small
+> (worst is show 73.033, -0.191) and are the expected shape of a correct change
+> that stops masking other error — the same thing the cylinder fix showed.
+>
+> SHARED CODE, AND THE RISK WAS MEASURED RATHER THAN ARGUED: `exp-renderer.js` is
+> vendored by wonder and lapsus. A full wonder sweep before and after is
+> BYTE-IDENTICAL — median r 0.895, median RMSE 26.09, the same four issues, zero
+> of 22 parts changed and every one of the 120 samples equal — so wonder's parts
+> use no additive material that was writing depth.
+>
+> **RESUME HERE.** In order:
+>
+>   1. **The missing LINE pass.** Its geometry is known (one segment per rendered
+>      vertex; first endpoint is the object-space vertex) and its STATE is now
+>      known too, from the same driver dump: `SRC_ALPHA/ONE`, depth test on, depth
+>      write off, lighting off, `GL_CURRENT_COLOR` **[0.9, 0.51, 0.2, 0]**. NOTE
+>      THE ALPHA IS ZERO, which under `SRC_ALPHA/ONE` contributes nothing at all —
+>      so either the colour changes before the draw, or the alpha arrives from the
+>      texture env, or these blocks are genuinely invisible and the port is right
+>      to omit them. SETTLE THAT BEFORE IMPLEMENTING ANYTHING. Note also that the
+>      kurwa2 FILL draw reports `GL_LINE_WIDTH 12` while the line draws report 1.
+>   2. **The second endpoint** is still unidentified: a CPU-side transform, not any
+>      scene matrix (best fit over 10 meshes x 301 frames has max error 1268).
+>   3. **The cylinder's deformed positions** remain unverified — the +opengl
+>      recorder logs pointers, not values.
 >
 > Also standing: the per-part ranking is really a per-INSTANT ranking; the show
-> ends near 261.5s while `show-data.js` gates two parts to 290 (the 290 is a
-> genuine rodata constant, so the gate is right and the exe never reaches it); the
-> wine-frame cache is 45 frames, not 46.
+> ends near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
+> constant, so the gate is right and the exe never reaches it); the wine-frame
+> cache is 45 frames, not 46; the three `LINES:2499` blocks read as `LINES:16`
+> through parse-gl-trace and 2499 through apitrace, and are unidentified.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
