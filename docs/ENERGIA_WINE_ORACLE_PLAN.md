@@ -577,8 +577,26 @@
 > wrong. It is not. Three vertices is a spot check, not a proof over all 840:
 > `extract-prims.py` keeps only `first` and a `uniq` count.
 >
-> **The three `LINES:2499` blocks are `FUN_00408270`, and it explains the stray
-> `GL_LINE_WIDTH 12`.** The widths are stored as INTEGERS on the stack and converted
+> **REFINEMENT to the attribution below: the three `LINES:2499` blocks are more
+> likely `FUN_004087a0` (mode 2) than `FUN_00408270`.** The two functions have the
+> SAME shape — three `GL_LINES` passes at integer widths 1, 4, 12 — so block sizes
+> alone cannot tell them apart, and I picked the wrong one. `compositor_mode_2` is
+> live at show 63 and `FUN_004087a0` is its renderer, so three passes over one
+> 2499-particle list is the straightforward reading. The distinguishing evidence, if
+> it is ever needed: `FUN_00408270` sets ONE `glColor4f` for a whole pass, while
+> `FUN_004087a0` sets one PER PARTICLE.
+>
+> Either way the `GL_LINE_WIDTH 12` explanation stands, because both leave width 12
+> set after their third pass.
+>
+> **An open question, deliberately not called a finding:** at show 63 the original's
+> blocks are 2499 vertices (1249 segments) while the port's quad blocks are 2148
+> vertices (537 quads). If those are the same effect the port has well under half
+> the segments — but `buildEnergiaMode2LineQuads` CLIPS to the viewport, so the
+> difference may be entirely clipping. Count the port's particles before its
+> clipper, and compare against 2499, before treating this as anything.
+>
+> **The three `LINES:2499` blocks and the stray `GL_LINE_WIDTH 12`.** The widths are stored as INTEGERS on the stack and converted
 > per pass:
 >
 >     MOV [ESP+0xc],  0x1      width 1
