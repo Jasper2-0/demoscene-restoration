@@ -144,34 +144,60 @@
 > compensating. The ablation says where the pixel error actually lives, and it is
 > not here.
 >
-> **RESUME HERE.** Leads, in the order the evidence favours:
+> **The EXP scenes are drawn as LINES by the engine, and the port fills them.**
+> This is the dominant pixel defect and it is now named. At show 63 the original
+> submits 73 groups; 67 of them are `GL_LINES` and only the six main-effect groups
+> are `GL_TRIANGLES`. The port submits 73 groups too — the scene structure, mesh
+> count and draw order are RIGHT — but every scene mesh goes out as filled
+> indexed triangles:
 >
->   1. **The EXP scenes are the dominant pixel defect** and `main_effect_410f90`
->      is innocent — by ABLATION against the original, not argument. Dropping a
->      layer and re-scoring: show 63 without `kurwa2_scene` +0.1893, show 115.233
->      without `kurwa_scene` +0.1536, show 146.5 without `compositor_mode_4`
->      +0.1256; dropping `main_effect_410f90` is worth -0.003 / -0.0001 / -0.003
->      though it is live in all ten worst instants. Those scene layers are
->      actively worse than not drawing at all. ABLATION IS THE TOOL THAT
->      ATTRIBUTES HERE — only 6 of 46 instants have a single live layer.
->   2. **The cylinder's DEFORMED positions are still unverified.** The trace logs
->      vertex pointers, not values, so this instrument confirms topology and
->      counts but says nothing about where the vertices ended up. The height-map
->      amplitudes (223 and 64) were read against a radius that has now changed
->      from 80 to 35, so they deserve a re-read at `0x403a30` before being
->      trusted. `exe-draw-state.sh` reads real values.
->   3. **Eight of twenty pairs still fail the TRANSFORM check** at show 20.123
->      even with every size exact. Two original translates have no port
->      counterpart — `tr -30,800,-700` (which sits at the cylinder height plus
->      700 at both probed instants, so it is a LINKED layer) and `tr 0,0,-500`.
->      The groups are all present and correctly sized, so this is transform
->      composition, not missing geometry.
+>     original            port          port mesh
+>     LINES:420   x10     1188 idx      kurwa2_.exp  v200 t210 f396
+>     LINES:184   x2       540 idx      freak.exp    v92  t0   f180
+>     LINES:84    x52      240 idx      freak.exp    v42  t0   f80
+>
+> The count is **two vertices per RENDERED vertex — one line segment each**. The
+> rendered count is the UV-SPLIT one, which is what makes the rule provable rather
+> than a coincidence: freak's meshes carry no texcoords and give 2*42 = 84 and
+> 2*92 = 184, while kurwa2's 200 positions split to 210 at UV seams and give
+> 2*210 = **420**, not 2*200 = 400. Three mesh classes, three exact hits, and the
+> one that discriminates between "per position" and "per rendered vertex" comes
+> down on rendered.
+>
+> This is what the ablation was pointing at, and it explains the pictures. At
+> show 63 `?only=kurwa2_scene` is a single flat grey fan filling two thirds of the
+> frame; the original at that instant is black with white and orange DASHES and
+> streaks — one dash per vertex. It is also the "dense orange line web rendered as
+> a soft smear" seen at show 88.767 in the very first frame comparison of this
+> campaign, and it explains why the port errs in BOTH brightness directions: fills
+> cover far more pixels than segments, but at far lower intensity than the
+> saturated additive lines.
+>
+> **RESUME HERE.** Implementing this needs the segment ENDPOINTS, which this
+> instrument cannot give: Wine logs `glVertex3fv` by pointer, so the trace proves
+> the count and the mode and says nothing about coordinates. `exe-draw-state.sh`
+> reads real values through glretrace — probe one `LINES:84` group and read both
+> ends of a few segments. Likely shapes to test against: position and position +
+> normal*k, or position and position transformed by the mesh's own track. Only
+> then change `exp-renderer.js`, which today has no line path at all.
+>
+> Then, still open:
+>
+>   * **The cylinder's DEFORMED positions are unverified** for the same reason —
+>     pointers, not values. Its height-map amplitudes (223 and 64) were read
+>     against a radius that has just gone from 80 to 35, so re-read `0x403a30`.
+>   * **8 of 20 pairs fail the TRANSFORM check** at show 20.123 with every size
+>     exact; two original translates have no port counterpart, `tr -30,<cylinder
+>     height + 700>,-700` (a LINKED layer) and `tr 0,0,-500`. Composition, not
+>     missing geometry.
+>   * The pairing of the original's three `LINES:16` groups against the port's
+>     three 2148-index groups is GREEDY NEAREST-SIZE and almost certainly
+>     spurious; neither has been identified. Do not read it as a finding.
 >
 > Also standing: the per-part ranking is really a per-INSTANT ranking, and the
 > show ends near 261.5s while `show-data.js` gates two parts to 290 — the 290 is a
 > genuine rodata constant near `0x437608`, so the gate is right and the exe simply
-> never reaches it. The wine-frame cache is 45 frames, not 46: one was destroyed
-> by the +0.100s relabel (see its README).
+> never reaches it. The wine-frame cache is 45 frames, not 46.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
