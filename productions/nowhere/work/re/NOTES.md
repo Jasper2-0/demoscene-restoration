@@ -804,3 +804,69 @@ Module layout (mirroring lost-vegas web/js):
    party run use? (info.txt says "dx7 req."; capture is 4:3.)
 8. Wine oracle (tools/winebox) — the demo runs under DX7; check whether the
    winebox stack from energia/wonder can host it for draw-stream recording.
+
+## Two residuals that the BINARY does not explain (2026-08-24)
+
+After the capture-geometry calibration, two parts still sit well below their
+ceiling. Both were chased to the end of what the executables can settle, and
+both are recorded here so the next pass does not repeat the reading.
+
+### credits — 0.582/0.678/0.857 against ceilings 0.804/0.730/0.999
+
+The score collapses in a narrow window ~5–6 s into EACH of the three
+instances and recovers by ~8 s. That window is exactly where
+`scroll = phase/75 − 2` crosses zero, i.e. where the credit text sweeps across
+the sphere and the letterforms are magnified hugely. errmap puts the error on
+the letterforms themselves and nowhere else. `phase.mjs` reports NO MATCH
+ANYWHERE over ±3 s, which rules out a timing error and is also what a
+scroll-only error would look like — so the scroll was re-read too.
+
+VERIFIED against credits.srx, all of it, none of it wrong:
+
+- swirl @0x10001560 instruction by instruction: `fpatan` = atan2 (the fix in
+  842d0de), `d = 1 + 2·|xs|·pow(r, e)` with `_CIpow(base=ST1, exp=ST0)`,
+  the ±π/2 branch, the wrap-and-reflect `a' = (a−π)/d + π`, `asin(asin(...))`.
+- every constant read out of the .rdata: 1/360 @0xa1e0, exponent
+  1.2000000476837158 @0xa1d8, d-base 1.0 @0xa1d0, bounds ±π/2 @0xa1c8/c0,
+  0.8 @0xa1a0, 0.25 (f64) @0xa198, 0.5 @0xa190, 1.8/2.4/1.2/0.1, π, 2π.
+- scroll = phase·(1/75 @0xa1e8) − (2.0 @0xa1e4).
+- ms→phase = 0.001 @0xa164 (byte-verified, like all fourteen).
+- the loop cursor: [ESI+0xcc0] IS the cursor, advanced 0x2c per iteration, so
+  the `EDI`/`EDX` split writes u1 and v1/diffuse to the SAME vertex. (It reads
+  like a bug and is not.)
+- object names and lookup: GeoSphere01 → exponent 1.2, GeoSphere02 → 1.5;
+  both buckets use the `bol` material, Rectangle01 the `ring` material.
+- meshes really are drawn twice per frame (the pass flag is never read), which
+  the port reproduces, so the additive double-accumulation is not the cause.
+
+WHAT IS LEFT is the letter POSITIONS: ours are more widely spaced than the
+capture's (stroke centres ≈75/180/265 px against ≈90/170/250 at creditssrx
+local 5.867). Nothing in the plugin accounts for it. The untested suspects are
+outside the binary: the sphere textures are 512x64, and cAxTexture::Create
+squares/pow2s a surface according to CAPS BITS OF THE PARTY MACHINE'S CARD
+(square-if-0x20), which is not knowable from this executable — a 512x64 image
+resampled into 512x512 and then mip-selected differently would move exactly
+this. A Wine oracle (open item 8) would settle it; measurement alone cannot.
+
+### kubus — 0.691/0.693 against a ceiling of 0.846, plus a colour cast
+
+100 nested wireframe cubes, ~1200 additive line segments a frame: a dense
+moiré, where a sub-pixel difference in line rasterisation decorrelates the
+whole frame. errmap finds the error evenly spread (middle 82%, bottom 82%,
+top 67%) rather than in any region, which is that signature and not a
+geometry fault.
+
+VERIFIED against kubus.srx: the plate builder FUN_100019a0 vertex by vertex
+(both 5-vertex LINESTRIPs and the 8-vertex LINELIST corner order, which the
+port had carried a FIDELITY NOTE about as unreconstructed — it is
+reconstructed now and it matched); primitive types 3/3/2; the colour pack
+(×−255 for a/r/g, ×+255 for b, `d − EDI`, and the 32-bit wrap, which JS
+reproduces exactly because + and × are congruent mod 2^32 below 2^53);
+WORLD = Rx(a)·Ry(a)·Rz(a) with `out = A·B` row-major, from the three inline
+matrices and FUN_10001c20's argument order; a = phase·(1/30) stepping by
+`rotation` per plate; plates 1..cubes.
+
+The new castDelta metric measures a real colour deviation (0.265, noise floor
+0.088): our blue runs ~37% low (B 12.9 vs 17.6) while R and G are within 4%.
+That is NOT explained by the packed vertex colour, which is 0xFDE6E138
+(A 253, R 230, G 225, B 56) and verified above. It remains open.
