@@ -147,9 +147,81 @@ try {
   } else {
     startButton.hidden = true;
   }
+  // FRAME PROLOGUE — the state every frame starts from, set explicitly.
+  //
+  // Without this, renderAt() is not a function of `seconds` alone, and
+  // repeatability.mjs measured exactly that: 22 of 40 samples changed depending
+  // on which samples rendered before them, and a fresh page disagreed with the
+  // sweep. The effects set the state they need on entry and never restore it,
+  // and nothing established a frame default, so state leaked forward:
+  //
+  //   * depthFunc  exp-renderer.js:131 and mode4-metaballs.js:475 set LEQUAL.
+  //                NOTHING sets LESS back, so the first EXP scene or mode-4
+  //                frame pins LEQUAL for the life of the page.
+  //   * lighting   every effect calls enableLighting(false), but nLights is
+  //                left at whatever setLights() last stored; a frame that
+  //                draws lit inherits a previous scene's light count.
+  //   * cullFace   three sites enable culling without selecting a face —
+  //                late-overlay.js:333, mode4-metaballs.js:473 and
+  //                exp-renderer.js:195 — so they inherit whichever face the
+  //                last setter chose: BACK from hardcoded-cylinder.js:249 or
+  //                wave-field.js:142, FRONT from mode3-lattice.js:429. Those
+  //                three effects are EXACTLY the six samples repeatability.mjs
+  //                still flagged after the uColor fix, and the traced
+  //                difference was CULL_FACE_MODE 1028 vs 1029 on every draw of
+  //                the frame.
+  //   * curUV /    immediate mode stamps the CURRENT texcoord and normal into
+  //     curNormal  every vertex (minigl vertex3), so an effect that emits
+  //                geometry without setting them inherits the last values any
+  //                other effect happened to leave. Traced on
+  //                main_effect_mode_3_overlay: identical positions and colours,
+  //                but uv0 (0.067,0.559) vs (1,0) and normal
+  //                (-349.38,-9.241,2718.818) vs (0.295,0.738,-0.607) — the
+  //                first of those is a leftover POSITION, not a unit normal.
+  //   * texture     the per-unit TEXTURE matrix and sphere-map texgen. Traced
+  //     matrix +    on the same sample after the above were fixed: uTexMatrix[0]
+  //     sphereMap   was a rotate+translate in one ordering and identity in the
+  //                 other, with uSphereMap[0] true vs false, on all 265 draws.
+  //
+  // In the executable this leakage is harmless: the show runs its frames in one
+  // fixed order, so the state at time T is well defined. An inspector renders
+  // instants in arbitrary order, which turns that same leakage into scores of
+  // frames no viewer would ever see (nowhere hit the same class from the other
+  // side — see docs/ENERGIA_WINE_ORACLE_PLAN.md).
+  //
+  // THE VALUES BELOW ARE THE COLD-PAGE STATE, NOT YET AN ORACLE FINDING. They
+  // are what a freshly loaded page has always produced, so frame.mjs/score1.mjs
+  // keep the frames they had and the sweep is made to agree with them. Whether
+  // the engine's master frame actually begins at LESS with no lights is a
+  // draw-stream question: the cached wine frames cannot settle it (scored both
+  // ways over 14 opening instants, median r 0.4989 cold vs 0.4965 warm — a tie
+  // inside the noise of a port this far from the original). Settle it with
+  // tools/winebox/exe-draw-state.sh before treating either value as fidelity.
+  //
+  // The face is NOT set at the three sites above on purpose: within a frame the
+  // port submits the native layer order, so inheriting a face from an earlier
+  // layer is the executable's own behaviour and reproducing it is correct. What
+  // was missing is only a defined value to START the frame from.
+  const beginFrame = () => {
+    mgl.depthFunc(mgl.LESS);
+    mgl.cullFace(mgl.BACK);
+    mgl.texCoord2(0, 0);
+    mgl.multiTexCoord2(1, 0, 0);
+    mgl.normal3(0, 0, 1);
+    for (const unit of [1, 0]) {          // leave unit 0 active, as the effects expect
+      mgl.activeTexture(unit);
+      mgl.texGenSphereMap(false);
+      mgl.matrixMode(mgl.TEXTURE);
+      mgl.loadIdentity();
+    }
+    mgl.matrixMode(mgl.MODELVIEW);
+    mgl.enableLighting(false);
+    mgl.setLights([]);
+  };
   const renderAt = (requestedSeconds) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
     const seconds = Math.max(0, Math.min(requestedSeconds, 290));
+    beginFrame();
     const activeClips = showTimeline.active(seconds).filter((clip) => (onlyOverride
       ? onlyOverride.has(clip.id)
       : onlyEffects.size === 0 || onlyEffects.has(clip.id)));

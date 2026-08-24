@@ -1,6 +1,6 @@
 # Energia: wine-oracle campaign to r ≥ 0.9
 
-> **Status: IN PROGRESS 2026-08-22.** Phase 0 done (drift synced comment-only,
+> **Status: IN PROGRESS 2026-08-24.** Phase 0 done (drift synced comment-only,
 > test 34 rewritten to exclusive-both-ends with disasm citations, `?only=`
 > ported and spot-checked, `verify:energia` green after re-rooting its server
 > at the production so main.js can reach prod.json). Phase 1 done (offset
@@ -26,17 +26,79 @@
 > which effectively banks the "llvmpipe ceiling ≳0.97" measurement too.
 > Calibrated smoke: opening_logo r 0.3618 (was -0.04 uncalibrated).
 >
-> **RESUME HERE.** The full wine baseline
-> (`node tools/inspect/wine-sweep.mjs energia --tag=baseline`) was started by
-> Jasper 2026-08-22; it writes `run-wine-baseline.json` and caches originals
-> under `work/verify/inspect/wine-frames/`. Exit 1 with a few recorded
-> failures is EXPECTED (samples below the ~15s addressable floor). Then
-> Phase 4, worst part first, ordered by `run-wine-baseline.json` — and the
-> first two draw-stream probes to redo (the pre-calibration ones were void):
-> `oracle-at.sh energia 17` (opening: the port's 4,680-vertex dot-lattice
-> groups deficit and one -60.8% group were confirmed AFTER calibration) and
-> `oracle-at.sh energia 57` (EXP scene tessellation). Remember the standing
-> rule: audit the minigl shim before declaring any residual binary-exhausted.
+> **Phase 3.5 (2026-08-24): the instrument was measuring the PATH, not the
+> frame.** The baseline finished — medianR 0.334, 21 parts, all `structure`,
+> 5 failures all at show <= 13.267 (the known ≤15s floor, expected). Before
+> ranking anything, `repeatability.mjs` was run for the first time on energia
+> and failed: **ORDER 22/40, ISOLATION 1/4**. Five separate pieces of state
+> leaked from one rendered frame into the next, so more than half the baseline
+> was scoring frames that depended on which samples rendered before them.
+> Found by tracing the ACTUAL program uniforms and buffer uploads at each draw
+> (the shim's own JS fields all agreed — a deferred-upload cache desyncs
+> precisely by making the cache and the hardware disagree, so every probe that
+> reads the cache is blind to it):
+>
+>   1. **`uColor` was never uploaded by `_applyCommonUniforms`** — a genuine
+>      shim bug, fixed in `shared/sunflower/js/minigl.js`. It uploads every
+>      other deferred uniform and its own comment says every uniform is
+>      deferred to that point; the shim's internal draw helpers each upload
+>      `uColor` themselves, which is why the omission stayed invisible. The two
+>      energia effects that apply the uniforms and then issue their own
+>      `drawElements` (`hardcoded-cylinder.js:209`, `late-cylinder.js:226`)
+>      therefore drew in whatever colour the last shim draw left: measured
+>      (0,0,0,0) cold — invisible under `blendFunc(SRC_ALPHA, ONE)` — and
+>      (1,1,1,1) after any EXP scene, against the
+>      `color4(1,1,1,TRIANGLE_ALPHA)` actually requested. Provably inert for
+>      wonder and lapsus (every internal path writes the same `curColor`
+>      immediately before or after); both verified byte-identical.
+>   2. **`depthFunc`** — `exp-renderer.js:131` / `mode4-metaballs.js:475` set
+>      LEQUAL, nothing sets LESS back.
+>   3. **`cullFace`** — `late-overlay.js:333`, `mode4-metaballs.js:473` and
+>      `exp-renderer.js:195` enable culling without selecting a face, so they
+>      inherit BACK or FRONT from whichever setter ran last. These three
+>      effects were EXACTLY the six samples still failing after (1).
+>   4. **`curUV` / `curNormal`** — immediate mode stamps them into every vertex,
+>      so effects that emit geometry without setting them inherit stale values
+>      (one traced "normal" was a leftover POSITION, magnitude 2718).
+>   5. **texture matrix + sphere-map texgen** on the per-unit records.
+>
+> 2–5 are fixed by an explicit `beginFrame()` prologue in energia's `main.js`.
+> The face is deliberately NOT set at the three sites in (3): within a frame the
+> port submits the native layer order, so inheriting from an earlier layer is
+> the executable's own behaviour — what was missing is a defined value to START
+> from. **The prologue's values are the COLD-PAGE state, not an oracle finding**
+> — cached wine frames cannot arbitrate them (median r 0.4989 cold vs 0.4965
+> warm over 14 opening instants, a tie inside the noise of a port this far out).
+> Settle them with `exe-draw-state.sh` before treating either as fidelity.
+>
+> Result: **all four repeatability assertions green at 90 samples.** Re-sweep
+> `run-wine-pure.json` medianR 0.334 -> 0.3395; ten parts moved, texture_D2_2
+> +0.088, texture_D4_4 +0.077, kurwa2_scene +0.047. The clearest evidence the
+> old numbers were wrong is not the median: the four opening parts all start at
+> 0 and are scored on IDENTICAL full frames, and they read
+> 0.4594/0.4860/0.4965/0.4965 before and all read 0.4993 now.
+>
+> **RESUME HERE.** Phase 4, on `run-wine-pure.json`. Three things to carry in:
+>
+>   * **The per-part ranking is a per-INSTANT ranking.** `wine-sweep.mjs`
+>     compares FULL frames (`?inspect=1`, no `?only=`), so parts overlapping in
+>     time get identical scores — `kurwa2_scene`/`freak_scene` are the same
+>     three numbers, as are `effect_40f570`/`late_effect_pair`. Re-base the
+>     ordering on instants, or score per part with `?only=` (the adapter
+>     declares `features.only`).
+>   * **The show ends ~261.5s, not 290.** At show 280.4 the original is pure
+>     black (meanRef 0.0) while the port still draws (mean 33);
+>     `late_effect_pair_410f90_410470` and `effect_40f570` are gated 233–290 in
+>     `show-data.js` and the MP3 is 261.459s. Those samples score the port
+>     against black.
+>   * **The level deficit runs both signs**, as this plan predicted: the port is
+>     far darker at most instants (show 115.2: mean 12.3 vs 121.6) but brighter
+>     in the 60–77s band (show 63: 71.8 vs 32.8) and late.
+>
+> Then the two calibrated draw-stream probes that were voided pre-calibration:
+> `oracle-at.sh energia 17` and `oracle-at.sh energia 57` (arguments are CAPTURE
+> seconds). Standing rule unchanged: audit the minigl shim before declaring any
+> residual binary-exhausted — this round it WAS the shim.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its

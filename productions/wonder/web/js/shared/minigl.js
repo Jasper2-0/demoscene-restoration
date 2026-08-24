@@ -915,6 +915,22 @@ export class MiniGL {
     gl.uniform1i(this.uNormalizeNormals, this.normalizeNormals ? 1 : 0);
     gl.uniform1i(this.uLightingEnabled, this.lightingOn ? 1 : 0);
     gl.uniform1i(this.uColorMaterial, this.colorMaterial ? 1 : 0);
+    // curColor belongs here for the same reason as everything else in this
+    // method, and was the one uniform that never made it. The shim's own draw
+    // helpers each upload it themselves immediately after calling this, so for
+    // them this line is redundant — it matters for a caller that applies the
+    // uniforms and then issues its own drawElements, which is how energia's two
+    // cylinder effects draw (hardcoded-cylinder.js:209, late-cylinder.js:226).
+    //
+    // Without it those effects rendered in whatever colour the previous shim
+    // draw happened to leave in the program: measured at the hardcoded
+    // cylinder's draw, uColor was (0,0,0,0) on a cold page — invisible under its
+    // own blendFunc(SRC_ALPHA, ONE) — and (1,1,1,1) once any EXP scene had
+    // rendered, against the color4(1,1,1,TRIANGLE_ALPHA) it actually asked for.
+    // Neither value was the requested one, and WHICH of them you got depended on
+    // what had rendered before, which is what made renderAt() order-dependent
+    // (repeatability.mjs ORDER 22/40 on energia, 2026-08-24).
+    gl.uniform4fv(this.uColor, this.curColor);
     gl.uniform3fv(this.uMatAmbient, this.matAmbient);
     gl.uniform3fv(this.uMatDiffuse, this.matDiffuse);
     gl.uniform3fv(this.uMatSpecular, this.matSpecular);
