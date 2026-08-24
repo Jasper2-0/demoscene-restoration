@@ -596,6 +596,33 @@
 > what it is and the engine does not round it.
 >
 >
+> **compositor_mode_2 draws LINES in the engine and QUADS in the port.** Found by
+> pulling on the `LINES:2499` thread. `mode2-particles.js` already carries the
+> engine's own colours and even names its constant `LINE_ALPHA` —
+> `[0.8, 0.8, 0.8, LINE_ALPHA]` and `[0.8, 0.28, 0.18, remaining * LINE_ALPHA]` —
+> and cites `0x40881d` for the branch between them. That address is inside
+> `FUN_004087a0`, which is one of the executable's four `glBegin(GL_LINES)` sites:
+>
+>     0x4087f0  FILD dword ptr [ESP + EDI*0x4 + 0x8]   integer width, indexed by pass
+>     0x4087f8  CALL glLineWidth
+>     0x4087fe  PUSH 0x1
+>     0x408800  CALL glBegin                            GL_LINES
+>     0x40881d  TEST AH,0x5                             the branch the port cites
+>     colours   0x3f4ccccd 0.8   0x3e8f5c29 0.28   0x3e3851ec 0.18   0x3e24dd2f 0.161
+>
+> So the port has the right colours, the right branch and the right alpha, and
+> renders them with `mgl.begin(mgl.QUADS)`. The engine renders multi-pass GL_LINES
+> at integer widths, the same shape as the glow at `FUN_00408270`.
+>
+> This is the THIRD lines-vs-fills mismatch in this port and they are not
+> independent: the EXP streak pass, the `FUN_00408270` glow, and now mode 2. The
+> engine draws wide additive LINES where the port draws geometry. `compositor_mode_2`
+> is live 44-82, which is inside the worst-scoring band of the whole show.
+>
+> Not yet fixed: the pass count and the per-pass widths for `FUN_004087a0` were not
+> read out (the widths come from a stack array, so they need the setup block read,
+> the way `FUN_00408270`'s 1/4/12 were). Do that before writing any line path.
+>
 > **THE SHOW ENDS BETWEEN 267.5 AND 270, MEASURED.** Four `frame-at.sh` probes,
 > brightness of the settled frame:
 >
