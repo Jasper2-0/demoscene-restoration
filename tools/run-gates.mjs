@@ -48,8 +48,8 @@
 //             a gate). Gate output is shown only on failure, truncated to the
 //             last 25 lines.
 // STATUS      active
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync, execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fromRepo } from './harness/index.mjs';
 
@@ -93,7 +93,15 @@ function runGate(gate, extraEnv = {}) {
 
 const tail = (s, n = 25) => s.trimEnd().split('\n').slice(-n).join('\n');
 
+// The claim protocol needs to know WHICH tree the gates ran on: results are
+// stamped with HEAD and the dirty flag, and claim.mjs refuses a result from a
+// different tree. SKIP_VERIFY escapes are recorded too, never erased.
+const git = (...a) => execFileSync('git', a, { cwd: fromRepo('.'), encoding: 'utf8' }).trim();
+const head = git('rev-parse', 'HEAD');
+const dirty = git('status', '--porcelain') !== '';
+
 for (const slug of slugs) {
+  const results = [];
   let manifest;
   try {
     manifest = JSON.parse(readFileSync(manifestOf(slug), 'utf8'));
@@ -117,6 +125,7 @@ for (const slug of slugs) {
 
     const { status, out } = runGate(gate);
     executed++;
+    results.push({ name: gate.name, status });
     if (status === 77) {
       // The repo-wide skip convention (parse-gl-trace.mjs established it): the
       // gate's precondition is absent — no oracle block, no run.json yet.
@@ -149,6 +158,15 @@ for (const slug of slugs) {
         }
       }
     }
+  }
+
+  if (!listOnly) {
+    writeFileSync(path.join(fromRepo('productions'), slug, 'work', 'verify', 'gates-result.json'),
+      JSON.stringify({
+        production: slug, when: new Date().toISOString(), head, dirty,
+        slow: withSlow, sabotage, skipVerify: process.env.SKIP_VERIFY === '1' || undefined,
+        gates: results,
+      }, null, 2) + '\n');
   }
 }
 

@@ -84,6 +84,15 @@
       "captureRectNote": "MEASURED 2026-08-24 by work/verify/capture-geometry.mjs, which fits the demo->capture affine band by band across samples from seven parts: capture_x = 1.00010*demo_x + 1.09, capture_y = 1.01249*demo_y + 0.27 (in demo pixels). The capture is 2880x2160, exactly 4.5x the demo's 640x480, and still does not present it 1:1 - it sits about a pixel right and is zoomed 1.25% vertically, so the reference is ~6 rows out by the bottom of the frame. CONFIRMED WITHOUT THE RENDERER: backgr blits its .jpg 1:1 with POINT filtering (re/NOTES.md, from the binary), so sliertenback.jpg's pixels ARE the demo's output pixels; correlating that file against the capture finds the same dx=1, dy=4. The rect above is the region holding demo (0,0)-(637,472); the capture cropped ~1 column and ~6 rows away and they cannot be recovered, so the adapter declares frameRect {0,0,637,472} to drop the same band from our frame."
     }
   ],
+  "verify": {
+    "noise": {
+      "globalR": 0.005,
+      "partR": 0.005,
+      "globalRmse": 0.5,
+      "partRmse": 1.0,
+      "note": "measured 2026-08-24 across two full step-2 sweeps of the same tree: per-part |dR| <= 0.0005, global dR +0.002. Valid for the sweep's canonical ascending sample order — repeatability.mjs shows order-dependence at the sample level, so a reordered sweep is a different instrument."
+    }
+  },
   "smoke": {
     "clockExpr": "(window.__demo?.showMs ?? 0) / 1000",
     "freezeExpr": "window.__demo?.demo?.audio?.pause()",

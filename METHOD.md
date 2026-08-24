@@ -457,6 +457,41 @@ value is measurable in ulps rather than inferred from where it happened to tip
 over. Doing that turned "eight subpixels off by one" into "the step is one ulp
 high, here is the multiply".
 
+## The claim is the machine's output
+
+Both of nowhere's shipped visual bugs — the kaleido ellipse and the credits
+texturing — were one asymmetric x87 instruction read in the wrong direction,
+and both were transcribed **correctly from a wrong spec**: the port matched
+the `.md`, and only the binary disagreed. Worse, every existing gate stayed
+green while they shipped, so "all gates passed" and "all gates I remembered
+to run passed" were indistinguishable. Three mechanisms now close that class,
+and each one turns a habit into an exit code:
+
+* **The reversed-op ledger** (`work/re/x87-ledger.json`,
+  `tools/x87-ledger-check.mjs`): every FDIVR/FSUBR/FPATAN/FIST site in an
+  adopted module's disassembly has a per-VA row stating the direction as read
+  from the instruction, where the port implements it, and which gate verifies
+  it. Coverage is checked both ways — a site without a row and a row without
+  a site both fail. Unadopted modules print as counted debt, not silence.
+  The shared primitives live in `shared/fp/x87.mjs`, where the direction is
+  in the signature and pinned by tests against SDM-derived literals.
+
+* **Anchored specs** (`tools/spec-check.mjs`): a spec that quotes machine
+  facts quotes them as address-anchored asm in fenced blocks, and a tool
+  holds the quote against the disassembly export. A paraphrase cannot be
+  checked against anything; the pre-fix kaleido.md, run through today's
+  spec-check, fails — which is the whole point.
+
+* **The evidence protocol** (`docs/EVIDENCE.md`): `verify:<slug>` runs every
+  gate a production declares in `work/verify/gates.json` — with each gate's
+  sabotage mode re-run as a standing assertion that the gate can still fail —
+  rules the sweep against a blessed baseline with per-production **measured**
+  noise thresholds, and composes the claim block from recorded exit codes
+  pinned to HEAD. A fix commit pastes the block; a claim from a red or stale
+  tree refuses to compose. The claim is the machine's output, not the
+  author's prose — the author's prose is what shipped "all clean" over a red
+  test.
+
 ## Count the population before naming a field
 
 Reverse engineering a container tempts you to read structure off a hex dump, and

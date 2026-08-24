@@ -35,4 +35,33 @@ while IFS= read -r -d '' f; do
   fi
 done < <(git diff --cached --name-only --diff-filter=AM -z)
 
-exit "$fail"
+[ "$fail" -ne 0 ] && exit "$fail"
+
+# ---- verification (docs/EVIDENCE.md) ----------------------------------------
+# The fast repo checks always; a production's own gate manifest only when this
+# commit touches that production. Slow paths (sweeps, wine, the sabotage
+# suite) stay on demand — the hook's budget is a minute or two, because a
+# hook people bypass out of impatience protects nothing.
+#
+# SKIP_VERIFY=1 git commit …   skips this section; the skip is RECORDED in the
+# next gates-result.json and surfaces in the next claim block rather than
+# vanishing (tools/run-gates.mjs reads the variable). --no-verify skips
+# content safety too and should stay reserved for conscious exceptions.
+if [ "${SKIP_VERIFY:-0}" = "1" ]; then
+  echo "pre-commit: SKIP_VERIFY=1 — verification skipped, and it will be on the record" >&2
+else
+  npm run --silent lint:tools >/dev/null
+  npm run --silent test:tools >/dev/null
+  npm run --silent check:shared-runtime >/dev/null
+  npm run --silent test:fp >/dev/null
+
+  touched=$(git diff --cached --name-only | sed -n 's|^productions/\([^/]*\)/.*|\1|p' | sort -u)
+  for slug in $touched; do
+    if [ -f "productions/$slug/work/verify/gates.json" ]; then
+      echo "pre-commit: running $slug's gate manifest (touched by this commit)" >&2
+      node tools/run-gates.mjs "$slug"
+    fi
+  done
+fi
+
+exit 0

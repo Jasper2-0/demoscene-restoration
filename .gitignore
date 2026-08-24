@@ -95,6 +95,10 @@ productions/*/work/verify/*
 !productions/*/work/verify/*.sh
 # gates.json is the declared gate manifest tools/run-gates.mjs runs — code, not output.
 !productions/*/work/verify/gates.json
+# The blessed baseline is the reference verdict.mjs rules against — committed so a
+# regression is judged against a version-controlled fact. claim-*.md and
+# gates-result.json stay ignored: they are regenerable evidence snapshots.
+!productions/*/work/verify/baseline_golden*.json
 # Baked output is regenerable by the committed generators. Sonnet's two
 # escape-hatch PNGs ship in dist, so they ride along.
 productions/*/work/baked/*

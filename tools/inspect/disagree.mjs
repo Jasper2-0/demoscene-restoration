@@ -90,9 +90,18 @@ for (const [part, ss] of byPart) {
     findings.push({ part, shape: 'INSTRUMENT', strictFails: false,
       text: `r ${mr.toFixed(3)} AT its ceiling ${ceiling.toFixed(3)} — the reference cannot resolve better; distrust this ranking` });
   }
-  if (ceiling != null && mr >= ceiling - 0.05 && mrm > 2 * runRmse && mrm > 15) {
+  const mMeanOurs = median(ss.map((s) => s.meanOurs)), mMeanRef = median(ss.map((s) => s.meanRef));
+  // The MEANS must actually differ for this to be a brightness story: nowhere's
+  // animscale sat at r 0.937 with RMSE 32.9 and means 130.3 vs 129.4 — that is
+  // high-frequency content the capture smears, not a level fault, and the
+  // first draft of this rule misfiled it. classify()'s ratio bounds (1.35/
+  // 0.74) catch gross level faults; this catches the band below them, but
+  // only when a shifted mean carries the RMSE.
+  if (ceiling != null && mr >= ceiling - 0.05 && mrm > 2 * runRmse && mrm > 15
+      && Math.abs(mMeanOurs - mMeanRef) > 10) {
     findings.push({ part, shape: 'LEVEL-SPLIT', strictFails: true,
-      text: `r saturated at ${mr.toFixed(3)} but RMSE ${mrm.toFixed(1)} vs run median ${runRmse.toFixed(1)} — right picture, wrong brightness` });
+      text: `r saturated at ${mr.toFixed(3)} but RMSE ${mrm.toFixed(1)} vs run median ${runRmse.toFixed(1)}, `
+        + `means ${mMeanOurs.toFixed(1)} vs ${mMeanRef.toFixed(1)} — right picture, wrong brightness` });
   }
 }
 

@@ -13,7 +13,7 @@
     "test:haujobb-geometry": "node shared/haujobb/test/geometry-vs-trace.mjs \"${HAUJOBB_LISTS:-work/lists.json}\" \"${HAUJOBB_DATA:-productions/genoaux/work/unpacked/hjb_geno/Data}\"",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
-    "verify:nowhere": "node tools/run-gates.mjs nowhere",
+    "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",
     "verify:gates": "node tools/run-gates.mjs --all",
     "test:gates-bite": "node tools/run-gates.mjs --all --sabotage",
     "test:shims": "node tools/run-html-test.mjs shared/sunflower/test/minigl.html && node tools/run-html-test.mjs productions/lost-vegas/web/test/minid3d7_test.html",

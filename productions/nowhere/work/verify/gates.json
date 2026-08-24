@@ -53,6 +53,16 @@
       "timeoutMs": 180000
     },
     {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "nowhere"],
+      "sabotage": { "VERDICT_SABOTAGE": ["regress"] }
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "nowhere", "--strict"],
+      "sabotage": { "DISAGREE_SABOTAGE": ["color"] }
+    },
+    {
       "name": "plan-identity",
       "cmd": ["node", "tools/inspect/plan-identity.mjs", "nowhere"],
       "timeoutMs": 180000
