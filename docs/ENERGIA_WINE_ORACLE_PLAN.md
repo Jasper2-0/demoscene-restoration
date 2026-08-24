@@ -370,7 +370,33 @@
 > call site, it is reached through the vtable the constructor installs at
 > `PTR_FUN_00437994`.
 >
-> **RESUME HERE.** Find energia's vertex-normal routine — the writer of `+0x18` on
+> **FOUND: `FUN_0041adc0`, and `+0x18` is NOT built from face normals.** The vtable
+> at `PTR_FUN_00437994` is only five entries and construction-only — `[4]` the
+> allocator `0x41a8b0`, `[3]` `0x41aa30` whose `+0x18` write is an OBJECT field not
+> a record one, `[2]` a 13-instruction stub, `[0]`/`[1]` the same destructor. The
+> seeder is reached another way and was found by pattern instead: the only function
+> that writes a vec3 to `+0x18`/`+0x1c`/`+0x20` and sits in the same neighbourhood
+> as the allocator and the streak drawer.
+>
+> It reads `[ESI+0x24..0x2c]` and `[ECX+0x24..0x2c]` — two vertex POSITIONS — and
+> accumulates their sum into a 12-byte slot, which is the vec3 array allocated at
+> `+0x304`, then normalises with `FSQRT` + `FDIVR` at `0x41af0b` and stores the
+> result to `+0x18` at `0x41b0f2`. There is also an `FSUB [ESI+0x24]` at `0x41b1a4`,
+> so differences of positions are taken as well as sums.
+>
+> **That is why four normal rules all failed by a constant.** `+0x18` is not a face-
+> normal average at all; it is built from neighbouring vertex POSITIONS. Area-
+> weighted, unit-weighted, smoothing-group and the engine's own
+> `buildWonderVertexNormals` were all the wrong family, which is exactly the shape
+> the residual showed — agreeing on the degenerate vertex, off by one fixed amount
+> everywhere the mesh is regular.
+>
+> **RESUME HERE.** Read `FUN_0041adc0` (0x41adc0-0x41b48f, 545 instructions) closely
+> enough to state the formula: which neighbours are summed, whether the stored
+> vector is a normalised sum or a normalised difference, and what the `FSUB` path
+> is for. The acceptance test is unchanged and sharp — exact on the far cap centre,
+> 3.9 deg from `buildWonderVertexNormals` on every mid ring, 24.5 and 27.1 deg on
+> the two end rings. Superseded: find energia's vertex-normal routine — the writer of `+0x18` on
 > a 0x40-stride array, reached from the `PTR_FUN_00437994` vtable. Its acceptance
 > test is already measured and sharp: exact on the far cap centre, exactly 3.9 deg
 > from `buildWonderVertexNormals` on every mid ring, 24.5 and 27.1 deg on the two
