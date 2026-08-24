@@ -37,6 +37,11 @@
       "sabotage": { "CLOCK_CHECK_SABOTAGE": ["inline", "scale"] }
     },
     {
+      "name": "spec-check",
+      "cmd": ["node", "tools/spec-check.mjs", "nowhere"],
+      "sabotage": { "SPEC_CHECK_SABOTAGE": ["flip", "strip"] }
+    },
+    {
       "name": "x87-ledger",
       "cmd": ["node", "tools/x87-ledger-check.mjs", "nowhere"],
       "sabotage": { "X87_LEDGER_SABOTAGE": ["drop", "fake"] }
