@@ -1,0 +1,61 @@
+{
+  "production": "nowhere",
+  "note": "Every asymmetric x87 site (FDIVR/FDIVRP/FSUBR/FSUBRP/FPATAN/FIST/FISTP/FISTTP) in an adopted module's disasm must have an entry here stating the direction as READ FROM THE INSTRUCTION and where the port implements it. tools/x87-ledger-check.mjs enforces coverage both ways. Adopt a module only after auditing every one of its sites.",
+  "adopted": ["kaleido-srx", "kubus-srx"],
+  "sites": [
+    {
+      "module": "kaleido-srx",
+      "va": "0x1000158f",
+      "mnemonic": "FDIVR",
+      "operands": "double ptr [ESP + 0x5c]",
+      "reading": "ST0 <- mem/ST0: [ESP+0x5c] holds cot(60 rad), ST0 holds h/w from FILD demo+0 / FILD demo+4 / FDIVP, so the result is cot/(h/w) = cot*(W/H) = 4.166141 — NOT cot*(h/w) = 2.343454, which is the bug that shipped (4f373bd)",
+      "port": "web/js/effects/kaleido.js — the projection _22 aspect term",
+      "verified": "work/verify/projection-check.mjs properties 2-4, sabotage-proven"
+    },
+    {
+      "module": "kaleido-srx",
+      "va": "0x10002b1d",
+      "mnemonic": "FISTP",
+      "operands": "qword ptr [EBP + -0xc]",
+      "reading": "CRT __ftol: preceding OR AH,0xc / FLDCW sets round-toward-zero, so this is truncation toward zero into a qword",
+      "port": "statically-linked CRT helper, not effect code; ported float->int sites use shared/fp/x87.mjs ftol semantics",
+      "verified": "shared/fp/test/x87.test.mjs (ftol)"
+    },
+    {
+      "module": "kaleido-srx",
+      "va": "0x10003922",
+      "mnemonic": "FSUBR",
+      "operands": "double ptr [EBP + -0x10]",
+      "reading": "ST0 <- mem-ST0 inside a statically-linked CRT transcendental's argument reduction (FLD const / FDIV / FMUL / FSUBR / FCOMP pattern; identical bytes at kubus 0x10003702 and credits 0x100036f2)",
+      "port": "not hand-ported — the effect calls the CRT function, the port calls the corresponding Math.* routine",
+      "verified": "n/a (CRT interior; covered by the effect-level gates)"
+    },
+    {
+      "module": "kubus-srx",
+      "va": "0x100015ab",
+      "mnemonic": "FDIVR",
+      "operands": "ST0,ST1",
+      "reading": "register form: ST0 <- ST1/ST0 — the reversed divide building kubus's inline projection scale",
+      "port": "web/js/effects/kubus.js setupCamera — the inline projection terms",
+      "verified": "work/verify/projection-check.mjs property 3 pins kubus _22/_11 = W/H"
+    },
+    {
+      "module": "kubus-srx",
+      "va": "0x100028fd",
+      "mnemonic": "FISTP",
+      "operands": "qword ptr [EBP + -0xc]",
+      "reading": "CRT __ftol (same FLDCW truncation dance as kaleido 0x10002b1d)",
+      "port": "statically-linked CRT helper; ported float->int sites use shared/fp/x87.mjs ftol semantics",
+      "verified": "shared/fp/test/x87.test.mjs (ftol)"
+    },
+    {
+      "module": "kubus-srx",
+      "va": "0x10003702",
+      "mnemonic": "FSUBR",
+      "operands": "double ptr [EBP + -0x10]",
+      "reading": "ST0 <- mem-ST0, same statically-linked CRT transcendental as kaleido 0x10003922 (identical bytes)",
+      "port": "not hand-ported — CRT interior",
+      "verified": "n/a (CRT interior; covered by the effect-level gates)"
+    }
+  ]
+}
