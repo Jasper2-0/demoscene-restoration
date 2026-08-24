@@ -1,0 +1,20 @@
+[
+  {
+    "part": "kubus",
+    "shape": "COLOR",
+    "entry": "work/FIXLOOP_LOG.md #2",
+    "reason": "plates tinted by the stale kubusback texel; port mechanism proven, original's differing tint needs the wine oracle"
+  },
+  {
+    "part": "kubusback",
+    "shape": "COLOR",
+    "entry": "work/FIXLOOP_LOG.md #2",
+    "reason": "same window as kubus — the parts sample the same frames"
+  },
+  {
+    "part": "animmeter",
+    "shape": "COLOR",
+    "entry": "work/FIXLOOP_LOG.md #2",
+    "reason": "same window as kubus — the parts sample the same frames"
+  }
+]

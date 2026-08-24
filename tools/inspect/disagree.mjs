@@ -54,6 +54,24 @@ const strict = argv.includes('--strict');
 const [prod, tag = ''] = argv.filter((a) => !a.startsWith('--'));
 if (!prod) { console.error('usage: disagree.mjs <production> [tag] [--strict]'); process.exit(2); }
 
+// KNOWN findings: a disagreement that has been investigated, logged in the
+// production's FIXLOOP_LOG, and is waiting on an instrument this repo does
+// not have yet (a wine oracle, say) may be acknowledged in
+// work/verify/disagree-known.json: [{part, shape, entry, reason}]. A matched
+// finding still PRINTS — it is a fact, not a secret — but stops failing
+// --strict. The file is committed, so the exception is a signed human
+// decision with a fix-loop entry to point at, not a threshold quietly bent.
+// Ignored entirely under sabotage, so an injected defect cannot hide behind
+// a real one's acknowledgement.
+let known = [];
+if (!SABOTAGE) {
+  try {
+    known = JSON.parse(fs.readFileSync(
+      path.join(fromRepo('productions'), prod, 'work', 'verify', 'disagree-known.json'), 'utf8'));
+  } catch { /* none */ }
+}
+const isKnown = (part, shape) => known.find((k) => k.part === part && k.shape === shape);
+
 const runPath = path.join(fromRepo('productions'), prod, 'work', 'verify', 'inspect',
   `run${tag ? `-${tag}` : ''}.json`);
 if (!fs.existsSync(runPath)) { console.log(`skip: no run.json for ${prod} — sweep first`); process.exit(77); }
@@ -107,7 +125,13 @@ for (const [part, ss] of byPart) {
 
 console.log(`${prod} run${tag ? `-${tag}` : ''}: ${byPart.size} parts, ${run.samples.length} samples\n`);
 if (!findings.length) console.log('no metric disagreements — the signals tell one story');
-for (const f of findings) console.log(`${f.shape.padEnd(12)} ${f.part}: ${f.text}`);
+for (const f of findings) {
+  const k = isKnown(f.part, f.shape);
+  if (k) { f.strictFails = false; f.known = k; }
+  console.log(`${f.shape.padEnd(12)} ${f.part}: ${f.text}`
+    + (k ? `\n${' '.repeat(13)}KNOWN — ${k.reason} (${k.entry})` : ''));
+}
 const strictFails = findings.filter((f) => f.strictFails);
-console.log(`\n${findings.length} disagreement(s), ${strictFails.length} strict`);
+console.log(`\n${findings.length} disagreement(s), ${strictFails.length} strict`
+  + (findings.some((f) => f.known) ? `, ${findings.filter((f) => f.known).length} acknowledged` : ''));
 process.exit(strict && strictFails.length ? 1 : 0);

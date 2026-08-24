@@ -59,6 +59,15 @@ if (!prodName) {
 const STEP = Number(flag('step', 2));
 const TAG = flag('tag', '');
 const ONLY = flag('parts', '') ? flag('parts', '').split(',') : null;
+// A scoped run must not wear the whole-timeline run's name: an untagged
+// --parts sweep OVERWRITES run.json, and the verdict baseline then reads a
+// two-part run as "31 parts disappeared". It happened the first day the
+// baseline existed; now the combination refuses.
+if (ONLY && !TAG) {
+  console.error('--parts without --tag would overwrite the untagged run.json the verdict baseline rules against.');
+  console.error('give the scoped run a name:  --parts=... --tag=<why>');
+  process.exit(2);
+}
 // EXTRA RENDERER PARAMETERS. Every port has authenticity switches the sweep
 // could not reach — ?quality=original, ?tess=, ?texscale=, ?lighting= — so
 // without this it can only ever score the REMASTER path, while the fidelity

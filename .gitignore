@@ -99,6 +99,9 @@ productions/*/work/verify/*
 # regression is judged against a version-controlled fact. claim-*.md and
 # gates-result.json stay ignored: they are regenerable evidence snapshots.
 !productions/*/work/verify/baseline_golden*.json
+# disagree-known.json is a SIGNED exception list (each row cites a FIXLOOP entry) —
+# an acknowledgement that isn't committed is a threshold quietly bent.
+!productions/*/work/verify/disagree-known.json
 # Baked output is regenerable by the committed generators. Sonnet's two
 # escape-hatch PNGs ship in dist, so they ride along.
 productions/*/work/baked/*
