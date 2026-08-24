@@ -942,11 +942,25 @@ test('Energia 0x40f070 retains its native cylinder and linked height modifiers',
   const opening = energiaHardcodedCylinderState(12, 4);
   assert.equal(opening.phase, 1);
   assert.equal(opening.placements.length, 3);
+  // The placement height RIDES THE PHASE DOWN from 500 to 100. This used to assert
+  // 501 (`phase + 500`), which is 400 units too high at every addressable instant
+  // of the 0-56 gate, because the phase has saturated there. Both anchors below
+  // are the executable's OWN glTranslatef, recorded under Wine and read off the
+  // draw stream, not a re-reading of the disassembly:
+  //   show  20.123  phase 1        y 100      500 - 400*1       = 100
+  //   show 123.867  phase 0.29872  y 380.512  500 - 400*0.29872 = 380.512
   assert.deepEqual(opening.placements[0].translation, [
-    Math.sin(12) * 30, 501, -700,
+    Math.sin(12) * 30, 100, -700,
   ]);
+  // All three placements share one height — the original moves them together.
+  for (const placement of opening.placements) assert.equal(placement.translation[1], 100);
   const returnPass = energiaHardcodedCylinderState(127, 122);
   assert.equal(returnPass.phase, Math.fround(0.8));
+  assert.equal(returnPass.placements[0].translation[1], Math.fround(500 - 400 * Math.fround(0.8)));
+  // The probed instant itself, to the precision the trace reports it.
+  const probed = energiaHardcodedCylinderState(123.867, 122);
+  assert.ok(Math.abs(probed.placements[0].translation[1] - 380.512) < 0.001,
+    `probed height ${probed.placements[0].translation[1]}, expected 380.512`);
 });
 
 test('Energia 0x40f570 retains its 40x40 DISP2/wave cylinder and six-pass channels', () => {

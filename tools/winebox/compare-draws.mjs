@@ -84,11 +84,33 @@ function originalGroups(log) {
     { stdio: 'pipe' });
   const frames = fs.readFileSync(tmp, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   // The held instant is the SETTLED tail, not the whole run: the first frames are
-  // startup, before the clock hold takes effect. Take the last frame whose op
-  // count repeats, so a partially-drawn final frame cannot be picked.
-  let chosen = frames[frames.length - 1];
-  for (let i = frames.length - 2; i >= 1; i--) {
-    if (frames[i].ops.length === frames[i - 1].ops.length) { chosen = frames[i]; break; }
+  // startup, before the clock hold takes effect, and the last one can be cut off
+  // mid-recording.
+  //
+  // "Last frame whose op count repeats its predecessor" ALONE is not that frame,
+  // and on energia it silently picked a startup frame. Energia's emitters advance
+  // once per RENDERED frame even at a held clock (a measured quirk of this
+  // engine, see docs/ENERGIA_WINE_ORACLE_PLAN.md), so no two content frames ever
+  // have the same op count — while the startup frames all have ONE op and
+  // therefore repeat trivially. A capture-17 probe reported the original drawing
+  // 4 vertices in 1 group from a 30-call startup frame, against real content
+  // frames of ~230,000 calls and 108-110 ops. That is a fully-formed false
+  // defect, and it would have been read as a catastrophic port surplus.
+  //
+  // So: a CONTENT frame is one whose call count is within an order of magnitude
+  // of the busiest frame — startup frames are three or four orders below, which
+  // is not a threshold that needs tuning. Among those, the final one may be
+  // partial, so it is set aside when there are enough to spare. The repeat rule
+  // then still chooses the settled frame wherever frames DO settle exactly, so
+  // productions without the emitter quirk keep the frame they had.
+  const drawn = frames.filter((f) => f.ops.length);
+  if (!drawn.length) { console.error(`${log}: no frame carries a draw op`); process.exit(1); }
+  const busiest = Math.max(...drawn.map((f) => f.calls));
+  const content = drawn.filter((f) => f.calls >= busiest * 0.1);
+  const peers = content.length > 2 ? content.slice(0, -1) : content;
+  let chosen = peers[peers.length - 1];
+  for (let i = peers.length - 1; i >= 1; i--) {
+    if (peers[i].ops.length === peers[i - 1].ops.length) { chosen = peers[i]; break; }
   }
   return { frame: chosen.index, sizes: withTransforms(chosen.ops, /^prim \w+:(\d+):/) };
 }
@@ -96,8 +118,16 @@ function originalGroups(log) {
 /** The port's draw groups, from tools/record-minigl-draws.mjs output. */
 function portGroups(file) {
   const rec = JSON.parse(fs.readFileSync(file, 'utf8').trim().split('\n')[0]);
+  // `raw elems` is a draw the effect issued straight on the context, bypassing
+  // every shim draw method (energia's two cylinders). Counting only the shim's
+  // own ops reported those fifteen groups as MISSING in port when the port draws
+  // them every frame, so the recorder learned to emit them and this has to read
+  // them. NOTE THE UNITS DIFFER and the sizes are not directly comparable: the
+  // original's side counts vertices submitted between glBegin/glEnd, while a raw
+  // indexed draw reports its INDEX count. Treat a pairing across that boundary as
+  // unproven until the transform confirms it.
   return { part: rec.part, local: rec.local,
-    sizes: withTransforms(rec.ops, /^(?:elems|prim \w+:)\s*(\d+):/) };
+    sizes: withTransforms(rec.ops, /^(?:raw (?:elems|arrays)|elems|prim \w+:)\s*(\d+):/) };
 }
 
 const O = originalGroups(logPath);

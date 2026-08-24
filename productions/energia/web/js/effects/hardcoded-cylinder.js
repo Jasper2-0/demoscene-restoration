@@ -144,15 +144,24 @@ export function deformEnergiaHardcodedCylinder(
 export function energiaHardcodedCylinderState(seconds, startSeconds) {
   const time = Math.fround(seconds);
   const phase = Math.fround(clamp01((time - Math.fround(startSeconds)) * 0.16));
+  // The placement height RIDES the phase DOWN from 500 to 100; `phase + 500` put
+  // all three copies 400 units too high once the phase had saturated, which is
+  // every addressable instant of the 0-56 gate. Solved from the executable's own
+  // glTranslatef in two probes, and it is exact at both:
+  //   show  20.123  phase 1        original y 100      500 - 400*1       = 100
+  //   show 123.867  phase 0.29872  original y 380.512  500 - 400*0.29872 = 380.512
+  // The x and z channels were already right — sin(123.867)*30 = -29.238 and both
+  // z values land on -1379.274 / -1835.316 — so this is the height alone.
+  const height = Math.fround(500 - 400 * phase);
   return {
     phase,
     placements: [
-      { translation: [Math.sin(time) * 30, phase + 500, -700], rotationX: 0 },
+      { translation: [Math.sin(time) * 30, height, -700], rotationX: 0 },
       {
-        translation: [-430, phase + 500, Math.sin(time * 0.74) * 340 - 1200],
+        translation: [-430, height, Math.sin(time * 0.74) * 340 - 1200],
         rotationX: Math.sin(time * 0.3 + 234234) * 400,
       },
-      { translation: [630, phase + 500, Math.sin(time * 0.64) * 500 - 1500], rotationX: 0 },
+      { translation: [630, height, Math.sin(time * 0.64) * 500 - 1500], rotationX: 0 },
     ],
     repeatedRotation: [
       Math.sin(time * 0.2) * 30,

@@ -149,6 +149,44 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     const stampSize = (tex, w, h) => { try { if (tex) { tex.__w = w; tex.__h = h; } } catch { /* frozen */ } };
 
     const wrap = (name, fn) => { const orig = P[name]; if (orig) P[name] = fn(orig); };
+
+    // RAW GL DRAWS THAT NEVER TOUCH A SHIM DRAW METHOD.
+    //
+    // Wrapping MiniGL.prototype (see the header) misses an effect that applies the
+    // shim's uniforms and then issues its own gl.drawElements. Energia has two —
+    // hardcoded-cylinder.js and late-cylinder.js — and because the recorder saw
+    // their translate/rotate/scale but never a primitive, the oracle reported
+    // fifteen groups "MISSING in port" that the port draws every frame. The header
+    // 's reasoning is about the shim BATCHING immediate-mode primitives, which is
+    // still right; it says nothing about draws the shim never originated.
+    //
+    // So: hook the context too, and record only the calls that no shim draw method
+    // is on the stack for, which is what `viaShim` tracks. Guarding rather than
+    // deduplicating afterwards keeps every existing op in place unchanged.
+    const guard = (name) => wrap(name, (o) => function () {
+      const outer = rec.viaShim; rec.viaShim = true;
+      try { return o.apply(this, arguments); } finally { rec.viaShim = outer; }
+    });
+    const hookContext = (gl) => {
+      if (!gl || gl.__recHooked) return;
+      gl.__recHooked = true;
+      const de = gl.drawElements.bind(gl), da = gl.drawArrays.bind(gl);
+      gl.drawElements = (mode, count, type, offset) => {
+        if (rec.on && !rec.viaShim) rec.ops.push(`raw elems ${count}:t${rec.tex}`
+          + `${rec.col ? ` c${rec.col.join(',')}` : ''}`
+          + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
+        return de(mode, count, type, offset);
+      };
+      gl.drawArrays = (mode, first, count) => {
+        if (rec.on && !rec.viaShim) rec.ops.push(`raw arrays ${count}:t${rec.tex}`
+          + `${rec.col ? ` c${rec.col.join(',')}` : ''}`
+          + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
+        return da(mode, first, count);
+      };
+    };
+    // The context is reachable from any live instance; take it at the first call
+    // through the prototype rather than hunting for the instance from outside.
+    wrap('_applyCommonUniforms', (o) => function () { hookContext(this.gl); return o.apply(this, arguments); });
     wrap('createTextureFromImage', (o) => function (image, ...rest) {
       const t = o.call(this, image, ...rest);
       stampSize(t, image?.width ?? image?.naturalWidth ?? 0, image?.height ?? image?.naturalHeight ?? 0);
@@ -214,6 +252,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     wrap('rotate', (o) => function (a, x, y, z) { if (rec.on) rec.ops.push(`rot ${+a.toFixed(3)} ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
     wrap('translate', (o) => function (x, y, z) { if (rec.on) rec.ops.push(`tr ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
     wrap('scale', (o) => function (x, y, z) { if (rec.on) rec.ops.push(`sc ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
+    for (const n of ['end', 'drawArraysTri', 'drawArraysLines', 'drawMesh', 'drawElements']) guard(n);
     // drawMesh/drawElements are the batched paths; count them as one primitive
     // each so a port that batches is not reported as drawing nothing.
     const colSuffix = () => (rec.col ? ` c${rec.col.join(',')}` : '');

@@ -78,27 +78,70 @@
 > 0 and are scored on IDENTICAL full frames, and they read
 > 0.4594/0.4860/0.4965/0.4965 before and all read 0.4993 now.
 >
-> **RESUME HERE.** Phase 4, on `run-wine-pure.json`. Three things to carry in:
+> **Phase 4 opened 2026-08-24. The hold bias is 15.000, not 14.9 — measured.**
+> The first calibrated probe caught TWO more instrument faults before it caught
+> anything about the port:
 >
->   * **The per-part ranking is a per-INSTANT ranking.** `wine-sweep.mjs`
->     compares FULL frames (`?inspect=1`, no `?only=`), so parts overlapping in
->     time get identical scores — `kurwa2_scene`/`freak_scene` are the same
->     three numbers, as are `effect_40f570`/`late_effect_pair`. Re-base the
->     ordering on instants, or score per part with `?only=` (the adapter
->     declares `features.only`).
->   * **The show ends ~261.5s, not 290.** At show 280.4 the original is pure
->     black (meanRef 0.0) while the port still draws (mean 33);
->     `late_effect_pair_410f90_410470` and `effect_40f570` are gated 233–290 in
->     `show-data.js` and the MP3 is 261.459s. Those samples score the port
->     against black.
->   * **The level deficit runs both signs**, as this plan predicted: the port is
->     far darker at most instants (show 115.2: mean 12.3 vs 121.6) but brighter
->     in the 60–77s band (show 63: 71.8 vs 32.8) and late.
+>   * `compare-draws.mjs` picked a STARTUP frame. Its settled-frame rule was
+>     "last frame whose op count repeats its predecessor", and energia's emitters
+>     advance once per RENDERED frame even at a held clock, so no two content
+>     frames ever repeat — while the startup frames all have one op and repeat
+>     trivially. It reported the original drawing 4 vertices in 1 group from a
+>     30-call frame, against real content frames of ~230,000 calls and 108-110
+>     ops. Now a content frame is one within an order of magnitude of the busiest.
+>   * `record-minigl-draws.mjs` could not SEE the two cylinder effects. It wraps
+>     MiniGL.prototype, and hardcoded-cylinder/late-cylinder apply the shim's
+>     uniforms then issue their own `gl.drawElements`, so the recorder logged
+>     their translate/rotate/scale but never a primitive — fifteen groups read as
+>     "MISSING in port" that the port draws every frame. It now hooks the context
+>     for draws no shim method is on the stack for.
 >
-> Then the two calibrated draw-stream probes that were voided pre-calibration:
-> `oracle-at.sh energia 17` and `oracle-at.sh energia 57` (arguments are CAPTURE
-> seconds). Standing rule unchanged: audit the minigl shim before declaring any
-> residual binary-exhausted — this round it WAS the shim.
+> With both fixed, the engine's own rotation channel (time*10) reads the instant
+> off a single glRotatef: at hold 5.123 the original submits `rot 201.23`, so the
+> bias is exactly **15.000**. Six independent quantities agree to the digit at
+> show 20.123 and none at 20.023 (groups 1890 / 9870 / 6368, translate x 28.683,
+> repeat rotations -23.18 / 10.01), and the two cylinder z values go from wrong
+> to exact. Pixels could NOT have settled this — port at T vs T+0.1 moves the
+> median only 0.3629 -> 0.3847, winning 25 of 45 — and were not used to.
+> `prod.json` updated; the 46 cached frames were RELABELLED +0.100s rather than
+> regenerated (see their README), so a sweep can no longer take a cache hit 100 ms
+> from what it asked for. A re-sweep will therefore re-record: that is intended.
+>
+> **First real port defect of the campaign, and it is closed.** The cylinder
+> placement height was `phase + 500`; it RIDES THE PHASE DOWN, `500 - 400*phase`.
+> Solved from the executable's glTranslatef at two instants and exact at both
+> (phase 1 -> y 100; phase 0.29872 -> y 380.512). Every translate in both probes
+> now matches the original digit for digit. Worth **+0.0497 mean r** across the 17
+> cached frames inside the two cylinder gates, 15 of 17 improved, 130.233 by
+> +0.2047. Test 36 now asserts both measured anchors.
+>
+> **RESUME HERE.** Three named, measured leads:
+>
+>   1. **The cylinder is over-tessellated 28.65x.** The original submits each of
+>      the 15 copies as ONE glBegin(GL_TRIANGLES) of 4,680 vertices = 1,560
+>      triangles; the port submits 134,100 indices = 44,700. Same units, both
+>      sides now visible. `work/re/TIMELINE.md` says `0x4031f0` builds 150x150
+>      (22,650 verts / 44,700 tris) and the port implements exactly that, so
+>      either the constructor was misread or the engine draws a decimated subset.
+>      1,560 triangles = 780 quads = (L-1)*R. Re-read `0x4031f0`.
+>   2. **Two original draw groups have no port counterpart**, both visible at
+>      show 20.123: `tr -30,800,-700` with `rot 180` and `bind 25`, and
+>      `tr 0,0,-500` with `bind 13`. Note the first tracks the cylinder height
+>      plus 700 exactly (800 = 100+700, and 1080.512 = 380.512+700 at the second
+>      instant), so it is a linked layer, not an unrelated one.
+>   3. **The EXP scenes are the dominant pixel defect, and `main_effect_410f90`
+>      is NOT** — measured by ablation against the original, not argued. Dropping
+>      a layer and re-scoring: at show 63 dropping `kurwa2_scene` is +0.1893, at
+>      115.233 dropping `kurwa_scene` is +0.1536, at 146.5 dropping
+>      `compositor_mode_4` is +0.1256. Dropping `main_effect_410f90` is worth
+>      -0.003 / -0.0001 / -0.003 — it was live in all ten worst instants and is
+>      innocent. Those scene layers are actively worse than not drawing at all.
+>
+> Also standing: the per-part ranking is really a per-INSTANT ranking (only 6 of
+> 46 instants have a single live layer; 40 have three or more), and the show ends
+> near 261.5s while `show-data.js` gates two parts to 290 — the 290 is a genuine
+> rodata constant near `0x437608`, so the gate is right and the exe simply never
+> reaches it. At show 280.4 the original is black and the port still draws.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
