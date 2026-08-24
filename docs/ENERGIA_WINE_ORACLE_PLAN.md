@@ -447,7 +447,39 @@
 > list (the port may re-triangulate), whether winding matches, and whether the
 > positions the engine builds normals from are the ones the port parses.
 >
-> **RESUME HERE.** Read what happens AFTER the grouping — `0x41b300` onward — to
+> **THE FACE RECORD'S `+0x18` IS A POINTER ARRAY, THE VERTEX RECORD'S `+0x18` IS A
+> FLOAT.** These structs collide at `+0x18` the same way they collide at `+0x24`,
+> and this is now the second reading error the collision has caused. At `0x41b333`:
+>
+>     LEA EDI,[ESI + 0x18]      ; EBX = 3 — loop over +0x18, +0x1c, +0x20
+>     CMP dword ptr [EDI],0x0   ; each is a POINTER, not a float
+>     JNZ ...                   ; if null: operator_new(12), copy [ESI+0x24..0x2c]
+>     MOV EAX,[EDI]             ; dereference
+>     FLD [EAX+8]/[EAX+4]/[EAX] ; then sum-of-squares, FSQRT, FDIVR 1.0 — normalise
+>
+> So a FACE record carries three per-corner POINTERS to shared 12-byte normal
+> vectors, and a corner with no group yet gets a fresh one initialised to the
+> face's own normal at `+0x24` — a flat fallback. The final per-corner normal is
+> `normalize(sum of the face normals in its group)`, normalised in place here.
+> Meanwhile `FUN_0041b490` reads `FMUL float ptr [ESI + 0x18]` directly, no
+> dereference, because there ESI walks the 0x40-stride VERTEX array from `+0x300`.
+>
+> Layout, to stop the collision costing a third reading:
+>
+>     0x40 VERTEX record   +0x18..+0x20  float direction    +0x24..+0x2c  position
+>     0x3c FACE record     +0x18..+0x20  three POINTERS     +0x24..+0x2c  face normal
+>
+> **This sharpens the recommendation rather than changing it.** Resolving a group to
+> `normalize(sum of coplanar face normals)` is still flat shading on a cylinder —
+> every face in an angular column shares a normal, so they merge and renormalise to
+> the same vector — and flat shading measures 10.13 deg off. The engine's face
+> normals must therefore differ from the ones computed off the port's index list,
+> which is exactly the check already queued.
+>
+> **RESUME HERE.** Verify the port's face list IS the engine's: whether `.exp` face
+> indices are used as-is or re-triangulated, and whether winding matches. That is
+> local and free, and every normal rule tested so far inherits the answer.
+> Superseded: read what happens AFTER the grouping — `0x41b300` onward — to
 > see how a VERTEX record's single `+0x18` is chosen from the several groups a
 > vertex can have. That choice is unmodelled by every rule above and is where the
 > systematic most plausibly lives. Superseded: read FUN_0041adc0 closely
