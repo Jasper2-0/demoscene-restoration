@@ -490,6 +490,29 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **WHERE THE CAMPAIGN ACTUALLY STANDS, scored without spending container time.**
+> Re-rendering the port against the 45 cached original frames — which carry the
+> corrected +15.000s bias — gives **median r 0.4358** across 45 instants. Written to
+> `work/verify/inspect/CURRENT.md`, keyed by INSTANT rather than part, because only
+> 6 of 46 instants have a single live layer and a per-part table would attribute
+> error the full-frame comparison cannot separate. It is NOT a `wine-sweep` run and
+> does not claim to be; the frames were already paid for.
+>
+>     baseline (2026-08-22, untrustworthy)   medianR 0.334, worst instant -0.36
+>     now                                    median r 0.4358, worst instant -0.066
+>     best instant                           0.8978 (show 88.867)
+>
+> The three landed port fixes are what moved it: `uColor` never uploaded for
+> shim-bypassing callers (b3ab1e8), the cylinder built with its sibling's dimensions
+> (4c48b87), and additive materials writing depth (ab56f6d). The baseline it is
+> measured against was itself not trustworthy — 22 of 40 samples were order-
+> dependent — so the honest claim is not "+0.10 of r" but "a number that now means
+> something, where the old one did not".
+>
+> A full `wine-sweep` re-record remains outstanding and costs hours of container
+> time, because the cache was relabelled to true instants and the sweep's own sample
+> grid no longer hits it.
+>
 > **RESUME HERE.** The unread step is the one that populates the 0x40 VERTEX
 > record's float `+0x18` from the resolved per-corner pointers — nothing read so far
 > does that, and the vertex array is the UV-SPLIT render array (210 entries for 200
