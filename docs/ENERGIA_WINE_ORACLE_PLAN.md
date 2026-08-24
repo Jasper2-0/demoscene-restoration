@@ -416,7 +416,41 @@
 > all incident faces is also tested and sits 7.93 deg off. The partition this loop
 > computes is the remaining unknown.
 >
-> **RESUME HERE.** Read `FUN_0041adc0` (0x41adc0-0x41b48f, 545 instructions) closely
+> **The grouping rule is READ, and it is dedup-by-value with epsilon 1e-4.**
+> `0x41b1a2`-`0x41b1ea` linear-searches the accumulator list at `+0x2cc` (count
+> `+0x2d8`, stride 12) and compares componentwise: `FLD [EDX]`, `FSUB [ESI+0x24]`,
+> `FABS`, `FCOMP` against the double at `0x004379b0` — **0.0001** — for x, then y,
+> then z. All three inside tolerance means merge into that entry; otherwise append
+> a new one at `0x41b200` and record the corner's group index at `0x41b263`. The
+> `FDIVR` numerator at `0x004371b0` is **1.0**, confirming plain normalisation.
+>
+> So faces are grouped by NORMAL SIMILARITY, not by `faceFlags` — and at 1e-4 only
+> genuinely coplanar faces merge, which on a cylinder means the two triangles of
+> each quad and nothing else.
+>
+> **That predicts flat shading, and flat shading does not match either.** Nearest
+> incident face normal: 11/192 within 1 degree, mean 10.13 deg. So the tally is now
+> six rules, all failing with the same signature:
+>
+>     unit-weighted average          7.93 deg     144 in the 2-5 band
+>     area-weighted average          8.25 deg     144 in the 2-5 band
+>     buildWonderVertexNormals       7.93 deg     144 in the 2-5 band
+>     smoothing-group via faceFlags  8.59 deg
+>     nearest incident face          10.13 deg    144 in the 5-10 band
+>     radial from the model axis     16.53 deg
+>
+> **STOP FITTING.** The same 144 vertices — the mesh body — sit in a tight band
+> under every hypothesis, merely shifted. That is not six near-misses; it is one
+> unmodelled systematic, and it most likely means the faces the engine averages are
+> not the faces the port's index list describes. Candidates worth checking BEFORE
+> any more normal arithmetic: whether the engine's face list is the `.exp` face
+> list (the port may re-triangulate), whether winding matches, and whether the
+> positions the engine builds normals from are the ones the port parses.
+>
+> **RESUME HERE.** Read what happens AFTER the grouping — `0x41b300` onward — to
+> see how a VERTEX record's single `+0x18` is chosen from the several groups a
+> vertex can have. That choice is unmodelled by every rule above and is where the
+> systematic most plausibly lives. Superseded: read FUN_0041adc0 closely
 > enough to state the formula: which neighbours are summed, whether the stored
 > vector is a normalised sum or a normalised difference, and what the `FSUB` path
 > is for. The acceptance test is unchanged and sharp — exact on the far cap centre,
