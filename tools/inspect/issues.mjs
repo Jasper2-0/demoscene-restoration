@@ -116,6 +116,8 @@ function bodyFor(issue, part) {
     `| part | \`${issue.part}\` |`,
     `| samples | ${part?.samples ?? '—'} |`,
     `| median r | ${part ? part.medianR.toFixed(3) : '—'} |`,
+    `| ceiling | ${part?.ceiling != null ? part.ceiling.toFixed(3) : '—'} |`,
+    `| headroom | ${part?.headroom != null ? (part.headroom >= 0 ? '+' : '') + part.headroom.toFixed(3) : '—'} |`,
     `| median RMSE | ${part ? part.medianRmse.toFixed(1) : '—'} |`,
     `| mean luma | ${part ? `${part.meanOurs} vs reference ${part.meanRef}` : '—'} |`,
     '',

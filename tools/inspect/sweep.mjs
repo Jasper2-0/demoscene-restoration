@@ -288,13 +288,20 @@ const run = {
     meanOurs: +ss.mo.toFixed(1), meanRef: +ss.mf.toFixed(1),
     ceiling: ss.ceiling != null ? +ss.ceiling.toFixed(4) : null,
     headroom: ss.ceiling != null ? +(ss.mr - ss.ceiling).toFixed(4) : null,
-  })).sort((a, b) => a.medianR - b.medianR),
+    // RANK BY HEADROOM, not raw score: a low score at its ceiling is finished,
+    // a middling score under a high ceiling is where the reachable error lives.
+    // A part with no ceiling ranks as if its ceiling were 1.0 (raw-score order).
+  })).sort((a, b) => (a.headroom ?? a.medianR - 1) - (b.headroom ?? b.medianR - 1)),
   // The instrument's own resolution, declared on every run: scores at or
   // above their ceiling cannot be improved and must not be ranked as work.
+  // totalReachableGain sums ceiling − score over unsaturated parts — the honest
+  // progress figure to quote, since the median barely moves once parts saturate.
   instrument: (() => {
     const c = [...byPart.values()].map((ss) => ss.ceiling).filter((x) => x != null);
     const sat = [...byPart.values()].filter((ss) => ss.ceiling != null && ss.mr >= ss.ceiling - 0.02).length;
-    return { medianCeiling: c.length ? +median(c).toFixed(4) : null, saturatedParts: sat, partsWithCeiling: c.length };
+    const gain = [...byPart.values()].reduce((t, ss) => t + (ss.ceiling != null ? Math.max(0, ss.ceiling - ss.mr) : 0), 0);
+    return { medianCeiling: c.length ? +median(c).toFixed(4) : null, saturatedParts: sat, partsWithCeiling: c.length,
+      totalReachableGain: c.length ? +gain.toFixed(2) : null };
   })(),
   issues, samples,
 };
@@ -353,18 +360,21 @@ const md = [
   `# ${prodName} — sweep${TAG ? ` (${TAG})` : ''}`,
   '',
   `${run.samples.length} samples, step ${STEP}s, against \`${cap.path}\``,
-  `median r **${run.medianR}**, median RMSE **${run.medianRmse}**`,
+  `median r **${run.medianR}**, median RMSE **${run.medianRmse}**` +
+    (run.instrument?.totalReachableGain != null
+      ? `, total reachable gain **${run.instrument.totalReachableGain}** (${run.instrument.saturatedParts}/${run.instrument.partsWithCeiling} parts saturated)`
+      : ''),
   '',
   '## Issues',
   '',
   issues.length ? '' : '_none above threshold._',
   ...issues.map((i) => `- ${sevMark[i.sev]} **${i.part}** — ${i.text}`),
   '',
-  '## Parts, worst first',
+  '## Parts, most reachable error first',
   '',
-  '| part | samples | median r | ceiling | median RMSE | mean ours | mean ref |',
-  '|---|--:|--:|--:|--:|--:|--:|',
-  ...run.parts.map((p) => `| ${p.name} | ${p.samples} | ${p.medianR.toFixed(3)} | ${p.ceiling != null ? p.ceiling.toFixed(3) : '—'} | ${p.medianRmse.toFixed(1)} | ${p.meanOurs} | ${p.meanRef} |`),
+  '| part | samples | median r | ceiling | headroom | median RMSE | mean ours | mean ref |',
+  '|---|--:|--:|--:|--:|--:|--:|--:|',
+  ...run.parts.map((p) => `| ${p.name} | ${p.samples} | ${p.medianR.toFixed(3)} | ${p.ceiling != null ? p.ceiling.toFixed(3) : '—'} | ${p.headroom != null ? (p.headroom >= 0 ? '+' : '') + p.headroom.toFixed(3) : '—'} | ${p.medianRmse.toFixed(1)} | ${p.meanOurs} | ${p.meanRef} |`),
   '',
   '## Worst samples',
   '',

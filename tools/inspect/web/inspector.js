@@ -177,6 +177,23 @@ function draw() {
       const y = plotY + plotH - g * plotH;
       ctx.beginPath(); ctx.moveTo(8 * D, y); ctx.lineTo(cv.width - 8 * D, y); ctx.stroke();
     }
+
+    // Each part's CEILING, dashed across its own window: the reference's
+    // self-correlation, i.e. the score no port can exceed there. The gap
+    // between the trace and the dashes is the reachable error; a trace
+    // touching the dashes is a part that is FINISHED however low its number.
+    ctx.setLineDash([4 * D, 3 * D]);
+    ctx.strokeStyle = '#8d97a2'; ctx.lineWidth = 1 * D;
+    for (const p of state.schedule) {
+      const c = state.run?.parts?.find((x) => x.name === p.name)?.ceiling;
+      if (c == null) continue;
+      const y = plotY + plotH - c * plotH;
+      ctx.beginPath();
+      ctx.moveTo(xOf(p.captureStart), y); ctx.lineTo(xOf(p.captureStart + p.dur), y);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
     ctx.beginPath();
     state.samples.forEach((s, i) => {
       const x = xOf(s.captureTime), y = plotY + plotH - Math.max(0, s.r) * plotH;
@@ -375,10 +392,11 @@ async function go(i) {
   // does not indict the part it is filed under. Name the others.
   const live = activeAt(s.captureTime).filter((n) => n !== s.part);
   const pos = demo.contentWindow.__demo.positionAt?.(s.captureTime);
+  const ceil = state.run?.parts?.find((x) => x.name === s.part)?.ceiling;
   $('#where').innerHTML =
     `<b>${s.part}</b> <span>local ${s.local.toFixed?.(2) ?? s.local}s · show ${s.captureTime.toFixed(2)}s` +
     (pos ? ` · ${pos}` : '') +
-    (s.r !== undefined ? ` · r ${s.r.toFixed(3)} · rmse ${s.rmse?.toFixed?.(1) ?? '—'}` : '') +
+    (s.r !== undefined ? ` · r ${s.r.toFixed(3)}${ceil != null ? ` / ceiling ${ceil.toFixed(3)}` : ''} · rmse ${s.rmse?.toFixed?.(1) ?? '—'}` : '') +
     (live.length ? `<br>also live: ${live.join(', ')}` : '') + '</span>';
 
   const rows = Object.entries(info ?? {})
