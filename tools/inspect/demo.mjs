@@ -75,6 +75,39 @@ function captureRectOf(prodName) {
   return r;
 }
 
+/**
+ * A part NAME is the id every tool looks a part up by, so two parts may not
+ * share one. An adapter that emits duplicates is not making a cosmetic mistake:
+ * the sweep walks every entry, but a lookup returns the first match, so every
+ * sample of the second entry is RENDERED from the first entry's start and then
+ * scored against the second entry's reference. The score is a comparison of two
+ * unrelated moments.
+ *
+ * Nowhere shipped exactly that. `animtext` plays twice (over the sphere scene
+ * and again over slierten) and `sbs` twice (the credits backdrop and the
+ * outro), and its adapter named both windows after the instance. It cost
+ * animtext six samples at negative correlation and held sbs at a 0.623 median.
+ *
+ * It is invisible from a still — ask for animtext at local 3.541 and the tools
+ * render the FIRST window and score 0.991 — so this has to be caught at the
+ * contract, not by looking at frames.
+ */
+export function assertUniqueParts(prodName, schedule) {
+  const byName = new Map();
+  for (const p of schedule) {
+    const k = String(p.name).toLowerCase();
+    byName.set(k, (byName.get(k) ?? 0) + 1);
+  }
+  const dupes = [...byName].filter(([, n]) => n > 1).map(([k, n]) => `${k} (x${n})`);
+  if (dupes.length) {
+    throw new Error(
+      `${prodName}: schedule() returns duplicate part names: ${dupes.join(', ')}\n` +
+      '  A part name is an id. Every sample of the second window would be rendered\n' +
+      "  from the first window's start and scored against the second window's\n" +
+      '  reference. Give each run-window a distinct name (see ADAPTER.md).');
+  }
+}
+
 /** Reference frame at capture time T, cached beside the sweep's own frames. */
 export function refFrame(prodName, captureFile, t) {
   const dir = fromRepo('productions', prodName, 'work/verify/inspect/frames');
@@ -120,6 +153,7 @@ export async function withDemo(prodName, extra, fn) {
       `${prodName} does not expose window.__demo — see tools/inspect/ADAPTER.md`);
 
     const schedule = await page.evaluate(() => window.__demo.schedule());
+    assertUniqueParts(prodName, schedule);
     const partOf = (name) => {
       const p = schedule.find((x) => x.name.toLowerCase() === String(name).toLowerCase());
       if (!p) throw new Error(`${prodName} has no part "${name}"\n  parts: ` +

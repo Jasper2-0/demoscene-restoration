@@ -42,7 +42,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { defaultPlan, safePart } from './plan.mjs';
-import { refFrame as sharedRefFrame } from './demo.mjs';
+import { refFrame as sharedRefFrame, assertUniqueParts } from './demo.mjs';
 import { W, H, N, grayOf, corr, rmse, meanOf, classify } from './compare.mjs';
 
 const argv = process.argv.slice(2);
@@ -131,6 +131,11 @@ await withPage(
     const FRAME_RECT = await page.evaluate(() => window.__demo.frameRect?.() ?? null);
     if (FRAME_RECT) console.log(`  frameRect ${FRAME_RECT.w}x${FRAME_RECT.h} at ` +
       `${FRAME_RECT.x},${FRAME_RECT.y} — cropping our frames to the drawn band`);
+
+    // A duplicate part name silently scores two unrelated moments against each
+    // other — see assertUniqueParts. The sweep is the tool that walks every
+    // window, so it is the tool that must refuse.
+    assertUniqueParts(prodName, await page.evaluate(() => window.__demo.schedule()));
 
     let plan = hasOwnPlan
       ? await page.evaluate((s) => window.__demo.plan(s), STEP)

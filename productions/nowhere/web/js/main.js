@@ -258,13 +258,35 @@ async function boot() {
     const exit = compiled.events.find((x) => x.target === 'system' && x.param === 'core');
     for (const [name, startMs] of open) parts.push({ name, startMs, endMs: exit?.timeMs ?? startMs + 1000 });
     parts.sort((a, b) => a.startMs - b.startMs || a.name.localeCompare(b.name));
-    return parts.map((p) => ({
-      name: p.name,
-      phase: 0,
-      start: p.startMs / 1000,
-      dur: (p.endMs - p.startMs) / 1000,
-      captureStart: showToCapture(p.startMs / 1000),
-    }));
+
+    // A PART NAME IS AN ID, AND TWO INSTANCES HERE RUN TWICE.
+    //
+    // `animtext` plays over the sphere scene (45.4-59.2) and again over
+    // slierten (182.4-196.2); `sbs` is the backdrop for the whole credits
+    // section (0-45.4) and returns for the outro (196.2 to the exit). One
+    // entry per run-window is right, but emitting both under the same name is
+    // not: render() looks a part up by name, so every sample of a SECOND
+    // window was rendered from the FIRST window's start and then scored
+    // against the second window's reference frame.
+    //
+    // It cost animtext six samples at NEGATIVE correlation and dragged sbs to
+    // a 0.623 median, and it is invisible from a still: ask frame.mjs for
+    // animtext at local 3.541 and it renders the first window, scores 0.991
+    // and looks perfect. Only the sweep, which walks every window, ever sees
+    // the second one.
+    const seen = new Map();
+    return parts.map((p) => {
+      const n = (seen.get(p.name) ?? 0) + 1;
+      seen.set(p.name, n);
+      return {
+        name: n === 1 ? p.name : `${p.name}-${n}`,
+        instance: p.name,          // the script's own name, for reading a report
+        phase: 0,
+        start: p.startMs / 1000,
+        dur: (p.endMs - p.startMs) / 1000,
+        captureStart: showToCapture(p.startMs / 1000),
+      };
+    });
   };
 
   /**
