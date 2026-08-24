@@ -93,6 +93,8 @@ productions/*/work/reference/
 productions/*/work/verify/*
 !productions/*/work/verify/*.mjs
 !productions/*/work/verify/*.sh
+# gates.json is the declared gate manifest tools/run-gates.mjs runs — code, not output.
+!productions/*/work/verify/gates.json
 # Baked output is regenerable by the committed generators. Sonnet's two
 # escape-hatch PNGs ship in dist, so they ride along.
 productions/*/work/baked/*

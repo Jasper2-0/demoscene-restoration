@@ -1,0 +1,63 @@
+{
+  "production": "nowhere",
+  "gates": [
+    {
+      "name": "projection-check",
+      "cmd": ["node", "productions/nowhere/work/verify/projection-check.mjs"],
+      "sabotage": { "PROJECTION_CHECK_SABOTAGE": ["invert", "swapdemo"] }
+    },
+    {
+      "name": "spline-check",
+      "cmd": ["node", "productions/nowhere/work/verify/spline-check.mjs"],
+      "sabotage": { "SPLINE_CHECK_SABOTAGE": ["h1", "tangent", "cursor"] }
+    },
+    {
+      "name": "zeu-check",
+      "cmd": ["node", "productions/nowhere/work/verify/zeu-check.mjs"],
+      "sabotage": { "ZEU_CHECK_SABOTAGE": ["winding", "normalize"] }
+    },
+    {
+      "name": "script-check",
+      "cmd": ["node", "productions/nowhere/work/verify/script-check.mjs"],
+      "sabotage": { "SCRIPT_CHECK_SABOTAGE": ["order", "env"] }
+    },
+    {
+      "name": "materials-check",
+      "cmd": ["node", "productions/nowhere/work/verify/materials-check.mjs"],
+      "sabotage": { "MATERIALS_CHECK_SABOTAGE": ["addop"] }
+    },
+    {
+      "name": "fvf-check",
+      "cmd": ["node", "productions/nowhere/work/verify/fvf-check.mjs"],
+      "sabotage": { "FVF_CHECK_SABOTAGE": ["offset"] }
+    },
+    {
+      "name": "clock-check",
+      "cmd": ["node", "productions/nowhere/work/verify/clock-check.mjs"],
+      "sabotage": { "CLOCK_CHECK_SABOTAGE": ["inline", "scale"] }
+    },
+    {
+      "name": "watched-path-smoke",
+      "cmd": ["node", "tools/smoke-prod.mjs", "nowhere"],
+      "sabotage": { "SMOKE_SABOTAGE": ["freeze", "case"] },
+      "timeoutMs": 180000
+    },
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "nowhere"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "front-to-back-sweep",
+      "cmd": ["node", "productions/nowhere/work/verify/sweep.mjs"],
+      "slow": true,
+      "timeoutMs": 600000
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "nowhere"],
+      "slow": true,
+      "timeoutMs": 600000
+    }
+  ]
+}

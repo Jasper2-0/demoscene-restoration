@@ -1,0 +1,11 @@
+{
+  "production": "lost-vegas",
+  "gates": [
+    {
+      "name": "minid3d7-shim-tests",
+      "cmd": ["node", "tools/run-html-test.mjs", "productions/lost-vegas/web/test/minid3d7_test.html"],
+      "sabotage": { "HTML_TEST_SABOTAGE": ["blank"] },
+      "timeoutMs": 120000
+    }
+  ]
+}
