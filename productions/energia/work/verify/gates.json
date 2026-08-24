@@ -1,0 +1,29 @@
+{
+  "production": "energia",
+  "gates": [
+    {
+      "name": "verify-browser",
+      "cmd": ["node", "productions/energia/work/tools/verify-browser.mjs"],
+      "timeoutMs": 300000
+    },
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "energia"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "energia"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "energia", "--strict"]
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "energia"],
+      "slow": true,
+      "timeoutMs": 600000
+    }
+  ]
+}

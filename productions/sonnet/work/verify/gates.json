@@ -1,0 +1,29 @@
+{
+  "production": "sonnet",
+  "gates": [
+    {
+      "name": "minid3d8-shim-tests",
+      "cmd": ["node", "productions/sonnet/web/test/run_minid3d8_test.mjs"],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "sonnet"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "sonnet"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "sonnet", "--strict"]
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "sonnet"],
+      "slow": true,
+      "timeoutMs": 600000
+    }
+  ]
+}

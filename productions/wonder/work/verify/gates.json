@@ -1,0 +1,24 @@
+{
+  "production": "wonder",
+  "gates": [
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "wonder"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "wonder"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "wonder", "--strict"]
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "wonder"],
+      "slow": true,
+      "timeoutMs": 600000
+    }
+  ]
+}

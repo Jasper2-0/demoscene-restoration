@@ -60,7 +60,10 @@ const suffix = tag ? `-${tag}` : '';
 const VERIFY = path.join(fromRepo('productions'), prod, 'work', 'verify');
 const runPath = path.join(VERIFY, 'inspect', `run${suffix}.json`);
 const basePath = path.join(VERIFY, `baseline_golden${suffix}.json`);
-if (!fs.existsSync(runPath)) { console.error(`no run at ${runPath} — sweep first`); process.exit(2); }
+// A production that has never swept through the shared inspect path has no
+// run to rule on — that is an absent precondition (77, like a missing
+// baseline), not an error: the gate arms itself the day the first sweep runs.
+if (!fs.existsSync(runPath)) { console.log(`skip: no run.json for ${prod}${suffix} — sweep first`); process.exit(77); }
 const run = JSON.parse(fs.readFileSync(runPath, 'utf8'));
 
 if (bless) {

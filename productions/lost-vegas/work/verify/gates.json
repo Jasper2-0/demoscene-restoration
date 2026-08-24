@@ -6,6 +6,25 @@
       "cmd": ["node", "tools/run-html-test.mjs", "productions/lost-vegas/web/test/minid3d7_test.html"],
       "sabotage": { "HTML_TEST_SABOTAGE": ["blank"] },
       "timeoutMs": 120000
+    },
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "lost-vegas"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "lost-vegas"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "lost-vegas", "--strict"]
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "lost-vegas"],
+      "slow": true,
+      "timeoutMs": 600000
     }
   ]
 }

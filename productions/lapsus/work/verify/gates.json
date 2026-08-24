@@ -1,0 +1,24 @@
+{
+  "production": "lapsus",
+  "gates": [
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "lapsus"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "lapsus"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "lapsus", "--strict"]
+    },
+    {
+      "name": "repeatability",
+      "cmd": ["node", "tools/inspect/repeatability.mjs", "lapsus"],
+      "slow": true,
+      "timeoutMs": 600000
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "production": "planet-potion",
+  "gates": [
+    {
+      "name": "fpcheck",
+      "cmd": ["node", "productions/planet-potion/work/re/fpcheck.mjs"]
+    },
+    {
+      "name": "plan-identity",
+      "cmd": ["node", "tools/inspect/plan-identity.mjs", "planet-potion"],
+      "timeoutMs": 180000
+    },
+    {
+      "name": "verdict",
+      "cmd": ["node", "tools/inspect/verdict.mjs", "planet-potion"]
+    },
+    {
+      "name": "disagree",
+      "cmd": ["node", "tools/inspect/disagree.mjs", "planet-potion", "--strict"]
+    }
+  ]
+}
