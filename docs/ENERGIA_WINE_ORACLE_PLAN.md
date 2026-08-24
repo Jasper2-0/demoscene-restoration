@@ -619,9 +619,25 @@
 > engine draws wide additive LINES where the port draws geometry. `compositor_mode_2`
 > is live 44-82, which is inside the worst-scoring band of the whole show.
 >
-> Not yet fixed: the pass count and the per-pass widths for `FUN_004087a0` were not
-> read out (the widths come from a stack array, so they need the setup block read,
-> the way `FUN_00408270`'s 1/4/12 were). Do that before writing any line path.
+> **The widths are read, and they are the SAME three: 1, 4, 12.** `FUN_004087a0`'s
+> setup block stores them as integers exactly as the glow does:
+>
+>     0x4087aa  MOV [ESP+0xc],  0x1        width 1
+>     0x4087b2  MOV [ESP+0x10], 0x4        width 4
+>     0x4087ba  MOV [ESP+0x14], 0xc        width 12
+>     glEnable(0xbe2 GL_BLEND) / glDisable(0xb71 GL_DEPTH_TEST)
+>     glBlendFunc(0x302 GL_SRC_ALPHA, 1 GL_ONE)
+>
+> So mode 2 is three additive `GL_LINES` passes at widths 1, 4 and 12 with depth
+> test off — structurally identical to `FUN_00408270`'s glow, and the colours
+> already in `mode2-particles.js` are right. The whole pass is now specified: what
+> is missing on the port side is only that it emits `QUADS` once instead of lines
+> three times.
+>
+> Two of the three lines-vs-fills mismatches are therefore fully specified —
+> mode 2 here, and the EXP streak pass (position, position + 500.0 * unit
+> direction, colours 0.9/0.51/0.2 fading 0.21 to 0). Only the streak's DIRECTION
+> is still unread, and that is the vertex `+0x18` gap in `work/re/RUNTIME_MESH.md`.
 >
 > **THE SHOW ENDS BETWEEN 267.5 AND 270, MEASURED.** Four `frame-at.sh` probes,
 > brightness of the settled frame:
