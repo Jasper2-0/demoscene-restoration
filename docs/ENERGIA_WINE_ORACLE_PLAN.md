@@ -544,16 +544,20 @@
 > that, `SUNF_PEEK` can read the array out of the running engine. Then implement
 > ENERGIA-SIDE, per `da5b958`.
 >
-> **A CAVEAT ON ab56f6d, found while reading FORMATS.md.** It records that energia's
-> renderer `FUN_00414f40` maps FOUR blend modes — 0 to 3 as
-> `SRC_ALPHA/ONE_MINUS_SRC_ALPHA`, `SRC_ALPHA/ONE`, `SRC_COLOR/ONE`,
-> `ONE_MINUS_SRC_ALPHA/ONE` — while the shared `exp-renderer.js` implements two and
-> says in a comment that modes 2 and 3 are dead. That is true for WONDER, whose
-> format it was written against. It is not stated to be true for energia. All five
-> energia scenes use only modes 0 and 1, so nothing is wrong on screen today, but
-> **`depthMask(depthWrite && blendMode !== 1)` would be wrong for modes 2 and 3**,
-> which also carry a destination factor of ONE. If an energia scene using mode 2 or
-> 3 ever appears, that rule and the two-mode blend table both need revisiting.
+> **The four-mode caveat on ab56f6d is CLOSED.** `FORMATS.md` records that energia's
+> `FUN_00414f40` maps blend modes 0 to 3 as `SRC_ALPHA/ONE_MINUS_SRC_ALPHA`,
+> `SRC_ALPHA/ONE`, `SRC_COLOR/ONE` and `ONE_MINUS_SRC_ALPHA/ONE`, while the shared
+> `exp-renderer.js` implemented two and asserted 2 and 3 were dead — true of WONDER,
+> whose format the comment was written against, and never true of the format. All
+> four are now implemented, and `depthMask` keys on DESTINATION FACTOR ONE rather
+> than on `blendMode !== 1`, since modes 1, 2 and 3 all accumulate and all three must
+> leave depth alone.
+>
+> No material in either production uses 2 or 3 today, so this is verified to change
+> nothing rather than measured to improve anything: energia 0 of 45 instants moved,
+> wonder's sweep is identical at medianR 0.895 / medianRmse 26.09 with the same four
+> issues. It stops the next scene that uses mode 2 or 3 from silently rendering as
+> mode 0 with depth writes on.
 >
 > Also open: the cylinder's deformed positions are unverified; the three
 > `LINES:2499` blocks are unidentified, and `FUN_00408270` — three passes at

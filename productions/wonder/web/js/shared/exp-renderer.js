@@ -186,11 +186,18 @@ export class ExpSceneRenderer {
       // does not participate in the enable decision.
       mgl.enableBlend(Boolean(blendFuncOverride) || materialOpacity < 1 || blendMode !== 0);
       if (blendFuncOverride) mgl.blendFunc(...blendFuncOverride);
-      // Wonder registers exactly two modes (0x004062xx, decompiled.c:6266-6273):
-      // 0 -> SRC_ALPHA/ONE_MINUS_SRC_ALPHA, 1 -> SRC_ALPHA/ONE. There is no mode 2 or
-      // 3; branches for them were dead and are removed rather than left to imply the
-      // format carries values it does not.
+      // FOUR modes, not two. Wonder's renderer (0x004062xx, decompiled.c:6266-6273)
+      // registers only 0 and 1, and this used to assert that 2 and 3 do not exist —
+      // true of WONDER, and never true of the format. Energia's renderer
+      // FUN_00414f40 maps all four (productions/energia/work/re/FORMATS.md):
+      //   0 SRC_ALPHA/ONE_MINUS_SRC_ALPHA   2 SRC_COLOR/ONE
+      //   1 SRC_ALPHA/ONE                   3 ONE_MINUS_SRC_ALPHA/ONE
+      // No material in either production uses 2 or 3 today, so this changes no
+      // pixel now; it stops the next scene that does from silently rendering as
+      // mode 0.
       else if (blendMode === 1) mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
+      else if (blendMode === 2) mgl.blendFunc(mgl.SRC_COLOR, mgl.ONE);
+      else if (blendMode === 3) mgl.blendFunc(mgl.ONE_MINUS_SRC_ALPHA, mgl.ONE);
       else mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
       // AN ADDITIVE MATERIAL DOES NOT WRITE DEPTH. depthMask was set once for the
       // whole frame, so an additive mesh occluded everything drawn after it —
@@ -204,7 +211,10 @@ export class ExpSceneRenderer {
       // Two materials is two data points, and they are the only two fills in that
       // frame; if a third class ever contradicts "additive implies no depth write",
       // this is the line that is wrong.
-      mgl.depthMask(depthWrite && blendMode !== 1);
+      // The rule is DESTINATION FACTOR ONE, not "mode 1". Modes 1, 2 and 3 all
+      // accumulate into the framebuffer and all three must leave depth alone;
+      // keying on the mode number was right only while 2 and 3 were unimplemented.
+      mgl.depthMask(depthWrite && !(blendMode === 1 || blendMode === 2 || blendMode === 3));
       mgl.enableCullFace(cullFaceOverride ?? material?.doubleSided === false);
       const explicitEnvironmentUnits = materialEnvironmentMapUnits?.get(mesh.materialIndex);
       const nativeEnvironmentUnit = material?.mapMode && material?.maps?.[2]
