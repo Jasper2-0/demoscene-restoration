@@ -144,60 +144,72 @@
 > compensating. The ablation says where the pixel error actually lives, and it is
 > not here.
 >
-> **The EXP scenes are drawn as LINES by the engine, and the port fills them.**
-> This is the dominant pixel defect and it is now named. At show 63 the original
-> submits 73 groups; 67 of them are `GL_LINES` and only the six main-effect groups
-> are `GL_TRIANGLES`. The port submits 73 groups too — the scene structure, mesh
-> count and draw order are RIGHT — but every scene mesh goes out as filled
-> indexed triangles:
+> **CORRECTION to the previous entry, which was wrong in its headline.** It said
+> the EXP scenes are lines in the engine and fills in the port. They are BOTH in
+> the engine. Per frame at show 63 the original issues **64 `glDrawElements`**
+> (mode 4, count 1188 x10 with texture t20, 240 x52 and 540 x2 with t23 — one per
+> live EXP mesh) AND **64 `glBegin(GL_LINES)` blocks**, one per mesh. The port's
+> fills are EXACTLY RIGHT: 70 of 137 groups now match to the vertex, and those 70
+> are the six main-effect groups plus all 64 indexed draws. **What the port omits
+> is the line pass.**
 >
->     original            port          port mesh
->     LINES:420   x10     1188 idx      kurwa2_.exp  v200 t210 f396
->     LINES:184   x2       540 idx      freak.exp    v92  t0   f180
->     LINES:84    x52      240 idx      freak.exp    v42  t0   f80
+> The error was an instrument blind spot, and precisely the one already fixed on
+> the other side: `parse-gl-trace.mjs` had no `glDrawElements` case, so the
+> original's 64 indexed draws were invisible and only its immediate-mode blocks
+> were read. Comparing half of one side against all of the other paired a
+> WIREFRAME block against a FILL and reported "port draws 240 where the original
+> draws 84". Both parsers now read vertex-array draws. THE LESSON IS THE SAME ONE
+> THIS CAMPAIGN KEEPS RELEARNING: a recorder that cannot see a submission path
+> reports its absence as a defect in whichever side it can see.
 >
-> The count is **two vertices per RENDERED vertex — one line segment each**. The
-> rendered count is the UV-SPLIT one, which is what makes the rule provable rather
-> than a coincidence: freak's meshes carry no texcoords and give 2*42 = 84 and
-> 2*92 = 184, while kurwa2's 200 positions split to 210 at UV seams and give
-> 2*210 = **420**, not 2*200 = 400. Three mesh classes, three exact hits, and the
-> one that discriminates between "per position" and "per rendered vertex" comes
-> down on rendered.
+> What survives from that entry, and is now on firmer ground:
 >
-> This is what the ablation was pointing at, and it explains the pictures. At
-> show 63 `?only=kurwa2_scene` is a single flat grey fan filling two thirds of the
-> frame; the original at that instant is black with white and orange DASHES and
-> streaks — one dash per vertex. It is also the "dense orange line web rendered as
-> a soft smear" seen at show 88.767 in the very first frame comparison of this
-> campaign, and it explains why the port errs in BOTH brightness directions: fills
-> cover far more pixels than segments, but at far lower intensity than the
-> saturated additive lines.
+>   * The engine draws **one GL_LINES block per EXP mesh, two vertices per
+>     RENDERED vertex** — one segment each. Confirmed by two independent
+>     recorders. The rendered count is the UV-SPLIT one: freak.exp has no
+>     texcoords and gives 2*42 = 84 (x52) and 2*92 = 184 (x2), while kurwa2_.exp's
+>     200 positions split to 210 at UV seams and give 2*210 = **420** (x10).
+>   * **The endpoints are recovered** (apitrace, hold 48). The FIRST vertex of each
+>     segment is the mesh vertex in object space, exactly as the port stores it —
+>     `(72.7015, -26.46119, 0)`, `(0,0,0)`, `(77.36732, 0, 0)` are kurwa2 mesh 0's
+>     positions 2, 0 and 1. The SECOND is that vertex under a further transform
+>     applied ON THE CPU, not by a matrix: for the dominant family it is a rotation
+>     of 172.2 degrees about z, a scale of 5.13 and a z offset of -160.13, taking
+>     the r=77.37 ring at z=0 to an r=396.9 ring at z=-160.13. At least three such
+>     families appear (z clusters -160.134, -159.707, -160.981).
+>   * It is NOT any scene matrix: sweeping all 10 kurwa2 meshes across all 301
+>     frames, the best fit for "second endpoint = matrix * objectVertex" has a max
+>     error of 1268 units. Both endpoints ride the same MODELVIEW, so the second
+>     transform lives in the executable's code — the disassembly of the scene draw
+>     path, not GL state, is what identifies it.
 >
-> **RESUME HERE.** Implementing this needs the segment ENDPOINTS, which this
-> instrument cannot give: Wine logs `glVertex3fv` by pointer, so the trace proves
-> the count and the mode and says nothing about coordinates. `exe-draw-state.sh`
-> reads real values through glretrace — probe one `LINES:84` group and read both
-> ends of a few segments. Likely shapes to test against: position and position +
-> normal*k, or position and position transformed by the mesh's own track. Only
-> then change `exp-renderer.js`, which today has no line path at all.
+> **RESUME HERE.** Two questions, in order:
 >
-> Then, still open:
+>   1. **Why is the port's fill so much more visible than the original's?** The
+>     fills match vertex for vertex, yet `?only=kurwa2_scene` at show 63 is a flat
+>     grey fan over two thirds of the frame and the original shows no such fan, and
+>     ablation says dropping the layer is worth +0.1893. Same geometry, different
+>     appearance means STATE — blend, texture, colour, depth. `exe-draw-state.sh`
+>     reports per-draw state from a real driver and is the tool.
+>   2. **Then the missing line pass**, once its second endpoint is identified from
+>     the disassembly. `exp-renderer.js` has no line path at all today.
 >
->   * **The cylinder's DEFORMED positions are unverified** for the same reason —
->     pointers, not values. Its height-map amplitudes (223 and 64) were read
->     against a radius that has just gone from 80 to 35, so re-read `0x403a30`.
->   * **8 of 20 pairs fail the TRANSFORM check** at show 20.123 with every size
->     exact; two original translates have no port counterpart, `tr -30,<cylinder
->     height + 700>,-700` (a LINKED layer) and `tr 0,0,-500`. Composition, not
->     missing geometry.
->   * The pairing of the original's three `LINES:16` groups against the port's
->     three 2148-index groups is GREEDY NEAREST-SIZE and almost certainly
->     spurious; neither has been identified. Do not read it as a finding.
+> Still open, unchanged: the cylinder's DEFORMED positions are unverified (the
+> +opengl recorder logs pointers, not values, so it proves topology and nothing
+> about coordinates); 8 of 20 pairs failed the transform check at show 20.123 with
+> every size exact.
 >
-> Also standing: the per-part ranking is really a per-INSTANT ranking, and the
-> show ends near 261.5s while `show-data.js` gates two parts to 290 — the 290 is a
-> genuine rodata constant near `0x437608`, so the gate is right and the exe simply
-> never reaches it. The wine-frame cache is 45 frames, not 46.
+> Two live instrument caveats, both recorded rather than resolved: the three
+> `LINES:2499` blocks read as `LINES:16` through `parse-gl-trace.mjs` and as 2499
+> through apitrace on the SAME recording — apitrace serialises the actual calls
+> and is the more trustworthy of the two, and neither block is identified.
+> `extract-prims.py` parses only `glVertex3fv`, so it silently returns nothing for
+> the line blocks, which use `glVertex3f`.
+>
+> Also standing: the per-part ranking is really a per-INSTANT ranking; the show
+> ends near 261.5s while `show-data.js` gates two parts to 290 (the 290 is a
+> genuine rodata constant, so the gate is right and the exe never reaches it); the
+> wine-frame cache is 45 frames, not 46.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its

@@ -28,8 +28,22 @@
 #    exits 0 looking exactly like a run that worked.
 set -eu
 ORDER=$1; OUT=$2; SECS=${3:-60}
+# Parameterised the same way as sunf-probe.sh, and for the same reason: this
+# script was wonder-only (wONDEr.exe + FSOUND.DLL hardcoded) while its sibling had
+# already been generalised, so energia could reach the +opengl recorder but not the
+# apitrace one — and apitrace is the only recorder that carries vertex VALUES.
+#   SUNF_EXE    executable to run              (default wONDEr.exe)
+#   SUNF_STUB   stub DLL, relative to /work    (default fsoundstub/FSOUND.DLL)
+EXE=${SUNF_EXE:-wONDEr.exe}
+STUB=${SUNF_STUB:-fsoundstub/FSOUND.DLL}
 rm -rf /tmp/w; cp -r /demo /tmp/w; chmod -R u+w /tmp/w
-cp /work/fsoundstub/FSOUND.DLL /tmp/w/FSOUND.DLL
+# Every case-variant of the stub's name goes, exactly as in sunf-probe.sh: the
+# distribution ships bass.dll while the stub is BASS.DLL and Wine finds either.
+STUBBASE=$(basename "$STUB")
+for f in /tmp/w/*; do
+  [ "$(basename "$f" | tr '[:lower:]' '[:upper:]')" = "$(echo "$STUBBASE" | tr '[:lower:]' '[:upper:]')" ] && rm -f "$f"
+done
+cp "/work/$STUB" "/tmp/w/$STUBBASE"                  # local DLL wins
 mkdir -p "$OUT"
 
 export WINEPREFIX=/wine LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
@@ -40,7 +54,7 @@ export SUNF_QPC="${SUNF_QPC:-0}" SUNF_QPC_STEP=0 SUNF_QPC_FREQ=1000000
 Xvfb :0 -screen 0 1024x768x24 -nolisten tcp >/dev/null 2>&1 & XP=$!
 export DISPLAY=:0; sleep 3
 cd /tmp/w
-apitrace trace --api gl -o "$OUT/trace.trace" wine wONDEr.exe \
+apitrace trace --api gl -o "$OUT/trace.trace" wine "$EXE" \
   >"$OUT/stdout.log" 2>"$OUT/stderr.log" & WP=$!
 ( sleep 10; for i in 1 2 3; do
     xdotool search --onlyvisible --name '.' 2>/dev/null | while read -r w; do

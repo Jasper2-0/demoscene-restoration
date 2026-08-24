@@ -112,7 +112,10 @@ function originalGroups(log) {
   for (let i = peers.length - 1; i >= 1; i--) {
     if (peers[i].ops.length === peers[i - 1].ops.length) { chosen = peers[i]; break; }
   }
-  return { frame: chosen.index, sizes: withTransforms(chosen.ops, /^prim \w+:(\d+):/) };
+  // `elems` as well as `prim`: the original submits vertex-array draws too, and
+  // reading only its immediate-mode blocks compared half of one side against all
+  // of the other. See the glDrawElements case in parse-gl-trace.mjs.
+  return { frame: chosen.index, sizes: withTransforms(chosen.ops, /^(?:elems|prim \w+:)\s*(\d+):/) };
 }
 
 /** The port's draw groups, from tools/record-minigl-draws.mjs output. */

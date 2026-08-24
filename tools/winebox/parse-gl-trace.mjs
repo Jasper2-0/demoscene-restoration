@@ -127,6 +127,23 @@ for (const c of calls) {
       cur.uploads.push({ level: c.a.level, w: c.a.width, h: c.a.height,
                          format: name(c.a.format), type: name(c.a.type) });
       break;
+    // VERTEX-ARRAY DRAWS. Their absence here was a blind spot exactly mirroring the
+    // one record-minigl-draws.mjs had on the port side: energia's EXP scenes submit
+    // each mesh BOTH as an indexed glDrawElements AND as a glBegin(GL_LINES) pass,
+    // and counting only the glBegin blocks made the original look like it drew
+    // wireframe INSTEAD of fills. It draws both. At show 63 that is 64
+    // glDrawElements(mode 4, count 1188) per frame — one per live EXP mesh, the
+    // same 1188 the port submits — beside 64 line blocks, and reading only half of
+    // it produced a "port draws 240 where the original draws 84" that compared a
+    // fill against a wireframe.
+    case 'glDrawElements': case 'glDrawArrays': {
+      const verts = c.a.count ?? 0;
+      if (verts > 0) {
+        cur.prims.push({ mode: name(c.a.mode), verts, tex: boundTex });
+        cur.ops.push(`elems ${verts}:t${boundTex}`);
+      }
+      break;
+    }
     case 'glCallList':
       cur.lists++;
       cur.ops.push(`list ${c.a.list}`);
