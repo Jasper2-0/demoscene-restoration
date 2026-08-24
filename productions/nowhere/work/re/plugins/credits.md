@@ -95,6 +95,24 @@ Constants (credits .rdata): 1/360 f32 @0xa1e0; 2.0 f32 @0xa1e4; 1/75 f32
 2.4 f32 @0xa188; 1.8 f32 @0xa18c; 1.2 f32 @0xa184; 0.1 f32 @0xa180; 1.0 f32
 @0xa17c; 255 f32 @0xa178; 0.15000000596 f64 @0xa168; 0.0 f32 @0xa1b0.
 
+Every asymmetric x87 instruction in the effect's own code, quoted with its
+address so `tools/spec-check.mjs` can hold this file against the export (the
+pre-fix version of this spec paraphrased the FPATAN and carried a shipped
+bug; quotes are checkable, prose is not). CRT interiors (`__ftol`, `_CIasin`,
+`_CIpow`, the exception raiser) are ledgered in `../x87-ledger.json`, not
+here — they are not this effect's arithmetic.
+
+```
+100015b6  fsubr float [0xa1e4]   ; MEM - st0 = 2.0 - phase/75 (dead loop 1)
+100016e5  fpatan                 ; atan2(st1, st0) = atan2(zs, xs) - sphere1 azimuth
+100017cd  fsubr float [0xa188]   ; MEM - st0 = 2.4 - 1.8*r (sphere1 v denominator)
+100017d5  fsubr float [0xa190]   ; MEM - st0 = 0.5 - (sin*r)/(2.4-1.8r) (sphere1 v)
+100017e8  fsubr float [esp+0x20] ; MEM - st0 = ys - 1.2*r (sphere1 grey, pre-clamp)
+100018ea  fpatan                 ; atan2(st1, st0) = atan2(zs, xs) - sphere2 azimuth
+100019c8  fsubr float [0xa190]   ; MEM - st0 = 0.5 - sin*r (sphere2 v)
+100019dd  fsubr double [0xa168]  ; MEM - st0 = 0.15000000596 - |0.1*ys| (sphere2 grey)
+```
+
 Structure — four loops in order:
 
 1. sphere1 u-scroll: `u[i] = (2.0 − phase/75) + savedU1[i]` — **dead**,
