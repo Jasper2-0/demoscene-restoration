@@ -330,6 +330,22 @@
 > it per mesh at load rather than per frame, and it narrows the hunt to a
 > load-time derivation from the `.exp` data.
 >
+> **The mismatch has structure, and it is a sharp acceptance test for whatever the
+> seeding site turns out to do.** Against `buildWonderVertexNormals` — the ENGINE's
+> own routine from `FUN_00406e20`, not a hand-rolled one, and it scores the same
+> 11/192 as unit-weighted:
+>
+>     far cap CENTRE   (z = -1475.5, r = 0)        EXACT, all 11
+>     every mid ring   (z = -1328 .. -148)         exactly 3.9 deg, every vertex
+>     the two END rings (z = -1475.5 rim, z = 0)   24.5 deg and 27.1 deg
+>
+> A single constant on the entire body of the mesh, zero on the one vertex with no
+> ring neighbours, and something else again on the two boundary rings. That is a
+> construction, not an averaging tolerance, and it means "close to a normal" was
+> the wrong frame: the direction is built by a rule that AGREES with the normal
+> where the mesh is degenerate and departs from it by a fixed amount everywhere
+> else. Whatever the seeding site computes must reproduce those three numbers.
+>
 > **RESUME HERE.** The direction has to be READ, not fitted. It is stored at `+0x18`
 > of a 64-byte record, so find the seeding site: writers of the count at `+0x360`
 > are `0x004174dc`, `0x00417fde`, `0x00418ef9`, `0x00418f65` and `0x0041a8c3`, and
