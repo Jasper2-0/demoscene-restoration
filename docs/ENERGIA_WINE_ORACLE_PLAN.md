@@ -221,27 +221,54 @@
 > of 22 parts changed and every one of the 120 samples equal — so wonder's parts
 > use no additive material that was writing depth.
 >
-> **RESUME HERE.** In order:
+> **The line pass is fully specified now, and it is NOT invisible.** The alpha-0
+> reading in the previous entry was a trap: `GL_CURRENT_COLOR` is the LAST colour
+> the block set, and the engine sets a colour per VERTEX. The raw calls:
 >
->   1. **The missing LINE pass.** Its geometry is known (one segment per rendered
->      vertex; first endpoint is the object-space vertex) and its STATE is now
->      known too, from the same driver dump: `SRC_ALPHA/ONE`, depth test on, depth
->      write off, lighting off, `GL_CURRENT_COLOR` **[0.9, 0.51, 0.2, 0]**. NOTE
->      THE ALPHA IS ZERO, which under `SRC_ALPHA/ONE` contributes nothing at all —
->      so either the colour changes before the draw, or the alpha arrives from the
->      texture env, or these blocks are genuinely invisible and the port is right
->      to omit them. SETTLE THAT BEFORE IMPLEMENTING ANYTHING. Note also that the
->      kurwa2 FILL draw reports `GL_LINE_WIDTH 12` while the line draws report 1.
->   2. **The second endpoint** is still unidentified: a CPU-side transform, not any
->      scene matrix (best fit over 10 meshes x 301 frames has max error 1268).
->   3. **The cylinder's deformed positions** remain unverified — the +opengl
->      recorder logs pointers, not values.
+>     glColor4f(0.9, 0.51, 0.2, alpha = 0.21)
+>     glVertex3f(72.7015, -26.46119, 0)          <- the mesh vertex
+>     glColor4f(0.9, 0.51, 0.2, alpha = 0)
+>     glVertex3f(-351.0796, 185.12, -160.1343)   <- 500 units away
+>
+> Each segment is an ADDITIVE ORANGE STREAK FADING TO NOTHING. Its state, from the
+> calls immediately before `glBegin`: `GL_LINE_SMOOTH` on, blend `SRC_ALPHA/ONE`,
+> depth test on, `glDepthMask(GL_FALSE)`, `GL_TEXTURE_2D` and `GL_TEXTURE_1D`
+> DISABLED (untextured), `glShadeModel(GL_SMOOTH)`, `glLineWidth(1)`, and its own
+> `glLoadMatrixf` rather than the composition the fills use.
+>
+> **The far endpoint is the vertex plus 500 units along its NORMAL.** Measured, not
+> guessed, and it took two wrong hypotheses to get there: it is not a scene matrix
+> (best fit over 10 meshes x 301 frames, max error 1268) and it is not any affine
+> transform at all (least-squares over 210 segments, max residual 799). What gave
+> it away is that EVERY SEGMENT IS EXACTLY 500.000 UNITS LONG — min, median and max
+> — so it is a fixed-length ray, and the direction matches the vertex normal for
+> 170 of the 192 segments whose vertex could be identified (worst |dot| deviation
+> among the matches is under 0.002). The 22 misses are cap-centre and seam
+> vertices, where a naive area-weighted smooth normal is not what the engine uses.
+> freak.exp's blocks are 500 long too, so the constant is not per-mesh.
+>
+> **RESUME HERE.** Two things stand between this and an implementation:
+>
+>   1. **The normal convention.** The .exp meshes carry `faceFlags` (smoothing
+>      groups) and no stored normals. The 22 mismatches are exactly where a
+>      smoothing-group normal differs from a naive one, so reproduce the engine's
+>      normal rule before drawing anything with it.
+>   2. **What ENABLES the pass**, which decides where the code goes. `exp-renderer.js`
+>      is shared with wonder, and wonder must not grow orange spikes — so this is
+>      gated by something (a material flag, a per-mesh flag, or an energia-side
+>      caller), and that gate has to be identified rather than assumed. Whatever
+>      is found, verify wonder byte-identically the way ab56f6d did.
+>
+> Also open: the cylinder's deformed positions are unverified (the +opengl recorder
+> logs pointers, not values); the three `LINES:2499` blocks are unidentified and
+> read as `LINES:16` through parse-gl-trace but 2499 through apitrace; the kurwa2
+> FILL draw reports `GL_LINE_WIDTH 12` while these line draws report 1, so
+> something else sets 12.
 >
 > Also standing: the per-part ranking is really a per-INSTANT ranking; the show
 > ends near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
 > constant, so the gate is right and the exe never reaches it); the wine-frame
-> cache is 45 frames, not 46; the three `LINES:2499` blocks read as `LINES:16`
-> through parse-gl-trace and 2499 through apitrace, and are unidentified.
+> cache is 45 frames, not 46.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
