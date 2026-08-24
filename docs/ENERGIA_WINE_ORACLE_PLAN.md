@@ -247,28 +247,67 @@
 > vertices, where a naive area-weighted smooth normal is not what the engine uses.
 > freak.exp's blocks are 500 long too, so the constant is not per-mesh.
 >
-> **RESUME HERE.** Two things stand between this and an implementation:
+> **The pass is `FUN_0041b490`, and it is a PARTICLE SYSTEM, not a mesh render
+> mode.** Its colour constants decode to exactly what the trace measured, which is
+> what identifies it beyond doubt: `0x3f666666` = 0.9, `0x3f028f5c` = 0.51,
+> `0x3e4ccccd` = 0.2, `0x3e570a3d` = **0.21** for the near vertex and literal 0 for
+> the far one, with `glLineWidth(1.0)` and `glBegin(GL_LINES)` around a loop.
 >
->   1. **The normal convention.** The .exp meshes carry `faceFlags` (smoothing
->      groups) and no stored normals. The 22 mismatches are exactly where a
->      smoothing-group normal differs from a naive one, so reproduce the engine's
->      normal rule before drawing anything with it.
->   2. **What ENABLES the pass**, which decides where the code goes. `exp-renderer.js`
->      is shared with wonder, and wonder must not grow orange spikes — so this is
->      gated by something (a material flag, a per-mesh flag, or an energia-side
->      caller), and that gate has to be identified rather than assumed. Whatever
->      is found, verify wonder byte-identically the way ab56f6d did.
+> It walks an ARRAY, not a mesh: base at `param_1+0x300`, count at `param_1+0x360`,
+> **stride 0x40** — 64 bytes per record, position at `+0x24`. The second endpoint
+> is position plus a second vector field of the same record; Ghidra renders both
+> reads as `+0x24`, which would make the far end `2 * position` and is contradicted
+> by the measurement (that would put the tip 77 units away on a rim vertex, not the
+> constant 500 observed), so the real offset has to be read off the disassembly.
 >
-> Also open: the cylinder's deformed positions are unverified (the +opengl recorder
-> logs pointers, not values); the three `LINES:2499` blocks are unidentified and
-> read as `LINES:16` through parse-gl-trace but 2499 through apitrace; the kurwa2
-> FILL draw reports `GL_LINE_WIDTH 12` while these line draws report 1, so
-> something else sets 12.
+> This reframes it and makes it tractable. One record per RENDERED vertex — 210 for
+> kurwa2, 42 and 92 for freak — each sitting exactly on its mesh vertex with a
+> 500-long displacement along the vertex normal. That the positions are EXACTLY the
+> object-space vertices means the system is re-seeded per frame rather than
+> integrated, so it can be a pure function of the frame, which is what the port
+> needs.
 >
-> Also standing: the per-part ranking is really a per-INSTANT ranking; the show
-> ends near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
-> constant, so the gate is right and the exe never reaches it); the wine-frame
-> cache is 45 frames, not 46.
+> **WHERE THE CODE GOES IS NOW SETTLED, and it is not shared code.** `FUN_00414be0`
+> walks the scene's node list calling `FUN_0041b490` per node, gated by a plain byte
+> at `param_1+0x1d`. Sibling passes sit beside it — `FUN_00414c00` gated at `+0x1e`,
+> another gated by `DAT_0055b05c` — so this is a family of optional scene overlay
+> passes toggled per scene, NOT a material flag and NOT part of the EXP mesh
+> renderer `FUN_00414f40`. So the port's version belongs on the ENERGIA side as an
+> extra pass over the scene, and `exp-renderer.js` should not grow a line path at
+> all. Wonder is then unaffected by construction rather than by measurement.
+>
+> Corroborating: energia's material record is a different, larger format from
+> wonder's — 270 bytes with `flags` and per-channel TRACKS, against wonder's 177/178
+> with scalar ambient/diffuse/specular/opacity — and every energia material reads
+> `flags: 3`, so nothing there discriminates one scene from another anyway.
+>
+> **RESUME HERE.**
+>
+>   1. **Read `FUN_0041b490`'s second offset off the disassembly** (Ghidra collapsed
+>      it to `+0x24`), and find where the 64-byte records are seeded so the normal
+>      convention comes from the engine rather than from a guessed smooth normal —
+>      that also resolves the 22 cap-centre and seam vertices that did not match.
+>   2. **Then implement it energia-side**, as a pass over the scene's meshes.
+>
+> **A CAVEAT ON ab56f6d, found while reading FORMATS.md.** It records that energia's
+> renderer `FUN_00414f40` maps FOUR blend modes — 0 to 3 as
+> `SRC_ALPHA/ONE_MINUS_SRC_ALPHA`, `SRC_ALPHA/ONE`, `SRC_COLOR/ONE`,
+> `ONE_MINUS_SRC_ALPHA/ONE` — while the shared `exp-renderer.js` implements two and
+> says in a comment that modes 2 and 3 are dead. That is true for WONDER, whose
+> format it was written against. It is not stated to be true for energia. All five
+> energia scenes use only modes 0 and 1, so nothing is wrong on screen today, but
+> **`depthMask(depthWrite && blendMode !== 1)` would be wrong for modes 2 and 3**,
+> which also carry a destination factor of ONE. If an energia scene using mode 2 or
+> 3 ever appears, that rule and the two-mode blend table both need revisiting.
+>
+> Also open: the cylinder's deformed positions are unverified; the three
+> `LINES:2499` blocks are unidentified, and `FUN_00408270` — three passes at
+> different `glLineWidth` values, including one that would explain the stray
+> `GL_LINE_WIDTH 12` — is the likely source.
+>
+> Also standing: the per-part ranking is really a per-INSTANT ranking; the show ends
+> near 261.5s while `show-data.js` gates two parts to 290 (a genuine rodata
+> constant); the wine-frame cache is 45 frames, not 46.
 >
 > Successor to the parked
 > `ENERGIA_IMPROVEMENT_PLAN.md`: incorporates its Phases 0–7, updates its
