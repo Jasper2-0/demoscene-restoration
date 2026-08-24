@@ -391,6 +391,31 @@
 > the residual showed — agreeing on the degenerate vertex, off by one fixed amount
 > everywhere the mesh is regular.
 >
+> **CORRECTION to the entry above: `+0x18` IS built from face normals.** That entry
+> says it is built from vertex POSITIONS. It conflated two different structs that
+> both use `+0x24`. Reading the loops properly:
+>
+>   * `0x41ae90`-`0x41af3d` computes a CROSS PRODUCT of two edge vectors, sums the
+>     squares, `FSQRT`, `FDIVR` by the double at `0x004371b0`, scales the three
+>     components and stores them to `[EAX+0x24..0x2c]`. Its stride is
+>     **`ADD ECX,0x3c`** — the 60-byte FACE record from `+0x30c`, sized by the face
+>     count at `+0x368`. So `+0x24` OF A FACE RECORD IS THE NORMALISED FACE NORMAL.
+>   * `0x41b238`-`0x41b257` then accumulates `ptr[EBX] + 0x24` into 12-byte slots of
+>     a separate array at `+0x2cc` counted by `+0x2d8`, and `0x41b263` writes an
+>     index back through `[EDI + ECX]`. Those `+0x24` reads are FACE records, so
+>     this is a per-vertex sum of unit face normals with a dedup/indexing pass.
+>
+> The 0x40 VERTEX record's `+0x24` is the position; the 0x3c FACE record's `+0x24`
+> is the face normal. Both appear in this function and the earlier reading took the
+> second for the first.
+>
+> **So the direction is a face-normal average after all — and the open question is
+> back to WHICH FACES ARE AVERAGED TOGETHER.** The dedup/index pass at
+> `0x41b238`-`0x41b263` is building that partition, and it is not `faceFlags`
+> grouping, which was tested and made the fit worse. Unit-weighted averaging over
+> all incident faces is also tested and sits 7.93 deg off. The partition this loop
+> computes is the remaining unknown.
+>
 > **RESUME HERE.** Read `FUN_0041adc0` (0x41adc0-0x41b48f, 545 instructions) closely
 > enough to state the formula: which neighbours are summed, whether the stored
 > vector is a normalised sum or a normalised difference, and what the `FSUB` path
