@@ -589,12 +589,18 @@
 > Either way the `GL_LINE_WIDTH 12` explanation stands, because both leave width 12
 > set after their third pass.
 >
-> **An open question, deliberately not called a finding:** at show 63 the original's
-> blocks are 2499 vertices (1249 segments) while the port's quad blocks are 2148
-> vertices (537 quads). If those are the same effect the port has well under half
-> the segments — but `buildEnergiaMode2LineQuads` CLIPS to the viewport, so the
-> difference may be entirely clipping. Count the port's particles before its
-> clipper, and compare against 2499, before treating this as anything.
+> **ANSWERED, and the clipping explanation was right.** Counted before the clipper:
+> at show 63.1 the port's mode-2 simulation holds **2400 particles + 2 emitters =
+> 2402 points**, against the original's **2499**. So the 537-quad figure was
+> post-clipping and says nothing, exactly as suspected — the port is not missing
+> half the effect.
+>
+> What is left is a **3.9% shortfall, 97 points**. Small, real, and not worth
+> chasing ahead of anything else on this page; the likely causes are the emission
+> phase (`0x407be0` starts from `previous + fmod(previous, interval)`, a documented
+> irregularity) or the +12-calls-per-rendered-frame emitter quirk that the winebox
+> notes already record for held instants. Recorded as a measured difference, not a
+> defect.
 >
 > **The three `LINES:2499` blocks and the stray `GL_LINE_WIDTH 12`.** The widths are stored as INTEGERS on the stack and converted
 > per pass:
