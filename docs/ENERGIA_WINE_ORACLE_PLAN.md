@@ -490,6 +490,26 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **QUANTIFIED: 18 of the 45 scored instants sit inside those windows, and they are
+> the worst-scoring ones.**
+>
+>     set                                          n    median r
+>     trustworthy (outside 44-82 and 132-157)      27      0.5101
+>     particle-contaminated reference              18      0.1178
+>     all instants (do not quote alone)            45      0.4568
+>
+> Forty per cent of the headline number rests on references that correspond to no
+> real playback state, and those instants score 0.12 against 0.51 for the rest. That
+> gap is what "the campaign's worst region" has meant all along — it is also exactly
+> where the instrument is least able to say anything.
+>
+> **The honest statement is now two numbers, not one.** The port scores **0.5101**
+> across the 27 instants whose references are sound; the other 18 cannot currently
+> be scored at all. It does NOT follow that the port is "really" at 0.51 overall —
+> the contaminated 18 may hide genuine defects too — only that the evidence does not
+> presently distinguish them. `CURRENT.md` now carries both medians and flags every
+> affected instant.
+>
 > **THE HELD-CLOCK ORACLE CANNOT MEASURE MODE 2 OR MODE 4 AT ALL, and that
 > invalidates their scores as well as their draw streams.** Chasing mode 4's
 > geometry produced this:
