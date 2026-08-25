@@ -829,6 +829,41 @@ over a production asks *what did this one teach the method*, and promotes the
 answer into this document. Every section above arrived that way — the ones
 that almost didn't are the ones this rule exists for.
 
+## Confirm the effect issues the call you are collecting
+
+A recorder that cannot see a submission path reports its absence as a defect in
+whichever side it *can* see. That has now happened twice in one campaign, in two
+disguises, and both times it produced a confident finding backed by real numbers.
+
+The first was `glDrawElements`. `parse-gl-trace.mjs` read only immediate-mode
+`glBegin`/`glEnd` blocks, so energia's EXP scenes — which fill each mesh with an
+indexed draw *and then* overlay a line pass — looked like they drew wireframe
+*instead of* fills. Comparing half of one side against all of the other paired a
+wireframe block against a fill and reported "the port draws 240 where the original
+draws 84".
+
+The second was `glLoadMatrixf`. Chasing `compositor_mode_4`, an extractor collected
+`glLoadMatrixf` calls and recovered camera eyes from them. Mode 4's camera is built
+with `glLoadIdentity` followed by `glTranslatef`/`glRotatef` and never issues
+`glLoadMatrixf` at all, so every recovered "mode-4 eye" belonged to a different
+effect. That produced a rigorous-looking reachable-range bound, a three-instant
+comparison, and five carefully rejected candidate compositions — all against the
+wrong matrix. The most persuasive detail in the whole thread was that the eye's y
+was *identically zero* at three instants, which is exactly the kind of structural
+fact that feels like it cannot be coincidence. It was a fact about someone else.
+
+Both were caught the same way: by reading the engine's code for the effect in
+question and finding it made calls the recorder was not collecting. So before
+comparing a quantity across the two sides, **check that the original actually emits
+the call your recorder gathers** — `grep` the disassembly for the effect's own draw
+or matrix calls first. It costs one search, and the alternative is a defect report
+about a different effect entirely.
+
+The corollary is about *strength* of evidence. In both cases the wrong finding was
+supported by more, and more precise, numbers than the right one — 20 groups paired
+to the vertex, three instants agreeing to two decimals. Precision measures the
+instrument, not the claim.
+
 ## Read the port before indicting it
 
 A difference between the binary and the port is not automatically a port defect.
