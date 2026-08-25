@@ -490,6 +490,33 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **First measurement on mode 4's camera, and it does not fit.** A probe at hold
+> 121.367 (show 136.367, its worst instant) recovers ten camera matrices in the
+> settled frame: nine at z = -5703.82 differing slightly in x/y, which are
+> `scene6.EXP`'s nine meshes, and one distinct camera at
+>
+>     engine eye = [-109.80, 0.00, -366.63]      |eye| = 382.7
+>
+> `energiaMode4Camera` returns `{translation, rotation, distance}` — an ORBIT
+> camera, not an eye — and at local 4.367 it gives translation (15.19, 0.87, 66.20),
+> rotation (-45.01, -75.33), **distance 120.00**. Every one of the seven camera keys
+> carries 120 in that channel, so the distance never varies. An orbit at distance 120
+> about a centre 68 from the origin cannot put the eye further than about 188 out,
+> and the engine's is **382.7** — more than double.
+>
+> Two things to note before acting. The engine's eye y is **exactly 0.00**, which the
+> port's translation y (0.87 here) is not. And 382.7 is suggestively close to three
+> times the 120 distance, which is the kind of coincidence that has already misled
+> this campaign twice — do not build on it.
+>
+> NOT YET a defect claim: the port's composed modelview has not been captured and
+> compared directly, only its parameters and a bound on what they can produce.
+> Capture the port's own matrix (`record-minigl-draws` records `mv=`) at the same
+> instant before calling it. Also ruled out already: the particle population, which
+> saturates at 50 by local 5 while mode 4 is still badly wrong at local 8.2 and 14.6;
+> and the camera's modulo wrap, whose period (25) exactly equals the window so it
+> never fires.
+>
 > **The wave camera is FIXED (1fb435a) and the new top target is
 > `compositor_mode_4`.** Median r **0.4358 -> 0.4568**. Re-ablating the new worst
 > instants gives mode 4 (live 132-157) a time signature that is the MIRROR of the
