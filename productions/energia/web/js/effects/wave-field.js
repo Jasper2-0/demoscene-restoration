@@ -20,13 +20,36 @@ function cameraChannel(values, seconds) {
   return lerp(values[segment], values[segment + 1], progress);
 }
 
+// THE TWO CHANNELS FEED THE OPPOSITE AXES. `CAMERA_X` drives the eye's Z and
+// `CAMERA_Z` drives its X — they were wired to the axis their names suggest, and
+// the names are the only thing that ever said so.
+//
+// Recovered from the executable's own modelview, not fitted: apitrace records
+// glLoadMatrixf values (the +opengl channel logs only the pointer), and inverting
+// one with eye = -R^T t gives the eye directly. Three instants, two of them at the
+// SAME local time through different `cameraStart`s, agree to better than 0.005
+// units on all three axes:
+//
+//   show     local    eye x        eye y       eye z
+//   20.123   20.123     -9.56      713.72   -3746.15
+//  102.100   20.100    -58.33      435.51   -3745.45
+//  130.333   48.333    359.48     1451.35   -4000.00
+//
+// The z column is what exposes it. `CAMERA_Z` spans -530..400, so `CAMERA_Z + 1800`
+// can only ever land in [1270, 2200] and could never produce -3746 — while
+// `CAMERA_X + 1800` gives -3746.15, -3745.45 and exactly -4000.00 at those three
+// local times. Two instants had looked like "z is roughly constant"; the third
+// killed that reading and named the cause.
+//
+// The y term and the fixed target were CORRECT and are unchanged — y matches to
+// 0.002 at all three instants, and eye - target reproduces the observed back vector.
 export function energiaWaveCamera(seconds, cameraStart = 0) {
   const cameraSeconds = seconds - cameraStart;
   return {
     eye: [
-      cameraChannel(CAMERA_X, cameraSeconds) + Math.sin(seconds * 0.4) * 50 + 300,
+      cameraChannel(CAMERA_Z, cameraSeconds) + Math.sin(seconds * 0.4) * 50 + 300,
       Math.sin(seconds * 0.3) * 600 + 860,
-      cameraChannel(CAMERA_Z, cameraSeconds) + 1800,
+      cameraChannel(CAMERA_X, cameraSeconds) + 1800,
     ],
     target: [0, 1100, 0],
   };

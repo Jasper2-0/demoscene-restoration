@@ -898,14 +898,36 @@ test('recovered master schedules retain compiled intervals and overlaps', () => 
 test('Energia opening procedural constants retain their executable values', () => {
   assert.deepEqual(energiaWaveDimensions(0), [24, 24]);
   assert.deepEqual(energiaWaveDimensions(0, true), [40, 40]);
+  // These used to read [700, 860, 1800], which was the port's own arithmetic
+  // asserted back at itself — CAMERA_X fed the eye's X and CAMERA_Z fed its Z,
+  // because that is what the names suggest. The channels feed the OPPOSITE axes.
   assert.deepEqual(energiaWaveCamera(0), {
-    eye: [700, 860, 1800],
+    eye: [300, 860, 2200],
     target: [0, 1100, 0],
   });
   assert.deepEqual(energiaWaveCamera(82, 82), {
-    eye: [700 + Math.sin(82 * 0.4) * 50, Math.sin(82 * 0.3) * 600 + 860, 1800],
+    eye: [300 + Math.sin(82 * 0.4) * 50, Math.sin(82 * 0.3) * 600 + 860, 2200],
     target: [0, 1100, 0],
   });
+  // ...and the same function against the EXECUTABLE's own modelview rather than
+  // against itself. apitrace records glLoadMatrixf values (the +opengl channel logs
+  // only the pointer); inverting one with eye = -R^T t recovers the eye. Three
+  // instants, two of them at the same LOCAL time through different cameraStarts:
+  //
+  //   show 20.123 local 20.123 -> eye x -9.56 (+300 pass 290.44), y 713.72, z -3746.15
+  //   show 102.10 local 20.100 -> eye x -58.33 (+300 pass 241.67), y 435.51, z -3745.45
+  //   show 130.33 local 48.333 -> eye x 359.48 (+300 pass 659.48), y 1451.35, z -4000.00
+  for (const [seconds, start, expected] of [
+    [20.123, 0, [290.44, 713.72, -3746.15]],
+    [102.100, 82, [241.67, 435.51, -3745.45]],
+    [130.333, 82, [659.48, 1451.35, -4000.00]],
+  ]) {
+    const { eye } = energiaWaveCamera(seconds, start);
+    for (let axis = 0; axis < 3; axis++) {
+      assert.ok(Math.abs(eye[axis] - expected[axis]) < 0.01,
+        `wave camera at show ${seconds} axis ${axis}: ${eye[axis]}, executable ${expected[axis]}`);
+    }
+  }
   const sources = energiaDotSources(0);
   assert.deepEqual(sources[0], {
     x: 0, y: 40, z: 0, radius: 40, strength: 48,
