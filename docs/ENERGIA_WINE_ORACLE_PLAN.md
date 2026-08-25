@@ -490,6 +490,41 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **WITHDRAWN: there is no evidence of a mode-4 camera defect. The comparison was
+> against the wrong matrix.** Mode 4 dispatches through the jump table at
+> `0x4071b8` (`ESI = 3`) to `0x00406fd3`, which passes the key table at
+> `0x0043eef0` — 7 keys, 88-byte records — into common code at `0x00407062`. That
+> code decodes to:
+>
+>     glTranslatef(0, 0, ch5)       0x004070c1   args (0, 0, 120)
+>     glRotatef(ch3, 1, 0, 0)       0x004070d7
+>     glRotatef(ch4, 0, 1, 0)       0x004070ed
+>     glTranslatef(ch0, ch1, ch2)   0x00407107
+>
+> which is `mode4-metaballs.js` term for term. And the key table read out of the PE
+> is byte-identical to `ENERGIA_MODE4_CAMERA_KEYS` — same seven times, same six
+> channels, the remaining 15 floats per record being zeroed runtime tangent slots.
+> **Keys correct, composition correct.**
+>
+> The error: the engine builds this matrix with `glLoadIdentity` followed by
+> translate/rotate calls and **never issues `glLoadMatrixf` for it**, while the port
+> uses `mgl.loadMatrix`. My extractor collected only `glLoadMatrixf`, so every
+> "engine mode-4 eye" in the entries below — 382.7, 463.1, 461.3, and the
+> identically-zero y that looked so structural — belongs to some OTHER effect's
+> camera, most likely `main_effect_410f90`'s. The reachable-range bound, the
+> three-instant table and the five rejected compositions were all computed against
+> it. They are withdrawn.
+>
+> What survives: the ablation profile itself (+0.3807 at local 4.4 falling to -0.0948
+> by 21.5) is measured from pixels and stands, so mode 4 IS wrong early in its
+> window — the cause is simply not its camera. The eliminations of the particle ramp
+> and the modulo wrap also stand, since neither depended on the matrices.
+>
+> **A recorder that cannot see a submission path reports its absence as a defect in
+> whichever side it CAN see** — the same lesson as the `glDrawElements` blind spot in
+> d0264d6, in a new disguise. Before comparing matrices again, confirm the effect
+> actually issues the call being collected.
+>
 > **Five candidate compositions tested against the three instants; ALL REJECTED.**
 > Nine numbers is enough to discriminate, and nothing simple fits:
 >
