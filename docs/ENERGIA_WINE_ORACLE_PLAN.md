@@ -1235,6 +1235,112 @@ withdrawn claim was that the references are FRAME-COUNT dependent; that remains
 refuted and this is a different question. Settling it needs original mesh counts at
 more instants (each one container run), not more argument.
 
+## The luma deficit is global, and one scored instant is past the end of the show
+
+Scoring all 45 cached instants for `meanOurs / meanRef` as well as r — a column the
+sweep already records and nothing ever ranked on — the port is too dark almost
+everywhere, median ratio about **0.47**, and it is NOT a uniform gain error:
+
+    show 136.367   0.205    show  33.783   0.319    show  88.867   0.763
+    show 115.333   0.230    show 130.333   0.341    show  60.533   1.598
+    show  41.917   0.223    show 127.000   0.363    show  69.100   1.907
+                                                    show  77.667   3.476
+
+The `compositor_mode_2` window (60-78) runs too BRIGHT while most of the rest runs
+too dark, so this is at least two faults, not one global gain. **Pearson r is
+invariant to an affine level change, so none of this is visible in a median-r
+ranking** — it has to be read off the means, which is why it survived this long.
+
+**The demo's picture ends between show 267.5 and 269.0, and the sweep scores an
+instant past it.** Mean luma of the original:
+
+    show 261.600   25.6
+    show 265.000   38.9
+    show 267.500   76.0   <- the finale: the SUNFLOWER logo over a fiery bloom
+    show 269.000    0.0
+    show 270.000    0.0
+    show 280.500    0.0   <- scored, r 0.0000, IN the 45-instant median
+
+It brightens into the ending and then stops; there is no fade. This is the executable
+QUITTING, not an instrument failure, and the distinction was tested rather than
+assumed: at hold 254 the runs at 269.0 and 270.0 have IDENTICAL fingerprints (frame 6
+of 9, swap call 15487), and `SUNF_HOLD_FRAMES=60` fails with "only 9 frame(s)
+recorded". Black frames cost ~1,700 GL calls each against ~120,000 for the finale, so
+if the exe were still running it would have produced hundreds, not nine. Show 134
+produces 115 frames under the same settings.
+
+The binary's gate is not wrong: `effect_40f570` and `late_effect_pair_410f90_410470`
+really are 233-290, the show just ends before the gate closes. `ENERGIA_SHOW_END = 290`
+is referenced only by an assertion in `runtime.test.mjs` — nothing in the runtime uses
+it, and the port renders mean luma **106.7 at show 270 and still rising**, so it has no
+ending at all. The video capture cannot arbitrate: it is 255.068s long and stops at
+show ~258.1, ten seconds before the finale.
+
+`wine-sweep.mjs` now REPORTS a flat reference per sample and in `flatReferences`,
+rather than folding a hard 0 into the median unannounced. It does not drop the sample.
+Dropping would be the same mistake as the withdrawn `unmeasurableWindows`: a sweep that
+quietly discards its own worst samples cannot be trusted, and the right call — whether
+a part's window should extend past the end of the show — belongs to whoever quotes the
+number. No threshold has been encoded, because the boundary is still only bracketed to
+(267.5, 269.0].
+
+Five container runs bought the frames 134.000, 265.000, 267.500, 269.000 and 270.000;
+they are cached in `wine-frames/` so nobody pays for them twice.
+
+## FOUND AND FIXED: the main layer never rotated between its six passes
+
+**Median r 0.4568 -> 0.4827 over the same 45 instants**, median luma ratio 0.515 ->
+0.576, better on 21 of 45 and every previously-negative instant now positive:
+
+    show 130.333   0.0614 ->  0.3980        show 139.700  -0.0013 ->  0.2160
+    show 115.333   0.0608 ->  0.3435        show 146.600  -0.0384 ->  0.1324
+    show 136.367  -0.0169 ->  0.2438        show 224.500   0.3953 ->  0.5398
+
+Four modest regressions (190.700 -0.039, 261.600 -0.027, 127.000 -0.019, 207.600
+-0.003) against gains up to +0.34.
+
+The hunt is worth recording because every cheap hypothesis was wrong. Recording the
+port's draw stream against the executable's showed the two AGREE on everything the
+usual suspects cover: 6 x `TRIANGLES` 900 then 9 x `elems` 1188, identical counts;
+identical colours (orange 0.7411765/0.3137255/0.1137255 alpha 1, then five blacks at
+alpha 0.51, then nine whites at alpha 0.37); identical blend modes; and
+`glClear(GL_COLOR|GL_DEPTH)` with a black clear colour every frame, which kills the
+accumulation-buffer theory outright.
+
+The difference was a matrix op. The original rotates the whole fan BETWEEN passes:
+
+      translate 0,-100,0 ; rotate 490.9212 (1,0,0)
+      DRAW orange
+      rotate 29.34416 (1,0,1)      <- once after every pass
+      DRAW black 0.51              ... five times
+
+The port issued no matrix change inside the loop, so all six passes landed on the
+same pixels and the five blacks at alpha 0.51 multiplied the frame down to
+0.49^5 = **2.8%** of its light. That is the whole "missing light": mean luma 0.57
+against 23.9. The rotation is also the layer's SHAPE — six coincident copies instead
+of a fan of ghosts — so the missing brightness and the missing form were one omission.
+
+`FUN_00410f90` gives it exactly, and the constants were READ, not fitted:
+
+    fVar5 = fsin((float10)(int)uVar9 * _DAT_00437238 + fVar10);
+    glRotatef(fVar5 * _DAT_004374e0 + _DAT_00437770, 1.0, 0, 1.0);
+
+`uVar9` is the triangle count the emit loop just walked (300). The three constants are
+doubles in .rdata — **0.3** at 0x437238, **13.0** at 0x4374e0, **35.0** at 0x437770 —
+so the angle lives in [22, 48], and all four measured angles do. `fVar10` is the same
+`time * 0.12` phase the port's camera already computed: 0x437278 holds the float
+**30.0** and the first rotation is `30 * phase`, which is the port's existing
+`phase * 30`. So the fix introduced no new constant at all.
+
+Verified against the executable's own `glRotatef` at four instants rather than fitted
+to pixels: 23.009 / 29.344 / 44.123 / 47.992 at shows 130.333 / 136.367 / 146.600 /
+153.500, reproduced to four decimals, and the re-recorded port stream now emits
+`rot 29.344 1,0,1` between passes where the original emits 29.34416.
+
+Dumping colours and matrices did NOT need a new container run: `apitrace dump` was run
+against the traces already sitting in the scratchpad. Re-recording would have cost
+five minutes each and changed nothing.
+
 ## Critical files
 
 - `productions/energia/web/js/main.js` — `?only=`, `render({only})`

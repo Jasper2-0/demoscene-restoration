@@ -32,7 +32,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { safePart } from './plan.mjs';
-import { W, H, grayOf, corr, rmse, meanOf, classify } from './compare.mjs';
+import { W, H, grayOf, corr, rmse, meanOf, classify, isFlat } from './compare.mjs';
 
 const argv = process.argv.slice(2);
 const prodName = argv.find((a) => !a.startsWith('--'));
@@ -130,14 +130,27 @@ await withPage(
       const ours = path.join(PORT_FRAMES, `ours-${TAG}_${safePart(s.part)}_${s.local}.png`);
       fs.writeFileSync(ours, Buffer.from(dataUrl.png.split(',')[1], 'base64'));
       const a = grayOf(ours, FRAME_RECT), b = grayOf(ref);
+      // A FLAT REFERENCE IS NOT A MEASUREMENT. corr() deliberately scores
+      // flat-against-not-flat as 0 — that is the right answer to "do these
+      // match" and the wrong answer to "how faithful is the port here", and
+      // the two are indistinguishable in a median. Energia's original QUITS
+      // once its show is over: past roughly show 268 the executable renders
+      // about nine black frames and stops (asking frame-at.sh for a 10th
+      // fails), so the sample at 280.5 scores a hard 0 against a picture that
+      // does not exist. Report it; do NOT silently drop it, because a sweep
+      // that quietly discards its own worst samples cannot be trusted either.
+      const flat = isFlat(ref);
       samples.push({
         ...s, ours, ref,
         r: +corr(a, b).toFixed(4),
         rmse: +rmse(a, b).toFixed(2),
         meanOurs: +meanOf(a).toFixed(1), meanRef: +meanOf(b).toFixed(1),
+        refFlat: flat?.flat ?? null,
         info: dataUrl.info ?? null,
       });
-      console.log(`  [${++i}/${plan.length}] ${s.part} @${s.show}s  r ${samples[samples.length - 1].r}`);
+      const row = samples[samples.length - 1];
+      console.log(`  [${++i}/${plan.length}] ${s.part} @${s.show}s  r ${row.r}`
+        + (flat?.flat ? '   !! REFERENCE IS FLAT — no picture at this instant, not a fidelity score' : ''));
     }
   });
 
@@ -165,6 +178,9 @@ const run = {
   },
   medianR: +median(samples.map((s) => s.r)).toFixed(4),
   medianRmse: +median(samples.map((s) => s.rmse)).toFixed(2),
+  // Reported alongside the median rather than removed from it: the caller
+  // decides whether an instant with no picture belongs in their headline.
+  flatReferences: samples.filter((s) => s.refFlat).map((s) => ({ part: s.part, show: s.show })),
   parts: [...byPart].map(([name, ss]) => ({
     name, samples: ss.length,
     medianR: +median(ss.map((s) => s.r)).toFixed(4),
@@ -181,6 +197,12 @@ fs.writeFileSync(runPath, JSON.stringify(run, null, 2));
 
 console.log(`\n  median r ${run.medianR}   median RMSE ${run.medianRmse}`
   + (failures.length ? `   ${failures.length} original frame(s) FAILED` : ''));
+if (run.flatReferences.length) {
+  console.log(`  ${run.flatReferences.length} sample(s) scored against a FLAT reference and are IN the median above:`);
+  for (const f of run.flatReferences) console.log(`    ${f.part} @${f.show}s — no picture at this instant`);
+  console.log('    Each scores a hard 0 whatever the port draws. Decide deliberately whether');
+  console.log('    the part\'s window extends past the end of the show before quoting the median.');
+}
 for (const p of run.parts) console.log(`  ${p.medianR.toFixed(4)}  ${p.name}${p.classify === 'level' ? '  (level)' : ''}`);
 console.log(`  -> ${runPath}`);
 process.exit(failures.length ? 1 : 0);

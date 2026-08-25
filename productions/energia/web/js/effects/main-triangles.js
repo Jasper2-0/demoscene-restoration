@@ -166,11 +166,35 @@ export class EnergiaMainTriangleEffect {
     mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
 
+    // 0x410f90 ROTATES THE WHOLE FAN BETWEEN PASSES. Without it all six passes
+    // land on the same pixels, and five blacks at alpha 0.51 over one coloured
+    // pass multiply the frame down to 0.49^5 = 2.8% of its light — measured as
+    // mean luma 0.57 against the original's 23.9 at show 136.367. The rotation
+    // is what turns six coincident copies into the fan of ghosts that IS this
+    // layer, so the missing light and the missing shape are one omission.
+    //
+    //     fVar5 = fsin((float10)(int)uVar9 * _DAT_00437238 + fVar10);
+    //     glRotatef(fVar5 * _DAT_004374e0 + _DAT_00437770, 1.0, 0, 1.0);
+    //
+    // uVar9 is the triangle count the emit loop just walked, and the three
+    // constants are doubles in .rdata: 0.3 at 0x437238, 13.0 at 0x4374e0 and
+    // 35.0 at 0x437770. fVar10 is the same `time * 0.12` phase the camera
+    // already uses — 0x437278 holds the float 30.0 and the first rotation is
+    // 30 * phase, which is the port's existing `phase * 30`.
+    //
+    // Checked against the executable's own glRotatef at four instants rather
+    // than fitted: 23.009 / 29.344 / 44.123 / 47.992 at shows 130.333 /
+    // 136.367 / 146.600 / 153.500, all reproduced to four decimals. The angle
+    // is constant across the six passes, so pass k sits at k times it.
+    const phase = Math.fround(Math.fround(seconds) * 0.12);
+    const passRotation = Math.sin((vertices.length / 3) * 0.3 + phase) * 13 + 35;
+
     for (const color of energiaMainEffectPasses(seconds)) {
       mgl.color4(...color);
       mgl.begin(mgl.TRIANGLES);
       for (const vertex of vertices) mgl.vertex3(...vertex);
       mgl.end();
+      mgl.rotate(passRotation, 1, 0, 1);
     }
     mgl.depthMask(true);
   }
