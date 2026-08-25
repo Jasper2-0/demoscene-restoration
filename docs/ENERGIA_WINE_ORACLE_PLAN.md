@@ -1159,6 +1159,82 @@ Publishing (`status.web` stays engineering), `build-energia.sh`, energia.mp3
 licensing, any change to sweep.mjs's capture pipeline or wonder tooling
 beyond the additive oracle-at.sh variant.
 
+## The mode-4 window: one confirmed defect, three dead hypotheses, and a bigger one underneath
+
+Ablation is now a tool rather than a scratch script: `tools/inspect/ablate.mjs`
+withholds one live layer at a time and re-scores against the cached original. It
+reproduces the ad-hoc numbers exactly (+0.3807 / +0.1327 / +0.1550 / -0.0948), which
+is the point of promoting it. It refuses to mint a missing original frame, because a
+diagnostic that costs container minutes is one nobody re-runs.
+
+`compositor_mode_4` is confirmed as the dominant layer at three of its four worst
+instants. At show 136.367 the port scores **-0.0169 with it and 0.3638 without**: it
+is not inaccurate, it is actively destroying the frame.
+
+**The mesh is 15x too large at the start of the window and about right later.**
+Counting the executable's own draws against the port's:
+
+    show      local   original   port      note
+    136.367     4.4      1,428   22,020    15x too much geometry
+    146.600    14.6     17,352   14,748    port ~15% low
+    153.500    21.5     17,220   16,440    port ~5% low
+
+READ THE DRAW LIST CAREFULLY. Each frame issues 12 vertex-array draws, and I first
+totalled all twelve. Nine of them are 1,188 vertices at EVERY instant — a fixed-size
+object that is not the metaballs. The surface is the remaining three (three passes:
+textured surface, black wireframe, 2.1x black shell), and its count is the number
+above. Totalling all twelve inverts the finding into "the port draws 4x too little".
+
+The pictures agree with the counts: at local 4.4 the original is ONE merged blob and
+the port is a scattered ring of ~44; by local 7.7 the original has dispersed too.
+The arithmetic closes it — N COINCIDENT particles put the isosurface at
+d^2 = 1024(1 - 0.5/N), i.e. radius 31.8 whatever N is, which is ~462 triangles
+against the 476 measured. So at local 4.4 the original's particles are all still in
+essentially one place, and the port's have already flown apart.
+
+**Three hypotheses, all killed by measurement rather than argument:**
+
+  * *The simulation is seeded at 136, not at the 132 gate* (136 is where
+    `scene6_scene` starts and `transition_wave_dot` ends, so it is a real boundary,
+    and shifting to it lifts the mode-4 median from -0.0122 to +0.0329). REFUTED by
+    capturing the original at show 134.000, inside the 132-136 gap where no frame
+    had been cached: it is already drawing a metaball. The gain was coincidence and
+    was not landed.
+  * *`FIELD_RADIUS_SQUARED` is too small.* REFUTED: scanning 1024..6400 never brings
+    local 4.4 below 14,964 against a target of 1,428, and the values that fit local
+    14.6 (~2048) make local 21.5 worse.
+  * *Particles are emitted with too much speed* (`newParticle` gives 50 units/s
+    horizontally). REFUTED: speed 0 gives 5,820 at local 4.4, not 1,428, because
+    particles born at different times fall to different heights and form a column
+    rather than a point — and it collapses the steady state to 3,288 against 17,352.
+
+**What is actually the biggest defect here is not mode 4 at all.** Mean luma at show
+136.367:
+
+    original                    23.9
+    port, all layers             4.9
+    port, mode_4 withheld        0.6      <- the background is effectively absent
+      main_effect_410f90 alone   0.57     (r 0.31 — right structure, ~1/40 the light)
+      scene6_scene alone         0.08
+
+Both background layers draw the correct STRUCTURE and almost none of the light. That
+is why ablation reads mode 4 as catastrophic: against a nearly black frame, adding
+bright blobs in the wrong places anti-correlates. Correlation is invariant to an
+affine level change, so the luma deficit costs little r directly and is invisible to
+a median-r ranking — it has to be read off `meanOurs` vs `meanRef`. Fix the light
+before spending more on the particle simulation.
+
+**An open question that does NOT resurrect the withdrawn claim.** The control proved
+the held-clock reference at 136.367 is REPEATABLE — frame 131 of a 401-frame run is
+byte-identical to the settled frame of an 11-frame run. Repeatable is not the same as
+CORRECT. A simulation that integrates per frame is frozen by a frozen clock, and a
+frozen state is perfectly repeatable while not being the state that instant would
+have during real playback. Nothing measured so far distinguishes those, and no single
+simulation parameter reconciles 1,428 at local 4.4 with 17,352 at local 14.6. The
+withdrawn claim was that the references are FRAME-COUNT dependent; that remains
+refuted and this is a different question. Settling it needs original mesh counts at
+more instants (each one container run), not more argument.
+
 ## Critical files
 
 - `productions/energia/web/js/main.js` — `?only=`, `render({only})`
