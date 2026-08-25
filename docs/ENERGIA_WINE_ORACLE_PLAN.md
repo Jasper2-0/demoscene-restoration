@@ -490,6 +490,34 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **The bound is rigorous now, and it reproduces the ablation's time signature.**
+> `render()` composes the modelview as
+> `scale(1,1,-1) . translate(0,0,distance) . rotate(rx) . rotate(ry) . translate(t)`.
+> Rotations and a (1,1,-1) scale both preserve length, so `|eye| = |M.translation|`,
+> which is bounded by `distance +/- |t|` under ANY ordering of those terms:
+>
+>     local  4.367   |t|  67.9   distance 120   |eye| reachable [ 52.1, 187.9]
+>     local 21.500   |t| 224.8   distance 120   |eye| reachable [-104.8, 344.8]
+>     engine at local 4.367                     |eye| = 382.7
+>
+> Channel 5 — the one the port reads as `distance` — is **120.0 at every one of the
+> seven keys** and never varies, while the translations grow across the window (|t|
+> from 23.7 at key 0 to about 355 at key 24). So the port's camera is far too close
+> to the origin early and converges late, which IS the ablation profile: +0.3807 at
+> local 4.4, helping by local 21.5. The defect and the symptom now have the same
+> shape, which is the first time that has been true for mode 4.
+>
+> What it is NOT: the particle ramp (saturates at 50 by local 5), and the modulo wrap
+> (period 25 equals the window). Both eliminated by measurement.
+>
+> A tempting pattern, recorded and NOT acted on: the key values are full of exact
+> thirds — `-4.3333330`, `23.3333340`, `53.3333359` — which look like something
+> divided by 3, and tripling both the translation and the 120 would put 382.7 inside
+> range. That is precisely the shape of coincidence that produced the "direction is a
+> vertex normal" and "mode 2 is a defect" errors. **Get the engine's own camera track
+> before changing a constant** — the same way the wave camera was settled, by
+> recovering eyes at three instants and checking a model against all of them.
+>
 > **First measurement on mode 4's camera, and it does not fit.** A probe at hold
 > 121.367 (show 136.367, its worst instant) recovers ten camera matrices in the
 > settled frame: nine at z = -5703.82 differing slightly in x/y, which are
