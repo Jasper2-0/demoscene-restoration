@@ -153,14 +153,6 @@ for (const s of samples) {
   byPart.get(s.part).push(s);
 }
 
-// Ranges the held clock cannot reproduce faithfully; absent field means everything
-// is measurable, so productions that have not hit this keep the numbers they had.
-const WINDOWS = prod.oracle.unmeasurableWindows ?? [];
-const isUnmeasurable = (show) => WINDOWS.some(([lo, hi]) => show > lo && show < hi);
-for (const s of samples) if (isUnmeasurable(s.show)) s.unmeasurable = true;
-const measurable = samples.filter((s) => !s.unmeasurable);
-const unmeasurable = samples.filter((s) => s.unmeasurable);
-
 const run = {
   production: prodName, tag: TAG, when: new Date().toISOString(),
   samplesPerPart: PER_PART, query: PAGE_QUERY,
@@ -171,23 +163,9 @@ const run = {
       + 'no video codec, no capture cadence, aligned by construction',
     oracle: prod.oracle,
   },
-  // SAMPLES THE INSTRUMENT CANNOT MEASURE ARE REPORTED SEPARATELY, NOT FOLDED IN.
-  // A production may declare `oracle.unmeasurableWindows` — show-second ranges whose
-  // reference frames the held clock cannot produce faithfully. Energia's two particle
-  // compositors advance per RENDERED frame, so a held capture inside their windows
-  // shows a population that depends on how many frames the container run happened to
-  // render (measured: a 12x swing in one draw at the same show time). Those references
-  // correspond to no state a viewer would see, and averaging them into one number
-  // hides that: on energia they are 18 of 45 samples and pull the median from 0.5101
-  // to 0.4568 while saying nothing about the port.
-  measurable: measurable.length,
-  unmeasurable: unmeasurable.length,
-  medianR: measurable.length ? +median(measurable.map((s) => s.r)).toFixed(4) : null,
-  medianRmse: measurable.length ? +median(measurable.map((s) => s.rmse)).toFixed(2) : null,
-  medianRUnmeasurable: unmeasurable.length
-    ? +median(unmeasurable.map((s) => s.r)).toFixed(4) : null,
+  medianR: +median(samples.map((s) => s.r)).toFixed(4),
+  medianRmse: +median(samples.map((s) => s.rmse)).toFixed(2),
   parts: [...byPart].map(([name, ss]) => ({
-    unmeasurable: ss.every((x) => x.unmeasurable) ? true : undefined,
     name, samples: ss.length,
     medianR: +median(ss.map((s) => s.r)).toFixed(4),
     medianRmse: +median(ss.map((s) => s.rmse)).toFixed(2),
@@ -202,13 +180,7 @@ const run = {
 fs.writeFileSync(runPath, JSON.stringify(run, null, 2));
 
 console.log(`\n  median r ${run.medianR}   median RMSE ${run.medianRmse}`
-  + `   over ${run.measurable} measurable sample(s)`
   + (failures.length ? `   ${failures.length} original frame(s) FAILED` : ''));
-if (run.unmeasurable) {
-  console.log(`  ${run.unmeasurable} sample(s) NOT SCORED — inside `
-    + `oracle.unmeasurableWindows; their median r would be ${run.medianRUnmeasurable}`);
-  console.log('  see prod.json oracle.unmeasurableNote for why that number means nothing');
-}
 for (const p of run.parts) console.log(`  ${p.medianR.toFixed(4)}  ${p.name}${p.classify === 'level' ? '  (level)' : ''}`);
 console.log(`  -> ${runPath}`);
 process.exit(failures.length ? 1 : 0);

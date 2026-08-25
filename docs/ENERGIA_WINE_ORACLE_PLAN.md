@@ -490,64 +490,41 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
-> **QUANTIFIED: 18 of the 45 scored instants sit inside those windows, and they are
-> the worst-scoring ones.**
->
->     set                                          n    median r
->     trustworthy (outside 44-82 and 132-157)      27      0.5101
->     particle-contaminated reference              18      0.1178
->     all instants (do not quote alone)            45      0.4568
->
-> Forty per cent of the headline number rests on references that correspond to no
-> real playback state, and those instants score 0.12 against 0.51 for the rest. That
-> gap is what "the campaign's worst region" has meant all along — it is also exactly
-> where the instrument is least able to say anything.
->
-> **The honest statement is now two numbers, not one.** The port scores **0.5101**
-> across the 27 instants whose references are sound; the other 18 cannot currently
-> be scored at all. It does NOT follow that the port is "really" at 0.51 overall —
-> the contaminated 18 may hide genuine defects too — only that the evidence does not
-> presently distinguish them. `CURRENT.md` now carries both medians and flags every
-> affected instant.
->
-> **THE HELD-CLOCK ORACLE CANNOT MEASURE MODE 2 OR MODE 4 AT ALL, and that
-> invalidates their scores as well as their draw streams.** Chasing mode 4's
-> geometry produced this:
+> **WITHDRAWN: the held-clock oracle CAN measure mode 2 and mode 4. I read a
+> confound as an instrument fault.** Two entries claimed their references were
+> run-dependent, on the strength of this:
 >
 >     trace          rendered frames   mode-4 indexed draw
->     show 136.367        11                 1428  x3
->     show 146.600        61                17352  x3
->     show 153.500        60                17220  x3
+>     show 136.367        11                 1428 x3
+>     show 146.600        61                17352 x3
+>     show 153.500        60                17220 x3
 >
-> The mesh size tracks the RENDERED FRAME COUNT, not show time. `BASS_STUB_NOTES.md`
-> already warns of it — "particle emitters advance per rendered frame, not per
-> show-second ... snapshot-based comparisons inside 44-82/132-157 carry a small
-> run-dependent particle population" — and names precisely mode 2's and mode 4's
-> windows. What the note understates is the MAGNITUDE: it describes +12 GL calls per
-> frame, and for the metaballs a longer hold moves the draw by **12x**, because the
-> marching-cubes surface grows superlinearly as the particles disperse.
+> Those are three DIFFERENT SHOW TIMES — local 4.4, 14.6 and 21.5. The mesh grows
+> because the particles disperse over local time, which is the effect working
+> correctly. The frame counts differed because the runs differed in length, and I
+> read the correlation the wrong way round without ever varying one while holding
+> the other.
 >
-> **The consequence reaches the pixel scores, not just the draw streams.** Every
-> cached wine frame inside 44-82 and 132-157 was captured at a held instant, so its
-> particle population depends on how many frames that container run happened to
-> render. Those references do not correspond to any state a viewer would see. So:
+> The control settles it. Re-capturing show 136.367 at the SAME hold with
+> `SUNF_HOLD_FRAMES=131` — 401 frames recorded instead of 11, frame pinned instead
+> of settled — produces a file **byte-identical** to the cached reference
+> (sha256 `d63c2ac949dca1c1...`, both 664,866 bytes). Same instant, twelvefold
+> different run length, different selection rule, same image. The population is not
+> run-dependent at that instant, so the references are sound and the 27/18 median
+> split was meaningless.
 >
->   * mode 4's ablation profile (+0.3807 at local 4.4 falling to -0.0948) is NOT
->     evidence that the port is wrong early — it is consistent with the REFERENCE
->     being progressively more advanced, and the two cannot be separated with this
->     instrument;
->   * the same applies to `compositor_mode_2`'s +0.0413 at show 69.1;
->   * `CURRENT.md`'s median is computed over 45 instants of which a substantial
->     number fall inside those two windows.
+> Reverted with it: `oracle.unmeasurableWindows` in prod.json, the `wine-sweep.mjs`
+> support for it, and `CURRENT.md`'s two medians. The median over all 45 instants is
+> **0.4568** and needs no asterisk.
 >
-> **What to do about it.** Either pin the rendered-frame count (record a fixed number
-> of frames after the latch and compare like-for-like), or exclude 44-82 and 132-157
-> from pixel claims and measure those parts another way. Do NOT "fix" mode 4 against
-> these references: the port's mesh at resolution 32 gives 7,340 triangles, which sits
-> between the engine's 476 and 5,784 readings — and both of those are the same
-> engine at the same show time.
+> What survives is `SUNF_HOLD_FRAMES` itself, kept because it earned its place by
+> DISPROVING the hypothesis it was built to fix — a way to pin which frame is
+> snapshotted, so "does this depend on run length" is answerable by experiment rather
+> than by argument. The `BASS_STUB_NOTES.md` caveat it was meant to address is still
+> real as written (+12 GL calls per frame at hold=60); what was wrong was my leap
+> from that to "mode 4's geometry is a function of frame count".
 >
-> **WITHDRAWN: there is no evidence of a mode-4 camera defect. The comparison was
+> **WITHDRAWN: there is no evidence of a mode-4 camera defect.> **WITHDRAWN: there is no evidence of a mode-4 camera defect. The comparison was
 > against the wrong matrix.** Mode 4 dispatches through the jump table at
 > `0x4071b8` (`ESI = 3`) to `0x00406fd3`, which passes the key table at
 > `0x0043eef0` — 7 keys, 88-byte records — into common code at `0x00407062`. That

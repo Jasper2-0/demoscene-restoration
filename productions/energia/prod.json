@@ -86,18 +86,7 @@
     "holdBiasSeconds": 15.0,
     "holdBiasNote": "MEASURED from the executable's own draw stream 2026-08-24, replacing the earlier empirical 14.9. A hold of H renders the frame the show has at H + 15.000, exactly. The engine's rotation channel is time*10, so a single recorded glRotatef gives the instant to three decimals: at hold 5.123 the original submits 'rot 201.23', i.e. show 20.123, not the 20.023 a 14.9 bias predicts. Five more quantities agree to the digit at 20.123 and none at 20.023 \u2014 vertex groups 1890 / 9870 / 6368, translate x 28.683, repeat rotations -23.18 / 10.01 \u2014 and the cylinder placement z values (-952.12, -1346.353) go from wrong to exact. PIXELS CANNOT SETTLE THIS and were not used to: scoring the port at T vs T+0.1 against the cached frames moves the median only 0.3629 -> 0.3847 and wins on 25 of 45, because the port is still far enough out that r is dominated by other error. Shows below ~15s remain unaddressable. The roundness of 15.000 is a lead on the still-unresolved mechanism, not an explanation.",
     "exe": "Energia_FIXED.exe",
-    "stub": "bassstub/BASS.DLL",
-    "unmeasurableWindows": [
-      [
-        44,
-        82
-      ],
-      [
-        132,
-        157
-      ]
-    ],
-    "unmeasurableNote": "SHOW-SECOND RANGES THE HELD-CLOCK ORACLE CANNOT MEASURE. compositor_mode_2 (44-82) and compositor_mode_4 (132-157) advance their particle systems PER RENDERED FRAME, not per show-second, so a frame captured at a held clock shows a population that depends on how many frames that container run happened to render. Measured 2026-08-25: mode 4's indexed draw is 1428 indices in an 11-frame run and 17352 in a 61-frame run AT THE SAME SHOW TIME - a 12x swing. BASS_STUB_NOTES.md warned of this and calls the population change 'small', which is true of the particle count and false of the marching-cubes surface it produces. The consequence reaches PIXELS, not just draw streams: every cached wine frame inside these windows is such a capture, so it corresponds to no state a viewer would see. 18 of 45 scored instants fall here and median 0.1178 against 0.5101 outside. Tools must report those samples separately rather than folding them into one number. To make the windows measurable, hold for the number of frames real playback would have rendered by that local time (about local seconds x framerate) instead of however many the run produced."
+    "stub": "bassstub/BASS.DLL"
   },
   "status": {
     "web": "engineering",

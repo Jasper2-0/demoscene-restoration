@@ -17,7 +17,10 @@
 #             possibly-truncated final frame). Inside particle parts frames
 #             never settle byte-wise (BASS_STUB_NOTES.md: emitters advance per
 #             rendered frame at a held clock); the draw-count rule still picks
-#             a representative held frame there.
+#             a representative held frame there — which for a PARTICLE part it is
+#             not: the population is a function of the frame index alone. Set
+#             SUNF_HOLD_FRAMES=N to pin the frame instead of settling on one, and
+#             see prod.json oracle.unmeasurableWindows.
 #
 # Exit: 0 ok, 1 probe/snapshot failed, 2 invocation error, 77 no oracle block.
 set -eu
@@ -83,7 +86,7 @@ echo "show ${SHOW}s -> order ${ORDER:-<none>} hold ${HOLD}s  (${EXE:-wONDEr.exe}
 # wine-sweep.mjs caches the PNGs precisely because each one costs a run.
 docker run --rm --platform linux/386 \
   -e SUNF_QPC_HOLD="$HOLD" ${ORDER:+-e SUNF_ORDER="$ORDER" -e SUNF_ORDER_STEP=0} \
-  ${EXE:+-e SUNF_EXE="$EXE"} ${STUB:+-e SUNF_STUB="$STUB"} -e SECS="$SECS" -e BASE="$BASE" \
+  ${EXE:+-e SUNF_EXE="$EXE"} ${STUB:+-e SUNF_STUB="$STUB"} -e SECS="$SECS" -e BASE="$BASE" ${SUNF_HOLD_FRAMES:+-e SUNF_HOLD_FRAMES="$SUNF_HOLD_FRAMES"} \
   -v "$DEMO:/demo:ro" -v "$REPO/tools/winebox:/work:ro" -v "$OUT:/out" \
   haujobb-winebox:latest sh -eu -c '
     EXE=${SUNF_EXE:-wONDEr.exe}; STUB=${SUNF_STUB:-fsoundstub/FSOUND.DLL}
@@ -120,11 +123,29 @@ docker run --rm --platform linux/386 \
     " > /tmp/frames.txt
     F=$(wc -l < /tmp/frames.txt)
     [ "$F" -ge 3 ] || { echo "only $F swap(s) recorded — not enough to settle" >&2; exit 1; }
-    HELD=$(awk "BEGIN{best=0} {c[NR]=\$2; call[NR]=\$1}
-      END{ for(i=2;i<NR;i++) if(c[i]>0 && c[i]==c[i-1]) best=i
-           if(!best) best=NR-1; print call[best], best }" /tmp/frames.txt)
+    # SUNF_HOLD_FRAMES pins WHICH frame is snapshotted instead of settling on one.
+    # The settle rule is meaningless inside a particle part: those systems advance
+    # once per RENDERED frame at a held clock, so the population is a function of the
+    # frame index and nothing else. Measured on the energia mode 4 compositor: one show time
+    # gives a 1428-index draw in an 11-frame run and 17352 in a 61-frame run. Picking
+    # "the last frame whose draw count repeats" there picks whatever the run happened
+    # to reach, which is why prod.json declares those ranges unmeasurable.
+    #
+    # To make one measurable, ask for the frame real playback would have reached:
+    # about (show seconds - part start) * framerate. The run must be long enough to
+    # produce it, and this fails loudly rather than silently substituting a nearer one.
+    if [ -n "${SUNF_HOLD_FRAMES:-}" ]; then
+      [ "$F" -ge "$SUNF_HOLD_FRAMES" ] || {
+        echo "SUNF_HOLD_FRAMES=$SUNF_HOLD_FRAMES but only $F frame(s) recorded — raise SUNF_SECS" >&2
+        exit 1; }
+      HELD=$(awk -v want="$SUNF_HOLD_FRAMES" "NR==want{print \$1, NR}" /tmp/frames.txt)
+    else
+      HELD=$(awk "BEGIN{best=0} {c[NR]=\$2; call[NR]=\$1}
+        END{ for(i=2;i<NR;i++) if(c[i]>0 && c[i]==c[i-1]) best=i
+             if(!best) best=NR-1; print call[best], best }" /tmp/frames.txt)
+    fi
     CALL=$(echo "$HELD" | cut -d" " -f1); IDX=$(echo "$HELD" | cut -d" " -f2)
-    echo "settled frame $IDX of $F (swap call $CALL)"
+    echo "${SUNF_HOLD_FRAMES:+pinned }frame $IDX of $F (swap call $CALL)"
     glretrace --snapshot="$CALL" --snapshot-prefix=/tmp/snap "$T" >/dev/null 2>/tmp/retrace.err || true
     S=$(find /tmp -maxdepth 1 -name "snap*.png" | head -1)
     [ -n "$S" ] || { echo "glretrace produced no snapshot" >&2; tail -3 /tmp/retrace.err >&2 || true; exit 1; }
