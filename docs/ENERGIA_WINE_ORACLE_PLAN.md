@@ -490,6 +490,33 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **Three instants measured, and the port's mode-4 camera is wrong in every
+> component.** Composing the port's own modelview and inverting both sides:
+>
+>     local    port composed eye              engine eye                  |port| |engine|
+>      4.367   [ -97.26,  84.00,  -87.69]     [-109.80,  0.00, -366.63]    155.6  382.7
+>     14.600   [  89.58,  40.70,   65.24]     [-171.24,  0.00, -430.23]    118.1  463.1
+>     21.500   [ -16.46,  59.16, -228.19]     [ -74.96,  0.00, -455.17]    236.3  461.3
+>
+> **The engine's eye y is IDENTICALLY 0 at all three instants** while the port's runs
+> 40 to 84, and x even takes the wrong sign at local 14.6. A camera pinned to the
+> y = 0 plane is a structural fact worth more than the magnitudes: under the port's
+> composition, `translate(0,0,d) . rotate(rx) . rotate(ry) . translate(t)` with
+> `rx ~ -45deg`, holding y at exactly 0 across three instants is not something the
+> port's channel assignment can do by accident. Suspect the `rotation[0]` channel is
+> not a pitch — a ROLL about the view axis would leave the eye in its centre's
+> y-plane, which is exactly what is observed.
+>
+> **A convention caveat on the table above, because it is not quite apples to
+> apples.** At `0x406f82`-`0x406f8d` the engine issues `glMatrixMode(GL_MODELVIEW)`
+> and `glLoadIdentity` AFTER the `glScaled(1,1,-1)` at `0x406f67` — so that scale
+> belongs to the PROJECTION, while `mode4-metaballs.js` prepends it to the modelview
+> chain. The composite `P . M` is equivalent either way, so this is not itself a bug,
+> but the port's recovered eye therefore carries the z-flip and the engine's does
+> not. Flipping z on the port column changes none of the conclusions above — the y
+> discrepancy and the 2.5-4x magnitude gap survive it — but the comparison should be
+> restated in one convention before any fix is fitted to it.
+>
 > **The bound is rigorous now, and it reproduces the ablation's time signature.**
 > `render()` composes the modelview as
 > `scale(1,1,-1) . translate(0,0,distance) . rotate(rx) . rotate(ry) . translate(t)`.
