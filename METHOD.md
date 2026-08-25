@@ -829,6 +829,44 @@ over a production asks *what did this one teach the method*, and promotes the
 answer into this document. Every section above arrived that way — the ones
 that almost didn't are the ones this rule exists for.
 
+## When two things move together, vary one and hold the other
+
+Three measurements that differ in two variables at once are not evidence about
+either, however precise they are. That sounds too obvious to write down, and it
+still cost this repository a withdrawn finding, a field added to `prod.json`, a
+change to `wine-sweep.mjs` and a rewritten summary document.
+
+Energia's `compositor_mode_4` draws a marching-cubes surface over a particle
+system. Three oracle probes gave:
+
+    show 136.367   11 rendered frames    1428 indices
+    show 146.600   61 rendered frames   17352 indices
+    show 153.500   60 rendered frames   17220 indices
+
+Read down the frame-count column and the conclusion writes itself: the geometry
+tracks how many frames the container happened to render, so a held-clock capture
+cannot produce a faithful reference, so eighteen of forty-five scored instants are
+worthless. There was even a note in `BASS_STUB_NOTES.md` about particle emitters
+advancing per rendered frame to make it feel confirmed.
+
+But those are three different SHOW TIMES — local 4.4, 14.6 and 21.5 seconds into
+the part. The particles disperse as the part runs, so the surface grows. That is
+the effect working correctly. The frame counts differed only because the runs
+differed in length, and the two columns were never separated.
+
+The control took one command: re-capture the *same* instant with the frame index
+pinned, `SUNF_HOLD_FRAMES=131`, in a run recording 401 frames instead of 11. The
+result was byte-identical to the original capture — same sha256, same 664,866
+bytes. Twelvefold difference in run length, different frame-selection rule, same
+image.
+
+So before naming a cause from a table, check that exactly one thing varies down the
+column you are reading. If two do, the cheap move is almost always to hold one
+fixed and re-measure, and it is cheaper than the retraction. The tool built to work
+around the imagined problem — pinning which frame gets snapshotted — turned out to
+be worth keeping for exactly this: it makes "does this depend on run length" an
+experiment rather than an argument.
+
 ## Confirm the effect issues the call you are collecting
 
 A recorder that cannot see a submission path reports its absence as a defect in
