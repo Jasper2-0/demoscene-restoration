@@ -490,6 +490,28 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **The wave camera is FIXED (1fb435a) and the new top target is
+> `compositor_mode_4`.** Median r **0.4358 -> 0.4568**. Re-ablating the new worst
+> instants gives mode 4 (live 132-157) a time signature that is the MIRROR of the
+> wave field's — wrong at the START of its window, correct later:
+>
+>     show 136.367  local  4.4   drop it  +0.3807   badly HURTS
+>     show 140.167  local  8.2   drop it  +0.1327
+>     show 146.600  local 14.6   drop it  +0.1550
+>     show 153.500  local 21.5   drop it  -0.0948   HELPS
+>
+> +0.3807 is the largest single ablation delta currently on the board. At show 153.5
+> every layer helps — no single culprit there, the composite is simply wrong.
+>
+> `mode4-metaballs.js` carries a persistent `Mode4Simulation` seeded at
+> `MODE4_START`, so "wrong early, right later" points at seeding or a ramp rather
+> than at steady-state behaviour. That is a different shape of bug from the wave
+> camera and should not be assumed to be another swapped constant.
+>
+> SIGN DISCIPLINE, because I got one wrong: a NEGATIVE delta means dropping the
+> layer makes the frame WORSE, i.e. the layer HELPS. Read the sign before acting on
+> an ablation row.
+>
 > **THE ABLATION HAS REVERSED, AND THERE IS A NEW TOP TARGET.** Re-run after the
 > depth-write fix, the EXP scenes now HELP everywhere — dropping `kurwa_scene`,
 > `kurwa2_scene`, `freak_scene` or `scene6_scene` makes every instant WORSE. The
