@@ -490,6 +490,28 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **Five candidate compositions tested against the three instants; ALL REJECTED.**
+> Nine numbers is enough to discriminate, and nothing simple fits:
+>
+>     current Rx,Ry          max eye error 561.4    y:  84.0,  40.7,  59.2
+>     roll    Rz,Ry          max eye error 591.6    y:  -0.9, -39.2, -55.0
+>     roll    Rz,Ry dist*3   max eye error 831.1
+>     roll    Rz,Ry d*3 t*3  max eye error 863.2
+>     current       d*3 t*3  max eye error 774.8
+>
+> So it is NOT a reordering of the port's terms, NOT a roll-instead-of-pitch, and
+> NOT the "thirds" scale factor that the key values made tempting — that one is now
+> tested and dead rather than merely flagged. The roll variant is the closest to the
+> y ~ 0 signature at the first instant (-0.9) and abandons it at the other two, which
+> is how a plausible story fails when it meets a third data point.
+>
+> **STOP FITTING VARIANTS.** This is the same wall the streak-direction hunt hit, and
+> the same answer applies: READ the engine's camera code. The dispatcher is at
+> `0x406fb1`-`0x406fcc` — `MOV EDX,[EBP+8]`, `LEA ESI,[EDX-1]`, `CMP ESI,3`,
+> `JMP dword ptr [ESI*0x4 + 0x4071b8]` — a four-entry jump table on the compositor
+> mode, so mode 4 is `ESI = 3`. Read that case's `glRotatef`/`glTranslatef` sequence
+> and the composition falls out directly.
+>
 > **Three instants measured, and the port's mode-4 camera is wrong in every
 > component.** Composing the port's own modelview and inverting both sides:
 >
