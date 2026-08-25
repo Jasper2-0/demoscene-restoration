@@ -1341,6 +1341,44 @@ Dumping colours and matrices did NOT need a new container run: `apitrace dump` w
 against the traces already sitting in the scratchpad. Re-recording would have cost
 five minutes each and changed nothing.
 
+## Next lead: mode 2's brightness TRIPLES across its window and the original's does not
+
+After the rotation fix the worst cluster is `compositor_mode_2` (56-82). Diffing the
+draw streams there — the original's settled frame 38 of the cached `prims63` trace
+against `record-minigl-draws` — the port emits a STRICT SUBSET and gets every shared
+draw exactly right: 52 x ARRAY 240 white alpha 1, 10 x ARRAY 1188 white alpha 0.48
+additive, 5 + 1 x TRIANGLES 900, 2 x ARRAY 540. Counts, colours and blends all match.
+
+What the port never emits is LINES: the original draws 52 x 84, 10 x 420, 3 x 2499 and
+2 x 184 of them. Those ARE the known streak pass, confirmed at a second instant rather
+than assumed — consecutive vertex pairs are **exactly 500.00 apart**:
+
+    (72.7015, -26.46119, 0)  ->  (-351.0796, 185.12, -160.1343)     |d| = 500.00
+    (0, 0, 0)                ->  (-133.5203, -454.6054, -159.7067)  |d| = 500.00
+    (77.36732, 0, 0)         ->  (-395.7239, -16.42537, -160.9812)  |d| = 500.00
+
+which is `FUN_0041b490`'s near = position, far = position + 500 * unitDir. But their
+colour at this instant is (0.9, 0.51, 0.2, **alpha 0**) under SRC_ALPHA/ONE, so they
+contribute NOTHING here: implementing the streaks would not move show 63.100 at all,
+and the instants where mode 2 is worst are ones where the port is too BRIGHT, not too
+dark. **The streak pass is not the fix for this window.** Worth knowing before spending
+more on the still-blocked `+0x18` direction problem.
+
+The actual signature is this. The port's draw stream is structurally IDENTICAL at
+63.100, 69.100 and 77.667 — same counts, same colours, same alphas, nothing varies —
+while the two sides' brightness diverge:
+
+    show      port mean   original mean   ratio
+    63.100        33.2           32.8      1.01
+    69.100        67.3           35.3      1.91
+    77.667       104.8           30.1      3.48
+
+The original holds roughly flat across its own window; the port TRIPLES. Since no draw
+appears, disappears or changes colour, the growth is geometric — something the port
+scales or advances over local time that the executable does not. That is a much more
+specific question than "mode 2 is wrong", and it is answerable from a single new trace
+in the window (there is none cached past 63.1; `prims63` is the only one).
+
 ## Critical files
 
 - `productions/energia/web/js/main.js` — `?only=`, `render({only})`
