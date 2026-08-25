@@ -518,6 +518,39 @@
 > measured before three port fixes landed and should not be acted on. Ablation is
 > cheap; re-run it after anything lands.
 >
+> **The wave camera is isolated to TWO terms, and the other two are confirmed
+> correct.** Inverting the observed matrices (`eye = -R^T t`) at two instants 82
+> seconds apart — show 20.123 from the cylinder trace, show 102.1 from a new probe —
+> recovers the executable's own eye positions:
+>
+>     show  20.123   wave [ 290.44, 713.72, -3746.15]   dot [ -9.56, 713.72, -3746.15]
+>     show 102.100   wave [ 241.67, 435.51, -3745.45]   dot [-58.33, 435.51, -3745.45]
+>
+> Fitted against the port's own terms:
+>
+>     y = sin(t*0.3)*600 + 860        matches to 0.002 at BOTH instants   CORRECT
+>     target [0, 1100, 0]             eye-target normalises to the observed
+>                                     back vector at both instants        CORRECT
+>     x_wave = sin(t*0.4)*50 + ~241.5     (241.390 / 241.635)
+>     x_dot  = x_wave - 300               (exactly 300.00 at both)
+>     z      ~ -3745.8                    (spread 0.70 over 82 seconds)
+>
+> So `energiaWaveCamera`'s **`cameraChannel(CAMERA_X, ...)` and
+> `cameraChannel(CAMERA_Z, ...) + 1800` terms are the defect**, and they are not
+> subtly wrong: the port's x swings across 400 to -6300 while the executable's stays
+> near 241, and the port's z is confined to [1270, 2200] while the executable's is
+> about -3746. The `+300` is real but belongs to the WAVE pass only — the dot pass
+> is the same camera minus 300 in x.
+>
+> **Do not read "constant" from two points.** The 0.245 spread in the x constant and
+> 0.70 in z are consistent with a small slow term, and two instants cannot tell that
+> from noise in the matrix inversion. Take a third and fourth instant before
+> replacing the channels with literals; the probe is one apitrace run per instant and
+> the inversion is free.
+>
+> Superseded, but kept because it is the measurement that started this: the
+> translation comparison below.
+>
 > **The wave field's CAMERA is wrong, measured against the executable's own
 > matrix.** apitrace at hold 87.1 (show 102.1) records four distinct modelview
 > translations in the settled frame; two carry the large z of a distant camera, and
