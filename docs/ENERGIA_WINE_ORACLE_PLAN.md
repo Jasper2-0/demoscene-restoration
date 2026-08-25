@@ -490,6 +490,43 @@
 > incident face, so it is an average over a set that is not "the faces touching this
 > vertex".
 >
+> **THE HELD-CLOCK ORACLE CANNOT MEASURE MODE 2 OR MODE 4 AT ALL, and that
+> invalidates their scores as well as their draw streams.** Chasing mode 4's
+> geometry produced this:
+>
+>     trace          rendered frames   mode-4 indexed draw
+>     show 136.367        11                 1428  x3
+>     show 146.600        61                17352  x3
+>     show 153.500        60                17220  x3
+>
+> The mesh size tracks the RENDERED FRAME COUNT, not show time. `BASS_STUB_NOTES.md`
+> already warns of it — "particle emitters advance per rendered frame, not per
+> show-second ... snapshot-based comparisons inside 44-82/132-157 carry a small
+> run-dependent particle population" — and names precisely mode 2's and mode 4's
+> windows. What the note understates is the MAGNITUDE: it describes +12 GL calls per
+> frame, and for the metaballs a longer hold moves the draw by **12x**, because the
+> marching-cubes surface grows superlinearly as the particles disperse.
+>
+> **The consequence reaches the pixel scores, not just the draw streams.** Every
+> cached wine frame inside 44-82 and 132-157 was captured at a held instant, so its
+> particle population depends on how many frames that container run happened to
+> render. Those references do not correspond to any state a viewer would see. So:
+>
+>   * mode 4's ablation profile (+0.3807 at local 4.4 falling to -0.0948) is NOT
+>     evidence that the port is wrong early — it is consistent with the REFERENCE
+>     being progressively more advanced, and the two cannot be separated with this
+>     instrument;
+>   * the same applies to `compositor_mode_2`'s +0.0413 at show 69.1;
+>   * `CURRENT.md`'s median is computed over 45 instants of which a substantial
+>     number fall inside those two windows.
+>
+> **What to do about it.** Either pin the rendered-frame count (record a fixed number
+> of frames after the latch and compare like-for-like), or exclude 44-82 and 132-157
+> from pixel claims and measure those parts another way. Do NOT "fix" mode 4 against
+> these references: the port's mesh at resolution 32 gives 7,340 triangles, which sits
+> between the engine's 476 and 5,784 readings — and both of those are the same
+> engine at the same show time.
+>
 > **WITHDRAWN: there is no evidence of a mode-4 camera defect. The comparison was
 > against the wrong matrix.** Mode 4 dispatches through the jump table at
 > `0x4071b8` (`ESI = 3`) to `0x00406fd3`, which passes the key table at
