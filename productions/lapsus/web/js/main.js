@@ -36,6 +36,7 @@ import { parseHair, buildStrands, simulateSpan, shadeNormals, toLineVerts, msvcR
 import { parseParticles, createSystem, stepSystem, frameOf, billboard } from '../../work/js/particles.mjs';
 import { advanceRandToHairball } from '../../work/js/hair-prefix.mjs';
 import { MiniGL } from './shared/minigl.js';   // vendored: tools/sync-shared-runtime.mjs
+import { applyBackbuffer, BASE_W, BASE_H } from './present.js';
 
 const ROOT = new URL('../../', import.meta.url).href;
 const DATA = ROOT + 'work/unpacked/lapsus_dat/data/';
@@ -191,6 +192,23 @@ const canvas = document.getElementById('c');
 const gl = canvas.getContext('webgl2',
   { alpha: false, antialias: true, preserveDrawingBuffer: true });
 if (!gl) throw new Error('WebGL2 required');
+
+// HOW BIG THE DEMO IS DRAWN, decided once, here, before anything draws.
+//
+// After getContext because the pick is clamped against this context's own
+// MAX_TEXTURE_SIZE / MAX_RENDERBUFFER_SIZE / MAX_VIEWPORT_DIMS, and before
+// MiniGL and before the boot loading screen because both inherit the viewport
+// this sets. Absent ?remaster it writes nothing at all and `canvas` keeps the
+// 640x480 its HTML attributes give it.
+//
+// Note what does NOT appear below: any change to the projection. The frustum
+// at renderAt() derives its aspect from the engine's "fovY = 0.75*fovX AS AN
+// ANGLE" rule, not from the canvas -- tan(fovX/2)/tan(0.375*fovX), which is
+// ~1.3514 at the common zoom, a faithful 1.4% anamorphic stretch. Locking the
+// BUFFER to 4:3 and leaving the frustum alone reproduces the original's
+// geometry exactly, stretch included. RENDER.md:869 states it as a rule:
+// "Viewport = full canvas; do not derive aspect from it."
+const present = applyBackbuffer(canvas, gl, qs);
 
 // THE FIXED-FUNCTION PIPELINE IS THE SHIM'S JOB, not this file's. Everything
 // the meshes need from OpenGL 1.x — per-vertex lighting, materials, the
@@ -919,9 +937,17 @@ const mkProg = (fs) => { const p = gl.createProgram();
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   return p; };
 const accProg = mkProg(ACC_FS), blitProg = mkProg(BLIT_FS);
-const acc = { fb: [], tex: [], cur: 0, ready: false };
+const acc = { fb: [], tex: [], depth: [], cur: 0, ready: false };
+function accFree() {
+  for (const f of acc.fb) gl.deleteFramebuffer(f);
+  for (const t of acc.tex) gl.deleteTexture(t);
+  for (const d of acc.depth) gl.deleteRenderbuffer(d);
+  acc.fb.length = acc.tex.length = acc.depth.length = 0;
+  acc.cur = 0; acc.ready = false;
+}
 function accInit() {
   if (acc.ready) return;
+  let complete = true;
   for (let i = 0; i < 2; i++) {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
@@ -940,10 +966,27 @@ function accInit() {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    acc.fb.push(f); acc.tex.push(t);
+    // KEEP THE DEPTH RENDERBUFFER. Deleting a framebuffer does not delete its
+    // attachments, so a `d` that stays a loop local is a leak of ~13 MB per
+    // reallocation at native resolution -- invisible until the context dies.
+    acc.fb.push(f); acc.tex.push(t); acc.depth.push(d);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) complete = false;
   }
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  // AN INCOMPLETE FRAMEBUFFER IS A SILENTLY BLACK FEEDBACK PART. At 640x480
+  // this cannot fire, so the default path is unaffected; at native resolution
+  // on a constrained GPU it is a real outcome, and falling back to the
+  // artifact's own size beats rendering silli, pehko and empt as black.
+  if (!complete && canvas.width > BASE_W) {
+    console.warn(`[lapsus] the feedback buffers are not framebuffer-complete at `
+      + `${canvas.width}x${canvas.height} — falling back to ${BASE_W}x${BASE_H}`);
+    accFree();
+    present.set(BASE_W);
+    present.fallback = true;
+    accInit();
+    return;
+  }
   acc.ready = true;
 }
 function accDecay(keep, clearDepth = true) {
@@ -1838,7 +1881,7 @@ function accBlit() {
       gl.uniform2f(hu('uViewport'), canvas.width, canvas.height);
       // glLineWidth(3.0f) @0x424173. The pen is in DEVICE pixels, so it is
       // the one quantity here that a change of resolution invalidates.
-      gl.uniform1f(hu('uLineWidth'), PEN_OVERRIDE ?? 3.0);
+      gl.uniform1f(hu('uLineWidth'), PEN_OVERRIDE ?? present.penWidth());
       gl.uniform3f(hu('uHairColor'),
         h.diffuseColor[0] / 255, h.diffuseColor[1] / 255, h.diffuseColor[2] / 255);
       gl.uniform3f(hu('uHairSpec'),

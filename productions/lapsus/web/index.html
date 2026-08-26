@@ -6,10 +6,23 @@
   /* The original ran 640x480 (Display ctor, ENGINE.md §2). Letterbox into the
      window rather than stretch: a wrong aspect ratio is the one distortion a
      viewer notices instantly. At a 640x480 viewport this resolves to exactly
-     640x480, which is what the verification harness screenshots. */
+     640x480, which is what the verification harness screenshots.
+
+     TWO CONTRACTS, and the letterbox rule is the same under both:
+       - no flag: the backbuffer is the 640x480 above, and js/present.js writes
+         nothing at all. This is the verified artifact.
+       - ?remaster: present.js picks the largest budgeted 4:3 box in DEVICE
+         pixels, marks the canvas [data-remaster], and pins the CSS box inline
+         to w/dpr so the present is exactly 1:1.
+
+     `pixelated` is scoped to the un-flagged case. It exists to keep the 640x480
+     upscale crisp, and at native resolution it is not merely redundant but
+     harmful: once the backing store is not an integer multiple of the CSS box
+     in device pixels it renders UNEVEN pixels -- some three device px wide,
+     some four. At 640x480 that never happens; at native it always does. */
   #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
-  canvas { display: block; width: min(100vw, 133.333vh); height: min(75vw, 100vh);
-           image-rendering: pixelated; }
+  canvas { display: block; width: min(100vw, 133.333vh); height: min(75vw, 100vh); }
+  canvas:not([data-remaster]) { image-rendering: pixelated; }
   #ui { position: fixed; left: 0; right: 0; bottom: 7%; text-align: center;
         font: 500 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
         letter-spacing: .2em; text-transform: uppercase;

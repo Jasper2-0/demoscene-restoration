@@ -3,20 +3,52 @@
   "gates": [
     {
       "name": "plan-identity",
-      "cmd": ["node", "tools/inspect/plan-identity.mjs", "lapsus"],
+      "cmd": [
+        "node",
+        "tools/inspect/plan-identity.mjs",
+        "lapsus"
+      ],
       "timeoutMs": 180000
     },
     {
       "name": "verdict",
-      "cmd": ["node", "tools/inspect/verdict.mjs", "lapsus"]
+      "cmd": [
+        "node",
+        "tools/inspect/verdict.mjs",
+        "lapsus"
+      ]
     },
     {
       "name": "disagree",
-      "cmd": ["node", "tools/inspect/disagree.mjs", "lapsus", "--strict"]
+      "cmd": [
+        "node",
+        "tools/inspect/disagree.mjs",
+        "lapsus",
+        "--strict"
+      ]
+    },
+    {
+      "name": "remaster-inert",
+      "cmd": [
+        "node",
+        "productions/lapsus/work/verify/remaster-inert.mjs"
+      ],
+      "sabotage": {
+        "REMASTER_INERT_SABOTAGE": [
+          "scale",
+          "pen",
+          "flat"
+        ]
+      },
+      "timeoutMs": 900000
     },
     {
       "name": "repeatability",
-      "cmd": ["node", "tools/inspect/repeatability.mjs", "lapsus"],
+      "cmd": [
+        "node",
+        "tools/inspect/repeatability.mjs",
+        "lapsus"
+      ],
       "slow": true,
       "timeoutMs": 600000
     }
