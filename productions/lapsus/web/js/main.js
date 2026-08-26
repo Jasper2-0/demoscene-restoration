@@ -55,8 +55,12 @@ const NOPASS1 = qs.get('nopass1') === '1';       // debug: skip the mask-7 addit
 //
 // ?nohair=1 suppresses the hair DRAW while the simulation still runs, which is
 // what lets penfit isolate the hair by differencing -- the trick timing.mjs
-// already uses via ?objects=0. It reuses Part_Pehko's existing suppression
-// rather than adding a second one; see hairSuppressed below.
+// already uses via ?objects=0.
+//
+// It is its OWN branch and does NOT reuse Part_Pehko's `hairSuppressed`, which
+// looks like the same thing and is not: that flag is pehko's whole mode and
+// also switches the particle systems ON. See the branch itself for what that
+// cost to find.
 const PEN_OVERRIDE = Number.isFinite(parseFloat(qs.get('pen')))
   ? parseFloat(qs.get('pen')) : null;
 const NOHAIR = qs.get('nohair') === '1';
@@ -1725,7 +1729,7 @@ function accBlit() {
     // node positions to place its particle systems — but nothing is drawn. So
     // this is a draw suppression, not a skip: the strands must still be stepped.
     if (scene.backdropImage) assets.add(String(scene.backdropImage).split('/').slice(-2).join('/'));
-    const hairSuppressed = /^pehko$/i.test(SCENE) || NOHAIR;
+    const hairSuppressed = /^pehko$/i.test(SCENE);
     const hairNodes = [];        // emitter positions for the particle systems
     // ONE rand() stream across every hair mesh in the scene, in creation order.
     // The engine never calls srand, so the CRT's initial seed of 1 stands and
@@ -1855,6 +1859,18 @@ function accBlit() {
             hairNodes.push(i === 0 ? root : st.nodes[i].pos);
         continue;                                  // DAT_004a900c = 1: no draw
       }
+      // ?nohair=1 STOPS HERE AND NOWHERE ELSE, which is why it is its own
+      // branch below pehko's rather than folded into hairSuppressed.
+      //
+      // `hairSuppressed` is not "do not draw the hair" -- it is Part_Pehko's
+      // whole mode, and it ALSO switches on the particle systems via `onStep`
+      // above ((parP && hairSuppressed)). Setting it on krediili or hairball
+      // therefore removes the hair AND starts stepping particle systems that
+      // are not otherwise there, so the frame gets BRIGHTER, not darker.
+      // penfit measured hairball's ink at -88 mean luma before this was
+      // separated -- an additive ONE/ONE pass cannot subtract light, which is
+      // what said the switch was wrong rather than the model.
+      if (NOHAIR) continue;
       // Shading normals need the FIRST light's world position (Scene::update
       // 0x4151be assigns hair[+0x108] = *scene[+0x48] unconditionally), and they
       // change every frame because they point at the light.

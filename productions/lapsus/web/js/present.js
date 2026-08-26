@@ -57,11 +57,36 @@ export const PEN_BASE = 3.0;
 
 // The per-edge partial-coverage margin, in device pixels — the ink MSAA lays
 // down outside the geometric stroke. It does NOT scale with resolution, which
-// is the whole reason a naive `3 * scale` is wrong.
+// is the whole reason a naive `3 * scale` CAN be wrong.
 //
-// FITTED, not derived — work/verify/penfit.mjs. Until that measurement lands
-// this is 0, i.e. naive linear scaling: honest about being unfitted, and inert
-// at scale 1 either way.
+// MEASURED ZERO, 2026-08-26, work/verify/penfit.mjs. Naive linear scaling is
+// correct for lapsus. Fitted independently at three scales:
+//
+//     scale 2.0 (1280)   c* = 0.003     ink at c=0: 0.9997
+//     scale 3.0 (1920)   c* = 0.004     ink at c=0: 0.9997
+//     scale 3.6 (2304)   c* = 0.005     ink at c=0: 0.9996
+//
+// spread 0.002 across all three, so one constant holds and the model's shape is
+// right. Coarse-block structure agrees independently: r@20x15 PEAKS at c = 0
+// (1.0000) and falls off either side (0.9993 at c=-0.5, 0.9981 at c=1), so ink
+// and structure choose the same pen.
+//
+// THE ZERO IS A RESULT, NOT A DEFAULT, and it is worth knowing why lapsus is
+// not state-of-mind — which fitted a pen of 8 where the pixel aspect said 5.5
+// (that campaign's RESOLUTION.md:313-330). Two reasons, both specific:
+//
+//   1. the base pen here is 3, not 1, so a fixed ~0.5 px margin is 14% of the
+//      inked width rather than 36% of it;
+//   2. HAIR_VS expands lines AXIS-ALIGNED -- `off = (d.x >= d.y) ? (0,1) :
+//      (1,0)` -- so a stroke quad's long edges are always axis-aligned and 4x
+//      MSAA lays down almost no coverage ramp. state-of-mind's line drawer
+//      wrote an explicit AA ramp through a palette, and that ramp IS its
+//      margin.
+//
+// So the trap is real and the correction is production-specific. Transplanting
+// their constant here would have rendered the hair ~8% too bright; assuming
+// linear without checking would have been right by luck. Neither was knowable
+// without the measurement.
 export const PEN_AA_MARGIN = 0;
 
 /**
@@ -82,7 +107,8 @@ export const PEN_AA_MARGIN = 0;
  * The model is not invented here — it reproduces state-of-mind's measured
  * number. That campaign fitted a pen of 8 where the pixel aspect suggested 5.5
  * (work/re/RESOLUTION.md:313-330, base pen 1 at scale 5.5); solving the above
- * for c gives 0.556, about two AA taps. Expect something similar here.
+ * for c gives 0.556, about two AA taps, which is why the shape is trusted.
+ * Lapsus's own c measured 0.004 — see PEN_AA_MARGIN for why the two differ.
  *
  * Written as `3s + C(s-1)` rather than the algebraically identical
  * `s(3+C) - C` because this form returns EXACTLY 3.0 at s = 1 in floating
