@@ -718,7 +718,8 @@ async function loadTexture(file, dir = TEXDIR, alphaFile = null) {
 // shows those bottom 32 rows — it draws the image 1:1 in pixels, so the pad
 // falls off the bottom of the screen. Stretching all 512 rows into 480
 // squashes the whole backdrop by 6.7%, which misaligns every feature in it.
-// uFit is (canvas / texture) per axis, so only the on-screen part is sampled.
+// uFit is (VIRTUAL SCREEN / texture) per axis, so only the on-screen part is
+// sampled. The 640x480 is the engine's, not the framebuffer's.
 // Faders (ENGINE.md §6). Six shared objects, but only three are ever used:
 // black FadeIn/FadeOut in mode 3 (alpha over a black quad), a white FadeIn in
 // mode 1 (additive flash), and a RandomFadeOut for Part_Empt's flicker. Drawn
@@ -1319,10 +1320,17 @@ function accBlit() {
       if (!bgTex) { try { bgTex = await loadTexture(scene.backdropImage); } catch { bgTex = null; } }
     }
     if (bgTex) {
-      // uFit is (canvas / texture) per axis, so only the on-screen part of an
-      // oversized backdrop is sampled, and V runs DOWN the screen.
-      const [tw, th] = texSize.get(bgTex) ?? [canvas.width, canvas.height];
-      const fu = Math.min(1, canvas.width / tw), fv = Math.min(1, canvas.height / th);
+      // uFit is (virtual screen / texture) per axis, so only the on-screen part
+      // of an oversized backdrop is sampled, and V runs DOWN the screen.
+      //
+      // THE DIVISOR IS THE ENGINE'S 640x480, NOT THE CANVAS. The crop states a
+      // fact about the ASSET — "the artwork is 640x480 and the pad falls off the
+      // bottom" — not about the framebuffer. Reading it from the canvas happened
+      // to agree while the canvas was 640x480 and silently un-cropped the pad at
+      // any other size, squashing every backdrop by 6.7%. drawLoadingPicture had
+      // it right all along; this now matches it.
+      const [tw, th] = texSize.get(bgTex) ?? [640, 480];
+      const fu = Math.min(1, 640 / tw), fv = Math.min(1, 480 / th);
       quad2D.begin();
       mgl.activeTexture(0);
       mgl.bindTexture(bgTex);
