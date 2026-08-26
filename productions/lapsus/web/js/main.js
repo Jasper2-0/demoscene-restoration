@@ -45,6 +45,20 @@ const SCENE = qs.get('scene') ?? 'hulluolli';
 const T = parseFloat(qs.get('t') ?? '4');
 const WMUL = parseFloat(qs.get('wmul') ?? '1');   // debug: scale cylindrical wrap
 const NOPASS1 = qs.get('nopass1') === '1';       // debug: skip the mask-7 additive pass
+// HAIR DEBUG, both for work/verify/penfit.mjs and both inert when absent.
+//
+// ?pen=<float> overrides the hair pen width. Deliberately NOT gated behind
+// ?remaster: the scale-1 reference the fit is measured against has to come
+// through the same code path as the native frame, or the ratio compares two
+// code paths rather than two resolutions.
+//
+// ?nohair=1 suppresses the hair DRAW while the simulation still runs, which is
+// what lets penfit isolate the hair by differencing -- the trick timing.mjs
+// already uses via ?objects=0. It reuses Part_Pehko's existing suppression
+// rather than adding a second one; see hairSuppressed below.
+const PEN_OVERRIDE = Number.isFinite(parseFloat(qs.get('pen')))
+  ? parseFloat(qs.get('pen')) : null;
+const NOHAIR = qs.get('nohair') === '1';
 // ?objects=0 draws the backdrop only. Used by verify/timing.mjs to obtain an
 // exact object mask by differencing, so timing can be judged on the moving
 // content instead of on a static background that dominates the frame.
@@ -1668,7 +1682,7 @@ function accBlit() {
     // node positions to place its particle systems — but nothing is drawn. So
     // this is a draw suppression, not a skip: the strands must still be stepped.
     if (scene.backdropImage) assets.add(String(scene.backdropImage).split('/').slice(-2).join('/'));
-    const hairSuppressed = /^pehko$/i.test(SCENE);
+    const hairSuppressed = /^pehko$/i.test(SCENE) || NOHAIR;
     const hairNodes = [];        // emitter positions for the particle systems
     // ONE rand() stream across every hair mesh in the scene, in creation order.
     // The engine never calls srand, so the CRT's initial seed of 1 stands and
@@ -1822,7 +1836,9 @@ function accBlit() {
       gl.uniformMatrix4fv(hu('uMV'), false, view);
       gl.uniformMatrix4fv(hu('uProj'), false, proj);
       gl.uniform2f(hu('uViewport'), canvas.width, canvas.height);
-      gl.uniform1f(hu('uLineWidth'), 3.0);         // glLineWidth(3.0f) @0x424173
+      // glLineWidth(3.0f) @0x424173. The pen is in DEVICE pixels, so it is
+      // the one quantity here that a change of resolution invalidates.
+      gl.uniform1f(hu('uLineWidth'), PEN_OVERRIDE ?? 3.0);
       gl.uniform3f(hu('uHairColor'),
         h.diffuseColor[0] / 255, h.diffuseColor[1] / 255, h.diffuseColor[2] / 255);
       gl.uniform3f(hu('uHairSpec'),
