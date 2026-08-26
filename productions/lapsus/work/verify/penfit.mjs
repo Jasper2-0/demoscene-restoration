@@ -55,9 +55,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
 import { withDemo } from '../../../../tools/inspect/demo.mjs';
 import { defaultPlan } from '../../../../tools/inspect/plan.mjs';
+import { stats, blocks, pearson } from './native-metrics.mjs';
 
 const arg = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) ?? `--${n}=${d}`).slice(n.length + 3);
 const WIDTHS = arg('widths', '1280,1920,2304').split(',').map(Number);
@@ -72,66 +72,6 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lapsus-penfit-'));
 let nWritten = 0;
 const keep = (p) => { const q = path.join(tmp, `k${nWritten++}.png`); fs.copyFileSync(p, q); return q; };
 
-/**
- * One frame as raw RGB at ITS OWN resolution. Deliberately not compare.mjs's
- * rgbOf, which scales to 640x480 first.
- */
-const rawRGB = (png) => execFileSync('ffmpeg',
-  ['-v', 'error', '-i', png, '-vf', 'format=rgb24', '-f', 'rawvideo', '-'],
-  { maxBuffer: 1 << 30 });
-
-/** BT.601 mean luma over the whole frame, plus the saturated fraction. */
-function stats(png) {
-  const b = rawRGB(png);
-  let sum = 0, sat = 0;
-  const n = b.length / 3;
-  for (let i = 0; i < b.length; i += 3) {
-    const r = b[i], g = b[i + 1], bl = b[i + 2];
-    sum += 0.299 * r + 0.587 * g + 0.114 * bl;
-    if (r === 255 || g === 255 || bl === 255) sat++;
-  }
-  return { mean: sum / n, sat: sat / n, n };
-}
-
-/**
- * Mean luma per BLOCK on a GRID, for the structure check. 20x15 is exactly
- * 32x32 in 640x480 space and divides 1280/1920/2304 evenly on both axes, so the
- * grid is exact at every scale with no partial blocks.
- */
-function blocks(png, w, h, bx = 20, by = 15) {
-  const b = rawRGB(png);
-  const out = new Float64Array(bx * by);
-  // COUNT THE PIXELS, do not assume w/bx is a whole number. 640x480 and
-  // 1920x1440 divide exactly; 2304x1728 does not (2304/20 = 115.2), and a
-  // uniform cw*ch divisor would then scale the edge blocks wrongly -- a bias
-  // that lives at the frame border, which is where a wrong pen shows first.
-  const cnt = new Float64Array(bx * by);
-  const cw = w / bx, ch = h / by;
-  for (let y = 0; y < h; y++) {
-    const byi = Math.min(by - 1, Math.floor(y / ch));
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 3;
-      const k = byi * bx + Math.min(bx - 1, Math.floor(x / cw));
-      out[k] += 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2];
-      cnt[k]++;
-    }
-  }
-  for (let i = 0; i < out.length; i++) out[i] = cnt[i] ? out[i] / cnt[i] : 0;
-  return out;
-}
-
-const pearson = (a, b) => {
-  const n = a.length;
-  let ma = 0, mb = 0;
-  for (let i = 0; i < n; i++) { ma += a[i]; mb += b[i]; }
-  ma /= n; mb /= n;
-  let sa = 0, sb = 0, sab = 0;
-  for (let i = 0; i < n; i++) { const u = a[i] - ma, v = b[i] - mb; sa += u * u; sb += v * v; sab += u * v; }
-  // ZERO VARIANCE MAKES r UNDEFINED, NOT ZERO. A flat frame that matches
-  // perfectly would otherwise be scored as total disagreement.
-  if (sa <= 1e-12 || sb <= 1e-12) return null;
-  return sab / Math.sqrt(sa * sb);
-};
 
 /** Render a fixed sample list under one query. One page load per call. */
 async function shoot(label, extra, parts) {

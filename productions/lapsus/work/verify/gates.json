@@ -43,6 +43,22 @@
       "timeoutMs": 900000
     },
     {
+      "name": "remaster-native",
+      "cmd": [
+        "node",
+        "productions/lapsus/work/verify/remaster-native.mjs"
+      ],
+      "sabotage": {
+        "REMASTER_NATIVE_SABOTAGE": [
+          "ink",
+          "warp",
+          "stale",
+          "nosize"
+        ]
+      },
+      "timeoutMs": 1800000
+    },
+    {
       "name": "repeatability",
       "cmd": [
         "node",

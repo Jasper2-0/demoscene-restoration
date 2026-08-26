@@ -949,6 +949,11 @@ function accFree() {
   acc.fb.length = acc.tex.length = acc.depth.length = 0;
   acc.cur = 0; acc.ready = false;
 }
+// A RESIZE MUST DROP THESE BUFFERS, wherever it comes from -- the player's
+// debounced window handler or __lapsusPresent.set() from a harness. Hanging it
+// off present rather than calling accFree() at each site means there is no
+// resize path that can forget.
+present.beforeResize = accFree;
 function accInit() {
   if (acc.ready) return;
   let complete = true;
@@ -2686,10 +2691,63 @@ function accBlit() {
       `worst ${p99.toFixed(1)}ms\n${n ? n.part : ''}  t=${n ? n.t.toFixed(2) : ''}`;
   }
 
+  // ---- FOLLOW THE WINDOW, in the player only.
+  //
+  // Installed here, past the `single` and `inspect` early returns, and
+  // deliberately: a sweep's backbuffer must be fixed for the life of the page or
+  // its samples are not reproducible. remaster-native.mjs drives resizes
+  // explicitly through __lapsusPresent.set() instead.
+  //
+  // THE LISTENER NEVER TOUCHES GL. It sets a flag; tick() applies it. That is
+  // the whole race-avoidance strategy and it needs no other mechanism.
+  let pendingResize = false, resizeTimer = 0;
+  const RESIZE_DEBOUNCE_MS = 250;          // a drag becomes ONE reallocation
+  if (present.active) {
+    const onViewportChange = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { pendingResize = true; }, RESIZE_DEBOUNCE_MS);
+    };
+    // One shared timer, so entering fullscreen -- which fires both -- coalesces
+    // to a single apply. pickBackbuffer re-reads devicePixelRatio when it runs,
+    // so dragging the window between displays is covered without a matchMedia
+    // watcher of its own.
+    addEventListener('resize', onViewportChange);
+    addEventListener('fullscreenchange', onViewportChange);
+  }
+
+  /**
+   * Take a new size. Called ONLY from tick(), between frames.
+   *
+   * The trail restarts from black, and that is the code's own semantics rather
+   * than a new rule: renderLive passes keep = 0 whenever accOwner !== part, so
+   * clearing accOwner makes a resize "a new owner" through one already-verified
+   * line. Rescaling the old trail instead would be a lie about the decay -- the
+   * accumulator holds history drawn at the old pen width and old mip levels,
+   * quantized to 1/255 by ACC_FS, so LINEAR would blend history samples and
+   * NEAREST would decay in blocks. Either way it shows a trail neither
+   * resolution would ever produce.
+   *
+   * The cost is bounded by fbWindow above: silli ~0.35 s, empt ~0.7 s, pehko
+   * ~1.5 s of a shorter-than-usual trail, once, just after the drag stops.
+   */
+  function applyResize() {
+    const before = `${canvas.width}x${canvas.height}`;
+    present.set(null);                      // re-picks; frees the acc pair; sets viewport
+    accOwner = null;                        // the next feedback part starts from black
+    if (`${canvas.width}x${canvas.height}` !== before)
+      console.log(`[lapsus] ${before} -> ${canvas.width}x${canvas.height}`);
+  }
+
   let rendering = false;
   function tick() {
     requestAnimationFrame(tick);
     if (rendering || stopped) return;
+    // HERE, not at the top of frame(). `rendering` is false by construction at
+    // this point, so no async frame is in flight. frame() is async and awaits
+    // renderLive/loadingPic/startPhase, so "the top of frame()" and "no GL work
+    // outstanding" coincide only BECAUSE of this flag -- applying the resize
+    // here makes that dependency explicit rather than incidental.
+    if (pendingResize) { pendingResize = false; applyResize(); }
     rendering = true;
     frame().catch((e) => console.error('frame', e)).finally(() => { rendering = false; });
   }

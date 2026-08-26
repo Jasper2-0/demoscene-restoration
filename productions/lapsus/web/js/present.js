@@ -209,6 +209,13 @@ export function applyBackbuffer(canvas, gl, qs) {
     scale: canvas.width / BASE_W,
     cells: canvas.width / CELL_W,
     capped: false, explicit: false, floored: false, fallback: false,
+    // Called before the drawing buffer changes size, so whoever owns
+    // size-dependent GPU resources can drop them. main.js registers accFree
+    // here. Without it `set()` would be a trap: it resizes the canvas and the
+    // viewport while the feedback ping-pong pair keeps its old dimensions, and
+    // ACC_FS's texelFetch(ivec2(gl_FragCoord.xy)) then reads outside a stale
+    // texture -- a corner of the previous image, silently, with no GL error.
+    beforeResize: null,
     samples: gl.getParameter(gl.SAMPLES),
     penWidth: () => penWidth(state.scale),
     set: null,
@@ -253,6 +260,7 @@ export function applyBackbuffer(canvas, gl, qs) {
  * of a 2304x1728 buffer.
  */
 export function applySize(canvas, gl, state, pick) {
+  if (pick.w !== canvas.width || pick.h !== canvas.height) state.beforeResize?.(pick);
   canvas.width = pick.w;
   canvas.height = pick.h;
   gl.viewport(0, 0, pick.w, pick.h);
