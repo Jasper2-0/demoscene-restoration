@@ -4,7 +4,20 @@
 <style>
   html, body { margin: 0; height: 100%; background: #000; }
   body { display: grid; place-items: center; }
-  canvas { width: min(100vw, 133.333vh); height: min(75vw, 100vh); image-rendering: pixelated; }
+  /* Two contracts, one letterbox rule.
+       - no flag: the backbuffer is the 640x480 above and js/present.js writes
+         nothing at all. This is the verified artifact.
+       - ?remaster: present.js picks the largest budgeted 4:3 box in DEVICE
+         pixels, marks the canvas [data-remaster], and pins the CSS box inline
+         to w/dpr so the present is exactly 1:1.
+
+     `pixelated` is scoped to the un-flagged case. It keeps the 640x480 upscale
+     crisp, and at native resolution it is not merely redundant but harmful:
+     once the backing store is not an integer multiple of the CSS box in device
+     pixels it renders UNEVEN pixels, some three device px wide and some four.
+     At 640x480 that never happens; at native it always does. */
+  canvas { width: min(100vw, 133.333vh); height: min(75vw, 100vh); }
+  canvas:not([data-remaster]) { image-rendering: pixelated; }
   #status {
     position: fixed; inset: 0; display: grid; place-items: center;
     font: 500 14px/1.4 ui-sans-serif, system-ui, sans-serif;

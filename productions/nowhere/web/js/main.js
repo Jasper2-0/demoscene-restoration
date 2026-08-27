@@ -10,12 +10,17 @@
 //   ?keep=1        preserveDrawingBuffer, so a harness can read the frame back
 //                  in a LATER task than the one that drew it. Off by default:
 //                  it costs performance and the live page never needs it.
+//   ?remaster      render at the display's native resolution, locked to 4:3,
+//                  instead of the original's 640x480. Opt-in, and absent it
+//                  this page is byte-for-byte what it was. ?remaster=<width>
+//                  pins a size. See work/re/RESOLUTION.md.
 import { MiniD3D7, D3DTEX_MIPMAP } from './shared/minid3d7.js';
 import { Demo, SCREEN_WIDTH, SCREEN_HEIGHT } from './kernel.js';
 import { compileScript, buildMaterials } from './script.js';
 import { buildRegistry, ALL_PLUGINS, stubbedPlugins, portedPlugins } from './effects/registry.js';
 import { Texture, decodePcxAsAlpha } from './materials.js';
 import { loadZeu } from './zeu.js';
+import { applyBackbuffer } from './present.js';
 
 const params = new URLSearchParams(location.search);
 const PACK = 'assets/stv';
@@ -65,6 +70,29 @@ async function boot() {
   canvas.width = SCREEN_WIDTH;
   canvas.height = SCREEN_HEIGHT;
   const device = new MiniD3D7(canvas, { preserveDrawingBuffer: params.get('keep') === '1' });
+
+  // ---- ?remaster: how many pixels the show is drawn into.
+  //
+  // AFTER the device, not before, so the pick can be clamped against this
+  // context's own MAX_TEXTURE_SIZE / MAX_RENDERBUFFER_SIZE / MAX_VIEWPORT_DIMS.
+  // MiniD3D7 publishes its context (`device.gl`, used at :229 and :434 already),
+  // so there is no chicken-and-egg. sonnet orders it this way for the same
+  // reason; lost-vegas sizes first and has no hardware check at all, which is
+  // safe there only because of its hard 4x cap.
+  //
+  // setRenderScale is the whole of the rest. It keeps `uViewport` LOGICAL while
+  // the GL viewport covers the buffer, so nothing in scene.js or effects/ has
+  // to know: every `640, 480` in the camera path is consumed as an aspect RATIO
+  // (scene.js setProjection), and every XYZRHW coordinate is a literal in the
+  // 640x480 the demo was written against.
+  //
+  // NOTHING DRAWS BETWEEN HERE AND THE FIRST drawFrame(), so unlike lapsus --
+  // whose boot loading screen rendered into the corner of the buffer until the
+  // viewport was set as part of sizing -- there is no early-draw trap here. The
+  // loading overlay is a DOM <div>.
+  const present = applyBackbuffer(canvas, device.gl, params);
+  if (present.active) device.setRenderScale(present.scale);
+  present.afterResize = (pick) => device.setRenderScale(pick.scale);
 
   // The script and everything it includes.
   const rootText = await packText('script.txt');
@@ -483,8 +511,32 @@ async function boot() {
   }
 
   if (!stepped) {
+    // ---- follow the window, in the player only.
+    //
+    // Past the ?inspect=1 return above and inside !stepped deliberately: a
+    // sweep's backbuffer must be fixed for the life of the page or its samples
+    // are not reproducible. remaster-native drives resizes explicitly through
+    // __nowherePresent.set() instead.
+    //
+    // THE LISTENER NEVER TOUCHES GL. It sets a flag; the frame callback applies
+    // it, between frames. present.afterResize carries setRenderScale, so this
+    // is the whole of it -- there are no size-dependent GPU resources to free.
+    let pendingResize = false, resizeTimer = 0;
+    if (present.active) {
+      const onViewportChange = () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { pendingResize = true; }, 250);
+      };
+      // One shared timer, so entering fullscreen -- which fires both -- becomes
+      // a single apply. The pick re-reads devicePixelRatio when it runs, so
+      // dragging between displays is covered without a matchMedia watcher.
+      addEventListener('resize', onViewportChange);
+      addEventListener('fullscreenchange', onViewportChange);
+    }
+
     let last = performance.now();
     const frame = (now) => {
+      if (pendingResize) { pendingResize = false; present.set(null); }
       const dt = now - last; last = now;
       wallMs += dt;
       if (!demo.audio) showMs += dt;
