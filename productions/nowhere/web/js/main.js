@@ -11,9 +11,13 @@
 //                  in a LATER task than the one that drew it. Off by default:
 //                  it costs performance and the live page never needs it.
 //   ?remaster      render at the display's native resolution, locked to 4:3,
-//                  instead of the original's 640x480. Opt-in, and absent it
-//                  this page is byte-for-byte what it was. ?remaster=<width>
-//                  pins a size. See work/re/RESOLUTION.md.
+//                  instead of the original's 640x480. ?remaster=<width> pins
+//                  a size. See work/re/RESOLUTION.md.
+//   ?original      the verified artifact: 640x480, the configuration the
+//                  gates bless. THIS IS NO LONGER THE DEFAULT -- see THE
+//                  VIEWER DEFAULT in boot().
+//   ?embedded      strip the chrome for an iframe. The launcher stays: in an
+//                  iframe a gesture is the only way to start audio.
 import { MiniD3D7, D3DTEX_MIPMAP } from './shared/minid3d7.js';
 import { Demo, SCREEN_WIDTH, SCREEN_HEIGHT } from './kernel.js';
 import { compileScript, buildMaterials } from './script.js';
@@ -24,6 +28,30 @@ import { applyBackbuffer } from './present.js';
 
 const params = new URLSearchParams(location.search);
 const PACK = 'assets/stv';
+
+// THE LAUNCHER MUST NOT EXIST FOR A MEASUREMENT. baseline_golden.json -- 225
+// samples, medianR 0.9402, blessed 2026-08-24 -- was scored on ?inspect=1
+// against a page with no launcher on it, and verdict/disagree re-score against
+// it on EVERY gate run. So every harness flag forces the page into the
+// `playing` state here, at module scope, before a launcher line can run.
+//
+// These lived at the foot of boot() until the launcher landed. They move up
+// because applyBackbuffer() -- which now has to know whether this is a viewer
+// or a harness -- is called some 150 lines earlier than the old site.
+const inspect = params.get('inspect') === '1';
+const stepped = params.get('step') === '1';
+const seek = parseFloat(params.get('t') ?? '');
+const headless = inspect || stepped || Number.isFinite(seek);
+if (headless) {
+  document.body.classList.add('playing');
+  // ...and kill the transitions outright. `playing` is applied from module
+  // scope, but the launcher's 0.6 s fade still runs once from its initial
+  // computed opacity, so a harness sampling immediately after __ready caught
+  // it mid-fade at ~1e-3 to ~3e-2. A measurement page has no business
+  // animating at all; this makes the harness paths settle in one frame.
+  document.documentElement.classList.add('headless');
+}
+if (params.has('embedded')) document.documentElement.classList.add('embedded');
 
 const packText = async (path) => {
   const rel = String(path).replace(/^\.[\\/]/, '').replace(/\\/g, '/');
@@ -57,6 +85,12 @@ async function loadPackImage(path) {
  * cold load — indistinguishable from a broken page without this.
  */
 function makeOverlay() {
+  // index.html ships <div id="status"> as markup now, so the launcher can
+  // style it in place. Still created when absent, so a host embedding this
+  // module in its own page keeps working -- and so the early-exit paths below
+  // can go on calling overlay.remove() unconditionally.
+  const existing = document.getElementById('status');
+  if (existing) { existing.textContent = 'loading\u2026'; return existing; }
   const el = document.createElement('div');
   el.id = 'status';
   el.textContent = 'loading\u2026';
@@ -90,7 +124,24 @@ async function boot() {
   // whose boot loading screen rendered into the corner of the buffer until the
   // viewport was set as part of sizing -- there is no early-draw trap here. The
   // loading overlay is a DOM <div>.
-  const present = applyBackbuffer(canvas, device.gl, params);
+  // THE VIEWER DEFAULT IS NATIVE RESOLUTION; THE VERIFIED DEFAULT IS NOT.
+  //
+  // createPresenter decides on qs.has('remaster') alone
+  // (shared/present/js/backbuffer.js). That module is CHECKED-VENDORED into
+  // both lapsus and nowhere and 'npm run check:shared-runtime' gates the
+  // drift, so the flip is made HERE, by synthesising the query it is handed.
+  // The shared arithmetic is not touched.
+  //
+  // HEADLESS NEVER FLIPS, and that is the whole safety argument: every gate
+  // URL either pins ?remaster=<w> (remaster-native.mjs) or is a bare
+  // ?inspect=1, and remaster-inert.mjs asserts the bare case still yields
+  // present.active false, data-remaster null and a 640x480 canvas. ?original
+  // is the viewer's way back to that same configuration.
+  const presentParams = new URLSearchParams(params);
+  if (!headless && !params.has('remaster') && !params.has('original')) {
+    presentParams.set('remaster', '');
+  }
+  const present = applyBackbuffer(canvas, device.gl, presentParams);
   if (present.active) device.setRenderScale(present.scale);
   present.afterResize = (pick) => device.setRenderScale(pick.scale);
 
@@ -242,9 +293,7 @@ async function boot() {
     } catch { /* fall through to the silent clock below */ }
   }
 
-  const stepped = params.get('step') === '1';
-  const inspect = params.get('inspect') === '1';
-  const seek = parseFloat(params.get('t') ?? '');
+  // stepped / inspect / seek / headless are module-scope now; see the top.
   let showMs = Number.isFinite(seek) ? seek * 1000 : 0;
   let wallMs = 0;
 
@@ -556,20 +605,217 @@ async function boot() {
       overlay.remove();
       requestAnimationFrame(frame);
     };
-    if (demo.audio) {
-      demo.audio.play().then(start).catch(() => {
-        overlay.textContent = 'click to start';
-        overlay.style.cursor = 'pointer';
-        const go = () => {
-          document.removeEventListener('pointerdown', go);
-          demo.audio.play().catch(() => { demo.audio = null; });  // silent fallback
-          start();
-        };
-        document.addEventListener('pointerdown', go);
-      });
-    } else {
-      start();
+    // HEADLESS KEEPS THE OLD PATH, BYTE FOR BYTE. ?t= is a harness URL: it
+    // seeks and then continues into live playback, and three gates plus the
+    // inspector depend on that. The launcher below is purely additive, and
+    // reachable only from the plain URL.
+    if (headless) {
+      if (demo.audio) {
+        demo.audio.play().then(start).catch(() => {
+          overlay.textContent = 'click to start';
+          overlay.style.cursor = 'pointer';
+          const go = () => {
+            document.removeEventListener('pointerdown', go);
+            demo.audio.play().catch(() => { demo.audio = null; });  // silent fallback
+            start();
+          };
+          document.addEventListener('pointerdown', go);
+        });
+      } else {
+        start();
+      }
+      window.__ready = true;
+      return;
     }
+
+    // ---- the launcher, and nothing above this line knows it exists --------
+    //
+    // AUTOPLAY IS GONE HERE ON PURPOSE. Inside a click handler play() always
+    // resolves, so the 'click to start' fallback above is dead code on this
+    // path; keeping it would mean two competing ways to start the show. The
+    // cost is that tools/smoke-prod.mjs -- the only harness that loads the
+    // plain URL, and the one written because this page once shipped black --
+    // can no longer wait for the show to begin. It presses the button now,
+    // via prod.json's smoke.startSelector.
+    const startBtn = document.getElementById('start');
+    let running = false, paused = false, seeking = false, wakeLock = null;
+
+    // THE END IS THE SCRIPT'S, NOT A LITERAL. `system core exit` is what
+    // demo.step() reports false on (kernel.js), and schedule() above derives
+    // its part table from the same event.
+    const exitAt = compiled.events.find((x) => x.target === 'system' && x.param === 'core');
+    const SHOW_SECONDS = (exitAt?.timeMs ?? 206400) / 1000;
+
+    let sayTimer = 0;
+    const say = (text, ms = 1600) => {
+      clearTimeout(sayTimer);
+      overlay.textContent = text;
+      if (text && ms) sayTimer = setTimeout(() => { overlay.textContent = ''; }, ms);
+    };
+
+    // EVERY REPLAY MUST DETACH THE AUDIO FIRST.
+    //
+    // __demo.seek() always rewinds and re-runs the event ladder from 0, and
+    // the ladder's first entry is `system sound start`, which kernel.js
+    // applies by calling audio.play(). So a bare seek() starts the music --
+    // which is why the poster below would otherwise play the soundtrack
+    // behind the title screen, and why a backward seek would stack a second
+    // playback on top of the first. Detaching for the duration is the whole
+    // fix; the element is restored before anything can observe it missing.
+    const replayTo = (seconds) => {
+      const a = demo.audio;
+      demo.audio = null;
+      try { window.__demo.seek(seconds); } finally { demo.audio = a; }
+    };
+
+    const stop = (reason) => {
+      running = false; paused = false;
+      demo.audio?.pause();
+      document.body.classList.remove('playing');
+      document.body.classList.add('ended', 'poster');
+      startBtn.disabled = false;
+      startBtn.textContent = 'replay';
+      if (reason) say(reason, 2400);
+      wakeLock?.release?.().catch(() => {});
+      wakeLock = null;
+    };
+
+    // PAUSE FREEZES BOTH CLOCKS, OR NEITHER.
+    //
+    // The show clock is the MP3 and each effect's phase is the WALL clock at
+    // SPEED 30 (kernel.js). audio.pause() stops the first. If pause also
+    // stopped scheduling this callback, `last` would go stale and the next dt
+    // would be the entire pause -- handing every running effect
+    // pauseSeconds * 30 of phase in one step. That is the exact failure
+    // kernel.js records: a credits phase of 891 instead of 210.
+    //
+    // So the loop never stops. It re-anchors `last` on any frame it does not
+    // advance, and wallMs cannot absorb the gap. Backgrounding a tab is a
+    // DIFFERENT case and is already right: rAF stops while the audio keeps
+    // running, so on return dt is about the audio's own advance and the two
+    // clocks move together, which is what the original did.
+    const playerFrame = (now) => {
+      requestAnimationFrame(playerFrame);
+      if (pendingResize) { pendingResize = false; present.set(null); }
+      if (!running || paused || seeking) { last = now; return; }
+      const dt = now - last; last = now;
+      wallMs += dt;
+      if (!demo.audio) showMs += dt;
+      if (!demo.step(wallMs, demo.audio ? demo.showTimeMs() : showMs)) stop('the end');
+    };
+
+    async function begin() {
+      if (running) return;
+      document.body.classList.remove('ended');
+      document.body.classList.add('playing');
+      // RESET BEFORE play(). The rebuild blocks for a beat, and doing it here
+      // puts that beat under the launcher's fade instead of behind the first
+      // bar of music. The poster left the cursor at POSTER_SECONDS.
+      replayTo(0);
+      document.body.classList.remove('poster');
+      if (demo.audio) {
+        demo.audio.currentTime = 0;
+        try { await demo.audio.play(); }
+        catch { demo.audio = null; say('no audio, running on the wall clock', 2400); }
+      }
+      last = performance.now();          // re-anchor after every await
+      running = true; paused = false;
+      startBtn.textContent = 'play';
+      try { wakeLock = await navigator.wakeLock?.request('screen') ?? null; }
+      catch { wakeLock = null; }
+    }
+
+    const togglePause = () => {
+      if (!running || seeking) return;
+      paused = !paused;
+      if (paused) { demo.audio?.pause(); say('paused', 0); }
+      else { demo.audio?.play().catch(() => {}); say(''); }
+    };
+
+    // SEEK REWINDS IN BOTH DIRECTIONS, and that is not laziness.
+    //
+    // Backward is forced: applyEvents never rewinds its cursor, so a jump
+    // back would leave every `run false` already applied. Forward is a choice,
+    // and it is the one __demo.seek and the inspector's render() already made:
+    // an effect's phase only accrues while it is running, so carrying it
+    // forward leaves the current part animating N seconds behind the music for
+    // the rest of that part.
+    const seekBy = async (delta) => {
+      if (!running || seeking) return;
+      const from = demo.audio ? demo.showTimeMs() / 1000 : showMs / 1000;
+      const to = Math.max(0, Math.min(from + delta, SHOW_SECONDS - 0.05));
+      seeking = true;
+      say('seeking to ' + to.toFixed(0) + 's\u2026', 0);
+      demo.audio?.pause();
+      // Two frames, so the line is actually on screen before the replay
+      // blocks the main thread rather than after it.
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      replayTo(to);
+      if (demo.audio) {
+        demo.audio.currentTime = to;
+        try { await demo.audio.play(); } catch { /* gesture already spent */ }
+      }
+      last = performance.now();          // the replay was not wall time
+      seeking = false;
+      if (paused) { demo.audio?.pause(); say('paused', 0); } else say('');
+    };
+
+    const toggleFullscreen = async () => {
+      // present.js is already listening for fullscreenchange and re-picks the
+      // backbuffer, so there is nothing to do here but ask.
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen?.();
+      } catch { /* the browser refused; not worth saying so */ }
+    };
+
+    addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;   // never steal a shortcut
+      switch (e.key) {
+        case ' ': case 'Spacebar': e.preventDefault(); togglePause(); break;
+        case 'ArrowLeft':  e.preventDefault(); seekBy(-5); break;
+        case 'ArrowRight': e.preventDefault(); seekBy(5); break;
+        case 'f': case 'F': e.preventDefault(); toggleFullscreen(); break;
+        case 'Escape': if (!document.fullscreenElement && running) stop('stopped'); break;
+        case 'Enter': if (!running) begin(); break;
+      }
+    });
+    startBtn.addEventListener('click', () => { if (!running) begin(); });
+
+    // THE POSTER IS A REAL FRAME OF THE DEMO, AT 50 SECONDS: the sphere
+    // scene, a dark shattered ball over stevie's amber field.
+    //
+    // TWO MEASUREMENTS PICKED THIS, and both contradicted the obvious guess.
+    //
+    // The guess was 6.5s. Reasoning from script.txt alone it is the only
+    // type-free instant in the show -- every one of the eleven backgr plates
+    // has words painted into it (sphereback 'architects of the future',
+    // kubusback 'TWISTscientists', fireback 'threestate everywhere'), so the
+    // sole gap is sbs alone, between `sbs run true` at 0 and `creditsvic run
+    // true` at 8500. RENDERED, that window is black: mean luma 8.6 and a
+    // MAXIMUM of 41 across 1s..8.4s, because sbs is a plasma crushed by
+    // sbs2's vignette. No filter recovers a picture that is not there.
+    //
+    // The second guess was that a later instant would be expensive, since
+    // seek() always rewinds and replays. Measured, the cost is FLAT: 34 ms to
+    // 6.5s, 21 ms to 50s, 24 ms to 120s, 31 ms to 190s. Ticking is O(1) per
+    // running effect, so seek()'s reset prologue -- re-applying the PREDEMO
+    // events, which boot just paid anyway -- dominates the ticks entirely.
+    // That is why the poster is synchronous here where state-of-mind's needs
+    // 6 ms yielding slices, and why seekBy above needs none either.
+    //
+    // So the instant is free to be chosen on looks. 50s is the demo's
+    // strongest frame. It does carry sphereback's THREESTATE block at upper
+    // left; the launcher's scrim is weighted to sit on it, and the title is
+    // centred where the plate is empty.
+    const POSTER_SECONDS = 50;
+    document.body.classList.add('poster');
+    replayTo(POSTER_SECONDS);
+
+    startBtn.disabled = false;
+    startBtn.textContent = 'play';
+    say('');
+    requestAnimationFrame(playerFrame);
   } else {
     overlay.remove();
   }

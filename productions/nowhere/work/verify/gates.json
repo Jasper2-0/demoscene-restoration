@@ -203,6 +203,22 @@
       "timeoutMs": 1800000
     },
     {
+      "name": "launcher-inert",
+      "cmd": [
+        "node",
+        "productions/nowhere/work/verify/launcher-inert.mjs"
+      ],
+      "sabotage": {
+        "LAUNCHER_INERT_SABOTAGE": [
+          "poster",
+          "autostart",
+          "cover",
+          "pausewall"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
       "name": "front-to-back-sweep",
       "cmd": [
         "node",

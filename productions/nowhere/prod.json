@@ -97,10 +97,11 @@
     "clockExpr": "(window.__demo?.showMs ?? 0) / 1000",
     "freezeExpr": "window.__demo?.demo?.audio?.pause()",
     "settleSeconds": 2,
-    "liveSeconds": 6
+    "liveSeconds": 6,
+    "startSelector": "#start"
   },
   "status": {
-    "web": "none",
-    "pagesRepo": null
+    "web": "published",
+    "pagesRepo": "threestate_nowhere"
   }
 }

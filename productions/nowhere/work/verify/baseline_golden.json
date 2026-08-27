@@ -1,150 +1,130 @@
 {
   "production": "nowhere",
   "tag": null,
-  "blessedAt": "2026-08-24T01:12:17.936Z",
-  "fromRun": "2026-08-24T01:10:51.187Z",
+  "blessedAt": "2026-08-24T01:50:45.565Z",
+  "fromRun": "2026-08-24T01:50:43.522Z",
   "query": "?inspect=1",
   "capture": "productions/nowhere/work/reference/nowhere_ref.mkv",
   "captureSha256": "dc345d0c3f4bd3b0e09c39358b4467cefd5a16c9ff536e40b27d1a420ac5b65f",
   "step": 2,
   "samples": 225,
-  "medianR": 0.9181,
-  "medianRmse": 15.51,
+  "medianR": 0.9402,
+  "medianRmse": 11.52,
   "instrument": {
     "medianCeiling": 0.98,
-    "saturatedParts": 6,
+    "saturatedParts": 10,
     "partsWithCeiling": 33
   },
   "parts": [
     {
       "name": "creditsvic",
       "samples": 6,
-      "medianR": 0.6121,
+      "medianR": 0.6109,
       "medianRmse": 13.07,
       "meanOurs": 9.3,
       "meanRef": 5.9,
       "ceiling": 0.804,
-      "headroom": -0.1919
-    },
-    {
-      "name": "creditsstv",
-      "samples": 5,
-      "medianR": 0.6777,
-      "medianRmse": 9.19,
-      "meanOurs": 9,
-      "meanRef": 5.7,
-      "ceiling": 0.7295,
-      "headroom": -0.0518
-    },
-    {
-      "name": "kubus",
-      "samples": 6,
-      "medianR": 0.6926,
-      "medianRmse": 26.07,
-      "meanOurs": 82.5,
-      "meanRef": 80.1,
-      "ceiling": 0.8456,
-      "headroom": -0.153
-    },
-    {
-      "name": "kubusback",
-      "samples": 6,
-      "medianR": 0.6926,
-      "medianRmse": 26.07,
-      "meanOurs": 82.5,
-      "meanRef": 80.1,
-      "ceiling": 0.8456,
-      "headroom": -0.153
-    },
-    {
-      "name": "animmeter",
-      "samples": 6,
-      "medianR": 0.721,
-      "medianRmse": 25.13,
-      "meanOurs": 82.6,
-      "meanRef": 80.1,
-      "ceiling": 0.8456,
-      "headroom": -0.1246
+      "headroom": -0.1931
     },
     {
       "name": "sbs",
       "samples": 22,
-      "medianR": 0.8503,
-      "medianRmse": 9.24,
+      "medianR": 0.7489,
+      "medianRmse": 9.2,
       "meanOurs": 9,
       "meanRef": 5.7,
       "ceiling": 0.808,
-      "headroom": 0.0423
+      "headroom": -0.0591
+    },
+    {
+      "name": "animmeter",
+      "samples": 6,
+      "medianR": 0.7578,
+      "medianRmse": 22.22,
+      "meanOurs": 82.3,
+      "meanRef": 80.1,
+      "ceiling": 0.8456,
+      "headroom": -0.0878
+    },
+    {
+      "name": "kubus",
+      "samples": 6,
+      "medianR": 0.7578,
+      "medianRmse": 22.22,
+      "meanOurs": 82.3,
+      "meanRef": 80.1,
+      "ceiling": 0.8456,
+      "headroom": -0.0878
+    },
+    {
+      "name": "kubusback",
+      "samples": 6,
+      "medianR": 0.7578,
+      "medianRmse": 22.22,
+      "meanOurs": 82.3,
+      "meanRef": 80.1,
+      "ceiling": 0.8456,
+      "headroom": -0.0878
+    },
+    {
+      "name": "animbanner",
+      "samples": 6,
+      "medianR": 0.8821,
+      "medianRmse": 28.2,
+      "meanOurs": 214.4,
+      "meanRef": 214.4,
+      "ceiling": 0.9124,
+      "headroom": -0.0303
     },
     {
       "name": "greets",
       "samples": 6,
-      "medianR": 0.8586,
+      "medianR": 0.8821,
       "medianRmse": 28.2,
-      "meanOurs": 214.5,
+      "meanOurs": 214.4,
       "meanRef": 214.4,
       "ceiling": 0.9124,
-      "headroom": -0.0538
+      "headroom": -0.0303
     },
     {
       "name": "greetsback",
       "samples": 6,
-      "medianR": 0.8586,
+      "medianR": 0.8821,
       "medianRmse": 28.2,
-      "meanOurs": 214.5,
+      "meanOurs": 214.4,
       "meanRef": 214.4,
       "ceiling": 0.9124,
-      "headroom": -0.0538
-    },
-    {
-      "name": "slierten",
-      "samples": 6,
-      "medianR": 0.8991,
-      "medianRmse": 11.15,
-      "meanOurs": 215.4,
-      "meanRef": 218.1,
-      "ceiling": 1,
-      "headroom": -0.1009
-    },
-    {
-      "name": "sliertenback",
-      "samples": 6,
-      "medianR": 0.8991,
-      "medianRmse": 11.15,
-      "meanOurs": 215.4,
-      "meanRef": 218.1,
-      "ceiling": 1,
-      "headroom": -0.1009
+      "headroom": -0.0303
     },
     {
       "name": "animtext-2",
       "samples": 6,
-      "medianR": 0.9006,
-      "medianRmse": 11.15,
-      "meanOurs": 215.3,
+      "medianR": 0.9029,
+      "medianRmse": 11,
+      "meanOurs": 215.4,
       "meanRef": 218.1,
       "ceiling": 1,
-      "headroom": -0.0994
+      "headroom": -0.0971
     },
     {
-      "name": "kaleido",
+      "name": "slierten",
       "samples": 6,
-      "medianR": 0.916,
-      "medianRmse": 19.96,
-      "meanOurs": 206.7,
-      "meanRef": 167.8,
-      "ceiling": 0.9826,
-      "headroom": -0.0666
+      "medianR": 0.9029,
+      "medianRmse": 11,
+      "meanOurs": 215.4,
+      "meanRef": 218.1,
+      "ceiling": 1,
+      "headroom": -0.0971
     },
     {
-      "name": "kaleidoback",
+      "name": "sliertenback",
       "samples": 6,
-      "medianR": 0.916,
-      "medianRmse": 19.96,
-      "meanOurs": 206.7,
-      "meanRef": 167.8,
-      "ceiling": 0.9826,
-      "headroom": -0.0666
+      "medianR": 0.9029,
+      "medianRmse": 11,
+      "meanOurs": 215.4,
+      "meanRef": 218.1,
+      "ceiling": 1,
+      "headroom": -0.0971
     },
     {
       "name": "33",
@@ -167,184 +147,204 @@
       "headroom": -0.0453
     },
     {
-      "name": "animsignal",
-      "samples": 6,
-      "medianR": 0.9244,
-      "medianRmse": 19.59,
-      "meanOurs": 170.9,
-      "meanRef": 173.5,
-      "ceiling": 0.9946,
-      "headroom": -0.0702
-    },
-    {
-      "name": "smoke",
-      "samples": 6,
-      "medianR": 0.9244,
-      "medianRmse": 19.59,
-      "meanOurs": 170.9,
-      "meanRef": 173.5,
-      "ceiling": 0.9946,
-      "headroom": -0.0702
-    },
-    {
-      "name": "smokeback",
-      "samples": 6,
-      "medianR": 0.9244,
-      "medianRmse": 19.59,
-      "meanOurs": 170.9,
-      "meanRef": 173.5,
-      "ceiling": 0.9946,
-      "headroom": -0.0702
-    },
-    {
-      "name": "fireback",
-      "samples": 13,
-      "medianR": 0.9331,
-      "medianRmse": 24.29,
-      "meanOurs": 171,
-      "meanRef": 171.6,
-      "ceiling": 0.9676,
-      "headroom": -0.0345
-    },
-    {
-      "name": "332",
-      "samples": 6,
-      "medianR": 0.9338,
-      "medianRmse": 10.46,
-      "meanOurs": 193.7,
-      "meanRef": 194.6,
-      "ceiling": 1,
-      "headroom": -0.0662
-    },
-    {
-      "name": "flowerback2",
-      "samples": 6,
-      "medianR": 0.9347,
-      "medianRmse": 11.34,
-      "meanOurs": 193.8,
-      "meanRef": 194.6,
-      "ceiling": 1,
-      "headroom": -0.0653
+      "name": "creditsstv",
+      "samples": 5,
+      "medianR": 0.9353,
+      "medianRmse": 6.83,
+      "meanOurs": 9.1,
+      "meanRef": 5.7,
+      "ceiling": 0.7295,
+      "headroom": 0.2058
     },
     {
       "name": "endpic",
       "samples": 5,
-      "medianR": 0.9349,
-      "medianRmse": 10.55,
+      "medianR": 0.9354,
+      "medianRmse": 10.52,
       "meanOurs": 11.8,
       "meanRef": 8.5,
       "ceiling": 0.9999,
-      "headroom": -0.065
+      "headroom": -0.0645
     },
     {
       "name": "sbs-2",
       "samples": 5,
-      "medianR": 0.9353,
-      "medianRmse": 10.53,
+      "medianR": 0.9354,
+      "medianRmse": 10.52,
       "meanOurs": 11.8,
       "meanRef": 8.5,
       "ceiling": 0.9999,
-      "headroom": -0.0646
+      "headroom": -0.0645
     },
     {
-      "name": "animscale",
+      "name": "332",
       "samples": 6,
-      "medianR": 0.9371,
-      "medianRmse": 32.94,
-      "meanOurs": 130.3,
-      "meanRef": 129.4,
-      "ceiling": 0.98,
-      "headroom": -0.0429
+      "medianR": 0.941,
+      "medianRmse": 9.9,
+      "meanOurs": 193.8,
+      "meanRef": 194.6,
+      "ceiling": 1,
+      "headroom": -0.059
     },
     {
-      "name": "fire",
-      "samples": 13,
-      "medianR": 0.9506,
-      "medianRmse": 21.77,
-      "meanOurs": 171.4,
-      "meanRef": 171.6,
-      "ceiling": 0.9676,
-      "headroom": -0.017
-    },
-    {
-      "name": "animtext",
+      "name": "flowerback2",
       "samples": 6,
-      "medianR": 0.9574,
-      "medianRmse": 29.32,
-      "meanOurs": 130.2,
-      "meanRef": 129.4,
-      "ceiling": 0.98,
-      "headroom": -0.0226
+      "medianR": 0.941,
+      "medianRmse": 9.9,
+      "meanOurs": 193.8,
+      "meanRef": 194.6,
+      "ceiling": 1,
+      "headroom": -0.059
     },
     {
-      "name": "sphere",
+      "name": "animsignal",
       "samples": 6,
-      "medianR": 0.9574,
-      "medianRmse": 29.32,
-      "meanOurs": 130.2,
-      "meanRef": 129.4,
-      "ceiling": 0.98,
-      "headroom": -0.0226
+      "medianR": 0.9419,
+      "medianRmse": 16.23,
+      "meanOurs": 173.1,
+      "meanRef": 173.5,
+      "ceiling": 0.9946,
+      "headroom": -0.0527
     },
     {
-      "name": "sphereback",
+      "name": "smoke",
       "samples": 6,
-      "medianR": 0.9574,
-      "medianRmse": 29.32,
-      "meanOurs": 130.2,
-      "meanRef": 129.4,
-      "ceiling": 0.98,
-      "headroom": -0.0226
+      "medianR": 0.9419,
+      "medianRmse": 16.23,
+      "meanOurs": 173.1,
+      "meanRef": 173.5,
+      "ceiling": 0.9946,
+      "headroom": -0.0527
+    },
+    {
+      "name": "smokeback",
+      "samples": 6,
+      "medianR": 0.9419,
+      "medianRmse": 16.23,
+      "meanOurs": 173.1,
+      "meanRef": 173.5,
+      "ceiling": 0.9946,
+      "headroom": -0.0527
+    },
+    {
+      "name": "kaleido",
+      "samples": 6,
+      "medianR": 0.9532,
+      "medianRmse": 12.38,
+      "meanOurs": 188.2,
+      "meanRef": 167.8,
+      "ceiling": 0.9826,
+      "headroom": -0.0294
+    },
+    {
+      "name": "kaleidoback",
+      "samples": 6,
+      "medianR": 0.9532,
+      "medianRmse": 12.38,
+      "meanOurs": 188.2,
+      "meanRef": 167.8,
+      "ceiling": 0.9826,
+      "headroom": -0.0294
     },
     {
       "name": "creditssrx",
       "samples": 6,
-      "medianR": 0.9626,
-      "medianRmse": 10.12,
+      "medianR": 0.9663,
+      "medianRmse": 13.28,
       "meanOurs": 9.3,
       "meanRef": 6,
       "ceiling": 0.9987,
-      "headroom": -0.0361
+      "headroom": -0.0324
     },
     {
-      "name": "animbanner",
-      "samples": 6,
-      "medianR": 0.9779,
-      "medianRmse": 16.47,
-      "meanOurs": 214.4,
-      "meanRef": 214.4,
-      "ceiling": 0.9124,
-      "headroom": 0.0655
+      "name": "fire",
+      "samples": 13,
+      "medianR": 0.9767,
+      "medianRmse": 14.09,
+      "meanOurs": 172.5,
+      "meanRef": 171.6,
+      "ceiling": 0.9676,
+      "headroom": 0.0091
+    },
+    {
+      "name": "fireback",
+      "samples": 13,
+      "medianR": 0.9767,
+      "medianRmse": 14.09,
+      "meanOurs": 172.5,
+      "meanRef": 171.6,
+      "ceiling": 0.9676,
+      "headroom": 0.0091
     },
     {
       "name": "animshooter",
       "samples": 6,
-      "medianR": 0.9844,
-      "medianRmse": 14.13,
+      "medianR": 0.9864,
+      "medianRmse": 11.56,
       "meanOurs": 178.6,
       "meanRef": 178.4,
       "ceiling": 0.9853,
-      "headroom": -0.0009
+      "headroom": 0.0011
     },
     {
       "name": "boarderback",
       "samples": 6,
-      "medianR": 0.9844,
-      "medianRmse": 14.13,
+      "medianR": 0.9864,
+      "medianRmse": 11.56,
       "meanOurs": 178.6,
       "meanRef": 178.4,
       "ceiling": 0.9853,
-      "headroom": -0.0009
+      "headroom": 0.0011
     },
     {
       "name": "boarderplay",
       "samples": 6,
-      "medianR": 0.9844,
-      "medianRmse": 14.13,
+      "medianR": 0.9864,
+      "medianRmse": 11.56,
       "meanOurs": 178.6,
       "meanRef": 178.4,
       "ceiling": 0.9853,
-      "headroom": -0.0009
+      "headroom": 0.0011
+    },
+    {
+      "name": "animscale",
+      "samples": 6,
+      "medianR": 0.9908,
+      "medianRmse": 9.99,
+      "meanOurs": 130.3,
+      "meanRef": 129.4,
+      "ceiling": 0.98,
+      "headroom": 0.0108
+    },
+    {
+      "name": "animtext",
+      "samples": 6,
+      "medianR": 0.9908,
+      "medianRmse": 9.99,
+      "meanOurs": 130.3,
+      "meanRef": 129.4,
+      "ceiling": 0.98,
+      "headroom": 0.0108
+    },
+    {
+      "name": "sphere",
+      "samples": 6,
+      "medianR": 0.9908,
+      "medianRmse": 9.99,
+      "meanOurs": 130.3,
+      "meanRef": 129.4,
+      "ceiling": 0.98,
+      "headroom": 0.0108
+    },
+    {
+      "name": "sphereback",
+      "samples": 6,
+      "medianR": 0.9908,
+      "medianRmse": 9.99,
+      "meanOurs": 130.3,
+      "meanRef": 129.4,
+      "ceiling": 0.98,
+      "headroom": 0.0108
     }
   ]
 }
