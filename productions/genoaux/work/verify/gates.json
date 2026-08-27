@@ -53,7 +53,7 @@
     },
     {
       "name": "matrices-vs-trace",
-      "note": "The animation evaluator against the engine's own composed node matrices, recovered by apitrace (WINEDEBUG=+opengl logs glMultMatrixf's argument as a pointer and cannot carry them). Show time is not assumed: it is fitted as one unknown per layer and every node in that layer is then checked against that single value, so 4 meshes x 12 elements constrain 1 degree of freedom. This is what catches a wrong TANGENT, which track-properties cannot. Coverage caveat: the recording spans show frames 0..1617, so the LAST-key endpoint formula (FUN_00408ac0) is never exercised, and the =endpoints sabotage is caught on only 1 of 30 layers because an end tangent matters only where an end segment is sampled.",
+      "note": "The animation evaluator against the engine's own composed node matrices, recovered by apitrace (WINEDEBUG=+opengl logs glMultMatrixf's argument as a pointer and cannot carry them). Show time is not assumed: it is fitted as one unknown per layer and every node in that layer is then checked against that single value, so 4 meshes x 12 elements constrain 1 degree of freedom. The stream comes from scene.js itself through a recording stub, not from a walk reimplemented in the test. TWO recordings, at [mp3] offset 0 and offset 100, cover show frames 0..4000 — all three segments of a track keyed at 0/1500/3001/4000 — so the first-key endpoint, both interior formulas and the last-key endpoint are each exercised. Sampling the second segment is what exposed the out-tangent time-ratio defect.",
       "cmd": [
         "node",
         "shared/haujobb/test/matrices-vs-trace.mjs",

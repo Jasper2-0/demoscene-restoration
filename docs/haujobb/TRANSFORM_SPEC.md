@@ -155,15 +155,23 @@ relative to `first.out`.
 places:
 
 ```
-ratio = dtPrev / (dtPrev + dtNext)
-w     = (tension − 1) · ( (ratio − ½)·(1 − |continuity|) + ½ )
-
 A = slerp(q[i], q[i−1], (bias + 1) · (−⅓))
 B = slerp(q[i], q[i+1], (1 − bias) · (+⅓))
 
-in [i] = slerp(q[i], slerp(A, B, (1 + continuity)/2), +2w)
-out[i] = slerp(q[i], slerp(A, B, (1 − continuity)/2), −2w)
+adj(r) = (r − ½)·(1 − |continuity|) + ½
+wIn    = (tension − 1) · adj( dtPrev / (dtPrev + dtNext) )
+wOut   = (tension − 1) · adj( dtNext / (dtPrev + dtNext) )     <-- NOT the same ratio
+
+in [i] = slerp(q[i], slerp(A, B, (1 + continuity)/2), +2·wIn)
+out[i] = slerp(q[i], slerp(A, B, (1 − continuity)/2), −2·wOut)
 ```
+
+**The two time ratios are complements, not a shared term.** `FUN_00408b40` divides by
+`dtPrev`, `FUN_00408e40` by `dtNext`. They coincide exactly when keys are evenly
+spaced, which is why using `dtPrev` for both passed every check until a recording
+reached the *second* segment of a track keyed at 0/1500/3001/4000 — 1500 against 1501
+differ by 3.3e-4 in the ratio and about 1e-5 in the resulting matrix. The scalar
+precompute (`FUN_004150f0`) has the same asymmetry.
 
 The `+2` and `−2` are literal constants in the binary (`_DAT_0043cc28 = −2`), and the
 continuity sign flips between the two. **That the pair are exact mirrors through
@@ -250,8 +258,11 @@ that reproduces those matrices in submission order is right for a reason that ca
 pointed at; one that does not can be diffed element by element, offline, before a
 pixel is rasterised.
 
-Recorded 2026-08-27: 1,487,318 calls over a 70 s capture, the first apitrace run on
-this production. `tools/winebox/extract-matrices.mjs` turns the dump into a per-frame,
+Recorded 2026-08-27: 1,487,318 calls over a 70 s capture at `[mp3]` offset 0, and a
+second run at offset 100. Together they cover show frames **0..4000** — all three
+segments of a track keyed at 0/1500/3001/4000 — so the first-key endpoint, both
+interior formulas and the last-key endpoint are each exercised. Median residual
+3.4e-7 over 55 scene layers. `tools/winebox/extract-matrices.mjs` turns the dump into a per-frame,
 per-layer artifact — measured on that recording: **240 frames, 1,680 layers, 17,280
 node matrices**, with each layer's `gluPerspective` projection and `gluLookAt` view
 kept separate from the node transforms.

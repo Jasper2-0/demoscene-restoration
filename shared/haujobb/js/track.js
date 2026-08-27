@@ -16,10 +16,14 @@
 // `buildTangents` reproduces that pass; `evalTrack`/`evalRotation` then read what it
 // stored. Doing it in the other order is what makes the endpoints wrong.
 //
-// NOT YET VERIFIED AGAINST THE ORIGINAL. The oracle exists — the engine's own
-// composed node matrices, recovered by tools/winebox/extract-matrices.mjs — but the
-// comparison is not written. Until it is, treat this as a careful transcription and
-// not as a checked one.
+// VERIFIED AGAINST THE ORIGINAL by shared/haujobb/test/matrices-vs-trace.mjs, which
+// reconciles what this computes with the engine's own composed node matrices. Two
+// recordings, at [mp3] offset 0 and offset 100, cover all three segments of a track
+// whose keys sit at 0/1500/3001/4000 — so the first-key endpoint, both interior
+// formulas and the last-key endpoint are each exercised. Median residual 3.1e-7.
+//
+// The out-tangent's time ratio was WRONG until the second segment was sampled: see
+// buildRotationTangents. Nothing else here has been found wanting.
 
 /** ACE-era engines store the quaternion as (w, x, y, z); so does the .HJB file. */
 const dot4 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
@@ -136,11 +140,20 @@ function buildRotationTangents(keys) {
   for (let i = 1; i < keys.length - 1; i++) {
     const p = keys[i - 1], k = keys[i], q = keys[i + 1];
     const T = tcb(k, TENSION), C = tcb(k, CONTINUITY), B = tcb(k, BIAS);
-    const w = (T - 1) * timeAdj(k, k.frame - p.frame, q.frame - k.frame);
+    const dtPrev = k.frame - p.frame, dtNext = q.frame - k.frame;
+    // THE TIME RATIO IS NOT THE SAME FOR THE TWO TANGENTS. FUN_00408b40 divides by
+    // dtPrev and FUN_00408e40 by dtNext — complements, not a shared term. They
+    // coincide only when the keys are evenly spaced, which is why using dtPrev for
+    // both survived every check until a recording reached the second segment of a
+    // track whose keys sit at 0/1500/3001/4000: 1500 against 1501 differ by 3.3e-4
+    // in the ratio and about 1e-5 in the matrix. The scalar path below always had
+    // this right; only rotation did not.
+    const wIn  = (T - 1) * timeAdj(k, dtPrev, dtNext);
+    const wOut = (T - 1) * timeAdj(k, dtNext, dtPrev);
     const A = slerp(k.v, p.v, (B + 1) * (-1 / 3));
     const D = slerp(k.v, q.v, (1 - B) * (1 / 3));
-    k.in  = slerp(k.v, slerp(A, D, (1 + C) / 2), 2 * w);
-    k.out = slerp(k.v, slerp(A, D, (1 - C) / 2), -2 * w);
+    k.in  = slerp(k.v, slerp(A, D, (1 + C) / 2), 2 * wIn);
+    k.out = slerp(k.v, slerp(A, D, (1 - C) / 2), -2 * wOut);
   }
 
   const a = keys[0], b = keys[1];

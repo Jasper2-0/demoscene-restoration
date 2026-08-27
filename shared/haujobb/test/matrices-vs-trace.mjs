@@ -66,19 +66,21 @@ const SABOTAGE = process.env.MATRICES_TRACE_SABOTAGE ?? '';
 // tolerance tight enough for rotation would be measuring the recorder's decimal
 // formatting rather than the evaluator. Errors are divided by max(1, |engine value|):
 // unchanged for rotation, scaled to a relative error for translation.
-// 3e-5, and the headroom is DECLARED rather than quietly taken. Five of the six
-// recorded frames reconcile at ~1e-7. The sixth sits at 1.15e-5, and it is the only
-// sample past Silhuets' first key interval (keys at 0/1500/3001/4000; the fitted
-// times are 0, 339, 681, 987, 1295 and 1617), so it is the only one exercising
-// key[1].out rather than key[1].in. That points at an asymmetry in the out-tangent
-// transcription — the continuity sign flip between FUN_00408b40 and FUN_00408e40 —
-// but with one sample it is a lead, not a finding; a recording that reaches further
-// into the show would settle it.
+// 1e-5. The median residual is 3.12e-7 and the worst is 2.44e-6.
 //
-// The MEDIAN is printed beside the worst for exactly this reason: a regression in the
-// well-behaved population would move the median even while hiding under this
-// outlier's headroom.
-const TOL = 3e-5;
+// This was 3e-5 for one commit, to accommodate a single frame at 1.15e-5 — the only
+// recorded sample past the first key interval, and so the only one exercising an
+// out-tangent. Following that lead found a real defect: FUN_00408b40 divides its time
+// term by dtPrev and FUN_00408e40 by dtNext, and the rotation path was using dtPrev
+// for both. The two coincide when keys are evenly spaced, which is why nothing caught
+// it until a track with keys at 0/1500/3001/4000 was sampled in its second segment.
+// Fixing it moved that frame to 2.44e-6 and left the median untouched, which is the
+// shape a correct fix has.
+//
+// The MEDIAN is printed beside the worst so a regression in the well-behaved
+// population cannot hide under the worst case's headroom — that is how the defect
+// above became visible in the first place.
+const TOL = 1e-5;
 const MIN_LAYERS = 20;    // 6 frames x at least 4 scene layers; below this it proves little
 
 const oracle = JSON.parse(readFileSync(oraclePath, 'utf8'));
