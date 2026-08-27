@@ -122,6 +122,21 @@
           "loadfullscreen"
         ]
       }
+    },
+    {
+      "name": "clock-properties",
+      "note": "The show clock is a WALL clock anchored to the audio, not the audio clock: between anchors, drift does not move the show. And the re-anchor is OPPORTUNISTIC, offered only when a part ends and at most every ten seconds — so Genoaux, whose first part runs 144 s, anchors once and free-runs, while We Are's 273 parts would re-anchor almost continuously. A port that reads the audio every frame, or re-anchors on a timer, is smoother than the original and wrong in a way no still frame shows. Wall and audio are driven apart on purpose to tell them apart.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/clock-properties.mjs"
+      ],
+      "sabotage": {
+        "CLOCK_PROPERTIES_SABOTAGE": [
+          "audioclock",
+          "periodic",
+          "noskip"
+        ]
+      }
     }
   ]
 }
