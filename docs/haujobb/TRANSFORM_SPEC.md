@@ -1,0 +1,270 @@
+# The Haujobb node transform, read from Genoaux.exe
+
+Everything below was read out of `Genoaux.exe` on 2026-08-27 and is kept in
+[`re/eval.c`](re/eval.c), [`re/camera.c`](re/camera.c) and [`re/drawers.c`](re/drawers.c).
+Addresses are Genoaux VAs; **do not assume they resolve in another production's
+executable** — the older files in `re/` come from Moments.exe.
+
+This is the spec a renderer implements. It is not implemented yet: the reader in
+`shared/haujobb/` parses these tracks correctly and **evaluates them wrongly**, in the
+two ways recorded in `shared/haujobb/README.md`.
+
+---
+
+## 1. What a node produces
+
+Each node holds a composed 4×4 at `+0x54` and a position at `+0x48`. The draw pass
+(`FUN_00412e20` opaque, `FUN_00412eb0` blended) does nothing but replay it:
+
+```
+glPushMatrix()
+glMultMatrixf(node + 0x54)
+if (visible() && node[0x2e] == 0) draw()
+recurse into children
+glPopMatrix()
+```
+
+So the whole of "animation" is: build that matrix from three tracks.
+
+### Matrix layout at `+0x54` — column-major, GL order
+
+| offset | element | value |
+|---|---|---|
+| `+0x54 +0x58 +0x5c` | m0 m1 m2 | column 0, scaled by **sx** |
+| `+0x60` | m3 | `0` |
+| `+0x64 +0x68 +0x6c` | m4 m5 m6 | column 1, scaled by **sy** |
+| `+0x70` | m7 | `0` |
+| `+0x74 +0x78 +0x7c` | m8 m9 m10 | column 2, scaled by **sz** |
+| `+0x80` | m11 | `0` |
+| `+0x84 +0x88 +0x8c` | m12 m13 m14 | position (also mirrored at `+0x48`) |
+| `+0x90` | m15 | `1.0` |
+
+Scale is applied **per column**, i.e. `M = R · diag(sx, sy, sz)` — scale first, then
+rotate. `glMultMatrixf` takes this verbatim; no transpose.
+
+---
+
+## 2. The three tracks
+
+A node samples, at show time `t`:
+
+| track | node offset | sampler | result |
+|---|---|---|---|
+| position | inline (cursor `+0x2c`, keys `+0x38`, count `+0x3c`) | cubic Hermite | 3 floats → `+0x48` |
+| **rotation** | `+0xd4` | `FUN_00408740` | quaternion → the 3×3 block |
+| scale | `+0xf4` | `FUN_00414ab0` | 3 floats → the column scales |
+
+`FUN_004153c0` is the same sampler for a lone scalar (the camera's fov and roll).
+
+### 2a. The keyframe cursor
+
+Every sampler shares one preamble: a **stateful** index, advanced forward while the
+next key's frame is `<= t`, then walked back while the current key's frame is `> t`.
+It is stored back into the track. A stateless binary search reaches the same segment
+for monotonic time; the cursor exists so sequential playback is O(1).
+
+**Early-out:** if `nkeys == 1`, or the cursor sits on the last key, return that key's
+value with no interpolation. The TCB slots of a single-key track hold exporter
+garbage — this is why trusting them corrupts the simplest tracks.
+
+### 2b. Hermite, for scalar and point3
+
+Tangents are **not** computed at sample time. They were written onto each key at load.
+
+```
+u  = (t - a.frame) / (b.frame - a.frame)
+u2 = u*u ;  u3 = u2*u
+
+value = (u3 - u2)         * b.inTangent
+      + (3*u2 - 2*u3)     * b.value
+      + (2*u3 - 3*u2 + 1) * a.value
+      + (u3 - 2*u2 + u)   * a.outTangent
+```
+
+Runtime key layout — scalar: `+0x04` frame, `+0x1c` in, `+0x20` value, `+0x24` out.
+Point3: `+0x04` frame, `+0x1c…` in, `+0x28…` value, `+0x34…` out.
+
+---
+
+## 3. Rotation
+
+### 3a. The primitive — slerp (`FUN_00409140`)
+
+```
+θ = acos(dot(a, b))            // via the CRT, argument arrives in ST0
+out = a · sin(θ(1-u))/sin(θ)  +  b · sin(θ·u)/sin(θ)
+```
+
+**No shortest-arc sign flip.** The engine does not negate `b` when the dot product is
+negative. Preserve that; adding the usual guard changes the animation.
+
+There is also **no guard for θ → 0**. `sin(θ)` in the denominator is undefined for
+identical quaternions, and the decompile shows no special case. An implementation has
+to choose something; returning `a` is the limit, and that choice must be recorded as
+a deviation rather than passed off as the original's behaviour.
+
+### 3b. The evaluator (`FUN_00408740`) — six slerps, three levels
+
+Over the four control points of the segment — `value[i]`, `out[i]`, `in[i+1]`,
+`value[i+1]` — de Casteljau, **with the same `u` at every level**:
+
+```
+q0 = slerp(value[i],  out[i],     u)
+q1 = slerp(out[i],    in[i+1],    u)
+q2 = slerp(in[i+1],   value[i+1], u)
+
+r0 = slerp(q0, q1, u)
+r1 = slerp(q1, q2, u)
+
+result = slerp(r0, r1, u)
+```
+
+This is plain de Casteljau on a cubic quaternion Bézier — **not** the `2u(1−u)` outer
+parameter that textbook *squad* uses.
+
+Runtime rotation-key layout: `+0x04` frame, `+0x08` tension, `+0x0c` continuity,
+`+0x10` bias, `+0x1c…` in-tangent quaternion, `+0x2c…` value quaternion, `+0x3c…`
+out-tangent quaternion. On disk the key is still the 40-byte
+`{frame, tcb[5], quat[4]}` the reader already parses, quaternion in **(w, x, y, z)**
+order — the tangents are built at load.
+
+### 3c. The load-time tangent precompute (`FUN_004082d0`)
+
+Three cases:
+
+| keys | behaviour |
+|---|---|
+| 1 | nothing written; the evaluator's early-out returns the value |
+| 2 | `key0.out = slerp(q0, q1, (1 − t0)·⅓)`; `key1.in = slerp(q1, q0, (1 − t1)·⅓)` — **note the reversed pair** on the second |
+| ≥3 | first key → `FUN_00408a40`, interior → `FUN_00408b40`, last → `FUN_00408ac0` |
+
+**Endpoints, transcribed:**
+
+```
+first.out = slerp(q_first, q_next,  (1 − tension) · (bias·continuity + 1) · ⅓)
+last.in   = slerp(q_last,  q_prev,  (1 − tension) · (1 − bias·continuity) · ⅓)
+```
+
+with `tension`, `continuity`, `bias` read from that key. Note `last.in` slerps from
+the last quaternion **toward** the previous one — the argument pair is swapped
+relative to `first.out`.
+
+**Interior (`FUN_00408b40`) — NOT TRANSCRIBED.** It is a chain of slerps whose weights
+use `(bias + 1)·(−⅓)`, `(1 − bias)·⅓`, `(continuity + 1)·½`, and a Kochanek-Bartels
+time-adjustment of the shape
+
+```
+(tension − 1) · ( (dtPrev/(dtNext + dtPrev) − ½)·(1 − |continuity|) + ½ )
+```
+
+The body is 90 lines of register-shuffled decompiler output and reading it correctly
+by eye is exactly the kind of transcription that produces a plausible, wrong
+implementation. It is in `re/eval.c`; it must be checked against §6, not against
+someone's reading of it.
+
+**One mercy:** every TCB float in every multi-key track across all 252 corpus files is
+`0.0`. With `tension = continuity = bias = 0` the endpoint weights above both collapse
+to `⅓`, and the interior weights collapse likewise. The formulas still have to be
+implemented, but **no shipped scene can exercise the TCB terms**, so they cannot be
+validated against this corpus either — implement them, and do not claim they are
+verified.
+
+---
+
+## 4. Quaternion → matrix, with a √2 pre-scale
+
+Before building the matrix, **all four quaternion components are multiplied by
+√2** (`1.41421354`). That is what removes the factor of 2 from every product below —
+`2xy` becomes `x'y'`.
+
+With `q' = √2·(w, x, y, z)` and scales `(sx, sy, sz)`:
+
+```
+m0  = (1 − y'² − z'²) · sx      m4  = (w'z' + y'x') · sy      m8  = (z'x' − w'y') · sz
+m1  = (y'x' − w'z')  · sx      m5  = (1 − x'² − z'²) · sy    m9  = (x'w' + z'y') · sz
+m2  = (w'y' + z'x')  · sx      m6  = (z'y' − x'w')  · sy     m10 = (1 − x'² − y'²) · sz
+```
+
+Transcribe the signs exactly. This is the transpose of the convention many references
+print, and "fixing" it inverts every rotation.
+
+---
+
+## 5. The camera (`FUN_00410e90`)
+
+```
+glMatrixMode(GL_PROJECTION); glLoadIdentity();
+gluPerspective(fovTrack(t) · 360/π, aspect, near, far);
+gluLookAt(eye, target, up);          // up rotated by the roll track
+glMatrixMode(GL_MODELVIEW); glLoadIdentity();
+```
+
+Two consequences:
+
+- **`gluLookAt` lands on GL_PROJECTION**, and MODELVIEW is identity at the start of
+  every layer. The view lives in the projection matrix. Put the camera in the
+  modelview and the picture looks right until something *reads* the modelview —
+  lighting and sphere-map texgen, both of which this family uses.
+- The `glMultMatrixd` that `WINEDEBUG=+opengl` logs as a bare pointer is
+  `gluPerspective`'s output, so it is four scalars, not sixteen opaque doubles.
+  Counted: 865 `glMatrixMode(GL_PROJECTION)` against 864 `glMultMatrixd`, one per layer.
+
+The `360/π` factor is measured (`_DAT_0043cd78 = 360`, `_DAT_0043cd70 = 1/π`). Reading
+it as "the track holds a half-angle in radians and this yields the full angle in
+degrees" is **inferred**, not established.
+
+The eye position comes from the camera's own point3 track; the target is a separate
+node linked **by identical name**, sampled through its own update.
+
+---
+
+## 6. How to verify an implementation
+
+Do not verify this by re-reading the decompile. The engine's own answers are
+recordable:
+
+`tools/winebox/record-apitrace.sh` on `Genoaux.exe` yields the composed node matrices
+in full — `WINEDEBUG=+opengl` logs `glMultMatrixf`'s argument as a pointer, but
+apitrace serialises the pointed-at floats:
+
+```
+159190 glMultMatrixf(m = {0.992547, -0.01590634, -0.1208195, 0, …})
+159197 glMultMatrixf(m = {1, -0, 0, 0, …, -723.9492, -3.875, 22.97601, 1})
+```
+
+That is ground truth for the whole chain at once — cursor, Hermite, tangent
+precompute, de Casteljau, √2 pre-scale, column scaling and layout. An implementation
+that reproduces those matrices in submission order is right for a reason that can be
+pointed at; one that does not can be diffed element by element, offline, before a
+pixel is rasterised.
+
+Recorded 2026-08-27: 1,487,318 calls over a 70 s capture, the first apitrace run on
+this production. `tools/winebox/extract-matrices.mjs` turns the dump into a per-frame,
+per-layer artifact — measured on that recording: **240 frames, 1,680 layers, 17,280
+node matrices**, with each layer's `gluPerspective` projection and `gluLookAt` view
+kept separate from the node transforms.
+
+**Each node's matrix is submitted three times per layer.** The extracted stream shows
+groups of six repeating three times in an 18-matrix layer, and it matches the three
+functions that emit `glMultMatrixf` — `FUN_00412c90`, `FUN_00412e20` (opaque) and
+`FUN_00412eb0` (blended). A port that submits each node once will not be wrong on
+screen, but it will not line up against this artifact either; pair against one pass,
+or reproduce all three.
+
+Pair **by submission order**, never by matrix content: several of these nodes are axis
+aligned and agree to several decimals, so content-pairing would match the wrong node
+and read as success.
+
+---
+
+## Constants
+
+| symbol | value |
+|---|---|
+| `_DAT_0043cc20` | `1/3` |
+| `_DAT_0043cc24` | `−1/3` |
+| `_DAT_0043c658` | `1/2` |
+| `_DAT_0043c668` | `3.0` |
+| `_DAT_0043c71c`, `_DAT_0043c548` | `1.0` |
+| `_DAT_0043cc90` | `√2` (the quaternion pre-scale) |
+| `_DAT_0043cd78`, `_DAT_0043cd70` | `360`, `1/π` |

@@ -236,6 +236,37 @@ export function parseHjb(input, { source = '<HJB>' } = {}) {
 }
 
 /**
+ * KNOWN DEFECT, measured 2026-08-27 against Genoaux.exe — see docs/haujobb/re/eval.c.
+ *
+ * The engine does NOT compute tangents at sample time. `FUN_004153c0` (scalar) and
+ * `FUN_00414ab0` (point3) read tangents that were STORED on each key at load, in the
+ * layout { +0x04 frame, +0x1c inTangent, +0x20/+0x28 value, +0x24/+0x34 outTangent },
+ * and evaluate exactly this Hermite basis:
+ *
+ *   (u3-u2)*b.in + (3u2-2u3)*b.value + (2u3-3u2+1)*a.value + (u3-2u2+u)*a.out
+ *
+ * which is the basis below. For an INTERIOR segment with every TCB zero — i.e. all
+ * shipped data — the stored tangent equals 0.5*(next - prev), so the Catmull-Rom
+ * shortcut here agrees exactly.
+ *
+ * AND IT IS NOT HOW ROTATION IS EVALUATED AT ALL. A rotation track's four floats are
+ * a quaternion, and the engine (`FUN_00408740`) runs SIX SLERPS IN THREE DE CASTELJAU
+ * LEVELS over the control points { value[i], out[i], in[i+1], value[i+1] } — the slerp
+ * primitive being acos(dot) with NO shortest-arc sign flip. The component-wise Hermite
+ * below is not slerp and does not renormalise, so every rotation it returns is wrong
+ * by an amount that grows with the arc. Genoaux alone has nine multi-key rot tracks.
+ * Callers that need rotation must not use this function until that path is written.
+ *
+ * IT DOES NOT AGREE AT THE ENDS EITHER. The Kochanek-Bartels precompute has separate
+ * first-key and last-key formulas (the classic 1.5*(v1-v0) - 0.5*m1 shape), while the
+ * `?? a` / `?? b` clamping below yields 0.5*(v1-v0). So the FIRST and LAST segment of
+ * every track are wrong, and on a 4-key rotation track — which Genoaux has nine of —
+ * that is two segments in three.
+ *
+ * Not fixed here on purpose: fixing it means porting the load-time KB precompute, and
+ * this repo does not land a behaviour change without a gate that fails on the defect.
+ * hjb-vs-oracle checks structure, not evaluation, so it cannot see this.
+ *
  * Sample a track at a frame. Reproduces the engine's own early-outs.
  * Interpolation is cubic Hermite over Kochanek-Bartels tangents computed at load;
  * with every shipped TCB zero this reduces to Catmull-Rom, which is what the
