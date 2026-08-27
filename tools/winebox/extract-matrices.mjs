@@ -134,4 +134,27 @@ if (out && out !== true) {
   writeFileSync(out, JSON.stringify(frames));
   console.log(`wrote ${out} (${frames.length} frames)`);
 }
+
+// A committable subset. The full artifact is tens of MB and needs Docker plus the
+// original to regenerate; a gate has to run without either. Each node's matrix is
+// submitted three times per layer and the three are identical, so only the first is
+// kept — that is a deduplication of exact repeats, not a sample of them.
+const sample = opt('sample-out');
+if (sample && sample !== true) {
+  const want = (opt('frames') ?? '').split(',').map(Number).filter((n) => Number.isFinite(n));
+  const picked = (want.length ? want : [0]).filter((i) => frames[i]);
+  const reduced = picked.map((i) => ({
+    frame: i,
+    viewport: frames[i].viewport,
+    layers: frames[i].layers.map((l) => {
+      const n = l.models.length;
+      // Keep the first of the three identical submissions, and say how many there
+      // were so a port that submits a different number is not silently accepted.
+      const per = n && n % 3 === 0 ? n / 3 : n;
+      return { viewport: l.viewport, submissions: n, models: l.models.slice(0, per) };
+    }),
+  }));
+  writeFileSync(sample, JSON.stringify(reduced, null, 1) + '\n');
+  console.log(`wrote ${sample} (${reduced.length} frames, first submission per node)`);
+}
 process.exit(0);
