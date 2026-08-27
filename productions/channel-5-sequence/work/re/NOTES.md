@@ -65,6 +65,43 @@ declined this one, so it rests on unrar alone. The manifest is the record.
 this production carries and never draws (it has no effects). `work/unpack.mjs` keeps
 only what `script.txt` names.
 
+## OPEN: every scene past the first part is FROZEN (2026-08-27)
+
+Reported by a viewer: *"later scenes are missing all their animation."* They are, and
+the cause is established even though the fix is not.
+
+Each `.HJB` carries an `nframes` and all its track keys lie in `0..nframes`, and that
+range is **per scene and short**: Noise1 38, Station 120, Flower 160, Line 300, Torso
+500, Poem 1410. The port drives every scene with the ABSOLUTE show frame,
+`showMs * 30/1000` — which is 3000 at 100 s and 3900 at 130 s. Every track is therefore
+clamped at its final key from a few seconds in, and the scene holds one pose forever.
+Measured directly: Channel 5's frames at t=100.0 and t=100.5 are byte-identical, as are
+130.0 and 130.5.
+
+**Genoaux could not show this.** Its part 0 runs 0–144.115 s, i.e. frames 0..4323,
+against scenes authored at nframes 4000 — so the absolute show frame stays inside the
+authored range and Genoaux animates correctly (t=30.0, 30.5 and 31.0 are three distinct
+frames). A production whose parts start at zero cannot distinguish absolute time from
+part-relative time. Channel 5's 92 parts can.
+
+**The rule is NOT yet derived, and is not guessed here.** Two candidates fit the
+symptom — part-relative time (`(showMs - partStartMs) * 30/1000`) and absolute time
+wrapped (`showFrame mod nframes`) — and the data does not yet separate them:
+
+- "the scene plays exactly once per part" is REFUTED: the ratio of part duration to
+  scene `nframes` over all 92 parts has median 0.095, min 0.008, max 1.143.
+- `+opengl` cannot settle it either way. Node transforms reach GL as
+  `glMultMatrixf(pointer)`, so the cheap recorder shows no node animation at all, and
+  the camera translations it does log are static across the window recorded.
+
+**The experiment that would settle it**: an apitrace (not `+opengl`) of `morning.exe`
+at two instants inside ONE part — part 91 is PartOf.hjb over 149.6–159.6 s, whose
+camera has three keys spanning frames 0..182 — and compare the node matrices. Two
+attempts with `HJB_TICK_STEP=0.05` captured only init frames, because the step must be
+large enough for the engine's millisecond spin to advance; the working recording used
+`HJB_TICK_STEP=1`, which advances the show and so needs the two instants to be
+separated by seek rather than by waiting.
+
 ## Not done here yet
 
 No draw-stream oracle: `tools/winebox/` has never been run on `morning.exe`, so
