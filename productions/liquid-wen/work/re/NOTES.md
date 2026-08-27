@@ -61,10 +61,37 @@ Across the whole nine-production family only five effects are ever invoked;
 are used **only here**. `drawEffect` returns false for them, so those layers would be
 left alone rather than approximated — visible as missing rather than wrong, but missing.
 
-No draw-stream oracle: `tools/winebox/` has never been run on `liquid.exe`. Note it
-version-gates BASS — it checks for exactly 1.6 (`cmp eax,0x00060001`) and prints
-"bass 1.6 not found" otherwise — so `bassstub`'s returned version must be set for it,
-unlike Genoaux and Channel 5 which take the Feb-2000 DLL.
+**No draw-stream oracle, and the attempt localised the failure.** `bassstub` attaches
+correctly with `HJB_BASS_VERSION=0x00060001` — Liquid version-gates BASS, checking for
+exactly 1.6 (`cmp eax,0x00060001`) and printing "bass 1.6 not found" otherwise, unlike
+Genoaux and Channel 5 which take the Feb-2000 DLL — and the `GetTickCount` IAT patch
+installs. Then the run produces **826 GL calls and ZERO frames** in an eight-minute
+window, mounting the whole original distribution read-only (`data/`, `liquid.wen`,
+`BASS.DLL`, `ijl11.dll`) as the winebox README requires.
+
+What those 826 calls are is the useful part:
+
+| calls | |
+|---|---|
+| 481 | `wglDescribePixelFormat` |
+| 324 | `wglChoosePixelFormat` |
+| 1 | `wglSetPixelFormat` |
+| 4 + 4 + 2 + 2 + 2 | `glMatrixMode`, `glLoadIdentity`, `glViewport`, `glMultMatrixd`, `glEnable` |
+
+So **it is NOT the setup dialog**: the program got through it, enumerated 324 pixel
+formats, chose one, and established a viewport and a projection. It then stops before
+any `glClear` and before calling BASS at all — `[bassstub]` logs the attach and the
+patch and then nothing, no `GetVersion`, no `Init`.
+
+That places the failure **between GL initialisation and audio initialisation**, which
+is where the engine loads its assets. Liquid is the only production of the family whose
+scenes AND script live inside a container it opens at runtime (`liquid.wen`), with the
+images loose beside it — so runtime container access is the first thing to look at, not
+the dialog and not BASS. Channel 5's failure was different in kind: it ran, and its show
+clock ended the show immediately.
+
+Two attempts were spent here; the diagnosis above is where a third should start rather
+than re-running the same probe.
 
 Its release archive is fetched and pinned in `prod.json` — see the `originals[]`
 note for what was measured about the mapping. Rehydrate with
