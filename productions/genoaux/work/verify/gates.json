@@ -103,6 +103,25 @@
           "raw"
         ]
       }
+    },
+    {
+      "name": "textures-vs-trace",
+      "note": "The texture pipeline against the original's own glTexImage2D sequence: load order from script.txt's [textures], file resolution (dimensions read from each JPEG, so a wrong .bmp->.jpg pick lands the wrong size), and the mipmap flag, which is visible in the stream because an unflagged texture gets gluBuild2DMipmaps and a nomipmap one does not. Found rather than assumed: the `fullscreen` flag takes a texture OUT of the load sequence entirely - End_Titles.jpg is never uploaded, and Star.jpg appears where it would have.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/textures-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-textures.json",
+        "productions/genoaux/work/unpacked/hjb_geno/Data",
+        "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+      ],
+      "sabotage": {
+        "TEXTURES_TRACE_SABOTAGE": [
+          "allmip",
+          "nomip",
+          "order",
+          "loadfullscreen"
+        ]
+      }
     }
   ]
 }

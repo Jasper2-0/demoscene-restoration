@@ -326,6 +326,34 @@ meshes.
 2026-08-27: it never parsed `glNormal3fv` at all and read the vertex array, which is
 empty on the array path. Fixed; it now counts the calls.)
 
+## 8. Textures
+
+The engine uploads its textures in the order `script.txt`'s `[textures]` section
+lists them, and both flags are visible in the recorded call stream.
+
+| flag | upload sequence |
+|---|---|
+| `nomipmap` | one `glTexImage2D` at level 0 |
+| *(none)* | `glTexImage2D` level 0, then `gluBuild2DMipmaps` — which re-uploads level 0 **again** and then every level down to 1×1 |
+| `fullscreen` | **not uploaded at all** in the load pass |
+
+That last row was found rather than assumed. `End_Titles.jpg` (640×480, `fullscreen`)
+is the eighth `[textures]` entry and never appears: where it should be, the recording
+holds `Star.jpg`'s 64×64. So the flag does not merely change how the texture is drawn
+— a flagged entry is skipped here and reaches GL through the overlay path at the tail
+of `FUN_00406df0`. Predicting Genoaux's sequence without it gives 11 uploads against
+11 recorded, in order and at the right dimensions.
+
+**Materials name `.bmp`, the script ships `.jpg`.** A material's map path reads
+`D:\Textures\Black.bmp` while the shipped file is `Black.jpg`; resolution is by
+basename with the extension replaced, case-insensitively (the engine opens
+`data\Star.jpg`, the archive holds `Data/Star.jpg`, and the script uses a third
+casing). Reading each JPEG's real dimensions is what makes a wrong resolution visible
+in the sequence rather than only at the first rendered frame.
+
+Four 512×256 **RGBA** uploads bracket the sequence; those are `render2texture`'s own
+targets, not script textures, and are told apart by format (`GL_RGBA` vs `GL_RGB`).
+
 ## Constants
 
 | symbol | value |
