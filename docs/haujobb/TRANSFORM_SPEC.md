@@ -346,14 +346,34 @@ lists them, and both flags are visible in the recorded call stream.
 |---|---|
 | `nomipmap` | one `glTexImage2D` at level 0 |
 | *(none)* | `glTexImage2D` level 0, then `gluBuild2DMipmaps` — which re-uploads level 0 **again** and then every level down to 1×1 |
-| `fullscreen` | **not uploaded at all** in the load pass |
+| `fullscreen` | **four** uploads: 512×256 **RGBA** tiles, at its position in the list |
 
-That last row was found rather than assumed. `End_Titles.jpg` (640×480, `fullscreen`)
-is the eighth `[textures]` entry and never appears: where it should be, the recording
-holds `Star.jpg`'s 64×64. So the flag does not merely change how the texture is drawn
-— a flagged entry is skipped here and reaches GL through the overlay path at the tail
-of `FUN_00406df0`. Predicting Genoaux's sequence without it gives 11 uploads against
-11 recorded, in order and at the right dimensions.
+**`fullscreen` changes how a texture loads, not whether.** GL 1.1 has no
+non-power-of-two textures and 640×480 is neither, so `End_Titles.jpg` is split into
+four 320×240 tiles, each uploaded into a 512×256 RGBA texture, at exactly its
+position in `[textures]` — after Galaxies, before Star.
+
+**The overlay draws them as a 2×2 grid in screen space.** At the tail of
+`FUN_00406df0`, when a part's overlay name is not `standard`:
+
+```
+glMatrixMode(GL_PROJECTION); glPushMatrix(); glLoadIdentity();
+glOrtho(0, width, 0, height, -1, 1);
+… four textured quads, each covering one screen quadrant, at z = -1 …
+glPopMatrix();
+```
+
+with UVs running to `s = 0.625` and `t = 0.9375` — which is `320/512` and `240/256`,
+the used corner of each tile. Lighting, depth test, depth writes, culling and blending
+are all off.
+
+Four *other* 512×256 RGBA uploads precede every script texture: those are
+`render2texture`'s targets, and they are a different thing at the same size.
+
+**This entry was wrong for one commit**, and the way it was wrong is worth keeping:
+filtering the upload sequence to RGB made the fullscreen tiles invisible, and the
+absence was written up as "never uploaded". Formats belong *in* the comparison, not
+as a filter applied before it.
 
 **Materials name `.bmp`, the script ships `.jpg`.** A material's map path reads
 `D:\Textures\Black.bmp` while the shipped file is `Black.jpg`; resolution is by

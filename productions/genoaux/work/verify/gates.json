@@ -106,7 +106,7 @@
     },
     {
       "name": "textures-vs-trace",
-      "note": "The texture pipeline against the original's own glTexImage2D sequence: load order from script.txt's [textures], file resolution (dimensions read from each JPEG, so a wrong .bmp->.jpg pick lands the wrong size), and the mipmap flag, which is visible in the stream because an unflagged texture gets gluBuild2DMipmaps and a nomipmap one does not. Found rather than assumed: the `fullscreen` flag takes a texture OUT of the load sequence entirely - End_Titles.jpg is never uploaded, and Star.jpg appears where it would have.",
+      "note": "The texture pipeline against the original's own glTexImage2D sequence — load order from script.txt's [textures], file resolution (dimensions read from each JPEG, so a wrong .bmp->.jpg pick lands the wrong size), and the flags, all in ONE ordered comparison including formats. `fullscreen` changes HOW a texture loads, not whether: End_Titles.jpg is uploaded as FOUR 512x256 RGBA tiles at exactly its script position, because GL 1.1 has no non-power-of-two textures and 640x480 is neither. The overlay then draws them as a 2x2 grid of screen-space quads under glOrtho. The first four RGBA uploads are different again - render2texture's targets, before any script texture. An earlier version filtered RGBA out as 'render targets' and so concluded a fullscreen texture is never uploaded at all.",
       "cmd": [
         "node",
         "shared/haujobb/test/textures-vs-trace.mjs",
@@ -119,7 +119,8 @@
           "allmip",
           "nomip",
           "order",
-          "loadfullscreen"
+          "nofullscreen",
+          "notiles"
         ]
       }
     },

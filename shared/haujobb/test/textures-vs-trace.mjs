@@ -29,21 +29,27 @@
 // script ships `Black.jpg`, and picking the wrong file lands the wrong size in the
 // sequence.
 //
-// `fullscreen` TAKES A TEXTURE OUT OF THE LOAD SEQUENCE ENTIRELY, which this gate
-// found rather than assumed. Genoaux's End_Titles.jpg (640x480, `fullscreen`) is the
-// eighth entry in [textures] and is never uploaded: where it should appear, the
-// recording holds Star.jpg's 64x64 instead. So the flag is not only about how the
-// texture is drawn — a flagged entry is skipped here and loaded by the overlay path.
-// Predicting without it gives 11 uploads against 11 recorded.
+// `fullscreen` CHANGES HOW A TEXTURE IS LOADED, NOT WHETHER. This gate first read the
+// rule as "a fullscreen entry is never uploaded", because filtering the sequence to
+// RGB uploads made End_Titles.jpg vanish from it. It does not vanish: it is uploaded
+// as FOUR 512x256 RGBA tiles, at exactly its position in [textures] — after Galaxies,
+// before Star.
 //
-// The four 512x256 RGBA uploads that bracket the sequence are render2texture's own
-// targets, not script textures; they are skipped by format.
+// The overlay path then draws those four as a 2x2 grid of screen-space quads under
+// glOrtho(0, w, 0, h, -1, 1), with UVs running to s=0.625 and t=0.9375 — which is
+// 320/512 and 240/256. So a 640x480 image becomes four 320x240 tiles in power-of-two
+// textures, because GL 1.1 has no non-power-of-two textures and 640x480 is neither.
+//
+// The FIRST four 512x256 RGBA uploads are different again: they precede every script
+// texture and are render2texture's targets. Formats are therefore part of the
+// sequence here, not a filter applied to it — the earlier version of this check threw
+// away the very evidence that would have corrected it.
 //
 // VALIDATION: TEXTURES_TRACE_SABOTAGE=allmip mipmaps every texture, ignoring the
 //             flag. =nomip mipmaps none. =order reverses the [textures] list.
-//             =loadfullscreen puts the `fullscreen` texture back into the load
-//             sequence, i.e. states the rule above wrongly. All exit 1; a clean run
-//             exits 0.
+//             =nofullscreen loads a `fullscreen` entry as one ordinary RGB texture
+//             instead of four RGBA tiles. =notiles uploads one tile instead of four.
+//             All exit 1; a clean run exits 0.
 //
 // Exit: 0 sequence reproduced · 1 it is not · 77 no oracle artifact (absent)
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -60,7 +66,7 @@ for (const p of [oraclePath, dataDir, scriptPath]) {
 }
 
 const SABOTAGE = process.env.TEXTURES_TRACE_SABOTAGE ?? '';
-const GL_RGB = 6407;                 // the script's textures; 6408 (RGBA) is a render target
+const GL_RGB = 6407;
 const MIN_TEXTURES = 5;
 
 const uploads = JSON.parse(readFileSync(oraclePath, 'utf8'));
@@ -93,25 +99,39 @@ const script = parseScript(readFileSync(scriptPath, 'latin1'), { source: scriptP
 let entries = script.textures;
 if (SABOTAGE === 'order') entries = [...entries].reverse();
 
-// Predict the level-0 sequence: one upload for a nomipmap texture, two for a
-// mipmapped one (the direct call, then gluBuild2DMipmaps' own level 0).
+const GL_RGBA = 6408;
+const TILE = { w: 512, h: 256 };     // the power-of-two tile a fullscreen image lands in
+const RENDER_TARGETS = 4;            // render2texture's own, allocated before anything else
+
+// Predict the whole level-0 sequence, formats included:
+//   render targets   4 x 512x256 RGBA, before every script texture
+//   nomipmap         1 x (w,h) RGB
+//   unflagged        2 x (w,h) RGB   — the direct call, then gluBuild2DMipmaps' level 0
+//   fullscreen       4 x 512x256 RGBA — one per 320x240 tile of the image
 const predicted = [];
 const missing = [];
+for (let i = 0; i < RENDER_TARGETS; i++) predicted.push({ name: '<render target>', ...TILE, rgba: true });
 for (const t of entries) {
-  if (t.flags.includes('fullscreen') && SABOTAGE !== 'loadfullscreen') continue;
   const path = onDisk.get(t.name.toLowerCase());
   if (!path) { missing.push(t.name); continue; }
   const size = jpegSize(readFileSync(path));
   if (!size) { missing.push(`${t.name} (no SOF marker)`); continue; }
+  let full = t.flags.includes('fullscreen');
+  if (SABOTAGE === 'nofullscreen') full = false;
+  if (full) {
+    const tiles = SABOTAGE === 'notiles' ? 1 : 4;
+    for (let k = 0; k < tiles; k++) predicted.push({ name: t.name, ...TILE, rgba: true, tile: k });
+    continue;
+  }
   let mip = !t.flags.includes('nomipmap');
   if (SABOTAGE === 'allmip') mip = true;
   if (SABOTAGE === 'nomip') mip = false;
-  predicted.push({ name: t.name, ...size });
-  if (mip) predicted.push({ name: t.name, ...size, fromMipmaps: true });
+  predicted.push({ name: t.name, w: size.w, h: size.h });
+  if (mip) predicted.push({ name: t.name, w: size.w, h: size.h, fromMipmaps: true });
 }
 
-// The recorded side: level-0 RGB uploads, in order, minus the render targets.
-const observed = uploads.filter((u) => u.level === 0 && u.format === GL_RGB);
+// Every level-0 upload, in order. Formats are compared, not filtered.
+const observed = uploads.filter((u) => u.level === 0);
 
 const fail = [];
 if (missing.length) fail.push(`unresolved texture file(s): ${missing.join(', ')}`);
@@ -122,9 +142,12 @@ if (missing.length) fail.push(`unresolved texture file(s): ${missing.join(', ')}
 const n = Math.min(predicted.length, observed.length);
 for (let i = 0; i < n; i++) {
   const p = predicted[i], o = observed[i];
-  if (p.w !== o.w || p.h !== o.h) {
-    fail.push(`upload ${i}: predicted ${p.name} ${p.w}x${p.h}` +
-              `${p.fromMipmaps ? ' (mipmap pass)' : ''}, recorded ${o.w}x${o.h}`);
+  const wantRgba = !!p.rgba;
+  const gotRgba = o.format === GL_RGBA;
+  if (p.w !== o.w || p.h !== o.h || wantRgba !== gotRgba) {
+    fail.push(`upload ${i}: predicted ${p.name} ${p.w}x${p.h} ${wantRgba ? 'RGBA' : 'RGB'}` +
+              `${p.fromMipmaps ? ' (mipmap pass)' : ''}${p.tile !== undefined ? ` (tile ${p.tile})` : ''}` +
+              `, recorded ${o.w}x${o.h} ${gotRgba ? 'RGBA' : 'RGB'}`);
   }
 }
 const unseen = predicted.slice(observed.length).filter((p) => !p.fromMipmaps).map((p) => p.name);
