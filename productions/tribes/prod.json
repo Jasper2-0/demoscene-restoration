@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "slug": "tribes",
+  "title": "Tribes",
+  "group": "Melon Dezign & Pulse",
+  "kind": "restoration",
+  "platform": "Linux, MS-Dos, Windows",
+  "releaseDate": "1997-12-29",
+  "party": {
+    "name": "The Party 1997",
+    "compo": "PC Demo",
+    "ranking": 1
+  },
+  "ids": {
+    "demozoo": 19311,
+    "pouet": 314
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/19311/",
+    "pouet": "https://www.pouet.net/prod.php?which=314",
+    "youtube": "https://www.youtube.com/watch?v=enVUWlUNk-c"
+  },
+  "credits": [
+    {
+      "name": "Unreal",
+      "role": "Code"
+    },
+    {
+      "name": "Camel",
+      "role": "Code"
+    },
+    {
+      "name": "Antony",
+      "role": "Graphics"
+    },
+    {
+      "name": "Unreal",
+      "role": "Other",
+      "note": "direction"
+    },
+    {
+      "name": "Falcon",
+      "role": "Music"
+    },
+    {
+      "name": "Scorpik",
+      "role": "Music"
+    },
+    {
+      "name": "Alex",
+      "role": "Other",
+      "note": "direction"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/pulse/pmtribes.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1997/theparty97/demo/pmtribes.zip"
+      ],
+      "sha256": "9bee00e83ee3018bd76889c843ab2799f133cc7da72bf1fa3b1a94830067712a",
+      "bytes": 5078568,
+      "note": "The Party 1997 compo release (1st, PC Demo) - the build that won"
+    },
+    {
+      "path": "originals/pulse/tribesfi.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/pulse/tribesfi.zip"
+      ],
+      "sha256": "cc065123e2f9f48c2817c52782a6ab9ee04b4174a6cdc0b5b6f716daf9e21083",
+      "bytes": 5249905,
+      "note": "final release"
+    },
+    {
+      "path": "originals/pulse/tribes-dev-sun-303_win_linux_wrappers.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/pulse/tribes-dev-sun-303_win_linux_wrappers.zip"
+      ],
+      "sha256": "4ce9f3b57a364263a68f85dad326e99ba9fc89f094d76dcce496a5b6cb709d31",
+      "bytes": 82367,
+      "note": "dev build + Win32/Linux wrappers (Sun 3.03)"
+    }
+  ],
+  "captures": [],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  }
+}
