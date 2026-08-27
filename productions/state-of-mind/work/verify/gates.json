@@ -1,0 +1,135 @@
+{
+  "production": "state-of-mind",
+  "gates": [
+    {
+      "name": "fidelity-check",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/fidelity-check.mjs"
+      ],
+      "sabotage": {
+        "FIDELITY_CHECK_SABOTAGE": [
+          "shift",
+          "channel"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "decoder-parity",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/decoder-parity.mjs"
+      ],
+      "sabotage": {
+        "DECODER_PARITY_SABOTAGE": [
+          "onebyte",
+          "truncate"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "replay-determinism",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/replay-determinism.mjs"
+      ],
+      "sabotage": {
+        "REPLAY_DETERMINISM_SABOTAGE": [
+          "stale"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "remaster-timing",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/remaster-timing.mjs"
+      ],
+      "sabotage": {
+        "REMASTER_TIMING_SABOTAGE": [
+          "inert",
+          "decay",
+          "smoothness",
+          "subclock",
+          "nativeink"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "gpu-effect-parity",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/gpu-effect-parity.mjs"
+      ],
+      "sabotage": {
+        "GPU_EFFECT_PARITY_SABOTAGE": [
+          "swap",
+          "shift"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "gpu-chain-replay",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/gpu-chain-replay.mjs"
+      ],
+      "sabotage": {
+        "GPU_CHAIN_REPLAY_SABOTAGE": [
+          "order",
+          "nosnap"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "release-shape",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/release-shape.mjs"
+      ],
+      "sabotage": {
+        "RELEASE_SHAPE_SABOTAGE": [
+          "gpuimport",
+          "missing",
+          "attach",
+          "implynative"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "shell-rate",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/shell-rate.mjs"
+      ],
+      "sabotage": {
+        "SHELL_RATE_SABOTAGE": [
+          "headless60",
+          "ignoreexplicit"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "snapshot-replay",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/snapshot-replay.mjs"
+      ],
+      "sabotage": {
+        "SNAPSHOT_REPLAY_SABOTAGE": [
+          "dropfield",
+          "dropclosure"
+        ]
+      },
+      "timeoutMs": 900000
+    }
+  ]
+}

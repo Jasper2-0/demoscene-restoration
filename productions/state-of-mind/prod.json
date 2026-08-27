@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "slug": "state-of-mind",
+  "title": "State of Mind",
+  "group": "Bomb",
+  "kind": "port",
+  "platform": "Linux, MS-Dos, Windows",
+  "releaseDate": "1998-12-29",
+  "party": {
+    "name": "The Party 1998",
+    "compo": "PC Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 46,
+    "pouet": 26
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/46/",
+    "pouet": "https://www.pouet.net/prod.php?which=26",
+    "youtube": "https://www.youtube.com/watch?v=BGip9eq1enU"
+  },
+  "credits": [
+    {
+      "name": "Skal",
+      "role": "Code"
+    },
+    {
+      "name": "Made",
+      "role": "Graphics"
+    },
+    {
+      "name": "Krafton",
+      "role": "Graphics"
+    },
+    {
+      "name": "TiTAN",
+      "role": "Graphics"
+    },
+    {
+      "name": "Skal",
+      "role": "Other",
+      "note": "concept"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/bomb/b_state.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1998/theparty98/demo/b_state.zip"
+      ],
+      "sha256": "cbcb22f23bbc211de708e4be944f6cc19d952d5e054e07bf5d8bd44721167fe6",
+      "bytes": 3369401,
+      "note": "party release: DOS (MIND.EXE), Linux (MIND, ELF/libc5), Win32 (WMIND.EXE) + MIND.DAT"
+    },
+    {
+      "path": "originals/bomb/b_state_w32_v12.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1998/theparty98/demo/b_state_w32_v12.zip"
+      ],
+      "sha256": "3fb5922815191106c7985ed84ac6dfa93a5ade4d36aee8b288cdc5800cd870bd",
+      "bytes": 3032505,
+      "note": "Win32 v1.2 (2000) + updated mind.dat (1999-01-11, differs from party MIND.DAT)"
+    },
+    {
+      "path": "originals/bomb/mind_src_v13_bug.zip",
+      "urls": [
+        "https://files.scene.org/get/resources/code/sources/mind_src_v13_bug.zip"
+      ],
+      "sha256": "692a9853f35a09c9d2dc2d97b95cefaf4bc3952af5ff4c533dc48743f836994a",
+      "bytes": 733350,
+      "note": "Skal's 1999 source release (v1.3, 'bug'); mirrored at github.com/demoscene-source-archive/state-of-mind"
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "BGip9eq1enU",
+      "path": "productions/state-of-mind/work/reference/state-of-mind_ref.mkv",
+      "format": "bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio",
+      "sha256": "35a5c47daacddffaefba3fe0d26b583e543e3cab1d3ef9c015a8544c27963c22",
+      "alignmentOffsetMs": -210,
+      "captureFps": 60,
+      "note": "designated by Jasper 2026-08-26 to settle two reported defects that both trace to the v1.3 source rather than the port (work/re/NOTES.md leg 29): the ray tunnel's texture distortion, and the 10 villef3 objects the vertex weld collapses whole. | FORMAT: 1440x1080 at 60 fps, not the available 2160p. Every comparison tool downscales to 640x480 (tools/inspect/compare.mjs:27), so resolution above that is wasted; FRAME RATE is what is scarce, because at 25 Hz a demo frame is 40 ms and a 30 fps capture can only land within 33 ms of it. Same reasoning as wonder's note. The source is natively 4:3 at every rung with no pillarboxing, so no captureRect. | ALIGNED 2026-08-26 from audio (work/tools/align-capture.mjs), correlating amplitude envelopes at 100 Hz against mind.mp3 taken straight out of mind.dat -- the exact audio the show is timed to, not a re-encode. 10 of 12 windows correlate at r 0.76-0.99 (the two failures, show 65 s and 75 s, are quiet ambient passages with no envelope structure to lock onto, and they land 24 s away, which is what a non-detection looks like rather than a wrong answer). | IT IS A LINE, NOT A CONSTANT: lag(t) = -188.2 - 0.3764*t ms, R^2 = 0.989, i.e. the capture runs ~0.038% fast and drifts -82 ms end to end. alignmentOffsetMs = -210 recorded here is the MEDIAN, for coarse seeking only; a single offset is right mid-show and a full 25 Hz frame out at both ends. The live values the adapter actually uses are CAPTURE_OFFSET_MS / CAPTURE_DRIFT_MS_PER_S in productions/state-of-mind/web/js/main.js, comparison-only (nothing but __demo.schedule()'s captureStart reads them, so playback cannot be affected), overridable with ?capoff= and ?capdrift=. | The capture is 218.61 s against the 219.19 s soundtrack and sits ~0.19 s ahead at the head, so it trims a little of the lead-in; samples before show ~0.2 s have no reference."
+    }
+  ],
+  "status": {
+    "web": "published",
+    "pagesRepo": "bomb_state-of-mind"
+  }
+}

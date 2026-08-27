@@ -1,0 +1,1210 @@
+diff -ruN --strip-trailing-cr a/3d_src/3d_io.c b/3d_src/3d_io.c
+--- a/3d_src/3d_io.c	2026-08-25 17:36:49.286052902 +0200
++++ b/3d_src/3d_io.c	2026-08-25 17:36:50.064504514 +0200
+@@ -1508,6 +1508,10 @@
+ 
+ /******************************************************************/
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ static struct {
+ 
+     CHUNK_TYPE ID;
+@@ -1613,6 +1617,7 @@
+    { CHK_TRACKCOLOR,   Track_Color_Rd }
+ #endif   // _SKIP_COLORS_
+ };
++#pragma pack(1)
+ 
+ /******************************************************************/
+ 
+diff -ruN --strip-trailing-cr a/3d_src/cache/ld_mat.c b/3d_src/cache/ld_mat.c
+--- a/3d_src/cache/ld_mat.c	2026-08-25 17:36:49.273686612 +0200
++++ b/3d_src/cache/ld_mat.c	2026-08-25 17:36:50.051762186 +0200
+@@ -37,7 +37,7 @@
+    if ( Nb_Maps==0 ) goto Skip1;
+    for ( i=0; i<Nb_Maps; ++i )
+    {
+-      F_READ( &New->Maps[i], In, sizeof( TEXTURE_MAP ) );
++      Read_Texture_Map_Record( In, &New->Maps[i] );
+       New->Maps[i].Users = Indy_s( New->Maps[i].Users );
+       New->Maps[i].Quantum = Indy_s( New->Maps[i].Quantum );
+       New->Maps[i].Offset = Indy_s( New->Maps[i].Offset );
+diff -ruN --strip-trailing-cr a/3d_src/cache/ld_mat2.c b/3d_src/cache/ld_mat2.c
+--- a/3d_src/cache/ld_mat2.c	2026-08-25 17:36:49.278389731 +0200
++++ b/3d_src/cache/ld_mat2.c	2026-08-25 17:36:50.056412805 +0200
+@@ -37,7 +37,7 @@
+    if ( Nb_Maps==0 ) goto Skip1;
+    for ( i=0; i<Nb_Maps; ++i )
+    {
+-      F_READ( &New->Maps[i], In, sizeof( TEXTURE_MAP ) );
++      Read_Texture_Map_Record( In, &New->Maps[i] );
+       New->Maps[i].Users = Indy_s( New->Maps[i].Users );
+       New->Maps[i].Quantum = Indy_s( New->Maps[i].Quantum );
+       New->Maps[i].Offset = Indy_s( New->Maps[i].Offset );
+diff -ruN --strip-trailing-cr a/3d_src/cache/ld_mat2b.c b/3d_src/cache/ld_mat2b.c
+--- a/3d_src/cache/ld_mat2b.c	2026-08-25 17:36:49.277723863 +0200
++++ b/3d_src/cache/ld_mat2b.c	2026-08-25 17:36:50.055391024 +0200
+@@ -44,7 +44,7 @@
+    {
+       TEXTURE_MAP *TMap = &New->Maps[i];
+       // TODO: Indian problems here!!!
+-      F_READ( TMap, In, sizeof( TEXTURE_MAP ) );
++      Read_Texture_Map_Record( In, TMap );
+       if ( Indy_s(0x1234)!=0x1234 ) {
+         if ( sizeof(MAP_TYPE)==2 ) TMap->Type = (MAP_TYPE)Indy_s(TMap->Type);
+         else TMap->Type = (MAP_TYPE)Indy_l(TMap->Type);
+diff -ruN --strip-trailing-cr a/3d_src/cache/mat.c b/3d_src/cache/mat.c
+--- a/3d_src/cache/mat.c	2026-08-25 17:36:49.275992464 +0200
++++ b/3d_src/cache/mat.c	2026-08-25 17:36:50.053296171 +0200
+@@ -142,3 +142,24 @@
+ #endif
+ 
+ /******************************************************************/
++
++/* oracle build: the on-disk texture-map record is the i386-packed
++   TEXTURE_MAP — 16 bytes, the last 4 a dead 32-bit Ptr slot that every
++   loader overwrites after reading. fread(sizeof(TEXTURE_MAP)) stopped
++   matching that record once pointers grew to 8 bytes, so read it
++   explicitly. Field bytes land exactly as the 1998 fread left them
++   (raw little-endian; callers keep their own Indy_* fixups). */
++EXTERN INT Read_Texture_Map_Record( FILE *In, TEXTURE_MAP *Map )
++{
++   BYTE Rec[16];
++   if ( F_READ( Rec, In, 16 )!=1 ) return( 0 );
++   Map->Type = (MAP_TYPE)( (UINT)Rec[0] | ((UINT)Rec[1]<<8)
++                         | ((UINT)Rec[2]<<16) | ((UINT)Rec[3]<<24) );
++   memcpy( &Map->Users,   Rec+4,  2 );
++   memcpy( &Map->Quantum, Rec+6,  2 );
++   Map->Slot = Rec[8];
++   Map->Base = Rec[9];
++   memcpy( &Map->Offset,  Rec+10, 2 );
++   Map->Ptr = NULL;
++   return( 1 );
++}
+diff -ruN --strip-trailing-cr a/3d_src/render.c b/3d_src/render.c
+--- a/3d_src/render.c	2026-08-25 17:36:49.288167922 +0200
++++ b/3d_src/render.c	2026-08-25 17:36:50.066355329 +0200
+@@ -299,6 +299,27 @@
+ 
+                //////// Go! ////////
+ 
++#ifdef SOM_ORACLE
++   /* trace instrument: per-frame camera state after anim+transform,
++      for numeric verification of the port's spline/camera layer. */
++   if ( getenv( "SOM_TRACE3D" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      CAMERA *TrCam = (CAMERA *)Camera->Data;
++      float Blob[ 9 + 24 ];
++      char Nm[64];
++      Blob[0] = (float)W->Time;
++      Blob[1] = TrCam->Pos[0]; Blob[2] = TrCam->Pos[1]; Blob[3] = TrCam->Pos[2];
++      Blob[4] = TrCam->Target[0]; Blob[5] = TrCam->Target[1]; Blob[6] = TrCam->Target[2];
++      Blob[7] = TrCam->Bank; Blob[8] = TrCam->D;
++      memcpy( Blob+9, Camera->Mo, 24*sizeof(float) );
++      sprintf( Nm, "trace3d_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, Blob, 33, 1, 0, sizeof(Blob) );
++   }
++#endif
++
+    Renderer.Render( W->Root );
+ 
+       // Process all lights. Spread volumic shadows
+diff -ruN --strip-trailing-cr a/3d_src/sv_world.c b/3d_src/sv_world.c
+--- a/3d_src/sv_world.c	2026-08-25 17:36:49.348390597 +0200
++++ b/3d_src/sv_world.c	2026-08-25 17:36:50.131024500 +0200
+@@ -25,8 +25,8 @@
+ static CHUNK_TYPE Current_Data;
+ // static SHORT Current_ID;
+ 
+-static OBJ_NODE *Cur_Node;
+-static OBJECT *Cur_Obj;
++static OBJ_NODE *SvW_Cur_Node;
++static OBJECT *SvW_Cur_Obj;
+ static MESH *Cur_Mesh;
+ 
+ EXTERN INT Dump_Objects_List( void *Dum );
+@@ -141,8 +141,8 @@
+    OBJ_NODE *Node;
+    OBJECT *Obj;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
+-   Cur_Obj = Obj = (OBJECT *)Node->Data;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Obj = Obj = (OBJECT *)Node->Data;
+ 
+    if ( Write_String_3ds( Node->Name ) )
+       return( MEM_ERROR );
+@@ -200,17 +200,17 @@
+ 
+ static INT Light_ZMin_Wrt( void *Dum, INT Nb )
+ {
+-   Emit_Flt( ((LIGHT*)Cur_Obj)->Z_Min );
++   Emit_Flt( ((LIGHT*)SvW_Cur_Obj)->Z_Min );
+    return( SKY_IS_BLUE );
+ }
+ static INT Light_ZMax_Wrt( void *Dum, INT Nb )
+ {
+-   Emit_Flt( ((LIGHT*)Cur_Obj)->Z_Max );
++   Emit_Flt( ((LIGHT*)SvW_Cur_Obj)->Z_Max );
+    return( SKY_IS_BLUE );
+ }
+ static INT Light_Mult_Wrt( void *Dum, INT Nb )
+ {
+-   Emit_Flt( ((LIGHT*)Cur_Obj)->Mult );
++   Emit_Flt( ((LIGHT*)SvW_Cur_Obj)->Mult );
+    return( SKY_IS_BLUE );
+ }
+ static INT Light_Off_Wrt( void *Dum, INT Nb )
+@@ -267,8 +267,8 @@
+    OBJ_NODE *Node;
+    MESH *Mesh;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
+-   Cur_Obj = (OBJECT *)Node->Data;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Obj = (OBJECT *)Node->Data;
+    Cur_Mesh = Mesh = (MESH *)Node->Data;
+ 
+    DEBUG( Out_Message( "\n Current_Data set to: CHK_TRACKMESH" ) );
+@@ -297,7 +297,7 @@
+    OBJ_NODE *Node;
+    CAMERA *Camera;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
+    Camera = (CAMERA *)Node->Data;
+ 
+    DEBUG( Out_Message( "\n Current_Data set to: CHK_TRACKCAMERA" ) );
+@@ -322,7 +322,7 @@
+    OBJ_NODE *Node;
+    CAMERA *Camera;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
+    Camera = (CAMERA *)Node->Data;
+ 
+    DEBUG( Out_Message( "\n Current_Data set to: CHK_TRACKCAMTGT" ) );
+@@ -345,7 +345,7 @@
+    OBJ_NODE *Node;
+    LIGHT *Light;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
+    Light = (LIGHT *)Node->Data;
+ 
+    DEBUG( Out_Message( "\n Current_Data set to: CHK_TRACKLIGHT" ) );
+@@ -370,7 +370,7 @@
+    OBJ_NODE *Node;
+    LIGHT *Light;
+ 
+-   Cur_Node = Node = (OBJ_NODE *)Dum;
++   SvW_Cur_Node = Node = (OBJ_NODE *)Dum;
+    Light = (LIGHT *)Node->Data;
+ 
+    if ( Light->Light_Type != LIGHT_SPOT ) return( SKY_IS_BLUE );
+@@ -517,9 +517,9 @@
+    for( i=0; i<N; ++i )
+    {
+       Emit_Sp_Key_Flags( &Sp->Keys[i] );     // flags
+-      if ( (Cur_Node!=NULL) && (Cur_Node->Type==MESH_TYPE) )
++      if ( (SvW_Cur_Node!=NULL) && (SvW_Cur_Node->Type==MESH_TYPE) )
+       {
+-         Add_Vector( V, Sp->Keys[i].Values, Cur_Node->Transform.Pivot );
++         Add_Vector( V, Sp->Keys[i].Values, SvW_Cur_Node->Transform.Pivot );
+          Emit_Vector( V, 3 );  // position
+ //         Emit_Vector( Sp->Keys[i].Values, 3 );
+       }
+@@ -677,7 +677,7 @@
+    for( i=0; i<Nb; ++i )
+    {
+       Set_Vector( Tmp, V[i][0], V[i][1], V[i][2] );
+-      Add_Vector_Eq( Tmp, Cur_Node->Transform.Pivot );
++      Add_Vector_Eq( Tmp, SvW_Cur_Node->Transform.Pivot );
+       if ( Emit_Vector( Tmp, 3 ) ) return( IO_ERROR );
+ //        if ( Emit_Vector( V[i], 3 ) ) return( IO_ERROR );
+    }
+diff -ruN --strip-trailing-cr a/Makefile.oracle b/Makefile.oracle
+--- a/Makefile.oracle	1970-01-01 01:00:00.000000000 +0100
++++ b/Makefile.oracle	2026-08-25 17:36:49.930796925 +0200
+@@ -0,0 +1,90 @@
++# Makefile.oracle — headless macOS (arm64) build of State of Mind as a
++# deterministic frame dumper. Part of the demoscene-restoration oracle patch
++# set; see productions/state-of-mind/work/oracle/README.md.
++#
++# Mirrors the TARGET=UNIX configuration (the pure-C, no-asm SGI/Sparc port):
++# same -DUNIX source selection, same per-directory object lists as the
++# original recursive makefiles, minus dead weight:
++#   - lib_src/drv_lnx.c (X11)        -> replaced by the headless zone in demo.c
++#   - au_src/drv_oss.c (Linux OSS)   -> oracle runs -nosound
++#   - mpg_src mpeg.o/mpeg_pic.o      -> sources don't exist in the release
++#   - shaders raster2.o              -> raster.c built twice; duplicate symbols
++#     in a flat link (was benign inside lib_3d.a)
++# DO_INDY_SWAP stays undefined: Indy_* are identity on little-endian arm64.
++
++CC      := cc
++CFLAGS  := -MMD -g -O2 -ffast-math -std=gnu89 -fcommon -w -DUNIX -DSOM_ORACLE -Iinclude -include include/som_pack.h
++DEMFLAGS:= -DSKL_NO_CVRT -DSKL_LIGHT_CODE -Idem/include
++
++OBJDIR  := build-oracle
++BIN     := $(OBJDIR)/mind-oracle
++
++LIB_SRC  := $(addprefix lib_src/, cvrt_col.c driver.c mem_map.c masks.c drv_col.c mem.c msg.c)
++DEMO_LIB := $(addprefix demo_src/, blur.c btm.c btm_util.c colfader.c remapbtm.c btm_aa.c \
++	io.c ppm.c compress.c ld_btm.c sv_btm.c ld_gif.c sv_gif.c tga.c bmp.c raw.c \
++	sv_any.c ld_any.c ld_pak.c sv_pak.c zblur.c truecol.c \
++	lzw.c lzw_dec.c lzw_enc.c lzw_strm.c \
++	cpu.c bump.c bump2.c bump3.c clamp.c color.c \
++	global.c demo_drv.c music.c rand.c pak.c mem_btm.c \
++	clock.c timers.c sprite.c sprite3.c spark.c mix_tab.c \
++	vbuf.c dmask.c dmaskout.c indy.c)
++TREED    := $(addprefix 3d_src/, node.c tree.c world.c wrld_rsc.c transf.c camera.c \
++	light.c group.c box.c mesh.c vmesh.c 3d_io.c \
++	parts.c clip.c shader.c poly.c edges.c flare.c wld_info.c \
++	quat.c vista.c vista2.c roto.c frustum.c \
++	move.c zlight.c sv_world.c convex.c normal.c \
++	optimesh.c optim2.c sort.c anim.c mk.c mk2.c tables.c render.c flare16.c)
++SHADERS  := $(addprefix 3d_src/shaders/, raster.c shadow.c vshadow.c vshadow2.c vshadow3.c \
++	vshadow4.c sh_flat.c sh_line.c sh_shdw.c sh_grd.c sh_env.c \
++	sh_uv.c sh_uvc.c sh_z.c sh_z2.c sh_bump.c line.c line2.c loops2.c sh_vshdw.c vshadow5.c)
++DRAW16   := $(addprefix 3d_src/draw16/, line16.c render16.c flare16b.c bilin16.c loops216.c)
++DRAW8    := $(addprefix 3d_src/draw8/, line8.c render8.c flare8b.c loops28.c)
++DRAW88   := $(addprefix 3d_src/draw88/, line88.c render88.c flare88b.c loops288.c)
++MCUBE    := $(addprefix 3d_src/mcube/, mcube.c mcube_a2.c mcube3.c)
++CACHE    := $(addprefix 3d_src/cache/, mip_cst.c mat.c cache1.c cache2.c cache3.c \
++	ld_mat.c sv_mat.c sv_mat2.c ld_mat3.c sv_mat3.c sv_mat4.c ld_mat2.c ld_mat2b.c)
++AU       := $(addprefix au_src/, audio.c init.c drv_wav.c)
++JPG      := $(addprefix jpg_src/, huff.c jpegout.c markers.c ld_jpg.c ycc.c iycc.c ihuff.c adct.c)
++MPG      := $(addprefix mpg_src/, mp3_dec.c bit_strm.c mp3huff.c mp3debug.c mp3quant.c \
++	mp3dct.c msamples.c mp3_strm.c mp3_mikm.c mp3sgnl.c wlt_enc.c wlt_dec.c wlt_strm.c)
++DEM      := $(addprefix dem/src/, demo.c debug.c ctrl.c panim.c parts.c oracle.c \
++	part0.c part1.c part2.c part6.c part10.c part14.c appear.c blb.c dsp.c \
++	world2.c world3.c world4.c caustics.c fonts2.c fonts.c spans.c)
++FX1      := $(addprefix dem/fx1/, fx1.c fx2.c fade.c scratch.c janim.c mmask.c mix4.c bilin2.c mixdsp.c)
++
++# The original links archives, and that is load-bearing: several archive
++# members are dead code with unresolvable references (mix_tab.o wants
++# Drv_Best_Match_RGB which exists nowhere in the release; render88.o wants
++# asm-only span loops; optim2.o wants the never-linked ray tracer). They must
++# stay unpulled, exactly as in 1998 — so we link .a archives, not objects.
++LIB_SOURCES := $(LIB_SRC) $(DEMO_LIB) $(TREED) $(SHADERS) $(DRAW16) $(DRAW8) $(DRAW88) \
++	$(MCUBE) $(CACHE) $(AU) $(JPG) $(MPG)
++DEM_SOURCES := $(DEM) $(FX1)
++
++LIB_OBJS := $(patsubst %.c,$(OBJDIR)/%.o,$(LIB_SOURCES))
++DEM_OBJS := $(patsubst %.c,$(OBJDIR)/%.o,$(DEM_SOURCES))
++LIB_A    := $(OBJDIR)/lib_all.a
++
++all: $(BIN)
++
++$(LIB_A): $(LIB_OBJS)
++	rm -f $@
++	ar rcs $@ $^
++
++$(BIN): $(DEM_OBJS) $(LIB_A)
++	$(CC) -o $@ $(DEM_OBJS) $(LIB_A) -lm
++
++$(DEM_OBJS): $(OBJDIR)/%.o: %.c
++	@mkdir -p $(dir $@)
++	$(CC) $(CFLAGS) $(DEMFLAGS) -c $< -o $@
++
++$(LIB_OBJS): $(OBJDIR)/%.o: %.c
++	@mkdir -p $(dir $@)
++	$(CC) $(CFLAGS) -c $< -o $@
++
++clean:
++	rm -rf $(OBJDIR)
++
++.PHONY: all clean
++
++-include $(shell find $(OBJDIR) -name "*.d" 2>/dev/null)
+diff -ruN --strip-trailing-cr a/au_src/audio.c b/au_src/audio.c
+--- a/au_src/audio.c	2026-08-25 17:36:49.022120313 +0200
++++ b/au_src/audio.c	2026-08-25 17:36:49.814440367 +0200
+@@ -15,7 +15,7 @@
+ EXTERN USHORT Audio_Out_Mode = 0, Audio_In_Mode = 0;
+ EXTERN INT Audio_Mix_Freq = 0; 
+ EXTERN INT ABuf_Len = 0;
+-static INT ABuf_Head = 0, ABuf_Tail = 0;
++INT ABuf_Head = 0, ABuf_Tail = 0;
+ EXTERN BYTE *Audio_Buf = NULL;
+ 
+ /******************************************************************/
+diff -ruN --strip-trailing-cr a/au_src/init.c b/au_src/init.c
+--- a/au_src/init.c	2026-08-25 17:36:49.019475799 +0200
++++ b/au_src/init.c	2026-08-25 17:36:49.811277899 +0200
+@@ -12,7 +12,11 @@
+ EXTERN void Register_All_Audio_Drivers( )
+ {
+ 
+-#if defined( LNX ) || defined( UNIX )
++#if defined( __APPLE__ )
++   /* oracle build: no OSS on macOS; the WAV file-writer driver is the only
++      backend (and -nosound skips audio entirely). */
++   Register_Audio_Driver( &_WAV_Drv_ );
++#elif defined( LNX ) || defined( UNIX )
+    Register_Audio_Driver( _OSS_DRIVER_ );
+ #elif defined( WIN32 )
+    Register_Audio_Driver( _DSOUND_DRIVER_ );
+diff -ruN --strip-trailing-cr a/dem/fx1/scratch.c b/dem/fx1/scratch.c
+--- a/dem/fx1/scratch.c	2026-08-25 17:36:49.172405316 +0200
++++ b/dem/fx1/scratch.c	2026-08-25 17:36:49.949823980 +0200
+@@ -78,6 +78,13 @@
+ EXTERN void Get_Next_Scratch( INT Adv )
+ {
+    static INT Off = 0;
++#ifdef SOM_ORACLE
++   /* trace WITHOUT touching TRandom — extra calls perturb the slot-update
++      order and change the LCG stream. */
++   if ( getenv( "SOM_TRACE" ) != NULL )
++      fprintf( stderr, "GNS pre: Timer=%ld Off=%d Adv0=%d\n",
++         (long)Timer, Off, (int)Adv0 );
++#endif
+    Adv0 += Adv + ( TRandom(2)&0x03 );
+    if ( Adv0>=(0x3<<6) ) Adv0 = 0;
+    VB(SCRATCH).Bits = (void*)( BOldz[Adv0>>6]->Bits + Off );
+diff -ruN --strip-trailing-cr a/dem/include/fonts.h b/dem/include/fonts.h
+--- a/dem/include/fonts.h	2026-08-25 17:36:49.184271028 +0200
++++ b/dem/include/fonts.h	2026-08-25 17:36:49.959918752 +0200
+@@ -27,6 +27,10 @@
+ 
+ } FFX;
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ typedef struct 
+ {
+    void (*Init_Fx)( );
+@@ -34,6 +38,7 @@
+    INT (*Post_Fx)( FLT Tick_X );
+    
+ } FONT_FX;
++#pragma pack(1)
+ 
+ typedef struct 
+ {
+diff -ruN --strip-trailing-cr a/dem/src/caustics.c b/dem/src/caustics.c
+--- a/dem/src/caustics.c	2026-08-25 17:36:49.215499458 +0200
++++ b/dem/src/caustics.c	2026-08-25 17:36:49.990430898 +0200
+@@ -185,6 +185,17 @@
+          *Dst++ = U; *Dst++ = V;
+       }
+    }
++#ifdef SOM_ORACLE
++   if ( getenv( "SOM_TRACE_CAUS" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      char Nm[64];
++      sprintf( Nm, "trace_rtuv_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, UV, 51*81*2, 1, 0, 51*81*2*(int)sizeof(INT) );
++   }
++#endif
+    Do_Bilinear_UV_Map_8( (PIXEL*)Out1->Bits, (INT*)UV, BILX2, BILY2, 320, Map );
+ }
+ 
+@@ -214,6 +225,23 @@
+    Do_Bilinear_4( Caustics, Base_Bil1, BILX, BILY, 256 );
+    Set_Tunnel_Position( Global_x, M );
+    Do_Ray_Tunnel( &VB(3), NULL, M, Caustics ); // Caustics=UV_Map here
++#ifdef SOM_ORACLE
++   /* trace instrument: the caustics stages, to localize a port mismatch to
++      plasma / photon-scatter / bilinear / ray-tunnel. */
++   if ( getenv( "SOM_TRACE_CAUS" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      char Nm[64];
++      sprintf( Nm, "trace_caus_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, VB(3).Bits, The_W, The_H, 0, The_W*The_H );
++      sprintf( Nm, "trace_plasma_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, Caustics, 256, 256, 0, 256*256 );
++      sprintf( Nm, "trace_bil1_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, Base_Bil1, 65, 65, 0, 65*65 );
++   }
++#endif
+ }
+ 
+ /********************************************************************/
+diff -ruN --strip-trailing-cr a/dem/src/demo.c b/dem/src/demo.c
+--- a/dem/src/demo.c	2026-08-25 17:36:49.214592050 +0200
++++ b/dem/src/demo.c	2026-08-25 17:36:49.989616114 +0200
+@@ -167,6 +167,18 @@
+    }
+    Select_Screen_VBuffer( &VB(VSCREEN), The_Screen );
+ 
++#elif defined( SOM_ORACLE )
++
++   /* demoscene-restoration oracle build: headless. The_Screen is a plain
++      320x200 RGB565 memory zone — the same construction the -double path
++      uses below — and no video driver is ever registered. */
++   The_Screen = New_MEM_Zone(MEM_ZONE,DEFAULT_METHODS);
++   if ( The_Screen==NULL ) goto Failed;
++   if (Mem_Img_Set(MEM_IMG(The_Screen),IMG_NO_FLAG,
++      320,200,0,2,(FORMAT)0x2565,NULL)==NULL ) goto Failed;
++   Select_Screen_VBuffer( &VB(VSCREEN), The_Screen );
++   return;
++
+ #else
+ 
+ #ifndef USE_SVGA_LIB
+@@ -413,6 +425,13 @@
+       if ( Advance_Timer( ) == -1 ) break;
+       Do_Flush();ZONE_FLUSH( The_Screen );
+ 
++#ifdef SOM_ORACLE
++      {
++         extern INT SOM_Oracle_Frame( MEM_ZONE *Screen, long Timer_MS );
++         if ( SOM_Oracle_Frame( The_Screen, Timer ) ) break;
++      }
++#endif
++
+ #ifdef ECHO_TIMER
+       {
+          static long Last_Value = -1;
+@@ -422,7 +441,11 @@
+       }
+ #endif   // ECHO_TIMER
+ 
+-      if (DoubleSize) { 
++#ifdef SOM_ORACLE
++      Ev = NULL; (void)Ev;    /* headless: no driver, no events */
++      continue;
++#endif
++      if (DoubleSize) {
+          Driver_Get_Event( Real_Screen );
+          Ev = &((MEM_ZONE_DRIVER *)Real_Screen)->Event;
+       }
+diff -ruN --strip-trailing-cr a/dem/src/dsp.c b/dem/src/dsp.c
+--- a/dem/src/dsp.c	2026-08-25 17:36:49.199876451 +0200
++++ b/dem/src/dsp.c	2026-08-25 17:36:49.974082690 +0200
+@@ -57,6 +57,7 @@
+          *Dst_Y2++ = (BYTE)floor( 127.0f - x*32.0f*rr - 96.0f*r*y );
+       }
+    }
++
+    Restb1 = Load_JPEG( "restb1.jpg", &i );
+    Restb2 = Load_JPEG( "restb2.jpg", &i );
+    Blur012 = Load_JPEG( "blur012.jpg", &i );
+@@ -414,12 +415,61 @@
+ EXTERN void Loop_Deform_Blur_II( )  // Parental advisory
+ {
+    FLT x, Amp;
++#ifdef SOM_ORACLE
++   if ( getenv( "SOM_TRACE" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      if ( SOM_Frame_No<=6 )
++      {
++         char Nm[64];
++         sprintf( Nm, "trace_scrin_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(VSCREEN).Bits, The_W, The_H, 0x2565, The_W*The_H*2 );
++      }
++   }
++#endif
+    x = 1.0f - Tick_x;
+    Amp = x*90.0f;
+    Copy_Buffer_Short( &VB(VBLUR_II), &VB(1) );
+    Deform_Blur( Amp, (INT)(4+8*x), (INT)(4+9*x) );
++#ifdef SOM_ORACLE
++   /* oracle build: stage tracing for the port bring-up (SOM_TRACE only). */
++   if ( getenv( "SOM_TRACE" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      if ( SOM_Frame_No<=6 )
++      {
++         char Nm[64];
++         sprintf( Nm, "trace_vb1_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(1).Bits, The_W, The_H, 0x2565, The_W*The_H*2 );
++         sprintf( Nm, "trace_blur_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(VBLUR_II).Bits, The_W, The_H, 0x2565, The_W*The_H*2 );
++         sprintf( Nm, "trace_premix_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(VSCREEN).Bits, The_W, The_H, 0x2565, The_W*The_H*2 );
++      }
++   }
++#endif
+    Scratch_And_Flash( Get_Beat( ) );
+    Get_Next_Scratch( 0x08 );
++#ifdef SOM_ORACLE
++   if ( getenv( "SOM_TRACE" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      if ( SOM_Frame_No<=6 )
++      {
++         char Nm[64];
++         sprintf( Nm, "trace_scmap_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(SCRATCH).CMap, 16, 1, 0, 16*4 );
++         sprintf( Nm, "trace_scbits_f%ld", SOM_Frame_No );
++         SOM_Dump_Asset( Nm, VB(SCRATCH).Bits, The_W, The_H, 0, The_W*The_H );
++      }
++   }
++#endif
+    Mixer.Mix_Sat16_8( &VB(VSCREEN), &VB(VSCREEN), &VB(SCRATCH) );
+ }
+ 
+diff -ruN --strip-trailing-cr a/dem/src/fonts2.c b/dem/src/fonts2.c
+--- a/dem/src/fonts2.c	2026-08-25 17:36:49.209611477 +0200
++++ b/dem/src/fonts2.c	2026-08-25 17:36:49.983917631 +0200
+@@ -103,6 +103,8 @@
+ 
+ extern FONT_FX Font_FX[9];
+ 
++
++
+ extern INT Bypass_II( INT Timer );
+ extern void Post_FX( INT Timer );
+ 
+@@ -633,7 +635,7 @@
+ /********************************************************************/
+ /********************************************************************/
+ 
+-static FONT_FX Font_FX[] = { 
++FONT_FX Font_FX[] = { 
+    { Init_Fx1, Do_Fx1,   NULL },          // 0
+    { Init_Fx2, Do_Fx2,   NULL },          // 1
+    { Init_Fx2, Do_Fx22,  NULL },          // 2
+diff -ruN --strip-trailing-cr a/dem/src/oracle.c b/dem/src/oracle.c
+--- a/dem/src/oracle.c	1970-01-01 01:00:00.000000000 +0100
++++ b/dem/src/oracle.c	2026-08-25 17:36:49.993293744 +0200
+@@ -0,0 +1,164 @@
++/*
++ * oracle.c — demoscene-restoration addition (not part of the 1999 release).
++ *
++ * Deterministic frame oracle for the macOS arm64 headless build:
++ *  - the wall clock is replaced by a synthetic fixed-step clock
++ *    (see SOM_ORACLE block in demo_src/timers.c),
++ *  - each frame the 320x200 RGB565 framebuffer can be dumped verbatim
++ *    (no color conversion — conversion policy belongs to repo tooling).
++ *
++ * Environment:
++ *   SOM_STEP_MS   fixed timestep in ms (default 40 = 25 fps)
++ *   SOM_DUMP      directory to write frames into (no dump if unset)
++ *   SOM_FROM_MS   first show-ms eligible for dumping (default 0)
++ *   SOM_END_MS    stop the demo once Timer passes this (default: run out)
++ *   SOM_EVERY     dump every Nth frame (default 1)
++ *
++ * Frames are written as f<timer ms, %07ld>.r565 — 64000 little-endian
++ * uint16 RGB565 values, row-major 320x200 — plus one line per dumped
++ * frame in <dir>/frames.idx: "<frame> <timer_ms> <phase>".
++ */
++
++#ifdef SOM_ORACLE
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#include "main.h"
++#include "mem_map.h"
++#include "demo_drv.h"
++
++extern INT Phase;              /* demo_src/demo_drv.c */
++
++/* lib_src/msg.c routes Out_Message/Out_String through _Std_Out_, which no
++   code path in this configuration ever initializes — every load error was
++   being swallowed. Point it at stderr before main() runs. */
++extern FILE *_Std_Out_;
++__attribute__((constructor)) static void SOM_Wire_Stdio( void )
++{
++   _Std_Out_ = stderr;
++}
++
++/* The timestep is a RATIONAL number of ms: Timer = Base + frame*Num/Den.
++   25 Hz is 40/1, but the rates that divide a 60 Hz display evenly are not
++   whole milliseconds -- 60 Hz is 50/3 (deltas 17,17,16) and 30 Hz is 100/3.
++   The engine already copes with non-uniform deltas: at a phase transition the
++   C reassigns Timer to the phase's Timing, so that frame lands off the grid
++   and the next delta is larger. Global_dx = _G_dx_*(Timer - prev) is
++   delta-based by construction. */
++long SOM_Step_Num = 40, SOM_Step_Den = 1;
++long SOM_Step_MS = 40;          /* nominal, for the banner only */
++long SOM_Base_MS = 0;
++long SOM_Frame_No = 0;
++
++static const char *Dump_Dir = NULL;
++static long From_MS = 0, End_MS = -1, Every = 1;
++static FILE *Index_File = NULL;
++static INT Inited = 0;
++
++static void SOM_Oracle_Init( )
++{
++   const char *s;
++   Inited = 1;
++   if ( (s = getenv( "SOM_STEP_MS" )) != NULL )
++   {
++      SOM_Step_Num = atol( s );
++      SOM_Step_Den = 1;
++   }
++   if ( (s = getenv( "SOM_STEP_NUM" )) != NULL ) SOM_Step_Num = atol( s );
++   if ( (s = getenv( "SOM_STEP_DEN" )) != NULL ) SOM_Step_Den = atol( s );
++   if ( SOM_Step_Num <= 0 ) SOM_Step_Num = 40;
++   if ( SOM_Step_Den <= 0 ) SOM_Step_Den = 1;
++   SOM_Step_MS = SOM_Step_Num / SOM_Step_Den;
++   if ( (s = getenv( "SOM_FROM_MS" )) != NULL ) From_MS = atol( s );
++   if ( (s = getenv( "SOM_END_MS" )) != NULL ) End_MS = atol( s );
++   if ( (s = getenv( "SOM_EVERY" )) != NULL ) Every = atol( s );
++   if ( Every <= 0 ) Every = 1;
++   Dump_Dir = getenv( "SOM_DUMP" );
++   if ( Dump_Dir != NULL )
++   {
++      char Name[1024];
++      sprintf( Name, "%s/frames.idx", Dump_Dir );
++      Index_File = fopen( Name, "w" );
++      if ( Index_File == NULL )
++      {
++         fprintf( stderr, "oracle: can't write %s\n", Name );
++         exit( 1 );
++      }
++   }
++   fprintf( stderr,
++      "oracle: step=%ld/%ld ms (%.3f Hz) dump=%s from=%ld end=%ld every=%ld\n",
++      SOM_Step_Num, SOM_Step_Den,
++      1000.0*(double)SOM_Step_Den/(double)SOM_Step_Num,
++      Dump_Dir ? Dump_Dir : "(none)", From_MS, End_MS, Every );
++}
++
++   /* Called once per main-loop iteration, after the frame is complete.
++      Dumps if configured, then advances the synthetic clock.
++      Returns 1 when the demo should stop (SOM_END_MS reached). */
++EXTERN INT SOM_Oracle_Frame( MEM_ZONE *Screen, long Timer_MS )
++{
++   if ( !Inited ) SOM_Oracle_Init( );
++
++   if ( Dump_Dir != NULL && Timer_MS >= From_MS
++        && ( SOM_Frame_No % Every ) == 0 )
++   {
++      char Name[1024];
++      FILE *F;
++      INT y;
++      INT W = MEM_Width( Screen ), H = MEM_Height( Screen );
++      INT BpS = MEM_BpS( Screen );
++      sprintf( Name, "%s/f%07ld.r565", Dump_Dir, Timer_MS );
++      F = fopen( Name, "wb" );
++      if ( F == NULL ) { fprintf( stderr, "oracle: can't write %s\n", Name ); exit( 1 ); }
++      for( y = 0; y < H; ++y )
++         fwrite( (char *)ZONE_SCANLINE( Screen, y ), 1, W*2, F );
++      fclose( F );
++      fprintf( Index_File, "%ld %ld %d\n", SOM_Frame_No, Timer_MS, Phase );
++      fflush( Index_File );
++   }
++
++   SOM_Frame_No++;
++
++   if ( End_MS >= 0 && Timer_MS >= End_MS ) return( 1 );
++   return( 0 );
++}
++
++   /* Asset export: when SOM_ASSET_DUMP names a directory, decoded assets
++      are written there as <name>.raw plus one "name w h fmt size" line per
++      asset in assets.idx. Currently fed by Load_Raw_JPEG (jpg_src/ld_jpg.c)
++      — the engine's own JPEG decode, which foreign decoders only
++      approximate. */
++EXTERN void SOM_Dump_Asset( const char *Name, const void *Bits,
++                            int W, int H, int Fmt, int Size )
++{
++   static FILE *Idx = NULL;
++   static const char *Dir = NULL;
++   static INT Checked = 0;
++   char Path[1024];
++   FILE *F;
++
++   if ( !Checked )
++   {
++      Checked = 1;
++      Dir = getenv( "SOM_ASSET_DUMP" );
++      if ( Dir != NULL )
++      {
++         sprintf( Path, "%s/assets.idx", Dir );
++         Idx = fopen( Path, "w" );
++         if ( Idx==NULL ) { fprintf( stderr, "oracle: can't write %s\n", Path ); exit( 1 ); }
++      }
++   }
++   if ( Dir==NULL || Bits==NULL ) return;
++
++   sprintf( Path, "%s/%s.raw", Dir, Name );
++   F = fopen( Path, "wb" );
++   if ( F==NULL ) { fprintf( stderr, "oracle: can't write %s\n", Path ); exit( 1 ); }
++   fwrite( Bits, 1, Size, F );
++   fclose( F );
++   fprintf( Idx, "%s %d %d 0x%x %d\n", Name, W, H, Fmt, Size );
++   fflush( Idx );
++}
++
++#endif   /* SOM_ORACLE */
+diff -ruN --strip-trailing-cr a/dem/src/part2.c b/dem/src/part2.c
+--- a/dem/src/part2.c	2026-08-25 17:36:49.208574779 +0200
++++ b/dem/src/part2.c	2026-08-25 17:36:49.982465271 +0200
+@@ -103,6 +103,32 @@
+    Trf.Pos[0] =  0.0;
+    Trf.Pos[1] =  0.0;
+    Trf.Pos[2] =  1.0f;
++
++#ifdef SOM_ORACLE
++   /* trace instrument: the freshly seeded particle table, so the port can
++      diff its own Set_Ptcl_I against the engine's. Print-only w.r.t. the
++      LCG - it must not call Random(). */
++   if ( getenv( "SOM_TRACE_PTCL" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      static FLT Blob[MAX_PTCL*6];
++      INT k;
++      for( k=0; k<Nb_Ptcl; ++k )
++      {
++         INT sp, si = -1;
++         for( sp=0; sp<4; ++sp ) if ( Ptcl[k].Sp==Sprs_Glxy[sp] ) si = sp;
++         Blob[k*6+0] = Ptcl[k].z;
++         Blob[k*6+1] = Ptcl[k].t;
++         Blob[k*6+2] = Ptcl[k].dt;
++         Blob[k*6+3] = Ptcl[k].r;
++         Blob[k*6+4] = Ptcl[k].dr;
++         Blob[k*6+5] = (FLT)si;
++      }
++      SOM_Dump_Asset( "trace_ptcl", Blob, Nb_Ptcl*6, 1, 0,
++                      Nb_Ptcl*6*(int)sizeof(FLT) );
++   }
++#endif
+ }
+ 
+ /********************************************************************/
+@@ -279,6 +305,28 @@
+    INT i;
+    PTCL *Ptr;
+ 
++   if ( getenv( "SOM_TRACE_ANIM" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      static FLT Blb[MAX_PTCL*3+24];
++      char Nm[64]; INT k;
++      { extern long Timer; extern FLT Global_x, Global_dx;
++        fprintf( stderr, "ANIM f%ld Timer=%ld Global_x=%.9g Global_dx=%.9g\n",
++                 SOM_Frame_No, Timer, (double)Global_x, (double)Global_dx ); }
++      for( k=0; k<24; ++k ) Blb[k] = Ptcl_M[k];
++      for( k=0; k<Nb_Ptcl; ++k )
++      {
++         Blb[24+k*3+0] = Ptcl[k].t;
++         Blb[24+k*3+1] = Ptcl[k].x;
++         Blb[24+k*3+2] = Ptcl[k].y;
++      }
++      sprintf( Nm, "trace_anim_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, Blb, 24+Nb_Ptcl*3, 1, 0,
++                      (24+Nb_Ptcl*3)*(int)sizeof(FLT) );
++   }
++
+    for( i=Nb_Ptcl, Ptr=Ptcl; i>0; --i, Ptr++ )
+    {
+       VECTOR V;
+diff -ruN --strip-trailing-cr a/dem/src/part6.c b/dem/src/part6.c
+--- a/dem/src/part6.c	2026-08-25 17:36:49.206166970 +0200
++++ b/dem/src/part6.c	2026-08-25 17:36:49.980605457 +0200
+@@ -166,6 +166,19 @@
+    Setup_Clipping( 25.0, 300.0, 20.0, The_H-20.0, 0.2f, 0.0 );
+    WORLD_SET_FRAME( W3, Global_x*Time_Scale + Time_Off );
+    Render_World( W3, Cam3_Node );
++#ifdef SOM_ORACLE
++   if ( getenv( "SOM_TRACE62" ) != NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W_, int H_, int Fmt, int Size );
++      extern long SOM_Frame_No;
++      char Nm[64];
++      sprintf( Nm, "trace62_f%ld", SOM_Frame_No );
++      SOM_Dump_Asset( Nm, VB(VSCREEN).Bits, The_W, The_H, 0x2565, The_W*The_H*2 );
++      fprintf( stderr, "L62 f%ld: time=%.6f nbPoly=%d lx=%.6f\n",
++         SOM_Frame_No, W3->Time, Nb_Poly_Sorted, _RCst_._Lx_ );
++   }
++#endif
+    Saturate_DMask_Pal( &VB(VMASK), Get_Beat( ), Cur_Mask, 0xC4C0C2 );
+    Mixer.Mix_16_8_Blend_Mask_II( &VB(VSCREEN), &VB(VMASK), &VB(VSCREEN) );
+ }
+diff -ruN --strip-trailing-cr a/demo_src/mem_btm.c b/demo_src/mem_btm.c
+--- a/demo_src/mem_btm.c	2026-08-25 17:36:48.995864957 +0200
++++ b/demo_src/mem_btm.c	2026-08-25 17:36:49.412776938 +0200
+@@ -32,7 +32,7 @@
+    return( (*DEFAULT_METHODS->Get_Scanline)( M, Y ) );
+ }
+ 
+-static MEM_ZONE_METHODS Zone_Methods =
++MEM_ZONE_METHODS Zone_Methods =
+ {
+    NULL, NULL, Destroy, Get_Scanline, NULL,
+ };
+diff -ruN --strip-trailing-cr a/demo_src/pak.c b/demo_src/pak.c
+--- a/demo_src/pak.c	2026-08-25 17:36:48.983583791 +0200
++++ b/demo_src/pak.c	2026-08-25 17:36:49.398617208 +0200
+@@ -431,7 +431,7 @@
+ 
+ /*******************************************************************/
+ 
+-static MEM_ZONE_METHODS Default_Pak_Methods =
++MEM_ZONE_METHODS Default_Pak_Methods =
+ {
+    Propagate_Pak, Flush_Pak, Destroy_Pak, Get_Scanline_Pak,
+    Set_Position_Pak
+diff -ruN --strip-trailing-cr a/demo_src/timers.c b/demo_src/timers.c
+--- a/demo_src/timers.c	2026-08-25 17:36:48.997950436 +0200
++++ b/demo_src/timers.c	2026-08-25 17:36:49.415022582 +0200
+@@ -8,7 +8,33 @@
+ 
+ /********************************************************************/
+ 
+-#if defined( LNX ) || defined(__DJGPP__) || defined( UNIX )
++#ifdef SOM_ORACLE
++
++/* demoscene-restoration oracle build: the wall clock is replaced by a
++   synthetic fixed-step clock. My_getitimer() is pure — it derives the time
++   from the frame counter, which dem/src/oracle.c advances exactly once per
++   completed frame. Every run of the same build is bit-identical. */
++
++extern long SOM_Step_Num, SOM_Step_Den, SOM_Base_MS, SOM_Frame_No;
++
++EXTERN void My_setitimer( ULINT Start )
++{
++   SOM_Base_MS = (long)Start;
++   SOM_Frame_No = 0;
++}
++
++EXTERN long My_getitimer( )
++{
++   /* Rational timestep. Frame numbers are non-negative, so integer division
++      is a floor and the ms grid stays monotone. */
++   return( SOM_Base_MS + ( SOM_Frame_No*SOM_Step_Num )/SOM_Step_Den );
++}
++
++EXTERN void My_closeitimer( )
++{
++}
++
++#elif defined( LNX ) || defined(__DJGPP__) || defined( UNIX )
+ 
+ static FLT Timer_f = 0.0;
+ static FLT Timer_o = 0.0;
+diff -ruN --strip-trailing-cr a/include/audio.h b/include/audio.h
+--- a/include/audio.h	2026-08-25 17:36:49.066627899 +0200
++++ b/include/audio.h	2026-08-25 17:36:49.862484250 +0200
+@@ -14,8 +14,11 @@
+ 
+ /******************************************************************/
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ typedef struct {
+-#pragma pack(1)
+ 
+    STRING Name;
+    INT  (*Ping)( );
+@@ -27,6 +30,7 @@
+    USHORT Flags;
+ 
+ } AUDIO_DRIVER;
++#pragma pack(1)
+ 
+ /******************************************************************/
+ 
+diff -ruN --strip-trailing-cr a/include/box.h b/include/box.h
+--- a/include/box.h	2026-08-25 17:36:49.029109533 +0200
++++ b/include/box.h	2026-08-25 17:36:49.822111122 +0200
+@@ -25,7 +25,6 @@
+ /******************************************************************/
+ 
+ typedef enum {
+-#pragma pack(1)
+ 
+  SIDE_1, SIDE_2, SPLIT
+ 
+diff -ruN --strip-trailing-cr a/include/config.h b/include/config.h
+--- a/include/config.h	2026-08-25 17:36:49.041849861 +0200
++++ b/include/config.h	2026-08-25 17:36:49.836608515 +0200
+@@ -11,9 +11,14 @@
+ 
+ ////////////////////// General //////////////////////////////////////////////
+ 
++/* oracle build: the UNIX target only ever ran on big-endian SGI/Sun, so
++   this was unconditional. All disk formats are little-endian; swap only
++   when the host is big-endian. */
+ #ifndef DO_INDY_SWAP
++#if defined(__BYTE_ORDER__) && (__BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+ #define DO_INDY_SWAP      // for SGI & SUN
+ #endif
++#endif
+ 
+ #ifndef NO_SOUND
+ //#define NO_SOUND
+diff -ruN --strip-trailing-cr a/include/demo_drv.h b/include/demo_drv.h
+--- a/include/demo_drv.h	2026-08-25 17:36:49.084996211 +0200
++++ b/include/demo_drv.h	2026-08-25 17:36:49.877507179 +0200
+@@ -25,8 +25,11 @@
+ extern long My_getitimer( );
+ extern void My_closeitimer( );
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ typedef struct {
+-#pragma pack(1)
+ 
+    long Timing;            // Sequence start
+    long Length;            // sequence grouping for Tick_x value
+@@ -41,6 +44,7 @@
+    INT Precompute_Flag;    // useless 
+ 
+ } PHASE;
++#pragma pack(1)
+ 
+ extern long Timer;
+ extern INT Global_Timer, Phase;
+diff -ruN --strip-trailing-cr a/include/driver.h b/include/driver.h
+--- a/include/driver.h	2026-08-25 17:36:49.065367328 +0200
++++ b/include/driver.h	2026-08-25 17:36:49.860467562 +0200
+@@ -144,17 +144,24 @@
+ 
+ typedef struct MEM_ZONE_DRIVER MEM_ZONE_DRIVER;
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ struct MEM_ZONE_DRIVER {
+-#pragma pack(1)
+ 
+    MEM_ZONE_DRIVER_FIELDS
+ 
+ };
++#pragma pack(1)
+ 
+ /********************************************************/
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ struct _G_DRIVER_ {
+-#pragma pack(1)
+ 
+    MEM_ZONE_DRIVER *(*Change_Mode)( MEM_ZONE_DRIVER * );
+    EVENT_TYPE (*Get_Event)( MEM_ZONE_DRIVER * );
+@@ -165,6 +172,7 @@
+    INT (*Change_Colors)( MEM_ZONE_DRIVER *, INT, COLOR_ENTRY *CMap );
+ 
+ };
++#pragma pack(1)
+ 
+ /********************************************************/ 
+ 
+diff -ruN --strip-trailing-cr a/include/mat.h b/include/mat.h
+--- a/include/mat.h	2026-08-25 17:36:49.038770184 +0200
++++ b/include/mat.h	2026-08-25 17:36:49.833925417 +0200
+@@ -128,6 +128,7 @@
+ extern INT Save_Txt_Cache_II( STRING Name, void *Cache );
+ extern INT Save_Txt_Cache_IIbis( STRING Name, void *Cache );
+ extern void *Allocate_Texture_Maps_II( void *Cache, INT Nb );
++extern INT Read_Texture_Map_Record( FILE *In, TEXTURE_MAP *Map );  /* oracle build */
+ 
+ // extern TEXTURE_MAP *Install_Texture_Maps_I( TXT_CACHE *Cache, PIXEL *Ptr, MAP_TYPE Type1, MAP_TYPE Type2, MAP_TYPE Type3 );
+ 
+diff -ruN --strip-trailing-cr a/include/mem_map.h b/include/mem_map.h
+--- a/include/mem_map.h	2026-08-25 17:36:49.100475011 +0200
++++ b/include/mem_map.h	2026-08-25 17:36:49.891956656 +0200
+@@ -66,9 +66,12 @@
+ 
+ } BACKUP_HEADER;
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ struct MEM_ZONE_METHODS
+ {
+-#pragma pack(1)
+ 
+    INT (*Propagate)( MEM_ZONE *, INT, INT, INT, INT );
+    INT (*Flush)( MEM_ZONE * );
+@@ -77,6 +80,7 @@
+    ZONE_CLIP_TYPE (*Set_Position)( MEM_ZONE *, INT, INT, INT );
+ 
+ };
++#pragma pack(1)
+ 
+ struct MEM_IMG
+ {
+diff -ruN --strip-trailing-cr a/include/node.h b/include/node.h
+--- a/include/node.h	2026-08-25 17:36:49.066058197 +0200
++++ b/include/node.h	2026-08-25 17:36:49.861786049 +0200
+@@ -8,8 +8,11 @@
+ 
+ /******************************************************************/
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ struct NODE_METHODS {
+-#pragma pack(1)
+ 
+    INT     Data_Size;
+    void    (*Init)( OBJECT *Obj );
+@@ -27,6 +30,7 @@
+    INT     (*Init_Ray_Constants)( OBJ_NODE *Node );
+ 
+ };
++#pragma pack(1)
+ 
+       // Shortcuts
+ #define NODE_ANIM(N,T)  { if ((N)->Methods->Anim!=NULL) (*(N)->Methods->Anim)((N),(T) ); }
+diff -ruN --strip-trailing-cr a/include/render.h b/include/render.h
+--- a/include/render.h	2026-08-25 17:36:49.126142123 +0200
++++ b/include/render.h	2026-08-25 17:36:49.907538955 +0200
+@@ -79,9 +79,12 @@
+ typedef void (*RENDER_PRIMITIVES[LAST_RENDERING_FUNCTION] )( );
+ typedef struct RENDERER RENDERER;
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ struct RENDERER
+ {
+-#pragma pack(1)
+ 
+    INT Quantum;
+    void  (*Init_All)( RENDERER *R, INT Check_Buf );
+@@ -110,6 +113,7 @@
+ 
+    INT Size_X, Size_Y, BpS;
+ };
++#pragma pack(1)
+ 
+ 
+ extern RENDERER Renderer;
+diff -ruN --strip-trailing-cr a/include/shader.h b/include/shader.h
+--- a/include/shader.h	2026-08-25 17:36:49.035365427 +0200
++++ b/include/shader.h	2026-08-25 17:36:49.828150477 +0200
+@@ -30,8 +30,11 @@
+ 
+ } P_POLY;
+ 
++/* oracle build: runtime-only vtable with static initializers — natural
++   alignment island (arm64 Mach-O cannot relocate pointers at unaligned
++   offsets); the pack(1) baseline resumes right after. */
++#pragma pack()
+ typedef struct {
+-#pragma pack(1)
+ 
+    void (*Set_Parameters)( void *, ... );
+    void (*Transform)( MATRIX2 );
+@@ -50,6 +53,7 @@
+    void (*Emit_Poly)( );  // replace Render.Emit_Poly() if not NULL.
+ 
+ } SHADER_METHODS;
++#pragma pack(1)
+ 
+ 
+ #include "loops.h"
+diff -ruN --strip-trailing-cr a/include/som_pack.h b/include/som_pack.h
+--- a/include/som_pack.h	1970-01-01 01:00:00.000000000 +0100
++++ b/include/som_pack.h	2026-08-25 17:36:49.889048853 +0200
+@@ -0,0 +1,35 @@
++/* oracle build — forced pre-include (see Makefile.oracle).
++ *
++ * The 1998 tree relies on '#pragma pack(1)' placed INSIDE struct bodies.
++ * gcc 2.x applied that to the struct and left the state open; clang instead
++ * ignores it for the current struct but still lets the state leak to later
++ * structs — so layout becomes include-order-dependent and diverges between
++ * translation units (fatal on LP64, invisible on i386 where packed and
++ * natural mostly coincided).
++ *
++ * Baseline rule: include every system header the tree uses FIRST, with
++ * natural alignment, then open pack(1) for the whole translation unit.
++ * Every project struct is then packed in every TU — the same effective
++ * layout the 1998 gcc builds had. Runtime-only vtable structs that carry
++ * static initializers are individually reset to natural alignment in their
++ * headers (arm64 Mach-O cannot relocate pointers at unaligned offsets).
++ */
++#include <errno.h>
++#include <fcntl.h>
++#include <math.h>
++#include <signal.h>
++#include <stdarg.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/ioctl.h>
++#include <sys/ipc.h>
++#include <sys/shm.h>
++#include <sys/stat.h>
++#include <sys/time.h>
++#include <sys/timeb.h>
++#include <sys/types.h>
++#include <sys/wait.h>
++#include <time.h>
++#include <unistd.h>
++#pragma pack(1)
+diff -ruN --strip-trailing-cr a/jpg_src/ld_jpg.c b/jpg_src/ld_jpg.c
+--- a/jpg_src/ld_jpg.c	2026-08-25 17:36:49.232974904 +0200
++++ b/jpg_src/ld_jpg.c	2026-08-25 17:36:50.008409797 +0200
+@@ -169,7 +169,19 @@
+    Bit_Strm = JPEG_Load_Bitstream( Name );
+    if ( Bit_Strm==NULL ) return( NULL );
+    Btm = JPEG_Decode_Bitstream( Bit_Strm, Nb_Comp, Format );
+-   return( Btm );   
+-}   
++#ifdef SOM_ORACLE
++   /* oracle build: export the engine's own decode of this JPEG so the web
++      port can consume byte-exact pixels instead of a foreign decoder's
++      approximation. No-op unless SOM_ASSET_DUMP is set. */
++   if ( Btm!=NULL )
++   {
++      extern void SOM_Dump_Asset( const char *Name, const void *Bits,
++                                  int W, int H, int Fmt, int Size );
++      SOM_Dump_Asset( Name, Btm->Bits, Btm->Width, Btm->Height,
++                      (int)Btm->Format, Btm->Size );
++   }
++#endif
++   return( Btm );
++}
+ 
+ /*******************************************************/
+diff -ruN --strip-trailing-cr a/lib_src/mem_map.c b/lib_src/mem_map.c
+--- a/lib_src/mem_map.c	2026-08-25 17:36:49.352601471 +0200
++++ b/lib_src/mem_map.c	2026-08-25 17:36:50.136357862 +0200
+@@ -189,7 +189,7 @@
+    D_Set_Position,
+ };
+ 
+-static MEM_ZONE_METHODS Virtual_Zone_Methods =
++MEM_ZONE_METHODS Virtual_Zone_Methods =
+ {
+    D_Propagate_Virtual, D_Flush_Virtual, D_Destroy, D_Get_Scanline,
+    D_Set_Position
+diff -ruN --strip-trailing-cr a/mpg_src/mp3quant.c b/mpg_src/mp3quant.c
+--- a/mpg_src/mp3quant.c	2026-08-25 17:36:49.149991129 +0200
++++ b/mpg_src/mp3quant.c	2026-08-25 17:36:49.926274972 +0200
+@@ -20,7 +20,7 @@
+ EXTERN FLT MP3_Out_Scale;
+ 
+ static USHORT *Re_Order;
+-static INT HUFF_Non_Zero[2];
++INT HUFF_Non_Zero[2];
+ #ifndef _SKIP_MPEG2_
+ static const FLT *Tab_is2_Ptr;
+ #endif
