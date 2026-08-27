@@ -1,0 +1,33 @@
+{
+  "production": "genoaux",
+  "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
+  "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed.",
+  "gates": [
+    {
+      "name": "geometry-vs-trace",
+      "note": "The .HJB reader's meshes against the display lists the original compiled at load. An accounting, not a resemblance: every list claimed by a mesh and every mesh by its lists, at one constant ratio. Three meshes share 2004 corners and three more share 2280, so matching counts by kind would prove nothing.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/geometry-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-lists.json",
+        "productions/genoaux/work/unpacked/hjb_geno/Data"
+      ],
+      "sabotage": {
+        "GEOMETRY_TRACE_SABOTAGE": ["dropface", "extralist"]
+      }
+    },
+    {
+      "name": "layers-vs-trace",
+      "note": "The script reader's ordered layer chain against the original's own frame loop, which emits glViewport + glPushMatrix + glClear(DEPTH) once per layer. Checks ORDER and the positional-and-sticky [parameter] flag, neither of which a count of [addpart]s can see.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/layers-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-layers.json",
+        "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+      ],
+      "sabotage": {
+        "LAYERS_TRACE_SABOTAGE": ["flat", "reorder", "dropaddpart"]
+      }
+    }
+  ]
+}

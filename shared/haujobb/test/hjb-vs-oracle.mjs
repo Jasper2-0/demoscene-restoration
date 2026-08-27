@@ -74,7 +74,19 @@ json.dump(out, sys.stdout)
 `], { input: files.join('\n'), maxBuffer: 1 << 28, encoding: 'utf8' });
 const oracle = JSON.parse(py);
 
+// VALIDATION  HJB_ORACLE_SABOTAGE=consumed adds 4 bytes to one file's consumed
+//             count, which is what a wrong key stride looks like downstream (the
+//             40->44 rotation-key bug drops this corpus from 252 to 129).
+//             =types drops one record from the tree census, which is what a
+//             loop-termination bug looks like — parse_hjb_v2.py's actual defect.
+//             Both exit 1; the clean run exits 0.
+// LIMITATION  the defect is injected into the PARSED RESULT, not into hjb.js, so
+//             this proves the comparison can fail, not that the reader is
+//             instrumented. A reader bug reaches the comparison the same way.
+const SABOTAGE = process.env.HJB_ORACLE_SABOTAGE ?? '';
+
 let agree = 0;
+let sabotaged = false;
 const problems = [];
 for (const f of files) {
   const o = oracle[f];
@@ -90,6 +102,12 @@ for (const f of files) {
     continue;
   }
   if (o?.error) { problems.push(`${base}: oracle failed (${o.error}) but JS parsed it`); continue; }
+
+  if (SABOTAGE && !sabotaged) {
+    sabotaged = true;
+    if (SABOTAGE === 'consumed') js.bytesConsumed += 4;
+    if (SABOTAGE === 'types') js.nodes = js.nodes.slice(0, -1);
+  }
 
   const expectShort = KNOWN_SHORT[base] ?? 0;
   if (js.bytesConsumed !== o.consumed) {

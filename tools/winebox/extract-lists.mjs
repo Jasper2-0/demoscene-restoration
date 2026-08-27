@@ -23,6 +23,13 @@
 // scene object that owns it, exactly as METHOD.md's recorder note describes —
 // identity falls out of the order calls were made in, with no tag to decode.
 //
+// THE ACCOUNTING IS SEPARABLE FROM THE GEOMETRY, and that matters for gating.
+// The full artifact is ~7 MB because it carries every index and UV; the accounting
+// check downstream reads exactly three fields per list (`path`, `ncorners`,
+// `maxIndex`). `--accounting-out` writes those and nothing else, ~1 KB, so the
+// oracle's verdict can be committed as blessed evidence and the gate stays runnable
+// on a machine with no Docker. Refreshing it needs the container; reading it does not.
+//
 // Exit: 0 lists found · 1 malformed · 77 no list compilation in the trace (absent)
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -33,7 +40,7 @@ const opt = (n, d = null) => {
   return i < 0 ? d : (argv[i + 1]?.startsWith('--') ? true : argv[i + 1]) ?? true;
 };
 if (!path) {
-  console.error('usage: extract-lists.mjs <gl.log> [--out lists.json] [--list N] [--summary]');
+  console.error('usage: extract-lists.mjs <gl.log> [--out lists.json] [--accounting-out a.json] [--list N] [--summary]');
   process.exit(2);
 }
 
@@ -125,6 +132,16 @@ for (const l of lists) {
 
 const out = opt('out');
 if (out) { writeFileSync(out, JSON.stringify(lists, null, 1)); console.log(`wrote ${out}`); }
+
+// The three fields geometry-vs-trace.mjs actually reads. Deliberately not "the same
+// thing, smaller": it is the accounting, and everything the check cannot see is left
+// out rather than trimmed, so nobody mistakes this file for the geometry.
+const acc = opt('accounting-out');
+if (acc && acc !== true) {
+  const rows = lists.map((l) => ({ path: l.path, ncorners: l.ncorners, maxIndex: l.maxIndex }));
+  writeFileSync(acc, JSON.stringify(rows, null, 1) + '\n');
+  console.log(`wrote ${acc} (${rows.length} lists, accounting fields only)`);
+}
 
 const one = opt('list');
 if (one !== null && one !== true) {

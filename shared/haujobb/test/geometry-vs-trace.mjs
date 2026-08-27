@@ -48,6 +48,13 @@ if (!arrayLists.length) {
   process.exit(77);
 }
 
+// VALIDATION  GEOMETRY_TRACE_SABOTAGE=dropface removes one face from every mesh,
+//             leaving all 14 unaccounted (the defect demonstrated when this check
+//             landed). =extralist adds a display list no mesh can claim, which is
+//             the other direction: the original drew something the reader has no
+//             geometry for. Both exit 1; the clean run exits 0.
+const SABOTAGE = process.env.GEOMETRY_TRACE_SABOTAGE ?? '';
+
 // Every mesh in every scene, in file then tree order.
 const meshes = [];
 for (const f of readdirSync(dataDir).filter((x) => /\.hjb$/i.test(x)).sort()) {
@@ -60,6 +67,8 @@ for (const f of readdirSync(dataDir).filter((x) => /\.hjb$/i.test(x)).sort()) {
   })(scene.nodes);
 }
 if (!meshes.length) { console.error(`${dataDir}: no meshes found`); process.exit(1); }
+if (SABOTAGE === 'dropface') for (const m of meshes) m.corners -= 3;
+if (SABOTAGE === 'extralist') arrayLists.push({ path: 'array', ncorners: 99, maxIndex: 98 });
 
 // Group both sides by (corners, maxVertexIndex). The index bound is the second
 // signal and it is what separates two meshes that happen to share a corner count.

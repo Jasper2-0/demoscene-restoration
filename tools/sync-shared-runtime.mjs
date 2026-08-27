@@ -86,6 +86,13 @@ const PACKAGES = {
   //   minigl:   OpenGL 1.x FF over WebGL2   (ptct, wonder, energia)
   //   minid3d8: D3D8 fixed function         (sonnet)
   //   xm:       XM replayer                 (lost-vegas, sonnet, sunflower pair)
+  //   haujobb:  .HJB/.OB3/script.txt + the engine runtime  (genoaux first, then
+  //             the other eight). NOT listed above on purpose: this table is
+  //             target-driven, and no production vendors shared/haujobb yet
+  //             because productions/genoaux/web/ does not exist. An entry with an
+  //             empty `targets` would vendor nothing while reporting success, and
+  //             a drift gate that guards zero files is a report, not a gate. It
+  //             becomes a real entry when genoaux/web/js/shared/ is created.
 };
 
 const check = process.argv.includes('--check');
