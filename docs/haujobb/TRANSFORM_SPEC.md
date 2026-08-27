@@ -354,6 +354,54 @@ in the sequence rather than only at the first rendered frame.
 Four 512×256 **RGBA** uploads bracket the sequence; those are `render2texture`'s own
 targets, not script textures, and are told apart by format (`GL_RGBA` vs `GL_RGB`).
 
+## 9. The `tunnel` drawer
+
+`FUN_00404650`, shared with `droid1`/`droid2` through a mode flag. It sets its own
+projection (`gluPerspective`), draws to `GL_BACK`, disables lighting, depth test,
+depth writes and culling, blends `(GL_SRC_ALPHA, GL_SRC_ALPHA)`, and replays
+`STAR.OB3`'s display list once per instance.
+
+```
+glTranslatef(0, 0, 36000)                 base depth
+for ring in 0..119:                       120 rings
+    glPushMatrix; glTranslatef(0, 0, -600 * ring)
+    for i in 0..3:                        4 instances per ring
+        glPushMatrix
+        glTranslatef(x, y, 100 * i)       x,y from sin/cos of the instance phase
+        glRotatef(a,  0, 0, 1)            a  steps by  45 per instance
+        glRotatef(90, 0, 1, 0)            constant
+        glRotatef(b,  0, 0, 1)            b  steps by 360 per instance
+        glRotatef(c,  4, 5, 7)            c  steps by 230; axis is UNNORMALISED
+        glScalef(s, s, s)                 uniform
+        glColor3f(r, g, b)
+        glCallList(STAR.OB3)
+        glPopMatrix
+    glPopMatrix
+```
+
+**Provenance, per fact, because it is not uniform.** The ring count 120 has two
+independent sources: it is `_DAT_0043c958`, used as the loop bound in the decompiled
+drawer, and it is what the recording shows. The −600 ring step likewise appears
+literally in the decompile as `iVar3 * -600`. Everything else in the table above —
+the `(4, 5, 7)` axis, the 45 / 360 / 230 angle steps, the 100-unit sub-step, the
+36000 base — is **measured from the recording only**: these are integer immediates in
+the instruction stream rather than pooled float constants, so scanning `.rdata`
+cannot see them and their presence in the decompile is not independently confirmed.
+
+`(4, 5, 7)` is not normalised, and GL normalises the axis itself. Pass it as it
+stands rather than pre-normalising — the values are the fingerprint.
+
+The x/y placement is `sin`/`cos` of a per-instance phase scaled by a radius that
+falls off with the instance index (`FUN_00404650`'s inner loop); the exact
+expression is decompiled but its parameter plumbing is not trustworthy, and it has
+not been reduced to a formula here. `work/verify/oracle-tunnel.json` holds the
+original's own placement for the first 8 rings so a port can be diffed against it
+rather than argued with.
+
+**No gate yet, deliberately.** There is nothing to compare: a check that asserted
+properties of the recording against the recording would be circular. The gate lands
+with the drawer.
+
 ## Constants
 
 | symbol | value |
