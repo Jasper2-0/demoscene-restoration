@@ -1744,6 +1744,21 @@ export class MiniD3D7 {
     const gl = this.gl;
     this._setupVertices(fvf, this._lineVerts, nOut);
     this._applyDrawState(fvf);
+    // GL NEVER CULLS LINES, SO THE EXPANSION MUST NOT BE CULLED EITHER.
+    //
+    // This is the whole reason an effect can draw wireframe without ever
+    // touching D3DRS_CULLMODE -- nowhere's kubus does exactly that, and the
+    // shim's default is D3DCULL_CCW, i.e. culling ON. Turning those lines into
+    // triangles hands them to a cull test they were never subject to, and
+    // roughly half of a closed wireframe then disappears -- or all of it, since
+    // an expanded quad's winding depends on the segment's screen-space
+    // direction rather than on any surface normal.
+    //
+    // It fails ORDER-DEPENDENTLY, which is what made it worth writing down:
+    // whether kubus survived depended on whether some earlier part had left
+    // CULLMODE at NONE. Rendered alone it vanished; rendered after the rest of
+    // the show it did not, so a whole-show gate measured it as healthy.
+    gl.disable(gl.CULL_FACE);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.lbo);
     gl.bufferData(gl.ARRAY_BUFFER, this._lineOther.subarray(0, nOut * 4), gl.STREAM_DRAW);
     gl.enableVertexAttribArray(4);
@@ -1754,6 +1769,7 @@ export class MiniD3D7 {
     gl.drawArrays(gl.TRIANGLES, 0, nOut);
     gl.uniform1i(this.u.lineExpand, 0);
     gl.disableVertexAttribArray(4);
+    this._applyCullMode();          // put the caller's cull state back
     // The shared streaming VBO must be current again for the next ordinary
     // draw -- _setupVertices assumes it and never re-binds.
     gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);

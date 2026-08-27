@@ -254,6 +254,51 @@ if (rows.length) {
   else ok(`STRUCTURE: worst r|M ${rWorst.toFixed(4)} >= ${R_FLOOR}`);
 }
 
+// ---- ISOLATION. A fresh page rendering ONE part, at both scales.
+//
+// THE WHOLE-SHOW RUN ABOVE CANNOT SEE AN ORDER-DEPENDENT FAULT, and one got
+// through: the line expansion was being CULLED (GL never culls lines, so kubus
+// draws wireframe without ever setting D3DRS_CULLMODE, and the shim's default
+// is D3DCULL_CCW). Rendered alone, kubus's wireframe vanished completely --
+// 18% darker at every sampled instant. Rendered after the other 32 parts, some
+// earlier effect had left CULLMODE at NONE and it came back, so this gate
+// measured ink|M 1.0172 and passed while the part was broken.
+//
+// So the metrics are re-run on a COLD page for the parts most exposed to
+// leaked state. This is repeatability.mjs's ISOLATION assertion, narrowed to
+// the native path -- and it is the assertion that would have caught it.
+//
+// DEMONSTRATED AGAINST THE REAL DEFECT rather than an injected one: with the
+// cull fix reverted, this run reports
+//
+//     kubus   cold ink|M 0.6542   warm 1.0172
+//
+// in the same execution -- the warm number passing and the cold one failing,
+// side by side, which is the whole point. The other assertions have env-var
+// sabotages; this one has a historical bug, and the numbers are its teeth.
+if (SAB !== 'nosize' && rows.length) {
+  const ISOLATE = ['kubus', 'greets'];
+  console.log('\n  isolation (one part, cold page, both scales)');
+  for (const part of ISOLATE) {
+    const s0 = A.plan.find((x) => x.part === part);
+    if (!s0) { fail(`ISOLATION: the plan has no part "${part}"`); continue; }
+    const one = [s0];
+    const a1 = await shoot(`  A ${part} alone`, [], one);
+    const n1 = await shoot(`  N ${part} alone`, nativeExtra, one, patch);
+    const b = baseBytes(a1.rows[0].png, a1.shape.canvasW, a1.shape.canvasH);
+    const nn = blockSums(n1.rows[0].png, n1.shape.canvasW, n1.shape.canvasH, SCALE);
+    const ident = identityMask(b, nn, SCALE);
+    const baseInk = maskedMean(b, ident.mask, 1);
+    const ink = baseInk > 0.5 ? maskedMean(nn, ident.mask, SCALE) / baseInk : 1;
+    const warm = rows.find((x) => x.part === part);
+    console.log(`        ${part.padEnd(10)} cold ink|M ${ink.toFixed(4)}   `
+      + `warm ${warm ? warm.ink.toFixed(4) : 'n/a'}`);
+    if (ink < INK_LO || ink > INK_HI)
+      fail(`ISOLATION: ${part} renders ${ink.toFixed(4)} of the artifact's light on a cold page`);
+  }
+  if (!failures) ok('ISOLATION: cold-page renders agree with the whole-show run');
+}
+
 // ---- RESIZE ROUND-TRIP. Far simpler than lapsus's, because there is no
 // ping-pong pair to go stale: the assertion is that setRenderScale is
 // idempotent and the default framebuffer's depth really was reallocated.
