@@ -140,13 +140,18 @@ export function transformOf(node, frame, ev = {}) {
  * recover, so a caller that has no opinion gets one pass and a note in the output
  * rather than a silent guess.
  *
- * BLENDING IS NOT ENABLED HERE YET, and the consequence has been measured rather
- * than guessed at. Every mesh is drawn opaque, so a later layer fully occludes an
- * earlier one: rendering Genoaux's layers individually gives four different images
- * across show time, while the composite of all of them is byte-identical at t = 2,
- * 4, 20 and 60 s, because whatever draws last wins the whole frame. The layering
- * model is structurally right and visually wrong until the blended pass exists, and
- * a single screenshot would happily have been called "working".
+ * BLENDING IS NOT ENABLED HERE, and measurement says that is CORRECT for a scene
+ * layer rather than a gap. `FUN_00406df0` passes NULL as `FUN_00412980`'s blend
+ * argument for every scene link, so the enable/blendFunc/disable block is skipped
+ * entirely — and the recording agrees: across 123 frames the only per-frame
+ * glBlendFunc is the tunnel effect's (SRC_ALPHA, SRC_ALPHA), 123 of them, while the
+ * additive (SRC_ALPHA, ONE) appears just 7 times in the whole run. Scene geometry
+ * here is opaque, and drawing it opaque matches.
+ *
+ * The `blended` hook stays because the engine's second pass is real — it exists for
+ * the productions and parts that do pass a blend spec — but Genoaux does not exercise
+ * it, so nothing here is validated against it. Implement it when a production needs
+ * it, and do not claim it is checked.
  */
 export function drawScene(gl, scene, frame, resources = {}) {
   const { meshOf = () => null, textureOf = () => null, blended = () => false } = resources;
