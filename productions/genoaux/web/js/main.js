@@ -25,7 +25,8 @@ import { buildGeometry, vertexNormals, usesTexGen, ob3Geometry } from './shared/
 import { parseOb3 } from './shared/ob3.js';
 import { drawScene, setCamera } from './shared/scene.js';
 import { createShowClock, msToFrame, partAt } from './shared/clock.js';
-import { drawEffect, drawOverlay, RENDER_TEXTURE, OVERLAY_TILES, OVERLAY_TILE_SIZE } from './shared/effects.js';
+import { drawEffect, drawOverlay, RENDER_TEXTURE } from './shared/effects.js';
+import { loadTextures, textureKey } from './shared/textures.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k) => params.has(k) && params.get(k) !== '0';
@@ -50,16 +51,6 @@ const loadImage = (url) => new Promise((ok, no) => {
   i.src = url;
 });
 
-/**
- * Materials name `.bmp`; the shipped files are `.jpg`. Resolution is by basename with
- * the extension replaced, case-insensitively — the engine opens `data\Star.jpg`, the
- * archive holds `Data/Star.jpg`, and the script uses a third casing.
- */
-function textureKey(path) {
-  const base = String(path).replace(/\\/g, '/').split('/').pop() ?? '';
-  return base.replace(/\.[^.]*$/, '').toLowerCase();
-}
-
 async function boot() {
   const canvas = document.getElementById('screen');
   // MiniGL takes a canvas OR a context. The context is made here so the drawing
@@ -74,40 +65,14 @@ async function boot() {
   status('reading the script');
   const script = parseScript(await loadText('assets/Script.txt'), { source: 'Script.txt' });
 
-  // Textures, in the script's own order. `fullscreen` entries are NOT part of the
-  // load pass in the original — they reach GL through the overlay path — so they are
-  // held aside rather than uploaded here.
+  // Textures, in the script's own order. Scene textures upload BOTTOM-UP and
+  // `fullscreen` entries become four overlay tiles instead — both conventions live in
+  // shared/haujobb/js/textures.js, together, because they must not drift apart.
   status('decoding textures');
-  const textures = new Map();
-  const overlays = new Map();
-  for (const t of script.textures) {
-    const img = await loadImage(`assets/data/${t.name}`);
-    const mip = !t.flags.includes('nomipmap');
-    const handle = gl.createTextureFromImage(img, mip, false);
-    if (t.flags.includes('fullscreen')) {
-      // Four 320x240 crops in 512x256 textures, each with its ORIGIN at the corner
-      // that will face the middle of the screen. The crop table and the mirroring
-      // live in effects.js next to the quads they have to agree with, and
-      // `test:haujobb-overlay-tiling` asserts that the round trip is the identity —
-      // a wrong mirror is invisible to the trace gate and scrambles the picture.
-      const { width: TW, height: TH } = OVERLAY_TILE_SIZE;
-      const QW = Math.floor(img.width / 2), QH = Math.floor(img.height / 2);
-      const tiles = OVERLAY_TILES.map(({ half, flipX, flipY }) => {
-        const c = document.createElement('canvas');
-        c.width = TW; c.height = TH;
-        const x2 = c.getContext('2d');
-        x2.save();
-        x2.translate(flipX ? QW : 0, flipY ? QH : 0);
-        x2.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-        x2.drawImage(img, half.x * QW, half.y * QH, QW, QH, 0, 0, QW, QH);
-        x2.restore();
-        return gl.createTextureFromImage(c, false, true);
-      });
-      overlays.set(textureKey(t.name), tiles);
-    } else {
-      textures.set(textureKey(t.name), handle);
-    }
-  }
+  const { textures, overlays } = await loadTextures(gl, script, {
+    loadImage: (name) => loadImage(`assets/data/${name}`),
+    canvas: () => document.createElement('canvas'),
+  });
 
   status('reading scenes');
   const scenes = new Map();

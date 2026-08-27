@@ -81,7 +81,7 @@ const PACKAGES = {
   // unmodified is what will have earned it the name (METHOD.md's promotion rule).
   haujobb: {
     source: 'shared/haujobb/js',
-    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js'],
+    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js'],
     targets: ['productions/genoaux/web/js/shared'],
   },
   minid3d7: {

@@ -612,12 +612,19 @@ export class MiniGL {
 
   // ----- texture management -----
 
-  createTextureFromImage(image, mipmap = false, clamp = false) {
+  // flipY uploads the image bottom-up, so texture row 0 is its LAST row. GL's own
+  // convention is bottom-up and a Windows DIB is too, so a loader that decoded into
+  // a DIB and handed the buffer straight to glTexImage2D produced bottom-up textures
+  // — which is what the Haujobb engine does through ijl11.dll. An HTML Image is
+  // top-down, so reproducing that needs this flag. Default stays false: every caller
+  // that predates this wants top-down and says so by omission.
+  createTextureFromImage(image, mipmap = false, clamp = false, flipY = false) {
     const gl = this.gl;
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !!flipY);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
     this._setTexParams(mipmap, clamp);
     this.textureUnits[this.activeTextureUnit].boundTex = tex;
     return tex;
