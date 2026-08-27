@@ -57,7 +57,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { withDemo } from '../../../../tools/inspect/demo.mjs';
 import { defaultPlan } from '../../../../tools/inspect/plan.mjs';
-import { stats, blocks, pearson } from './native-metrics.mjs';
+import { stats, blocks, pearson } from '../../../../tools/inspect/native-metrics.mjs';
 
 const arg = (n, d) => (process.argv.find((a) => a.startsWith(`--${n}=`)) ?? `--${n}=${d}`).slice(n.length + 3);
 const WIDTHS = arg('widths', '1280,1920,2304').split(',').map(Number);

@@ -50,7 +50,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { withDemo } from '../../../../tools/inspect/demo.mjs';
 import { defaultPlan } from '../../../../tools/inspect/plan.mjs';
-import { stats, blocks, pearson } from './native-metrics.mjs';
+import { stats, blocks, pearson } from '../../../../tools/inspect/native-metrics.mjs';
 
 const SAB = process.env.REMASTER_NATIVE_SABOTAGE ?? '';
 const WIDTH = 1920, HEIGHT = 1440, SCALE = 3;

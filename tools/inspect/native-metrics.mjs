@@ -1,8 +1,10 @@
 // native-metrics.mjs — how to score a frame that is DELIBERATELY not 640x480.
 //
-// Shared by penfit.mjs (fitting the pen) and remaster-native.mjs (gating the
-// native path), because the two must agree about what "the same image, sharper"
-// means or the gate cannot hold the constant the fit produced.
+// Shared by lapsus's penfit.mjs and remaster-native.mjs and by nowhere's
+// remaster-native.mjs. It started production-local and moved here when a
+// SECOND production needed the same observable, which is METHOD.md's rule for
+// promotion; the two productions must agree about what "the same image,
+// sharper" means or one gate cannot hold what the other's fit produced.
 //
 // WHY NONE OF THIS IS tools/inspect/compare.mjs. Every reader there runs
 // `scale=640:480` as the first filter, by design — that module's whole job is to
