@@ -17,6 +17,8 @@
 // THE OTHER TWO ARE NOT AN EXCEPTION TO THAT, they are a different mechanism. See
 // `usesTexGen`.
 
+import { evalValue } from './track.js';
+
 /**
  * A material whose only map is in a slot other than 1 (diffuse) is drawn with
  * SPHERE-MAP TEXGEN, and the engine then submits no per-corner UV at all.
@@ -158,4 +160,66 @@ export function ob3Geometry(ob3) {
     }
   }
   return { positions, uvs, indices, count: n };
+}
+
+/**
+ * Whether a mesh animates by MORPHING rather than by its transform.
+ *
+ * A morph track is a list of BAKED FULL-MESH VERTEX SNAPSHOTS — not deltas, not blend
+ * weights — keyed by frame with the same TCB parameters as any other track. So the
+ * whole vertex array interpolates exactly the way a position does.
+ *
+ * THE ENGINE DOES NOT COMPILE THESE INTO A DISPLAY LIST, and that is measurable rather
+ * than inferred: Channel 5's recording holds 132 lists for 66 meshes — 65 pairs — and
+ * the one mesh with no pair is `Molecule.hjb`'s `Molecule03`, the only mesh in the
+ * production with a morph track. A display list is static geometry; a mesh whose
+ * vertices change every frame cannot be one.
+ */
+export const hasMorph = (mesh) => (mesh?.morph?.keys?.length ?? 0) > 1;
+
+/**
+ * The mesh's vertices at `frame`, interpolated across its morph snapshots.
+ *
+ * Reuses `evalValue` unchanged: it is generic over component count (it reads
+ * `a.v.length`), so a morph key presented as `{ frame, v: verts, tcb }` goes through
+ * the same Kochanek–Bartels path as a three-component position track. That is not a
+ * convenience — it is the claim that the engine treats them identically, and doing it
+ * any other way would be a second evaluator to keep in step with the first.
+ *
+ * @returns {Float32Array|null} nv*3 vertices, or null when the mesh does not morph
+ */
+export function morphVerts(mesh, frame) {
+  if (!hasMorph(mesh)) return null;
+  mesh._morphTrack ??= {
+    kind: 'morph',
+    keys: mesh.morph.keys.map((k) => ({ frame: k.frame, v: k.verts, tcb: k.tcb })),
+  };
+  return evalValue(mesh._morphTrack, frame);
+}
+
+/**
+ * A morphing mesh's per-corner positions and normals at `frame`, ready for
+ * `MiniGL.updateMesh`. The corner order is `buildGeometry`'s, so the UV and index
+ * buffers built once at load stay valid.
+ *
+ * Normals are recomputed from the morphed vertices, because a morph moves the surface
+ * and stale normals would light it as its rest pose.
+ */
+export function morphGeometry(mesh, frame, { normals = false } = {}) {
+  const verts = morphVerts(mesh, frame);
+  if (!verts) return null;
+  const corners = cornerStream(mesh);
+  const positions = new Float32Array(corners.length * 3);
+  for (const [i, c] of corners.entries()) {
+    positions[i * 3] = verts[c.v * 3];
+    positions[i * 3 + 1] = verts[c.v * 3 + 1];
+    positions[i * 3 + 2] = verts[c.v * 3 + 2];
+  }
+  if (!normals) return { positions, normals: null };
+  const vn = vertexNormals({ ...mesh, verts });
+  const out = new Float32Array(corners.length * 3);
+  for (const [i, c] of corners.entries()) {
+    out[i * 3] = vn[c.v * 3]; out[i * 3 + 1] = vn[c.v * 3 + 1]; out[i * 3 + 2] = vn[c.v * 3 + 2];
+  }
+  return { positions, normals: out };
 }

@@ -148,9 +148,21 @@ never uploads, while the compiled list binds texture 29 — 128x128, which is
 `Cartoon_E.jpg`, `Molecule01`'s material. And Molecule is the ONLY Channel 5 scene with
 a morph track at all, which is why exactly one pair is missing rather than several.
 
-**Consequence for the port, still open**: morph is not implemented. `Molecule03` is
-drawn at its base pose. It is one mesh in one scene, and it is now the only known
-rendering gap in this production.
+**Morph is now implemented** (`shared/haujobb/js/mesh.js`: `hasMorph`, `morphVerts`,
+`morphGeometry`; rebuilt per frame in `show.js` via `MiniGL.updateMesh`). It reuses
+`evalValue` unchanged — that function is generic over component count, so a morph key
+presented as `{ frame, v: verts, tcb }` goes through the same Kochanek–Bartels path as
+a three-component position track, which is the claim that the engine treats them
+identically rather than a convenience. `Molecule03`'s 7 keys sit at frames 0, 97, 195,
+297, 420, 558 and 750, and its first vertex sweeps z from −59.699 to −47.699 across
+them. Normals are recomputed with the positions, or a lit morph would be shaded as its
+rest pose while its silhouette moved.
+
+**It changes nothing on screen here, and that is worth saying plainly**: `Molecule.hjb`
+is listed in `[scenes]`, so the engine loads it and compiles its display lists — which
+is why it appears in the list accounting at all — but **no `[part]` or `[addpart]` in
+the whole script draws it**. The morph path is therefore verified numerically and
+unexercised visually by this production.
 
 ## Not done here yet
 

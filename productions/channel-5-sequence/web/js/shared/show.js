@@ -27,7 +27,8 @@
 // A gate that tests a part cannot test where the part goes.
 
 import { RENDER_TEXTURE, drawEffect, drawOverlay } from './effects.js';
-import { drawScene, setCamera } from './scene.js';
+import { drawScene, setCamera, sceneIsLit } from './scene.js';
+import { hasMorph, morphGeometry } from './mesh.js';
 import { msToFrame, partAt } from './clock.js';
 import { textureKey } from './textures.js';
 
@@ -126,7 +127,20 @@ export function drawFrame(gl, script, showMs, deps) {
         setCamera(gl, entry.scene, frame, vp.w / vp.h);
         c.scenes = (c.scenes ?? 0) + 1;
         drawScene(gl, entry.scene, frame, {
-          meshOf: (n) => entry.meshes.get(n) ?? null,
+          // A MORPHING MESH IS REBUILT EVERY FRAME. Its morph track is a list of baked
+          // full-mesh vertex snapshots, so its surface moves without its transform
+          // moving, and the engine cannot compile it into a display list — the
+          // recording is one list-pair short for exactly the one mesh that morphs.
+          // Normals are recomputed with it when the scene is lit, or the surface would
+          // be lit as its rest pose while its silhouette moved.
+          meshOf: (n, f) => {
+            const mesh = entry.meshes.get(n) ?? null;
+            if (mesh && hasMorph(n)) {
+              const g = morphGeometry(n, f, { normals: sceneIsLit(entry.scene) });
+              if (g) gl.updateMesh(mesh, { positions: g.positions, normals: g.normals });
+            }
+            return mesh;
+          },
           textureOf: (mat) => textures.get(textureKey(mat?.maps?.[0]?.path ?? '')) ?? null,
         });
       }

@@ -284,7 +284,10 @@ export function drawScene(gl, scene, frame, resources = {}) {
       gl.pushMatrix();
       if (m) gl.multMatrix(m);
       if (node.kind === 'mesh' && blended(node) === wantBlended) {
-        const mesh = meshOf(node);
+        // The frame is passed so a caller can hand back MORPHED geometry: a mesh
+        // with a morph track changes its vertices every frame and the engine cannot
+        // compile it into a display list, so the port cannot build it once either.
+        const mesh = meshOf(node, frame);
         if (mesh) {
           const mat = scene.materials[node.groups[0]?.mat] ?? scene.materials[0];
           const tex = textureOf(mat);
