@@ -202,12 +202,40 @@ Verified by sabotage — forcing a constant digest gives
 
 ## Usage
 
+A REBUILD MAY FAIL ON A CREDENTIAL HELPER rather than on anything in the Dockerfile:
+
+```
+error getting credentials - err: exec: "docker-credential-desktop": executable file
+not found in $PATH
+```
+
+That is the host's `~/.docker/config.json` naming a `credsStore` whose helper is not on
+PATH in a non-interactive shell. The base layer is already cached, so pointing Docker at
+an empty config is enough:
+
+```sh
+mkdir -p /tmp/dockercfg && echo '{}' > /tmp/dockercfg/config.json
+DOCKER_CONFIG=/tmp/dockercfg docker build --platform linux/386 ...
+```
+
 ```sh
 docker build --platform linux/386 -t haujobb-winebox -f tools/winebox/Dockerfile.winebox tools/winebox
 docker run --rm --platform linux/386 \
   -v "$PWD/productions/genoaux/work/unpacked/hjb_geno:/demo:ro" \
   -v "$PWD/tools/winebox:/work" \
   haujobb-winebox sh -c 'cp -r /demo /tmp/d && sh /work/record-gl.sh /tmp/d/Genoaux.exe 75 /work/out'
+```
+
+`shot.sh` grabs a PNG of the original's own output at a pinned clock — the first route
+to PIXELS in this campaign, since `glretrace --snapshot` segfaults under qemu-i386 here
+and `frame-at.sh` needs a `prod.json` `oracle` block no Haujobb production has. It
+takes the Xvfb root framebuffer, so it works whether the demo is windowed or fullscreen:
+
+```sh
+docker run --rm --platform linux/386 \
+  -v "$PWD/productions/genoaux/work/unpacked/hjb_geno:/demo:ro" \
+  -v "$PWD/tools/winebox:/work" -v "$PWD/out:/out" \
+  haujobb-winebox sh -c 'sh /work/shot.sh /demo/Genoaux.exe 20000 /out 240'
 ```
 
 The image is ~1.6 GB and builds slowly (emulated i386 apt). Like `ppcbox.sh`,

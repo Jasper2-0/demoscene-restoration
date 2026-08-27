@@ -19,5 +19,24 @@ RUN apt-get update -qq && apt-get install -y --no-install-recommends \
       apitrace \
  && rm -rf /var/lib/apt/lists/*
 
+# x11-apps for xwd, netpbm for xwdtopnm/pnmtopng — a SCREENSHOT of the running
+# original, in its own layer for the same caching reason.
+#
+# WHY THIS IS NOT COSMETIC. Two things in this campaign were blocked on not being
+# able to see the screen:
+#
+#   1. PIXELS FROM THE ORIGINAL. Every finding so far came from the call stream,
+#      because the only pixel route was glretrace replaying an apitrace — and
+#      glretrace SEGFAULTS under qemu-i386 in this image. Grabbing the live Xvfb
+#      framebuffer sidesteps the replay entirely.
+#   2. THE SETUP DIALOG. Genoaux and Channel 5 take the dialog's default when
+#      record-gl.sh presses Return; Liquid's default is FULLSCREEN, and the mode
+#      set hangs it under Xvfb — it renders two frame heads at 640x480 and stops.
+#      Driving that dialog to the windowed option means seeing which control is
+#      which, and guessing keystrokes at an unseen dialog is how an afternoon goes.
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+      x11-apps netpbm \
+ && rm -rf /var/lib/apt/lists/*
+
 ENV WINEPREFIX=/wine WINEDLLOVERRIDES=mscoree=d WINEDEBUG=-all
 RUN wineboot --init 2>&1 | tail -5 || true
