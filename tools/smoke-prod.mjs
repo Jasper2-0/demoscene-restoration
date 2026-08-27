@@ -27,8 +27,8 @@
 //
 // PAIRING AND COVERAGE  one production per invocation, configured by an
 //             optional `smoke` block in prod.json (readyExpr, errorExpr,
-//             clockExpr, freezeExpr, settleSeconds, liveSeconds,
-//             minMotionRmse); a production without a block gets the harness
+//             clockExpr, freezeExpr, startSelector, settleSeconds,
+//             liveSeconds, minMotionRmse); a production without a block gets the harness
 //             defaults, which assume `window.__ready` and a DOM <canvas>.
 //             The screenshot count and request count are printed.
 //
@@ -77,6 +77,7 @@ const freezeExpr = smoke.freezeExpr
 const settleSeconds = smoke.settleSeconds ?? 2;
 const liveSeconds = smoke.liveSeconds ?? 6;
 const minMotionRmse = smoke.minMotionRmse ?? 2;
+const startSelector = smoke.startSelector ?? null;   // a gesture the watched path needs
 
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `smoke-${slug}-`));
@@ -90,6 +91,54 @@ await withPage({ root: path.join('productions', slug, 'web'), path: '/index.html
     const bootError = await page.evaluate(errorExpr);
     if (bootError) { fail(`boot error: ${bootError}`); return; }
     ok('booted with no query string');
+
+    // A LAUNCHER IS PART OF THE PATH A PERSON WATCHES. A production that
+    // starts on a gesture cannot be smoke-tested by waiting, and waiting is
+    // what this tool did before nowhere grew a title screen. page.click sends
+    // a TRUSTED click, so this exercises the real audio-unlock path rather
+    // than simulating past it.
+    //
+    // A CONFIGURED SELECTOR THAT IS MISSING IS A FAILURE, NOT A SKIP. A
+    // launcher that stopped rendering would otherwise pass this gate by not
+    // being there -- which is the same shape as the black page this tool was
+    // written for.
+    //
+    // BEFORE the freeze sabotage, and that ordering is load-bearing: freeze
+    // pauses the clock source, and a click after it would call play() and
+    // un-pause it, so the sabotage would stop biting.
+    if (startSelector) {
+      const el = await page.$(startSelector);
+      if (!el) { fail(`smoke.startSelector ${startSelector} is not on the page`); return; }
+      await el.click();
+
+      // WAIT FOR THE GESTURE TO LAND, NOT MERELY FOR THE CLICK TO RETURN.
+      //
+      // A start handler is async -- nowhere's awaits audio.play() -- so the
+      // click resolves BEFORE the show is running. Measured here: without
+      // this poll the freeze sabotage below paused an element that had not
+      // started yet, the pending play() then un-paused it, and the motion and
+      // clock checks both went green under sabotage. The gate still exited 1,
+      // but only on an incidental aborted blob: request -- a gate failing by
+      // luck, which the next person to tidy that warning would have silently
+      // disarmed.
+      //
+      // Polling the production's own clock beats sleeping a guessed interval:
+      // it is the same observable the checks below use, so 'started' here
+      // means exactly what 'advanced' means there.
+      if (clockExpr) {
+        const until = Date.now() + 10_000;
+        let started = false;
+        while (Date.now() < until) {
+          if (((await page.evaluate(clockExpr)) ?? 0) > 0) { started = true; break; }
+          await wait(0.1);
+        }
+        if (!started) {
+          fail(`the clock never advanced after clicking ${startSelector} -- the launcher did not start the show`);
+          return;
+        }
+      }
+      ok(`started by clicking ${startSelector}`);
+    }
 
     if (SABOTAGE === 'freeze') await page.evaluate(freezeExpr);
 
