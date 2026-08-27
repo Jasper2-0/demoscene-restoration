@@ -77,3 +77,46 @@ export function buildGeometry(mesh) {
   }
   return { positions, uvs, count: corners.length };
 }
+
+/**
+ * Vertex normals, which `.HJB` does not store and the engine computes at load.
+ *
+ * MEASURED, not chosen — against the normals the original submitted, recovered from
+ * an apitrace recording of Genoaux (596 sampled vertices of `Twist.HJB`'s torus):
+ *
+ *   summed unnormalised cross products, file winding   worst error 1.72e-7   <-- this
+ *   summed unnormalised cross products, flipped        2.00e+0
+ *   summed NORMALISED face normals, file winding       1.73e+0
+ *   summed NORMALISED face normals, flipped            2.00e+0
+ *
+ * So the face contributions are NOT normalised before summing: each face is weighted
+ * by twice its area, which is what an unnormalised cross product carries. Normalising
+ * first is not a slightly different smoothing, it is wrong by order one. And the
+ * winding is the file's as it stands — flipping inverts every normal exactly.
+ *
+ * ONLY TEXGEN MESHES NEED THEM. Of Genoaux's 28 compiled display lists only two carry
+ * normals, one per corner, and they are the sphere-map pair — because GL_SPHERE_MAP
+ * derives its texture coordinates from the normal and the eye vector. Every other
+ * mesh here is unlit and textured from file UVs and submits none.
+ *
+ * @returns {Float32Array} 3 floats per vertex, unit length.
+ */
+export function vertexNormals(mesh) {
+  const V = mesh.verts;
+  const acc = new Float64Array(mesh.nv * 3);
+  for (const face of mesh.faces) {
+    const a = face[0].v, b = face[1].v, c = face[2].v;
+    const ax = V[a * 3], ay = V[a * 3 + 1], az = V[a * 3 + 2];
+    const ux = V[b * 3] - ax, uy = V[b * 3 + 1] - ay, uz = V[b * 3 + 2] - az;
+    const vx = V[c * 3] - ax, vy = V[c * 3 + 1] - ay, vz = V[c * 3 + 2] - az;
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    for (const i of [a, b, c]) { acc[i * 3] += nx; acc[i * 3 + 1] += ny; acc[i * 3 + 2] += nz; }
+  }
+  const out = new Float32Array(mesh.nv * 3);
+  for (let i = 0; i < mesh.nv; i++) {
+    const x = acc[i * 3], y = acc[i * 3 + 1], z = acc[i * 3 + 2];
+    const L = Math.hypot(x, y, z) || 1;
+    out[i * 3] = x / L; out[i * 3 + 1] = y / L; out[i * 3 + 2] = z / L;
+  }
+  return out;
+}

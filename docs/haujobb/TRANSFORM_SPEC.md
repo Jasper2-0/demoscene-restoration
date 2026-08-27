@@ -296,6 +296,36 @@ slot 1 means enable sphere-map texgen and upload no UVs.** `minigl` already prov
 `texGenSphereMap`, so the substrate needs nothing new. This closes the "what the
 engine does with slot 9 is unread" question from the triage.
 
+### Vertex normals — computed at load, and only where they are needed
+
+`.HJB` stores no normals. The rule was decided against the values the original
+submitted (596 sampled vertices of `Twist.HJB`'s torus, from apitrace):
+
+| candidate | worst error |
+|---|---|
+| **summed unnormalised cross products, file winding** | **1.72e-7** |
+| summed unnormalised cross products, flipped winding | 2.00e+0 |
+| summed *normalised* face normals, file winding | 1.73e+0 |
+| summed *normalised* face normals, flipped winding | 2.00e+0 |
+
+```
+normal[v] = normalise( Σ over incident faces of cross(b − a, c − a) )
+```
+
+Each face is therefore weighted by twice its area, which is what an unnormalised
+cross product carries. Normalising each face normal first is **not** a subtler
+smoothing — it is wrong by order one.
+
+**Only two of Genoaux's 28 compiled display lists carry normals**, one per corner,
+and both are the sphere-map pair: `GL_SPHERE_MAP` derives its coordinates from the
+normal and the eye vector, so a texgen mesh needs them and an unlit textured mesh
+does not. A port does not need general normal computation, only normals for texgen
+meshes.
+
+(`extract-lists.mjs` reported `hasNormals=false` for those two lists until
+2026-08-27: it never parsed `glNormal3fv` at all and read the vertex array, which is
+empty on the array path. Fixed; it now counts the calls.)
+
 ## Constants
 
 | symbol | value |

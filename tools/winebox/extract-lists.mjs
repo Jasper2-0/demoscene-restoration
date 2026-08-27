@@ -61,6 +61,9 @@ function args(rest) {
 
 const lists = [];
 let cur = null, prim = null, uv = null, nrm = null, unit = 33984;
+// glNormal3fv's argument is a POINTER in a +opengl log, so its VALUE is unrecoverable
+// here — but its PRESENCE is not, and that turns out to be the interesting bit.
+let normals = 0;
 let unbalanced = 0;
 
 for (const line of readFileSync(path, 'latin1').split('\n')) {
@@ -71,10 +74,12 @@ for (const line of readFileSync(path, 'latin1').split('\n')) {
     case 'glNewList':
       if (cur) unbalanced++;
       cur = { id: a.list, mode: a.mode, prims: [], binds: [], state: [] };
+      normals = 0;
       break;
     case 'glEndList':
       if (!cur) { unbalanced++; break; }
       if (prim) { unbalanced++; cur.prims.push(prim); prim = null; }
+      cur.normalCount = normals;
       lists.push(cur); cur = null;
       break;
     case 'glBegin':
@@ -89,7 +94,8 @@ for (const line of readFileSync(path, 'latin1').split('\n')) {
     // the fixed-function pipeline does.
     case 'glTexCoord2f': uv = [a.s, a.t]; break;
     case 'glMultiTexCoord2fARB': uv = [a.s, a.t]; unit = a.target; break;
-    case 'glNormal3f': nrm = [a.nx, a.ny, a.nz]; break;
+    case 'glNormal3f': nrm = [a.nx, a.ny, a.nz]; normals++; break;
+    case 'glNormal3fv': normals++; break;   // value is a pointer; count it, do not invent it
     case 'glVertex3f':
       if (prim) prim.verts.push({ p: [a.x, a.y, a.z], uv, n: nrm });
       break;
@@ -128,7 +134,11 @@ for (const l of lists) {
   l.integralPos = all.length > 0 && all.every((v) => v.p.every((c) => Number.isInteger(c)));
   l.uvIs256 = all.length > 0 && all.every((v) => v.uv === null ||
     v.uv.every((c) => Math.abs(c * 256 - Math.round(c * 256)) < 1e-3));
-  l.hasNormals = all.some((v) => v.n !== null);
+  // WAS WRONG until 2026-08-27, and wrong in the one place it mattered: this read
+  // the VERTEX array, which is empty for every array-path list, so it reported false
+  // for the only two lists in Genoaux that carry normals. `normalCount` is counted
+  // from the call stream instead. glNormal3fv was not even parsed before.
+  l.hasNormals = (l.normalCount ?? 0) > 0;
 }
 
 const out = opt('out');

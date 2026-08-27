@@ -86,6 +86,23 @@
           "uvswap"
         ]
       }
+    },
+    {
+      "name": "normals-vs-trace",
+      "note": "Vertex normals, which .HJB does not store and the engine computes at load, against the values the original submitted (recovered by apitrace; +opengl logs glNormal3fv's argument as a pointer). The rule is area-weighted smoothing with the file's winding: summing UNNORMALISED cross products. Only one mesh is covered because only one needs normals - of 28 compiled lists just two carry them, both the sphere-map pair, since GL_SPHERE_MAP derives its coordinates from the normal and the eye vector.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/normals-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-normals.json",
+        "productions/genoaux/work/unpacked/hjb_geno/Data"
+      ],
+      "sabotage": {
+        "NORMALS_TRACE_SABOTAGE": [
+          "equalweight",
+          "flip",
+          "raw"
+        ]
+      }
     }
   ]
 }
