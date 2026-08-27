@@ -37,7 +37,10 @@ cross-production study is **[docs/HAUJOBB_PORT_STUDY.md](../../docs/HAUJOBB_PORT
 |---|---|
 | `js/track.js` | evaluates the TCB controllers: Kochanek–Bartels tangents, and rotation by six slerps in three de Casteljau levels |
 | `js/mesh.js` | face-corner expansion, vertex normals, and which materials need sphere-map texgen |
-| `js/scene.js` | node transforms, the camera (projection **and** view both on `GL_PROJECTION`, up = world **Z**, because Max is Z-up), and the two-pass draw — opaque, then **additive** for every material whose map `amount` is below 1 |
+| `js/scene.js` | node transforms, the camera (projection **and** view both on `GL_PROJECTION`, up = world **Z**, because Max is Z-up), lighting from the scene's `omni` nodes, and the two-pass draw — opaque, then **additive** for every material whose map `amount` is below 1 |
+| `js/show.js` | one frame: head clear, **then the overlay**, then the layer chain — and the scene clock, `layer.param + partElapsed × 30/1000` |
+| `js/assets.js` | resolving a scripted name to the file that shipped, case-insensitively as the engine's filesystem did |
+| `js/launcher.js` | the button a person presses, and the clock anchored to that press |
 | `js/clock.js` | the show clock — wall time anchored to the audio, re-anchored only at part boundaries |
 | `js/effects.js` | the live effect drawers: `render2texture`, `tunnel`, and the fullscreen title overlay |
 
@@ -117,10 +120,20 @@ Every sabotage mode has been seen to exit 1 — 35 bites, 0 blind:
 | `frame-order` | that the overlay is drawn BEFORE the chain | `after`, `nohead`, `perlayer` |
 | `assets-resolve` | that every scripted name reaches a file over HTTP | `nofold`, `stale`, `lowercase` |
 | `blend-vs-trace` | that the map `amount` decides additive blending | `opaque`, `alwaysblend`, `modulate`, `alpha1` |
+| `camera-vs-trace` | that the camera's up axis is world **Z** | `yup`, `negup`, `noortho` |
+| `lighting-vs-trace` | that the `omni` nodes are the engine's lights | `nolights`, `allscenes`, `intcolor`, `falloff` |
+| `scene-clock` (Channel 5) | that a scene runs on its PART's clock | `absolute`, `noparam`, `negparam`, `doublerate` |
 | `camera-vs-trace` | that the camera's up axis is world Z | `yup`, `negup`, `noortho` |
 
-The last two are a pair worth reading together, because they show where a
-trace oracle stops. `overlay-vs-trace` compares the port's emitted stream with the
+**Three of these exist because `WINEDEBUG=+opengl` PRINTS POINTERS.** Matrices, light
+and material parameters, and node transforms all reach GL through a pointer, which
+Wine's channel renders as a hex address — so the camera, the lighting and the scene
+clock had no observable at all in the cheap recorder, and each shipped broken behind a
+wall of green gates until a viewer looked at the picture. `tools/winebox/record-apitrace.sh`
+serialises the values; reach for it whenever the question is a VALUE rather than a call.
+
+`overlay-vs-trace` and `overlay-tiling` are a pair worth reading together, because they
+show where a trace oracle stops. `overlay-vs-trace` compares the port's emitted stream with the
 original's recording and is exact about it — ortho box, GL state, all sixteen
 vertices in submission order. It is nonetheless **structurally blind** to how each
 tile was cut out of the source image and which way round it was mirrored: the
