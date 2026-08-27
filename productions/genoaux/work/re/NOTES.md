@@ -209,11 +209,65 @@ switch itself is the evidence, no decompile of a dead drawer required. `gridplan
 
 ## Effects this production uses
 
-`Script.txt` invokes `render2texture` and `tunnel`. The engine's full registry is
+`Script.txt` invokes `render2texture` and `tunnel`, both now drawn and gated. The
+end titles are a third drawer that is **not** in the registry — see the overlay
+section below. The engine's full registry is
 16 effects (`droid1-3`, `tunnel`, `oscope`, `render2texture`, `gridplane`,
 `gridtunnel`, `gridtunnel2`, `gridinterf`, `griddistord1-5`, `gridvemputus1`) —
 a Genoaux port needs only its two, but the shared runtime will grow the rest as
 its siblings land.
+
+## The fullscreen overlay — the end titles (2026-08-27)
+
+Part 2's fifth `[part]` field names `End_Titles` instead of `standard`, and that is
+the **overlay** path: not a layer, and not in the layer chain. It runs after the
+chain, on top of everything.
+
+`End_Titles.jpg` is 640x480 and reaches GL as **four 320x240 crops in four 512x256
+textures** — the next powers of two up, which GL 1.1 without
+`ARB_texture_non_power_of_two` requires. It is drawn as four quads under an ortho
+projection covering the window, depth test and depth writes off, blend off,
+lighting off, culling off, colour white, and texture unit 1 explicitly disabled.
+
+**Every tile's texture origin is the middle of the screen.** Across all sixteen
+recorded vertices:
+
+    s = u |2x/W - 1|      t = v |2y/H - 1|        u = 320/512, v = 240/256
+
+so the coordinate is zero at the centre and grows to the tile's extent at the outer
+edge. This is what puts the seam exactly down the middle regardless of window size,
+and it means each tile holds its half of the picture **mirrored** — drawing it
+centre-outwards mirrors it back. The two flips cancel.
+
+Two consequences worth keeping:
+
+- **The winding is inconsistent between tiles.** Bottom-left and top-right run one
+  way round, bottom-right and top-left the other. Four hand-written quads. Culling is
+  off, so nothing observable depends on it; `effects.js` reproduces the submission
+  order anyway so the gate can compare streams rather than argue about observability.
+- **The matrix bracket is asymmetric.** The original pushes `GL_PROJECTION` and pops
+  `GL_MODELVIEW`: the pop pairs with the enclosing layer's push and the projection
+  push is simply leaked. It never shows, because the frame head reloads the
+  projection for every layer. `drawOverlay` brackets both, deliberately, and says so.
+
+**A trace oracle cannot check the tiling.** The original uploads four ready-made
+tiles; the recording shows only their handles. Which half of the source each holds
+and which way round it is mirrored is a port-side decision with **no counterpart in
+the trace** — flip one wrongly and every recorded quad and texture coordinate still
+matches perfectly while the picture is scrambled. Hence two gates:
+`overlay-vs-trace` for the stream, and `overlay-tiling` for the reassembly, the
+latter proving the screen -> uv -> texel -> canvas -> source composition is the
+identity map. Neither subsumes the other.
+
+### What the bug actually was
+
+The overlay drew nothing for its first attempt, with `glError` clear and the drawer
+reporting success. `MiniGL.begin()` takes **MiniGL's own** primitive enum, where
+`QUADS === 1`; it was handed `GL_QUADS` (7) out of habit, so `end()` fell through
+every branch of its dispatch and issued no draw call at all. This is the third time
+in this port that a MiniGL misuse produced *silence* rather than a diagnostic —
+after `createMesh` without an index buffer, and `clear()` with no depth-only mode.
+`minigl.js` now throws on an unrecognised mode.
 
 ## Open — must be settled here
 

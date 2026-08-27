@@ -1,159 +1,192 @@
 {
-  "production": "genoaux",
-  "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
-  "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed.",
-  "gates": [
-    {
-      "name": "geometry-vs-trace",
-      "note": "The .HJB reader's meshes against the display lists the original compiled at load. An accounting, not a resemblance: every list claimed by a mesh and every mesh by its lists, at one constant ratio. Three meshes share 2004 corners and three more share 2280, so matching counts by kind would prove nothing.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/geometry-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-lists.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Data"
-      ],
-      "sabotage": {
-        "GEOMETRY_TRACE_SABOTAGE": [
-          "dropface",
-          "extralist"
-        ]
-      }
-    },
-    {
-      "name": "layers-vs-trace",
-      "note": "The script reader's ordered layer chain against the original's own frame loop, which emits glViewport + glPushMatrix + glClear(DEPTH) once per layer. Checks ORDER and the positional-and-sticky [parameter] flag, neither of which a count of [addpart]s can see.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/layers-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-layers.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
-      ],
-      "sabotage": {
-        "LAYERS_TRACE_SABOTAGE": [
-          "flat",
-          "reorder",
-          "dropaddpart"
-        ]
-      }
-    },
-    {
-      "name": "track-properties",
-      "note": "The animation evaluator's necessary properties: rotation stays on the unit sphere, and every curve passes through its own control points. NOT sufficient — a wrong tangent still satisfies both. Tangents need the engine's own composed matrices (tools/winebox/extract-matrices.mjs); that comparison is not written yet and this gate does not stand in for it.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/track-properties.mjs",
-        "productions/genoaux/work/unpacked/hjb_geno/Data"
-      ],
-      "sabotage": {
-        "TRACK_PROPERTIES_SABOTAGE": [
-          "lerp",
-          "basis"
-        ]
-      }
-    },
-    {
-      "name": "matrices-vs-trace",
-      "note": "The animation evaluator against the engine's own composed node matrices, recovered by apitrace (WINEDEBUG=+opengl logs glMultMatrixf's argument as a pointer and cannot carry them). Show time is not assumed: it is fitted as one unknown per layer and every node in that layer is then checked against that single value, so 4 meshes x 12 elements constrain 1 degree of freedom. The stream comes from scene.js itself through a recording stub, not from a walk reimplemented in the test. TWO recordings, at [mp3] offset 0 and offset 100, cover show frames 0..4000 — all three segments of a track keyed at 0/1500/3001/4000 — so the first-key endpoint, both interior formulas and the last-key endpoint are each exercised. Sampling the second segment is what exposed the out-tangent time-ratio defect.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/matrices-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-matrices.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Data",
-        "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
-      ],
-      "sabotage": {
-        "MATRICES_TRACE_SABOTAGE": [
-          "lerp",
-          "endpoints",
-          "noprescale"
-        ]
-      },
-      "timeoutMs": 600000
-    },
-    {
-      "name": "streams-vs-trace",
-      "note": "The mesh reader's ORDERED corner stream against the display lists the original compiled, as a hash per list. geometry-vs-trace pairs on (corner count, vertex bound), which three meshes sharing 2004 corners make coarse; this sees a wrong corner ORDER or a wrong UV on the right vertex. Grouped as an accounting rather than assigned, because Silhuets' three Line meshes are identical geometry and hash identically. The two lists matched on indices alone are Twist's torus, whose material puts its map in slot 9 and is drawn with GL_SPHERE_MAP texgen — the engine submits no per-corner UV for it, and the exclusion is derived from the material, not counted.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/streams-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-streams.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Data"
-      ],
-      "sabotage": {
-        "STREAMS_TRACE_SABOTAGE": [
-          "vflip",
-          "order",
-          "uvswap"
-        ]
-      }
-    },
-    {
-      "name": "normals-vs-trace",
-      "note": "Vertex normals, which .HJB does not store and the engine computes at load, against the values the original submitted (recovered by apitrace; +opengl logs glNormal3fv's argument as a pointer). The rule is area-weighted smoothing with the file's winding: summing UNNORMALISED cross products. Only one mesh is covered because only one needs normals - of 28 compiled lists just two carry them, both the sphere-map pair, since GL_SPHERE_MAP derives its coordinates from the normal and the eye vector.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/normals-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-normals.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Data"
-      ],
-      "sabotage": {
-        "NORMALS_TRACE_SABOTAGE": [
-          "equalweight",
-          "flip",
-          "raw"
-        ]
-      }
-    },
-    {
-      "name": "textures-vs-trace",
-      "note": "The texture pipeline against the original's own glTexImage2D sequence — load order from script.txt's [textures], file resolution (dimensions read from each JPEG, so a wrong .bmp->.jpg pick lands the wrong size), and the flags, all in ONE ordered comparison including formats. `fullscreen` changes HOW a texture loads, not whether: End_Titles.jpg is uploaded as FOUR 512x256 RGBA tiles at exactly its script position, because GL 1.1 has no non-power-of-two textures and 640x480 is neither. The overlay then draws them as a 2x2 grid of screen-space quads under glOrtho. The first four RGBA uploads are different again - render2texture's targets, before any script texture. An earlier version filtered RGBA out as 'render targets' and so concluded a fullscreen texture is never uploaded at all.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/textures-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-textures.json",
-        "productions/genoaux/work/unpacked/hjb_geno/Data",
-        "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
-      ],
-      "sabotage": {
-        "TEXTURES_TRACE_SABOTAGE": [
-          "allmip",
-          "nomip",
-          "order",
-          "nofullscreen",
-          "notiles"
-        ]
-      }
-    },
-    {
-      "name": "clock-properties",
-      "note": "The show clock is a WALL clock anchored to the audio, not the audio clock: between anchors, drift does not move the show. And the re-anchor is OPPORTUNISTIC, offered only when a part ends and at most every ten seconds — so Genoaux, whose first part runs 144 s, anchors once and free-runs, while We Are's 273 parts would re-anchor almost continuously. A port that reads the audio every frame, or re-anchors on a timer, is smoother than the original and wrong in a way no still frame shows. Wall and audio are driven apart on purpose to tell them apart.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/clock-properties.mjs"
-      ],
-      "sabotage": {
-        "CLOCK_PROPERTIES_SABOTAGE": [
-          "audioclock",
-          "periodic",
-          "noskip"
-        ]
-      }
-    },
-    {
-      "name": "tunnel-vs-trace",
-      "note": "The tunnel drawer's instance placement against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently — when the effect was only recorded and specified, a check would have asserted the recording against itself, which is why it did not land earlier. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7; the rotation STEPS and the unnormalised (4,5,7) axis are checked against the recording; the rotation BASE angles are time-dependent, are not derived, and are NOT checked.",
-      "cmd": [
-        "node",
-        "shared/haujobb/test/tunnel-vs-trace.mjs",
-        "productions/genoaux/work/verify/oracle-tunnel.json"
-      ],
-      "sabotage": {
-        "TUNNEL_TRACE_SABOTAGE": [
-          "onefreq",
-          "nophasestep",
-          "normaxis"
-        ]
-      }
-    }
-  ]
+ "production": "genoaux",
+ "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
+ "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed.",
+ "gates": [
+  {
+   "name": "geometry-vs-trace",
+   "note": "The .HJB reader's meshes against the display lists the original compiled at load. An accounting, not a resemblance: every list claimed by a mesh and every mesh by its lists, at one constant ratio. Three meshes share 2004 corners and three more share 2280, so matching counts by kind would prove nothing.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/geometry-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-lists.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "GEOMETRY_TRACE_SABOTAGE": [
+     "dropface",
+     "extralist"
+    ]
+   }
+  },
+  {
+   "name": "layers-vs-trace",
+   "note": "The script reader's ordered layer chain against the original's own frame loop, which emits glViewport + glPushMatrix + glClear(DEPTH) once per layer. Checks ORDER and the positional-and-sticky [parameter] flag, neither of which a count of [addpart]s can see.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/layers-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-layers.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "LAYERS_TRACE_SABOTAGE": [
+     "flat",
+     "reorder",
+     "dropaddpart"
+    ]
+   }
+  },
+  {
+   "name": "track-properties",
+   "note": "The animation evaluator's necessary properties: rotation stays on the unit sphere, and every curve passes through its own control points. NOT sufficient — a wrong tangent still satisfies both. Tangents need the engine's own composed matrices (tools/winebox/extract-matrices.mjs); that comparison is not written yet and this gate does not stand in for it.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/track-properties.mjs",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "TRACK_PROPERTIES_SABOTAGE": [
+     "lerp",
+     "basis"
+    ]
+   }
+  },
+  {
+   "name": "matrices-vs-trace",
+   "note": "The animation evaluator against the engine's own composed node matrices, recovered by apitrace (WINEDEBUG=+opengl logs glMultMatrixf's argument as a pointer and cannot carry them). Show time is not assumed: it is fitted as one unknown per layer and every node in that layer is then checked against that single value, so 4 meshes x 12 elements constrain 1 degree of freedom. The stream comes from scene.js itself through a recording stub, not from a walk reimplemented in the test. TWO recordings, at [mp3] offset 0 and offset 100, cover show frames 0..4000 — all three segments of a track keyed at 0/1500/3001/4000 — so the first-key endpoint, both interior formulas and the last-key endpoint are each exercised. Sampling the second segment is what exposed the out-tangent time-ratio defect.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/matrices-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-matrices.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "MATRICES_TRACE_SABOTAGE": [
+     "lerp",
+     "endpoints",
+     "noprescale"
+    ]
+   },
+   "timeoutMs": 600000
+  },
+  {
+   "name": "streams-vs-trace",
+   "note": "The mesh reader's ORDERED corner stream against the display lists the original compiled, as a hash per list. geometry-vs-trace pairs on (corner count, vertex bound), which three meshes sharing 2004 corners make coarse; this sees a wrong corner ORDER or a wrong UV on the right vertex. Grouped as an accounting rather than assigned, because Silhuets' three Line meshes are identical geometry and hash identically. The two lists matched on indices alone are Twist's torus, whose material puts its map in slot 9 and is drawn with GL_SPHERE_MAP texgen — the engine submits no per-corner UV for it, and the exclusion is derived from the material, not counted.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/streams-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-streams.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "STREAMS_TRACE_SABOTAGE": [
+     "vflip",
+     "order",
+     "uvswap"
+    ]
+   }
+  },
+  {
+   "name": "normals-vs-trace",
+   "note": "Vertex normals, which .HJB does not store and the engine computes at load, against the values the original submitted (recovered by apitrace; +opengl logs glNormal3fv's argument as a pointer). The rule is area-weighted smoothing with the file's winding: summing UNNORMALISED cross products. Only one mesh is covered because only one needs normals - of 28 compiled lists just two carry them, both the sphere-map pair, since GL_SPHERE_MAP derives its coordinates from the normal and the eye vector.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/normals-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-normals.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "NORMALS_TRACE_SABOTAGE": [
+     "equalweight",
+     "flip",
+     "raw"
+    ]
+   }
+  },
+  {
+   "name": "textures-vs-trace",
+   "note": "The texture pipeline against the original's own glTexImage2D sequence — load order from script.txt's [textures], file resolution (dimensions read from each JPEG, so a wrong .bmp->.jpg pick lands the wrong size), and the flags, all in ONE ordered comparison including formats. `fullscreen` changes HOW a texture loads, not whether: End_Titles.jpg is uploaded as FOUR 512x256 RGBA tiles at exactly its script position, because GL 1.1 has no non-power-of-two textures and 640x480 is neither. The overlay then draws them as a 2x2 grid of screen-space quads under glOrtho. The first four RGBA uploads are different again - render2texture's targets, before any script texture. An earlier version filtered RGBA out as 'render targets' and so concluded a fullscreen texture is never uploaded at all.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/textures-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-textures.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "TEXTURES_TRACE_SABOTAGE": [
+     "allmip",
+     "nomip",
+     "order",
+     "nofullscreen",
+     "notiles"
+    ]
+   }
+  },
+  {
+   "name": "clock-properties",
+   "note": "The show clock is a WALL clock anchored to the audio, not the audio clock: between anchors, drift does not move the show. And the re-anchor is OPPORTUNISTIC, offered only when a part ends and at most every ten seconds — so Genoaux, whose first part runs 144 s, anchors once and free-runs, while We Are's 273 parts would re-anchor almost continuously. A port that reads the audio every frame, or re-anchors on a timer, is smoother than the original and wrong in a way no still frame shows. Wall and audio are driven apart on purpose to tell them apart.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/clock-properties.mjs"
+   ],
+   "sabotage": {
+    "CLOCK_PROPERTIES_SABOTAGE": [
+     "audioclock",
+     "periodic",
+     "noskip"
+    ]
+   }
+  },
+  {
+   "name": "tunnel-vs-trace",
+   "note": "The tunnel drawer's instance placement against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently — when the effect was only recorded and specified, a check would have asserted the recording against itself, which is why it did not land earlier. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7; the rotation STEPS and the unnormalised (4,5,7) axis are checked against the recording; the rotation BASE angles are time-dependent, are not derived, and are NOT checked.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/tunnel-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-tunnel.json"
+   ],
+   "sabotage": {
+    "TUNNEL_TRACE_SABOTAGE": [
+     "onefreq",
+     "nophasestep",
+     "normaxis"
+    ]
+   }
+  },
+  {
+   "name": "overlay-vs-trace",
+   "note": "The fullscreen overlay's draws against the original's own recorded stream. drawOverlay is RUN against a recording stub and the emitted stream compared with the oracle, so the port is the thing under test rather than the recording asserted against itself. Checked: the ortho box, the state the original sets between the ortho and the first quad (lighting, cull, depth test, depth writes, blend, colour, and the explicit disable of texture unit 1), and all sixteen (x,y,z,s,t) vertices in submission order. Also checked independently of the drawer: that the RECORDING's texture coordinates follow s=u|2x/W-1|, t=v|2y/H-1| — every tile's origin is the middle of the screen — because equality alone would pass a drawer that had merely memorised the numbers. The 632x453 in the artifact is the Xvfb client area under Wine, not an aspect the engine chose, so the drawer is called at the oracle's own ortho box and no window size is hardcoded.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/overlay-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-overlay.json"
+   ],
+   "sabotage": {
+    "OVERLAY_TRACE_SABOTAGE": [
+     "nocentre",
+     "tileorder",
+     "noflip",
+     "blend"
+    ]
+   }
+  },
+  {
+   "name": "overlay-tiling",
+   "note": "That the four overlay tiles reassemble the source picture. This is the check overlay-vs-trace.mjs is STRUCTURALLY BLIND to: how each tile is cut out of the image and which way round it is mirrored is a port-side decision with no counterpart in the recording — the original uploads four ready-made tiles and the trace shows only their handles, so a wrong mirror scrambles the picture while every recorded quad and texture coordinate still matches perfectly. Non-circular because it does not compare a table with itself: it composes four independently-specified stages — the quad layout, the texture-coordinate rule derived from the recording, the texel-to-canvas mapping, and the crop table — and asserts the composition is the IDENTITY, a property none of them states alone. Hermetic: no oracle artifact, no browser, no image decoding.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/overlay-tiling.mjs"
+   ],
+   "sabotage": {
+    "OVERLAY_TILING_SABOTAGE": [
+     "noflipx",
+     "noflipy",
+     "samehalf",
+     "swaphalves"
+    ]
+   }
+  }
+ ]
 }

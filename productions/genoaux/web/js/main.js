@@ -25,7 +25,7 @@ import { buildGeometry, vertexNormals, usesTexGen, ob3Geometry } from './shared/
 import { parseOb3 } from './shared/ob3.js';
 import { drawScene, setCamera } from './shared/scene.js';
 import { createShowClock, msToFrame, partAt } from './shared/clock.js';
-import { drawEffect, RENDER_TEXTURE } from './shared/effects.js';
+import { drawEffect, drawOverlay, RENDER_TEXTURE, OVERLAY_TILES, OVERLAY_TILE_SIZE } from './shared/effects.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k) => params.has(k) && params.get(k) !== '0';
@@ -84,7 +84,29 @@ async function boot() {
     const img = await loadImage(`assets/data/${t.name}`);
     const mip = !t.flags.includes('nomipmap');
     const handle = gl.createTextureFromImage(img, mip, false);
-    (t.flags.includes('fullscreen') ? overlays : textures).set(textureKey(t.name), handle);
+    if (t.flags.includes('fullscreen')) {
+      // Four 320x240 crops in 512x256 textures, each with its ORIGIN at the corner
+      // that will face the middle of the screen. The crop table and the mirroring
+      // live in effects.js next to the quads they have to agree with, and
+      // `test:haujobb-overlay-tiling` asserts that the round trip is the identity —
+      // a wrong mirror is invisible to the trace gate and scrambles the picture.
+      const { width: TW, height: TH } = OVERLAY_TILE_SIZE;
+      const QW = Math.floor(img.width / 2), QH = Math.floor(img.height / 2);
+      const tiles = OVERLAY_TILES.map(({ half, flipX, flipY }) => {
+        const c = document.createElement('canvas');
+        c.width = TW; c.height = TH;
+        const x2 = c.getContext('2d');
+        x2.save();
+        x2.translate(flipX ? QW : 0, flipY ? QH : 0);
+        x2.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+        x2.drawImage(img, half.x * QW, half.y * QH, QW, QH, 0, 0, QW, QH);
+        x2.restore();
+        return gl.createTextureFromImage(c, false, true);
+      });
+      overlays.set(textureKey(t.name), tiles);
+    } else {
+      textures.set(textureKey(t.name), handle);
+    }
   }
 
   status('reading scenes');
@@ -139,7 +161,7 @@ async function boot() {
   });
 
   let livePart = 0;
-  const drawn = { scenes: 0, effects: 0, effectsSkipped: 0 };
+  const drawn = { scenes: 0, effects: 0, effectsSkipped: 0, overlays: 0 };
   const only = params.has('layer') ? Number(params.get('layer')) : null;
 
   function renderAt(showMs) {
@@ -185,7 +207,13 @@ async function boot() {
       }
       gl.popMatrix();
     }
-    void overlays;
+    // The overlay, when the part names one. `overlayBefore` is the fifth [part] line;
+    // `standard` means none.
+    const name = part.overlayBefore;
+    if (name && name.toLowerCase() !== 'standard') {
+      const tiles = overlays.get(textureKey(name));
+      if (tiles) { drawn.overlays++; drawOverlay(gl, tiles, w, h); }
+    }
   }
 
   let raf = 0;

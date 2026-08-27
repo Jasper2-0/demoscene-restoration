@@ -11,11 +11,26 @@ cross-production study is **[docs/HAUJOBB_PORT_STUDY.md](../../docs/HAUJOBB_PORT
 
 ## Modules
 
+**Readers** — the file formats:
+
 | module | reads |
 |---|---|
 | `js/hjb.js` | `.HJB` — the 3ds Max scene export: node tree, meshes, cameras, lights, TCB controller tracks, baked vertex-morph tracks, material table |
 | `js/ob3.js` | `.OB3` — compact fixed-point geometry |
 | `js/script.js` | `script.txt` — the show language, both generations, the 16-effect registry, and the ordered **layer chain** each `[part]` draws |
+
+**Runtime** — what turns those into frames:
+
+| module | does |
+|---|---|
+| `js/track.js` | evaluates the TCB controllers: Kochanek–Bartels tangents, and rotation by six slerps in three de Casteljau levels |
+| `js/mesh.js` | face-corner expansion, vertex normals, and which materials need sphere-map texgen |
+| `js/scene.js` | node transforms, the camera (projection **and** view both on `GL_PROJECTION`), and the two-pass draw |
+| `js/clock.js` | the show clock — wall time anchored to the audio, re-anchored only at part boundaries |
+| `js/effects.js` | the live effect drawers: `render2texture`, `tunnel`, and the fullscreen title overlay |
+
+The substrate is [`shared/sunflower/js/minigl.js`](../sunflower/js/minigl.js) — GL 1.x
+fixed-function over WebGL2 — not `minid3d7`.
 
 Every grammar here was read out of a decompiled loader, not inferred from hex
 dumps. `hjb.js` follows Moments.exe's record tree (`FUN_0040db10`/`FUN_0040dbe0`);
@@ -55,7 +70,7 @@ also close byte-exact; the one exception is the documented `Strain3D.HJB`. Exit 
 **77 corpus absent**. It has been seen to fail: widening the rotation key from 40
 to 44 bytes drops it to 129/252 and returns 1.
 
-Two of the three are wired into `productions/genoaux/work/verify/gates.json` and run
+Eleven gates are wired into `productions/genoaux/work/verify/gates.json` and run
 as `npm run verify:genoaux`. They are **hermetic** — they read only tracked files: the
 six `.HJB` and `Script.txt` under `productions/genoaux/work/unpacked/`, and two
 blessed oracle artifacts (`oracle-lists.json`, `oracle-layers.json`) recorded from the
@@ -67,13 +82,33 @@ rehydrated `originals/`, no network.
 and `run-gates.mjs --sabotage` counts a 77 as *survival*, which would launder both of
 its sabotage modes into blindness. It stays an npm script.
 
-All seven sabotage modes have been seen to exit 1:
+Every sabotage mode has been seen to exit 1 — 35 bites, 0 blind:
 
-| gate | modes |
-|---|---|
-| `hjb-vs-oracle` (npm only) | `consumed` (a wrong key stride, downstream), `types` (a loop-termination bug) |
-| `geometry-vs-trace` | `dropface`, `extralist` |
-| `layers-vs-trace` | `flat`, `reorder`, `dropaddpart` |
+| gate | checks | modes |
+|---|---|---|
+| `hjb-vs-oracle` (npm only) | the reader vs the Python oracle | `consumed`, `types` |
+| `geometry-vs-trace` | meshes vs the compiled display lists | `dropface`, `extralist` |
+| `layers-vs-trace` | the script's layer chain vs the frame loop | `flat`, `reorder`, `dropaddpart` |
+| `track-properties` | the TCB evaluator's own invariants | `lerp`, `endpoints`, `notangent` |
+| `matrices-vs-trace` | node transforms vs recorded `glMultMatrixd` | `noprescale`, `rowmajor`, `noslerp` |
+| `streams-vs-trace` | vertex streams vs the recorded corners | `vflip`, `order`, `uvswap` |
+| `normals-vs-trace` | vertex normals vs the recorded `glNormal3fv` | `equalweight`, `flip`, `raw` |
+| `textures-vs-trace` | uploads, mip choice and order | `allmip`, `nomip`, `order`, `nofullscreen`, `notiles` |
+| `clock-properties` | wall-vs-audio drift behaviour | `audioclock`, `periodic`, `noskip` |
+| `tunnel-vs-trace` | tunnel instance placement | `onefreq`, `nophasestep`, `normaxis` |
+| `overlay-vs-trace` | the title overlay's emitted stream | `nocentre`, `tileorder`, `noflip`, `blend` |
+| `overlay-tiling` | that the four tiles reassemble the picture | `noflipx`, `noflipy`, `samehalf`, `swaphalves` |
+
+The last two are a pair worth reading together, because they show where a
+trace oracle stops. `overlay-vs-trace` compares the port's emitted stream with the
+original's recording and is exact about it — ortho box, GL state, all sixteen
+vertices in submission order. It is nonetheless **structurally blind** to how each
+tile was cut out of the source image and which way round it was mirrored: the
+original uploads four ready-made tiles and the trace shows only their handles. Flip
+one the wrong way and every recorded quad still matches perfectly while the picture is
+scrambled. `overlay-tiling` covers that gap without a trace at all, by composing the
+quad layout, the texture-coordinate rule, the texel mapping and the crop table and
+asserting the result is the **identity map** — a property none of them states alone.
 
 `test/layers-vs-trace.mjs` checks the **script** reader the same way, against the
 original's own frame loop. The engine emits `glViewport` + `glPushMatrix` +
@@ -157,9 +192,22 @@ and one that works.
 
 ## Not here yet
 
-The 16 effect *drawers* (`tunnel`, `render2texture`, `droid1-3`, the `grid*`
-family) and the GL 1.1 + `ARB_multitexture` + `glCopyTexSubImage2D` layer over
-WebGL2. The draw-stream oracle in [`tools/winebox/`](../../tools/winebox/) exists
-to check them: it records the original's own GL calls per frame, with the show
-clock pinned, so a reimplementation can be diffed primitive by primitive before a
-pixel is rasterised.
+**The other three live drawers.** Of the 16 registered effects only 5 are ever
+invoked by a shipped show; `render2texture` and `tunnel` are done, and `droid3`,
+`griddistord2` and `griddistord3` — all three used only by *Liquid* — are not. The
+remaining 11 are **measured dead** in every binary that carries them, and that
+question is closed rather than open.
+
+**The tunnel's rotation base angles.** The steps (45, 0, 360, 230) and the
+unnormalised `(4, 5, 7)` axis are checked against the recording; the per-frame bases
+are time-dependent, are not derived, and are supplied by the caller. Genoaux holds
+them at rest, so its starfield places correctly and does not spin. A guess would
+score better and be less honest.
+
+**A confirmed reference capture.** `prod.json`'s `captures[0]` is still an unfetched
+candidate with a null `sha256`, so nothing here has a correlation score against real
+footage — only against the original's own draw stream.
+
+**The other eight productions.** The runtime is written against all nine, but until
+a second one goes through this interface unmodified it is Genoaux's renderer wearing
+a shared directory name. Channel 5 is next, per METHOD.md's promotion rule.

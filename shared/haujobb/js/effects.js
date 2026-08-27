@@ -162,3 +162,171 @@ export function drawEffect(gl, effect, { textureOf = () => null, starMesh = null
     default: return false;             // droid3, griddistord2/3 — specified, not drawn
   }
 }
+
+/**
+ * The fullscreen overlay — the tail of `FUN_00406df0`, taken when a part's overlay
+ * name is not `standard`.
+ *
+ * GL 1.1 has no non-power-of-two textures and 640x480 is neither, so the image is
+ * carried as FOUR 320x240 tiles in 512x256 textures and drawn as a 2x2 grid in screen
+ * space. Recorded UV extents: 320/512 = 0.625 and 240/256 = 0.9375.
+ *
+ * EVERY TILE'S ORIGIN IS THE MIDDLE OF THE SCREEN. In all four quads s runs 0.625 at
+ * the outer x edge to 0 at the centre, and t runs 0.9375 at the outer y edge to 0 at
+ * the centre — so the tiles radiate outward from the middle rather than tiling
+ * left-to-right. Transcribed from the recording; a port that lays them out the
+ * obvious way gets a four-way mirror of the right image.
+ *
+ * @param tiles four textures, in the order [bottom-left, bottom-right, top-left, top-right]
+ */
+export const OVERLAY = Object.freeze({ u: 320 / 512, v: 240 / 256, z: -1 });
+
+/**
+ * The four quads, in the order the original submits them, as fractions of the
+ * window. 0.5 is the screen centre; 0 and 1 are its edges.
+ *
+ * THE WINDING IS INCONSISTENT BETWEEN TILES and that is not a transcription slip —
+ * bottom-left and top-right run one way round, bottom-right and top-left the other.
+ * Four hand-written quads. Culling is off for all of them, so nothing observable
+ * depends on it, but reproducing the submission order costs nothing and means the
+ * gate can compare streams rather than argue about what is observable.
+ */
+export const OVERLAY_QUADS = Object.freeze([
+  Object.freeze([[0, 0.5], [0.5, 0.5], [0.5, 0], [0, 0]]),        // bottom-left
+  Object.freeze([[1, 0], [1, 0.5], [0.5, 0.5], [0.5, 0]]),        // bottom-right
+  Object.freeze([[0, 0.5], [0, 1], [0.5, 1], [0.5, 0.5]]),        // top-left
+  Object.freeze([[1, 0.5], [0.5, 0.5], [0.5, 1], [1, 1]]),        // top-right
+]);
+
+/**
+ * How each tile is cut out of the source image, in the same order as OVERLAY_QUADS.
+ *
+ * `half` is which half of the SOURCE to take, in image coordinates — so `y: 1` is the
+ * LOWER half of the picture, because an image's y runs down while the overlay's ortho
+ * runs up. `flipX`/`flipY` mirror that crop as it is written into the tile.
+ *
+ * THE MIRRORING IS NOT DECORATION AND IT IS NOT OPTIONAL. Every tile's texture origin
+ * is the middle of the screen (see overlayUV), so a tile on the left must hold its
+ * half of the picture reversed: s grows from the centre outwards, and the mirror is
+ * what turns that back into an unreversed image on screen. The two flips cancel. Get
+ * one of them wrong and the picture is scrambled while every recorded quad and
+ * texture coordinate still matches perfectly — which is exactly why
+ * overlay-vs-trace.mjs cannot see this and overlay-tiling.mjs exists.
+ */
+export const OVERLAY_TILES = Object.freeze([
+  Object.freeze({ quadrant: 'bottom-left',  half: { x: 0, y: 1 }, flipX: true,  flipY: false }),
+  Object.freeze({ quadrant: 'bottom-right', half: { x: 1, y: 1 }, flipX: false, flipY: false }),
+  Object.freeze({ quadrant: 'top-left',     half: { x: 0, y: 0 }, flipX: true,  flipY: true  }),
+  Object.freeze({ quadrant: 'top-right',    half: { x: 1, y: 0 }, flipX: false, flipY: true  }),
+]);
+
+/**
+ * The tile size the engine uploads into. 640x480 splits into four 320x240 crops, each
+ * placed at the origin of a 512x256 texture — the next powers of two up, which is what
+ * GL 1.1 without ARB_texture_non_power_of_two requires.
+ */
+export const OVERLAY_TILE_SIZE = Object.freeze({ width: 512, height: 256 });
+
+/**
+ * Which SOURCE pixel a screen point ends up showing, all four stages composed:
+ * screen position -> texture coordinate -> texel -> tile-canvas pixel -> source pixel.
+ *
+ * If the layout is right this is the identity map (up to the screen-to-image scale),
+ * and that is the whole of what overlay-tiling.mjs asserts.
+ *
+ * @param {number} X  screen x, 0..width
+ * @param {number} Y  screen y, 0..height, running UP
+ * @returns {{tile: number, sx: number, sy: number}} source pixel, y running DOWN
+ */
+export function overlaySourcePixel(X, Y, width, height, imgWidth, imgHeight) {
+  const { width: TW, height: TH } = OVERLAY_TILE_SIZE;
+  const QW = Math.floor(imgWidth / 2), QH = Math.floor(imgHeight / 2);
+  // Which quadrant, in OVERLAY_QUADS order [BL, BR, TL, TR].
+  const right = X > width / 2, top = Y > height / 2;
+  const tile = (top ? 2 : 0) + (right ? 1 : 0);
+  const t = OVERLAY_TILES[tile];
+
+  const [s, tc] = overlayUV(X / width, Y / height);
+  // The texel, in tile-canvas pixels. The canvas is uploaded without a y flip, so
+  // its first row is t = 0 and tc grows DOWNWARD through the canvas.
+  const a = s * TW, b = tc * TH;
+  // Undo the mirror the crop was written with.
+  const a2 = t.flipX ? QW - a : a;
+  const b2 = t.flipY ? QH - b : b;
+  return { tile, sx: t.half.x * QW + a2, sy: t.half.y * QH + b2 };
+}
+
+/**
+ * The texture coordinate of a vertex, from where it sits on the screen.
+ *
+ * EVERY TILE'S ORIGIN IS THE MIDDLE OF THE SCREEN. Across all sixteen recorded
+ * vertices s = u|2x/W - 1| and t = v|2y/H - 1|, so the coordinate is zero at the
+ * centre and grows to the tile's extent at the outer edge — which is what puts the
+ * seam of a 640x480 image split into four 512x256 tiles exactly down the middle.
+ *
+ * 0.625 is 320/512 and 0.9375 is 240/256: the used fraction of each tile.
+ */
+export const overlayUV = (nx, ny) => [OVERLAY.u * Math.abs(2 * nx - 1), OVERLAY.v * Math.abs(2 * ny - 1)];
+
+/**
+ * Draw the fullscreen overlay: four tiles, meeting at the centre of the screen.
+ *
+ * `tiles` is [bottom-left, bottom-right, top-left, top-right] — the submission
+ * order, which is not the order the original uploads them in.
+ *
+ * ONE DIVERGENCE FROM THE RECORDING, DELIBERATELY. The original pushes GL_PROJECTION
+ * and pops GL_MODELVIEW: the pop pairs with the enclosing layer's push and the
+ * projection push is simply leaked. It does not show, because the frame head reloads
+ * the projection for every layer. This brackets both matrices, so it is correct
+ * standing alone as well as inside the loop.
+ *
+ * @returns {boolean} false when the four tiles are not all present, so a caller can
+ *          report a skipped overlay rather than a drawn blank one.
+ */
+export function drawOverlay(gl, tiles, width, height) {
+  if (!tiles || tiles.length !== 4 || tiles.some((t) => t == null)) return false;
+  const { z } = OVERLAY;
+
+  gl.matrixMode(gl.PROJECTION);
+  gl.pushMatrix();
+  gl.loadIdentity();
+  gl.ortho(0, width, 0, height, -1, 1);
+  gl.matrixMode(gl.MODELVIEW);
+  gl.pushMatrix();
+  gl.loadIdentity();
+
+  // Unit 1 is turned OFF explicitly. A scene layer drawn earlier in the same frame
+  // may have left a sphere-map on it, and the overlay is a plain single-textured
+  // blit — leaving unit 1 as the last scene set it is how a second texture bleeds
+  // into the titles.
+  gl.activeTexture(1);
+  gl.enableTexture(false);
+  gl.activeTexture(0);
+  gl.enableTexture(true);
+
+  gl.enableLighting(false);
+  gl.enableCullFace(false);
+  gl.enableDepthTest(false);
+  gl.depthMask(false);
+  gl.enableBlend(false);
+  gl.color4(1, 1, 1, 1);
+
+  for (const [i, quad] of OVERLAY_QUADS.entries()) {
+    gl.bindTexture(tiles[i]);
+    gl.begin(gl.QUADS);
+    for (const [nx, ny] of quad) {
+      const [s, t] = overlayUV(nx, ny);
+      gl.texCoord2(s, t);
+      gl.vertex3(nx * width, ny * height, z);
+    }
+    gl.end();
+  }
+
+  gl.depthMask(true);
+  gl.enableDepthTest(true);
+  gl.matrixMode(gl.PROJECTION);
+  gl.popMatrix();
+  gl.matrixMode(gl.MODELVIEW);
+  gl.popMatrix();
+  return true;
+}

@@ -147,7 +147,7 @@ const worstElement = (mine, eng) => {
 // perturb track.js, which scene.js calls.
 const recorder = () => {
   const rec = [];
-  return { rec,
+  return { rec, PROJECTION: 0, MODELVIEW: 1,
     matrixMode() {}, loadIdentity() {}, pushMatrix() {}, popMatrix() {},
     multMatrix(m) { rec.push(m); },
     enableTexture() {}, bindTexture() {}, texGenSphereMap() {}, color4() {},

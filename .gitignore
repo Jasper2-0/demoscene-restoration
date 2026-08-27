@@ -104,6 +104,14 @@ productions/*/work/verify/*
 # fresh clone that cannot run the container can still run the gates that read it.
 # Only the accounting fields are kept — the full per-list geometry is ~7 MB and stays out.
 !productions/*/work/verify/oracle-*.json
+
+# Genoaux's site reads the preserved extraction through two symlinks rather than a
+# second copy, the way nowhere's does. They would dangle in a fresh clone (the tree
+# they point at is rehydrated by work/unpack.mjs), and the build dereferences them
+# with `rsync -aL` — a surviving symlink in dist/ is a 404 for every viewer, which is
+# what tools/smoke-prod.mjs exists to catch.
+productions/genoaux/web/assets/data
+productions/genoaux/web/assets/Script.txt
 # disagree-known.json is a SIGNED exception list (each row cites a FIXLOOP entry) —
 # an acknowledgement that isn't committed is a threshold quietly bent.
 !productions/*/work/verify/disagree-known.json
