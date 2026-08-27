@@ -18,7 +18,7 @@
 import {
   MiniD3D7, D3DMatrix, makeVertexScratch, D3DCOLOR_ARGB,
   FVF_XYZ_DIFFUSE_TEX2, FVF_XYZRHW_DIFFUSE_TEX2,
-  D3DPT_TRIANGLELIST, D3DPT_TRIANGLEFAN,
+  D3DPT_TRIANGLELIST, D3DPT_TRIANGLEFAN, D3DPT_LINELIST,
   D3DTS_WORLD, D3DTS_VIEW, D3DTS_PROJECTION,
   D3DRS_ZENABLE, D3DRS_ZWRITEENABLE, D3DRS_ZFUNC, D3DRS_CULLMODE,
   D3DRS_ALPHABLENDENABLE, D3DRS_SRCBLEND, D3DRS_DESTBLEND,
@@ -476,6 +476,62 @@ checkRGB('scaled: readPixelGL still takes DEVICE coords',
   check('readbackRect samples one texel per logical pixel', allRed,
         [...rect].map((v) => '0x' + v.toString(16)).join(' '));
 }
+
+// ---- line expansion. GL lines are 1 DEVICE pixel and cannot be widened, so a
+// wireframe at scale 3 would keep 1 px and lose two thirds of its angular
+// thickness. The shim expands segments to triangles at renderScale != 1; this
+// measures that the stroke keeps its LOGICAL width instead.
+//
+// Measured as lit device rows through a horizontal line, which is what
+// "thickness" actually means and is robust to where the edges land.
+function lineThickness() {
+  d3d.Clear(1 | 2, 0xff000000, 1.0, 0);
+  d3d.BeginScene();
+  d3d.SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+  d3d.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+  d3d.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+  untextured();
+  // Identity transforms: XYZ is then clip space directly, so this is a
+  // horizontal line across the middle of the frame at any canvas size.
+  d3d.SetTransform(D3DTS_WORLD, new D3DMatrix());
+  d3d.SetTransform(D3DTS_VIEW, new D3DMatrix());
+  d3d.SetTransform(D3DTS_PROJECTION, new D3DMatrix());
+  d3d.DrawPrimitive(D3DPT_LINELIST, FVF_XYZ_DIFFUSE_TEX2,
+    verts3D([[-0.6, 0, 0.5, WHITE, 0, 0], [0.6, 0, 0.5, WHITE, 0, 0]]).bytes, 2, 0);
+  d3d.EndScene();
+  const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+  const col = new Uint8Array(H * 4);
+  gl.readPixels(W >> 1, 0, 1, H, gl.RGBA, gl.UNSIGNED_BYTE, col);
+  let lit = 0;
+  for (let i = 0; i < H; i++) if (col[i * 4] > 40) lit++;
+  return lit;
+}
+
+canvas.width = 640; canvas.height = 480; d3d.setRenderScale(1);
+const t1 = lineThickness();
+check('scale 1: a line is one device pixel thick', t1 === 1, `${t1} px`);
+
+canvas.width = 1280; canvas.height = 960; d3d.setRenderScale(2);
+const t2 = lineThickness();
+check('scale 2: the line keeps its LOGICAL width (2 device px)',
+      t2 >= 2 && t2 <= 3, `${t2} device px, want ~2`);
+
+canvas.width = 1920; canvas.height = 1440; d3d.setRenderScale(3);
+const t3 = lineThickness();
+check('scale 3: still one logical pixel (3 device px)',
+      t3 >= 3 && t3 <= 4, `${t3} device px, want ~3`);
+check('line thickness tracks renderScale rather than staying 1 px',
+      t3 > t2 && t2 > t1, `${t1} -> ${t2} -> ${t3}`);
+
+// The gate that keeps the artifact safe: at scale 1 the expansion is OFF and
+// gl.LINES draws exactly what it always did. This cannot be inert "by
+// construction" the way a width uniform would be -- a rasterised quad does not
+// reproduce GL's diamond-exit rule -- so it is inert by being switched off,
+// and that is what this asserts.
+canvas.width = 640; canvas.height = 480; d3d.setRenderScale(1);
+const t1b = lineThickness();
+check('scale 1 is unchanged after scaled draws', t1b === t1, `${t1b} px`);
+check('line expansion left no GL error', gl.getError() === 0);
 
 // Round trip. A production resizes on window changes, so scale 1 has to come
 // back exactly -- nowhere's remaster-inert gate depends on it.

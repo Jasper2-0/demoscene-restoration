@@ -474,11 +474,23 @@ layout(location = 0) in vec4 aPos;
 layout(location = 1) in vec4 aDiffuseBGRA;
 layout(location = 2) in vec2 aUV0;
 layout(location = 3) in vec2 aUV1;
+// [line expansion] xyz = the OTHER end of this segment, w = which side (-1/+1).
+// Only bound while uLineExpand is set; see _expandLines.
+layout(location = 4) in vec4 aLineOther;
 
 uniform mat4 uWVP;        // WORLD*VIEW*PROJECTION, D3D row-major, uploaded verbatim
 uniform mat4 uWV;         // WORLD*VIEW, for the fog distance
 uniform vec4 uViewport;   // x, y, width, height — D3D screen pixels, y down
 uniform bool uTransformed;
+// [line expansion] GL lines are ONE DEVICE PIXEL and cannot be widened
+// (ALIASED_LINE_WIDTH_RANGE is [1,1] on ANGLE), so a wireframe drawn at
+// renderScale 3 keeps its 1 px and loses two thirds of its angular thickness.
+// These drive the triangle expansion that fixes it. uDeviceViewport is the GL
+// viewport in DEVICE pixels — uViewport stays logical and must not be used
+// here, or the stroke width would itself depend on the render scale.
+uniform bool uLineExpand;
+uniform float uLineWidth;      // device pixels
+uniform vec2 uDeviceViewport;
 
 out vec4 vDiffuse;
 flat out vec4 vDiffuseFlat;   // D3DSHADE_FLAT source (see uShadeFlat in the FS)
@@ -516,6 +528,28 @@ void main() {
   }
   // Impedance note 2: D3D clip z in [0,w] -> GL clip z in [-w,w].
   p.z = 2.0 * p.z - p.w;
+
+  if (uLineExpand) {
+    // Widen the segment in SCREEN space, the way a hardware line rasteriser
+    // would have. The other endpoint arrives per-vertex, transformed here by
+    // the same matrix so the two ends cannot disagree.
+    vec4 q = uWVP * vec4(aLineOther.xyz, 1.0);
+    q.z = 2.0 * q.z - q.w;
+    vec2 half_ = uDeviceViewport * 0.5;
+    // Perspective divide guarded: a vertex behind the eye has w <= 0 and its
+    // projected position is meaningless. Fall back to no offset rather than
+    // flinging the quad across the screen.
+    if (p.w > 0.0 && q.w > 0.0) {
+      vec2 sa = p.xy / p.w * half_;
+      vec2 sb = q.xy / q.w * half_;
+      vec2 d = sb - sa;
+      float len = length(d);
+      if (len > 1e-6) {
+        vec2 nrm = vec2(-d.y, d.x) / len;          // true perpendicular
+        p.xy += nrm * aLineOther.w * (uLineWidth * 0.5) / half_ * p.w;
+      }
+    }
+  }
   gl_Position = p;
 }`;
 
@@ -698,6 +732,8 @@ export class MiniD3D7 {
     const U = (n) => gl.getUniformLocation(prog, n);
     this.u = {
       WVP: U('uWVP'), WV: U('uWV'), viewport: U('uViewport'), transformed: U('uTransformed'),
+      lineExpand: U('uLineExpand'), lineWidth: U('uLineWidth'),
+      deviceViewport: U('uDeviceViewport'),
       tex0: U('uTex0'), tex1: U('uTex1'),
       stage: U('uStage'),
       texFactor: U('uTexFactor'), shadeFlat: U('uShadeFlat'),
@@ -721,6 +757,13 @@ export class MiniD3D7 {
     for (let a = 0; a < 4; a++) gl.enableVertexAttribArray(a);
     this._boundFVF = -1;
     this._viewCache = new WeakMap();   // source array -> cached Uint8Array view
+
+    // [line expansion] A second stream, bound only for expanded line draws:
+    // (other endpoint xyz, side). Attribute 4 stays DISABLED otherwise so a
+    // normal draw is byte-for-byte the draw it always was.
+    this.lbo = gl.createBuffer();
+    this._lineVerts = null;    // expanded vertices, caller's FVF layout
+    this._lineOther = null;    // Float32Array, 4 per expanded vertex
 
     // --- transforms (D3D row-major, see impedance note 1) ---
     this.transforms = {
@@ -798,6 +841,10 @@ export class MiniD3D7 {
     // for any consumer that asked before the first call. minid3d8 initialises
     // it too.
     this.renderScale = 1;
+    // [line expansion] Stroke width in LOGICAL pixels. 1 reproduces what a
+    // GL line gives at scale 1; the expansion multiplies it by renderScale so
+    // the stroke keeps its angular width as the framebuffer grows.
+    this.lineWidth = 1;
     this.clearColor = 0xff000000;
 
     // caps, as reported by GetCaps
@@ -928,6 +975,8 @@ export class MiniD3D7 {
                 Math.round(v.width * s), Math.round(v.height * s));
     gl.depthRange(v.minZ, v.maxZ);
     gl.uniform4f(this.u.viewport, v.x, v.y, v.width, v.height);   // logical, unscaled
+    // ...and the DEVICE size alongside it, for the line expansion only.
+    gl.uniform2f(this.u.deviceViewport, v.width * s, v.height * s);
   }
 
   /**
@@ -1483,6 +1532,16 @@ export class MiniD3D7 {
   DrawPrimitive(primType, fvf, pVtx, vertexCount, flags = 0) {
     if (vertexCount <= 0) return 0;
     const gl = this.gl;
+    if (this._wantLineExpand(primType) && !rhwOf(fvf)) {
+      const stride = fvfStride(fvf);
+      const nSeg = primType === D3DPT_LINELIST
+        ? (vertexCount >> 1) : (vertexCount - 1);
+      const step = primType === D3DPT_LINELIST ? 2 : 1;
+      const nOut = this._expandLines(fvf, pVtx, stride,
+        (i) => [i * step, i * step + 1], nSeg);
+      if (nOut) return this._drawExpanded(fvf, nOut);
+      return 0;
+    }
     this._setupVertices(fvf, pVtx, vertexCount);
     this._applyDrawState(fvf);
     // `first` stays 0: the arena offset is already folded into the attribute
@@ -1498,6 +1557,15 @@ export class MiniD3D7 {
    * INDEX count (the intro passes triangleCount*3).
    */
   DrawIndexedPrimitive(primType, fvf, pVtx, nVtx, pIdx, nIdx, flags = 0) {
+    if (this._wantLineExpand(primType) && !rhwOf(fvf) && nIdx > 0) {
+      const stride = fvfStride(fvf);
+      const nSeg = primType === D3DPT_LINELIST ? (nIdx >> 1) : (nIdx - 1);
+      const step = primType === D3DPT_LINELIST ? 2 : 1;
+      const nOut = this._expandLines(fvf, pVtx, stride,
+        (k) => [pIdx[k * step], pIdx[k * step + 1]], nSeg);
+      if (nOut) return this._drawExpanded(fvf, nOut);
+      return 0;
+    }
     if (nIdx <= 0 || nVtx <= 0) return 0;
     const gl = this.gl;
     this._setupVertices(fvf, pVtx, nVtx);
@@ -1564,6 +1632,132 @@ export class MiniD3D7 {
       this._viewCache.set(src, v);
     }
     return v;
+  }
+
+  // =========================================================================
+  // Line expansion  [minid3d7 ext]
+  // =========================================================================
+  //
+  // WHY. GL lines are ONE DEVICE PIXEL wide and cannot be widened: WebGL2 on
+  // ANGLE reports ALIASED_LINE_WIDTH_RANGE as [1,1], so gl.lineWidth is not
+  // even an escape hatch. That is invisible at renderScale 1, where a device
+  // pixel IS a logical pixel. At renderScale 3 a wireframe keeps its 1 px and
+  // loses two thirds of its angular thickness -- it goes thin, dim and crawly,
+  // which is the opposite of what rendering natively is for. nowhere's kubus
+  // is 303 line draws and was the part that regressed hardest.
+  //
+  // WHAT. Each segment becomes two triangles carrying the SAME FVF bytes as
+  // its endpoints, plus a second stream naming the other endpoint and a side.
+  // The vertex shader offsets them perpendicular to the segment in screen
+  // space (see uLineExpand). Because the expanded vertices keep the caller's
+  // vertex format, every downstream stage -- lighting, fog, both texture
+  // stages, the flat-shade path -- works unchanged.
+  //
+  // WHEN, AND WHY THE GATE MATTERS. Only at renderScale != 1, and only for
+  // untransformed geometry.
+  //
+  //   * A rasterised quad does NOT reproduce GL's line rasteriser (the
+  //     diamond-exit rule), so unlike a width UNIFORM this cannot be inert at
+  //     scale 1 by construction. It is inert because it is switched off, which
+  //     is a weaker guarantee and is why nowhere's remaster-inert gate exists.
+  //   * XYZRHW lines are left alone: their other endpoint would need its rhw
+  //     carried too, and nothing in either production draws one. If that
+  //     changes, this is where to look.
+  //
+  // Scratch buffers are grown and reused -- kubus issues 303 of these a frame.
+  _needLineScratch(bytes, verts) {
+    if (!this._lineVerts || this._lineVerts.byteLength < bytes) {
+      this._lineVerts = new Uint8Array(bytes * 2);
+    }
+    if (!this._lineOther || this._lineOther.length < verts * 4) {
+      this._lineOther = new Float32Array(verts * 4 * 2);
+    }
+  }
+
+  /**
+   * Expand a line primitive into triangles.
+   *
+   * @param seg  (i) => [a, b] vertex indices of segment i
+   * @param nSeg number of segments
+   * @returns    expanded vertex count, or 0 if there is nothing to draw
+   */
+  _expandLines(fvf, src, stride, seg, nSeg) {
+    if (nSeg <= 0) return 0;
+    const nOut = nSeg * 6;
+    this._needLineScratch(nOut * stride, nOut);
+    const dst = this._lineVerts, other = this._lineOther;
+    const sb = src instanceof ArrayBuffer
+      ? new Uint8Array(src)
+      : new Uint8Array(src.buffer, src.byteOffset, src.byteLength);
+    // ONE DataView over the caller's block, cached per source. Reading the
+    // three position floats through a fresh typed array per component would
+    // allocate 9 objects per segment, and kubus issues 303 of these draws a
+    // frame -- the expansion has to be as close to free as the draw it saves.
+    if (this._lineDVSrc !== sb.buffer || !this._lineDV) {
+      this._lineDV = new DataView(sb.buffer);
+      this._lineDVSrc = sb.buffer;
+    }
+    const dv = this._lineDV, base = sb.byteOffset;
+    const A = [0, 0, 0], B = [0, 0, 0];
+    const readXYZ = (vi, out) => {
+      const o = base + vi * stride;
+      // Positions are the first three floats of the vertex, whatever the FVF.
+      out[0] = dv.getFloat32(o, true);
+      out[1] = dv.getFloat32(o + 4, true);
+      out[2] = dv.getFloat32(o + 8, true);
+    };
+    // Two triangles: (A-,B-,B+) and (A-,B+,A+).
+    const FROM = [0, 1, 1, 0, 1, 0];      // which endpoint each output vertex copies
+    // THE PERPENDICULAR FLIPS BETWEEN THE TWO ENDS, so the side has to be
+    // stored pre-flipped. The shader computes its direction as (other - self):
+    // an A vertex sees B-A and a B vertex sees A-B, which are opposite, so a
+    // raw side of -1 offsets A and B in OPPOSITE directions and the quad comes
+    // out as a bowtie. It still renders, and it renders half a stroke -- the
+    // tell was a line lit on one side of its centre only, at exactly half the
+    // requested width. Multiplying by the endpoint's role cancels the flip.
+    const RAW  = [-1, -1, 1, -1, 1, 1];   // which edge of the stroke
+    const SIDE = RAW.map((v, k) => v * (FROM[k] ? -1 : 1));
+    let w = 0;
+    for (let i = 0; i < nSeg; i++) {
+      const [ia, ib] = seg(i);
+      readXYZ(ia, A); readXYZ(ib, B);
+      for (let k = 0; k < 6; k++) {
+        const src_i = FROM[k] ? ib : ia;
+        const oth = FROM[k] ? A : B;
+        dst.set(sb.subarray(src_i * stride, src_i * stride + stride), w * stride);
+        other[w * 4] = oth[0]; other[w * 4 + 1] = oth[1];
+        other[w * 4 + 2] = oth[2]; other[w * 4 + 3] = SIDE[k];
+        w++;
+      }
+    }
+    return nOut;
+  }
+
+  /** True when this draw should be widened rather than handed to gl.LINES. */
+  _wantLineExpand(primType) {
+    return (this.renderScale || 1) !== 1
+      && (primType === D3DPT_LINELIST || primType === D3DPT_LINESTRIP);
+  }
+
+  /** Draw an already-expanded line batch, then put the state back. */
+  _drawExpanded(fvf, nOut) {
+    const gl = this.gl;
+    this._setupVertices(fvf, this._lineVerts, nOut);
+    this._applyDrawState(fvf);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.lbo);
+    gl.bufferData(gl.ARRAY_BUFFER, this._lineOther.subarray(0, nOut * 4), gl.STREAM_DRAW);
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribPointer(4, 4, gl.FLOAT, false, 0, 0);
+    gl.uniform1i(this.u.lineExpand, 1);
+    // One device pixel at scale 1, so the stroke keeps its angular width.
+    gl.uniform1f(this.u.lineWidth, this.lineWidth * (this.renderScale || 1));
+    gl.drawArrays(gl.TRIANGLES, 0, nOut);
+    gl.uniform1i(this.u.lineExpand, 0);
+    gl.disableVertexAttribArray(4);
+    // The shared streaming VBO must be current again for the next ordinary
+    // draw -- _setupVertices assumes it and never re-binds.
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    return 0;
   }
 
   _setupVertices(fvf, pVtx, count) {
