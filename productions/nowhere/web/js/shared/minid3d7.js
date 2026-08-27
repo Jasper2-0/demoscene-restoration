@@ -792,6 +792,12 @@ export class MiniD3D7 {
 
     // --- viewport (D3D convention: x,y from the TOP-left) ---
     this.viewport = { x: 0, y: 0, width: canvas.width, height: canvas.height, minZ: 0, maxZ: 1 };
+    // [ptct ext] Framebuffer:logical ratio. INITIALISED HERE rather than left
+    // undefined until the first setRenderScale: _applyViewport guards with
+    // `|| 1` so the shim worked either way, but `d3d.renderScale * x` read NaN
+    // for any consumer that asked before the first call. minid3d8 initialises
+    // it too.
+    this.renderScale = 1;
     this.clearColor = 0xff000000;
 
     // caps, as reported by GetCaps
@@ -907,7 +913,17 @@ export class MiniD3D7 {
    */
   _applyViewport() {
     const gl = this.gl, v = this.viewport, s = this.renderScale || 1;
-    const targetH = this.canvas.height;
+    // THE DRAWING BUFFER, NOT THE CANVAS ATTRIBUTE. A browser may clamp the
+    // drawing buffer below the requested canvas size (implementation limits,
+    // memory pressure) and it does so SILENTLY -- canvas.height keeps the value
+    // that was asked for. The y-flip below would then be computed against a
+    // height the framebuffer does not have and the whole scene would shift
+    // vertically, with no error anywhere.
+    //
+    // setRenderScale still divides canvas.width deliberately: the REQUESTED
+    // size is what defines the logical scale. A clamp is a fallback for the
+    // caller to notice and act on, not something to absorb silently here.
+    const targetH = gl.drawingBufferHeight;
     gl.viewport(Math.round(v.x * s), Math.round(targetH - (v.y + v.height) * s),
                 Math.round(v.width * s), Math.round(v.height * s));
     gl.depthRange(v.minZ, v.maxZ);
@@ -922,6 +938,15 @@ export class MiniD3D7 {
    * and then scaling would apply the factor twice: the GL viewport would be
    * scale x larger than the framebuffer, cropping the 3D to a zoomed centre
    * while the 2D coincidentally still landed correctly.
+   *
+   * IDEMPOTENT: width/height are recomputed from canvas.width every call, not
+   * from the previous viewport, so calling this twice -- or from both a fit()
+   * and a boot() -- is safe.
+   *
+   * CAVEAT: it preserves viewport.x/y but overwrites width/height with the
+   * full logical canvas, so it would clobber a sub-viewport set by
+   * SetViewport. Theoretical today -- nothing outside the shim test calls
+   * SetViewport -- but if that changes, order matters.
    */
   setRenderScale(s) {
     this.renderScale = s > 0 ? s : 1;
@@ -1609,8 +1634,58 @@ export class MiniD3D7 {
     this.gl.readPixels(x, y, 1, 1, this.gl.RGBA, this.gl.UNSIGNED_BYTE, px);
     return px;
   }
-  /** Read back an RGBA pixel in D3D screen coords (y=0 at the TOP). */
-  readPixel(x, y) { return this.readPixelGL(x, this.canvas.height - 1 - y); }
+  /**
+   * Read back an RGBA pixel in D3D screen coords (y=0 at the TOP).
+   *
+   * LOGICAL coords, so it means the same thing at any renderScale -- the caller
+   * asks for a pixel of the 640x480 the intro was written against, not for a
+   * device pixel. At renderScale 2 this used to read logical (x/2, y/2), i.e.
+   * silently the wrong pixel.
+   *
+   * INERT AT SCALE 1 BY CONSTRUCTION, not by luck: with s = 1 the expression
+   * below reduces to `readPixelGL(x, H - y - 1)`, term for term the version
+   * this replaces. That is what lets the existing shim-test assertions stand
+   * unchanged.
+   */
+  readPixel(x, y) {
+    const s = this.renderScale || 1;
+    return this.readPixelGL(Math.round(x * s),
+                            this.gl.drawingBufferHeight - Math.round((y + 1) * s));
+  }
+
+  /**
+   * Read back a RECT in logical D3D screen coords, as packed 0xAARRGGBB dwords
+   * in top-down row order -- the same shape minid3d8.readbackRect returns, so
+   * the two shims speak one language.
+   *
+   * THIS IS A SYNCHRONOUS GPU->CPU STALL and by far the most expensive call in
+   * the shim. Read a few pixels, rarely, or not at all.
+   *
+   * At renderScale > 1 it samples ONE device texel per logical pixel rather
+   * than averaging the block: a readback is asking "what colour is that pixel",
+   * and supersampling the answer would make the result depend on the render
+   * scale, which is the coupling this whole mechanism exists to remove.
+   */
+  readbackRect(x, y, w = 4, h = 4) {
+    const gl = this.gl;
+    const s = this.renderScale || 1;
+    const gx = Math.round(x * s), gw = Math.round(w * s), gh = Math.round(h * s);
+    // GL window coords have y = 0 at the BOTTOM.
+    const gy = gl.drawingBufferHeight - Math.round((y + h) * s);
+    const px = new Uint8Array(gw * gh * 4);
+    gl.readPixels(gx, gy, gw, gh, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const out = new Uint32Array(w * h);
+    for (let ry = 0; ry < h; ry++) {
+      const sy = gh - 1 - Math.min(gh - 1, Math.round(ry * s));
+      for (let rx = 0; rx < w; rx++) {
+        const sx = Math.min(gw - 1, Math.round(rx * s));
+        const i = (sy * gw + sx) * 4;
+        out[ry * w + rx] =
+          (((px[i + 3] << 24) | (px[i] << 16) | (px[i + 1] << 8) | px[i + 2]) >>> 0);
+      }
+    }
+    return out;
+  }
 }
 
 // Scratch used by SetRenderState's float-bit-pattern decode and _syncStages.

@@ -111,6 +111,8 @@ buffer like any other fragment. Overlays normally set `D3DRS_ZENABLE, 0`.
 | `Flip()` / `Present()` | `gl.flush()` + frame counter. WebGL presents when the rAF callback returns; there is no explicit page flip. |
 | `presentAndBeginNextFrame(clearColor?)` | The whole of `FUN_004049a6`: EndScene → Flip → Clear(TARGET\|ZBUFFER) → BeginScene → address WRAP → cull NONE → textures cleared. Call once per frame. |
 | `SetViewport(x, y, w, h, minZ = 0, maxZ = 1)` / `GetViewport()` | D3D coords (y from the top). Drives both `gl.viewport` (flipped) and the XYZRHW mapping. |
+| `setRenderScale(s)` | **shim extension.** Framebuffer-to-logical ratio, for rendering at native display resolution. See *Render scale* below. |
+| `renderScale` | the current ratio; `1` from construction. |
 | `GetCaps()` | `{ dwMaxTextureWidth, dwMaxTextureHeight, wMaxTextureBlendStages: 2, wMaxSimultaneousTextures: 2 }`. |
 | `SetMaterial(m)` | No-op (lighting is off). |
 
@@ -223,11 +225,55 @@ DrawIndexedPrimitive(primType, fvf, pVtx, nVtx, pIdx, nIdx, flags = 0)
 * `flags` — accepted and ignored (`0x18` = `D3DDP_DONOTLIGHT|DONOTUPDATEEXTENTS`).
 
 ### Debug
-`getError()`, `checkError(label)` (throws), `readPixel(x, y)` (D3D screen
-coords, y from the top), `readPixelGL(x, y)` (GL window coords), `gl` (the raw
+`getError()`, `checkError(label)` (throws), `readPixel(x, y)` (**logical** D3D
+screen coords, y from the top — scaled by `renderScale`), `readbackRect(x, y,
+w, h)` (a rect of logical pixels as packed `0xAARRGGBB`, top-down; a
+**synchronous GPU→CPU stall**), `readPixelGL(x, y)` (raw GL window coords,
+device pixels, never scaled), `gl` (the raw
 context), `canvas`, `frameCount`.
 
 ---
+
+
+## Render scale
+
+`setRenderScale(s)` decouples the **framebuffer** resolution from the logical
+640×480 coordinate system the intro was written against, so a production can
+render at the display's native resolution without touching a line of its own
+drawing code.
+
+The trick is that only *half* of the viewport scales:
+
+* `gl.viewport` is multiplied by `s`, so the 3D rasterises across the whole
+  drawing buffer and simply gets more samples;
+* the `uViewport` uniform — which is what the XYZRHW path maps screen pixels
+  through — stays **logical**, so every hard-coded 2D overlay coordinate lands
+  exactly where it did at scale 1.
+
+`renderScale = 1` is the original behaviour, and is the value from construction.
+
+**Call it after every `canvas.width =`.** Resizing the canvas reallocates the
+drawing buffer (and the default framebuffer's depth attachment, which is the
+only depth this shim has) but does *not* update `gl.viewport` — WebGL sets that
+once, at `getContext` time, and never again.
+
+**It is idempotent.** `viewport.width/height` are recomputed from `canvas.width`
+on every call, never from the previous viewport. That matters: deriving the
+logical viewport from an already-scaled one applies the factor twice, and the
+symptom is deceptive — the 3D crops to a zoomed centre while the 2D overlay
+coincidentally still lands correctly. `minid3d7_test.html` asserts idempotence
+directly for that reason.
+
+**Caveat.** It preserves `viewport.x/y` but overwrites `width/height` with the
+full logical canvas, so it would clobber a sub-viewport set by `SetViewport`.
+Theoretical today — nothing outside the shim test calls `SetViewport` — but if
+that changes, order matters.
+
+**Readback follows the same rule.** `readPixel` and `readbackRect` take
+**logical** coordinates and scale internally, so they mean the same thing at any
+scale; `readPixelGL` is the raw device-pixel escape hatch and is never scaled.
+At `s = 1` `readPixel` reduces term-for-term to `readPixelGL(x, H - y - 1)`, so
+it is inert by construction rather than by tolerance.
 
 ## 5. `D3DMatrix`
 

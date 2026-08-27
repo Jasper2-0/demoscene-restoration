@@ -57,7 +57,7 @@ const PACKAGES = {
   // everyone else. Nowhere takes the conventional vendored subdirectory.
   minid3d7: {
     source: 'shared/threestate/js',
-    files: ['minid3d7.js', 'mathlib.js'],
+    files: ['minid3d7.js', 'mathlib.js', 'MINID3D7_API.md'],
     targets: [
       'productions/lost-vegas/web/js',
       'productions/nowhere/web/js/shared',

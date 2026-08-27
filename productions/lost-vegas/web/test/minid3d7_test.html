@@ -412,6 +412,85 @@ for (let i = 0; i < all.length; i += 4) {
 check('frame has many distinct colours', seen.size > 200, `${seen.size} colours`);
 check('frame has substantial non-background coverage', nonBg > 20000, `${nonBg} px`);
 
+// ---------------------------------------------------------------- renderScale
+//
+// [ptct ext] setRenderScale decouples the framebuffer resolution from the
+// logical 640x480 the intro was written against. NOTHING covered it until this
+// phase, and it is the one shim feature with a production depending on it
+// (nowhere's ?remaster) plus a recorded bug in its own comment.
+//
+// It goes LAST, after every phase that feeds finish(), and restores 640x480 at
+// the end, so the ~25 assertions above keep running against exactly the canvas
+// they were written for.
+canvas.width = 1280; canvas.height = 960;
+d3d.setRenderScale(2);
+
+check('renderScale is what was set', d3d.renderScale === 2, String(d3d.renderScale));
+check('viewport stays LOGICAL under scale',
+      d3d.viewport.width === 640 && d3d.viewport.height === 480,
+      `${d3d.viewport.width}x${d3d.viewport.height}`);
+{
+  const vp = gl.getParameter(gl.VIEWPORT);
+  check('GL viewport covers the whole drawing buffer',
+        vp[0] === 0 && vp[1] === 0 && vp[2] === 1280 && vp[3] === 960,
+        `${vp[0]},${vp[1]},${vp[2]},${vp[3]}`);
+}
+
+// THE BUG THE SHIM'S OWN COMMENT RECORDS (minid3d7.js, setRenderScale): deriving
+// the logical viewport from an ALREADY-scaled one applies the factor twice, and
+// the symptom is nasty -- the 3D crops to a zoomed centre while the 2D overlay
+// coincidentally still lands correctly. Calling it twice is the direct detector.
+d3d.setRenderScale(2);
+{
+  const vp = gl.getParameter(gl.VIEWPORT);
+  check('setRenderScale is IDEMPOTENT',
+        d3d.viewport.width === 640 && vp[2] === 1280 && vp[3] === 960,
+        `logical ${d3d.viewport.width}, gl ${vp[2]}x${vp[3]}`);
+}
+
+// Redraw PHASE 1's quad at the SAME logical coordinates. Everything below must
+// land where it did at scale 1 -- that is the whole point of the mechanism.
+d3d.Clear(1 | 2, 0xff000020, 1.0, 0);
+d3d.BeginScene();
+d3d.SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+d3d.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+d3d.SetRenderState(D3DRS_ZENABLE, D3DZB_TRUE);
+untextured();
+d3d.DrawPrimitive(D3DPT_TRIANGLEFAN, FVF_XYZRHW_DIFFUSE_TEX2,
+                  quad2D(100, 50, 200, 100, RED).bytes, 4, 0x18);
+d3d.EndScene();
+
+checkRGB('scaled: readPixel(150,75) is still the quad centre',
+         d3d.readPixel(150, 75), 255, 0, 0);
+checkRGB('scaled: the logical left edge is still at x=100',
+         d3d.readPixel(97, 75), 0, 0, 32);
+checkRGB('scaled: the logical top edge is still at y=50',
+         d3d.readPixel(150, 46), 0, 0, 32);
+// The device-coords template (the one assertion above already written that way)
+checkRGB('scaled: readPixelGL still takes DEVICE coords',
+         d3d.readPixelGL(300, 960 - 152), 255, 0, 0);
+// readbackRect samples one texel per LOGICAL pixel and returns 0xAARRGGBB
+{
+  const rect = d3d.readbackRect(150, 75, 2, 2);
+  const allRed = rect.length === 4 && [...rect].every((v) => v === 0xffff0000);
+  check('readbackRect samples one texel per logical pixel', allRed,
+        [...rect].map((v) => '0x' + v.toString(16)).join(' '));
+}
+
+// Round trip. A production resizes on window changes, so scale 1 has to come
+// back exactly -- nowhere's remaster-inert gate depends on it.
+canvas.width = 640; canvas.height = 480;
+d3d.setRenderScale(1);
+d3d.Clear(1 | 2, 0xff000020, 1.0, 0);
+d3d.BeginScene();
+untextured();
+d3d.DrawPrimitive(D3DPT_TRIANGLEFAN, FVF_XYZRHW_DIFFUSE_TEX2,
+                  quad2D(100, 50, 200, 100, RED).bytes, 4, 0x18);
+d3d.EndScene();
+checkRGB('round trip to scale 1 lands identically', d3d.readPixel(150, 75), 255, 0, 0);
+check('round trip restores renderScale', d3d.renderScale === 1, String(d3d.renderScale));
+check('renderScale phase left no GL error', gl.getError() === 0);
+
 finish();
 
 function finish() {
