@@ -1,5 +1,17 @@
 # shared/haujobb — the Haujobb engine runtime
 
+**Two consumers, and it goes through unmodified for both.** Genoaux (2003) and
+Channel 5 Sequence (2002) render on these modules with no production-specific change
+to them, which is METHOD.md's promotion rule and what earns the directory its name.
+They were paired on purpose: Genoaux is 2 parts, 7 layers, two effects, one overlay
+and a clock that anchors once; Channel 5 is 92 parts, 94 layers, no effects at all,
+nineteen overlays and enough part boundaries to exercise the clock's re-anchor. What
+one leaves untested the other leans on.
+
+The second consumer did not need the interface **changed**; it needed it
+**corrected** — see `js/textures.js` for the upside-down textures that eleven green
+gates could not see.
+
 One engine served **nine productions** released 2000–2003 (Mikrostrange, Art,
 Moments, Mosaik, Elements, Channel 5 Sequence, Liquid... Wen?, We Are, Genoaux).
 The formats never drifted, because the group carried one accreting data directory
@@ -29,8 +41,12 @@ cross-production study is **[docs/HAUJOBB_PORT_STUDY.md](../../docs/HAUJOBB_PORT
 | `js/clock.js` | the show clock — wall time anchored to the audio, re-anchored only at part boundaries |
 | `js/effects.js` | the live effect drawers: `render2texture`, `tunnel`, and the fullscreen title overlay |
 
+| `js/textures.js` | the load pass — scene textures **bottom-up**, and `fullscreen` entries cut into four overlay tiles |
+
 The substrate is [`shared/sunflower/js/minigl.js`](../sunflower/js/minigl.js) — GL 1.x
-fixed-function over WebGL2 — not `minid3d7`.
+fixed-function over WebGL2 — not `minid3d7`. `tools/sync-shared-runtime.mjs` vendors
+all of it into both `productions/genoaux/web/js/shared/` and
+`productions/channel-5-sequence/web/js/shared/`; `--check` is a hard build gate.
 
 Every grammar here was read out of a decompiled loader, not inferred from hex
 dumps. `hjb.js` follows Moments.exe's record tree (`FUN_0040db10`/`FUN_0040dbe0`);
@@ -217,6 +233,13 @@ picture.
 candidate with a null `sha256`, so nothing here has a correlation score against real
 footage — only against the original's own draw stream.
 
-**The other eight productions.** The runtime is written against all nine, but until
-a second one goes through this interface unmodified it is Genoaux's renderer wearing
-a shared directory name. Channel 5 is next, per METHOD.md's promotion rule.
+**The other seven productions.** Genoaux and Channel 5 render; Liquid, We Are,
+Elements, Moments, Mosaik, Art and Mikrostrange do not. The 2002 pair should need
+least — Elements is ACE assets and `waveOut`-era audio with no BASS, Moments takes its
+timing from a hardcoded 21-double table rather than its script, and Art and
+Mikrostrange are separate enough problems to be their own campaigns.
+
+**A draw-stream oracle for Channel 5.** `tools/winebox/` has never been run on
+`morning.exe`, so that production has no gate manifest at all: what is claimed for it
+is only that it draws and that its text reads the right way up. Every measured claim
+in the family still rests on Genoaux's recording.
