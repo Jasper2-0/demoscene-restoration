@@ -1,6 +1,6 @@
 {
  "production": "channel-5-sequence",
- "note": "Channel 5's first gate. It is HERMETIC — it reads only tracked files: script.txt and the extracted tree under work/unpacked/hjb_ch5/. There is NO draw-stream oracle for this production: tools/winebox/ has never produced a usable recording of morning.exe (it emits 1,026,507 GL calls of display-list compilation and then exactly two frames before shutting down, and a 330-second window gives a byte-identical log, so the window is not the cause). Until that is solved, nothing here is checked against the original's own draw stream the way Genoaux's twelve gates are, and this manifest says so rather than implying coverage it does not have.",
+ "note": "Channel 5's gates. The three trace-backed ones read a recording made with the BASS stub (tools/winebox/bassstub): without it morning.exe emits 1,026,507 GL calls of display-list compilation and then exactly TWO frames before shutting down cleanly, and a 330-second window gives a byte-identical log — the window was never the cause, the audio clock was. With HJB_POS_MS=46000 and a creeping HJB_TICK_STEP the same binary renders 9,610 frames at an addressable instant. HJB_TICK_STEP must be NONZERO: the engine's frame loop spins until the millisecond changes, so a fully frozen GetTickCount never lets it advance. NOT yet gated here: blend-vs-trace, which reproduces 64 of this production's 66 meshes and disagrees on two — a load-order question recorded in work/re/NOTES.md rather than papered over with a tolerance. NOT listed, deliberately: layers-vs-trace. It PASSES here, but 91 of this production's 92 parts declare a single window-sized layer, so its `flat` and `reorder` sabotage modes are unobservable in the chain shape and both go BLIND — registering it would launder two modes into blindness, which is the exact failure the --sabotage sweep exists to prevent, and the same reasoning that keeps test:haujobb out of Genoaux's manifest. Genoaux's chains are 7 layers with render-texture viewports and both modes bite there, so the gate is not weak, this production's data is uniform. The oracle artifact is committed either way and `npm run test:haujobb-layers` can still be pointed at it.",
  "gates": [
   {
    "name": "assets-resolve",
@@ -17,6 +17,40 @@
      "nofold",
      "stale",
      "lowercase"
+    ]
+   }
+  },
+  {
+   "name": "overlay-vs-trace",
+   "note": "The title overlay's emitted stream against this production's own recording. Worth having twice: Channel 5 draws 3,713 overlay groups with ZERO variation and they are byte-identical to Genoaux's — same four tiles, same sixteen vertices, same UVs, same texture submission order. That settles an earlier ambiguity: a single full-screen blended quad seen in the broken two-frame run was NOT the overlay path.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/overlay-vs-trace.mjs",
+    "productions/channel-5-sequence/work/verify/oracle-overlay.json"
+   ],
+   "sabotage": {
+    "OVERLAY_TRACE_SABOTAGE": [
+     "nocentre",
+     "tileorder",
+     "noflip",
+     "blend"
+    ]
+   }
+  },
+  {
+   "name": "frame-order",
+   "note": "That the overlay is drawn BEFORE the layer chain. 3,712 of this recording's frames are `color overlay depth`; the rest are `color depth`, the parts with no overlay. Genoaux's one overlay part could not distinguish a black box over black; Channel 5 puts title cards under 77 real scenes.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/frame-order.mjs",
+    "productions/channel-5-sequence/work/verify/oracle-frame.json",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt"
+   ],
+   "sabotage": {
+    "FRAME_ORDER_SABOTAGE": [
+     "after",
+     "nohead",
+     "perlayer"
     ]
    }
   }

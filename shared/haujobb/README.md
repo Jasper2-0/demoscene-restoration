@@ -37,7 +37,7 @@ cross-production study is **[docs/HAUJOBB_PORT_STUDY.md](../../docs/HAUJOBB_PORT
 |---|---|
 | `js/track.js` | evaluates the TCB controllers: Kochanek–Bartels tangents, and rotation by six slerps in three de Casteljau levels |
 | `js/mesh.js` | face-corner expansion, vertex normals, and which materials need sphere-map texgen |
-| `js/scene.js` | node transforms, the camera (projection **and** view both on `GL_PROJECTION`), and the two-pass draw — opaque, then **additive** for every material whose map `amount` is below 1 |
+| `js/scene.js` | node transforms, the camera (projection **and** view both on `GL_PROJECTION`, up = world **Z**, because Max is Z-up), and the two-pass draw — opaque, then **additive** for every material whose map `amount` is below 1 |
 | `js/clock.js` | the show clock — wall time anchored to the audio, re-anchored only at part boundaries |
 | `js/effects.js` | the live effect drawers: `render2texture`, `tunnel`, and the fullscreen title overlay |
 
@@ -117,6 +117,7 @@ Every sabotage mode has been seen to exit 1 — 35 bites, 0 blind:
 | `frame-order` | that the overlay is drawn BEFORE the chain | `after`, `nohead`, `perlayer` |
 | `assets-resolve` | that every scripted name reaches a file over HTTP | `nofold`, `stale`, `lowercase` |
 | `blend-vs-trace` | that the map `amount` decides additive blending | `opaque`, `alwaysblend`, `modulate`, `alpha1` |
+| `camera-vs-trace` | that the camera's up axis is world Z | `yup`, `negup`, `noortho` |
 
 The last two are a pair worth reading together, because they show where a
 trace oracle stops. `overlay-vs-trace` compares the port's emitted stream with the

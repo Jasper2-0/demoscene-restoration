@@ -242,6 +242,22 @@
      "alpha1"
     ]
    }
+  },
+  {
+   "name": "camera-vs-trace",
+   "note": "The camera's UP axis is world Z, checked against the original's own view basis. THE HOLE THIS FILLS: the engine puts both the projection and the view on GL_PROJECTION, and WINEDEBUG=+opengl prints a matrix argument as a POINTER, so the camera is invisible to the cheap recorder and NOTHING checked it for the whole campaign — matrices-vs-trace checks NODE transforms, a different call. The port's up vector was world Y throughout, rolling every camera in both productions about its own view axis; it took a viewer to see it ('rotated 90 degrees counter clockwise'). .HJB is a 3ds Max export and Max is Z-up. NO FRAME FITTING: the recording gives the camera directly — the translation is minus the eye and the rotation's third row is minus forward — so eye and centre are READ OUT rather than searched for, and the only thing under test is the up convention. The gate also asserts, on the RECORDING and independently of the port, that the recorded up leans on Z rather than Y, so its own premise is measured. Requires >= 3 distinct cameras: a level shot alone cannot tell Y-up from a roll.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/camera-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-camera.json"
+   ],
+   "sabotage": {
+    "CAMERA_TRACE_SABOTAGE": [
+     "yup",
+     "negup",
+     "noortho"
+    ]
+   }
   }
  ]
 }

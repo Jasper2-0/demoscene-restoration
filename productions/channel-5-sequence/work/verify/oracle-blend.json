@@ -1,0 +1,1063 @@
+{
+ "source": "ch5-stub2/gl.log",
+ "lists": 132,
+ "blended": 56,
+ "entries": [
+  {
+   "id": 1,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": null
+  },
+  {
+   "id": 2,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": null
+  },
+  {
+   "id": 3,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.11,
+   "texture": 5
+  },
+  {
+   "id": 4,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 5,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 29
+  },
+  {
+   "id": 6,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 29
+  },
+  {
+   "id": 7,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 8,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 9,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 10,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 11,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 12,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 13,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 14,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 15,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 16,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 17,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 18,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 19,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 20,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 21,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 22,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 23,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 24,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 25,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 26,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 27,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 28,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 29,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 30,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 31,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 32,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 33,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 34,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 35,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 36,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 37,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 38,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 39,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 40,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 41,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 42,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 43,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 44,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 45,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 46,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 47,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 48,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 49,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 50,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 51,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 52,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 53,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 54,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 55,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.97,
+   "texture": 27
+  },
+  {
+   "id": 56,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 27
+  },
+  {
+   "id": 57,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.96,
+   "texture": 25
+  },
+  {
+   "id": 58,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 25
+  },
+  {
+   "id": 59,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.98,
+   "texture": 26
+  },
+  {
+   "id": 60,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 26
+  },
+  {
+   "id": 61,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.98,
+   "texture": 26
+  },
+  {
+   "id": 62,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 26
+  },
+  {
+   "id": 63,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 64,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 65,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 66,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 67,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 68,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 69,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 70,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 71,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 72,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 28
+  },
+  {
+   "id": 73,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 74,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 5
+  },
+  {
+   "id": 75,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.89,
+   "texture": 11
+  },
+  {
+   "id": 76,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 11
+  },
+  {
+   "id": 77,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.89,
+   "texture": 13
+  },
+  {
+   "id": 78,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 79,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.89,
+   "texture": 11
+  },
+  {
+   "id": 80,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 11
+  },
+  {
+   "id": 81,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.89,
+   "texture": 13
+  },
+  {
+   "id": 82,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 13
+  },
+  {
+   "id": 83,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.7,
+   "texture": 14
+  },
+  {
+   "id": 84,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 14
+  },
+  {
+   "id": 85,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.45,
+   "texture": 30
+  },
+  {
+   "id": 86,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 30
+  },
+  {
+   "id": 87,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 31
+  },
+  {
+   "id": 88,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 31
+  },
+  {
+   "id": 89,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.52,
+   "texture": 32
+  },
+  {
+   "id": 90,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 32
+  },
+  {
+   "id": 91,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.41,
+   "texture": 33
+  },
+  {
+   "id": 92,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 33
+  },
+  {
+   "id": 93,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 94,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 95,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 96,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 97,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 98,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 99,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 100,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 101,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 102,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 103,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 104,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 105,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 106,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 107,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.44,
+   "texture": 10
+  },
+  {
+   "id": 108,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 10
+  },
+  {
+   "id": 109,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.9,
+   "texture": 42
+  },
+  {
+   "id": 110,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 42
+  },
+  {
+   "id": 111,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.9,
+   "texture": 43
+  },
+  {
+   "id": 112,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 43
+  },
+  {
+   "id": 113,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.99,
+   "texture": 19
+  },
+  {
+   "id": 114,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 19
+  },
+  {
+   "id": 115,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.99,
+   "texture": 19
+  },
+  {
+   "id": 116,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 19
+  },
+  {
+   "id": 117,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.99,
+   "texture": 12
+  },
+  {
+   "id": 118,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 12
+  },
+  {
+   "id": 119,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 11
+  },
+  {
+   "id": 120,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 11
+  },
+  {
+   "id": 121,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 52
+  },
+  {
+   "id": 122,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 52
+  },
+  {
+   "id": 123,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 52
+  },
+  {
+   "id": 124,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 52
+  },
+  {
+   "id": 125,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 30
+  },
+  {
+   "id": 126,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 30
+  },
+  {
+   "id": 127,
+   "blend": true,
+   "sfactor": 770,
+   "dfactor": 1,
+   "alpha": 0.75,
+   "texture": 30
+  },
+  {
+   "id": 128,
+   "blend": true,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 30
+  },
+  {
+   "id": 129,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 57
+  },
+  {
+   "id": 130,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 57
+  },
+  {
+   "id": 131,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 57
+  },
+  {
+   "id": 132,
+   "blend": false,
+   "sfactor": null,
+   "dfactor": null,
+   "alpha": null,
+   "texture": 57
+  }
+ ]
+}

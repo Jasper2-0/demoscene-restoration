@@ -90,13 +90,32 @@ export function setCamera(gl, scene, frame, aspect, { near = 0.1, far = 10000 } 
   return { eye, center, fovDeg, roll };
 }
 
-/** The up vector, rotated by the roll track about the eye→target axis. */
+/**
+ * The up vector, rotated by the roll track about the eye→target axis.
+ *
+ * UP IS WORLD **Z**, because `.HJB` is a 3ds Max scene export and Max is Z-up. This
+ * was `[0, 1, 0]` and every camera in both productions was consequently ROLLED about
+ * its own view axis — reported by a viewer as "some objects and overlays are in the
+ * wrong position, looks like they're rotated 90 degrees counter clockwise", which is
+ * exactly what a Y-up basis does to a Z-up scene.
+ *
+ * Read off the original, not assumed. `+opengl` prints `glMultMatrixd`/`glMultMatrixf`
+ * as POINTERS, so the camera basis is invisible to it and no gate here could see this;
+ * apitrace serialises the values, and the engine's own view matrix for a level shot is
+ *
+ *     {1, 0, 0, 0,   0, 0, -1, 0,   0, 1, 0, 0,   0, 0, 0, 1}
+ *
+ * column-major — whose middle column, the view's UP axis, is world Z. A tilted shot in
+ * the same recording has up (-0.016, -0.130, 0.991): still Z, overwhelmingly.
+ */
 function rollUp(eye, center, roll) {
   const fx = center[0] - eye[0], fy = center[1] - eye[1], fz = center[2] - eye[2];
   const fl = Math.hypot(fx, fy, fz) || 1;
   const f = [fx / fl, fy / fl, fz / fl];
-  let up = [0, 1, 0];
-  if (Math.abs(f[1]) > 0.999) up = [0, 0, 1];      // degenerate: looking straight up/down
+  let up = [0, 0, 1];
+  // Degenerate only when the view axis is ALONG up — for Z-up that is looking straight
+  // down or straight up, not along Y as the Y-up version guarded.
+  if (Math.abs(f[2]) > 0.999) up = [0, 1, 0];
   if (!roll) return up;
   const c = Math.cos(roll), s = Math.sin(roll);
   const d = up[0] * f[0] + up[1] * f[1] + up[2] * f[2];

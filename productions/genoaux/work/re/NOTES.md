@@ -217,6 +217,41 @@ section below. The engine's full registry is
 a Genoaux port needs only its two, but the shared runtime will grow the rest as
 its siblings land.
 
+## The camera's up axis is world Z (2026-08-27)
+
+`.HJB` is a 3ds Max scene export and **Max is Z-up**. The port's look-at used
+`[0, 1, 0]`, so every camera in both productions was ROLLED about its own view axis.
+A viewer reported it: *"some objects and overlays are in the wrong position, looks
+like they're rotated 90 degrees counter clockwise."*
+
+Read off the original with apitrace, not assumed. The engine's camera is
+
+    glMatrixMode(GL_PROJECTION) · glMultMatrixd(perspective)
+      · glMultMatrixf(view rotation) · glTranslated(-eye)
+
+and for a level shot that rotation is, column-major,
+
+    {1, 0, 0, 0,   0, 0, -1, 0,   0, 1, 0, 0,   0, 0, 0, 1}
+
+whose UP row — `(m[1], m[5], m[9])` — is `(0, 0, 1)`. Across the five distinct
+cameras in the recording the up rows are `(-0.016, -0.130, 0.991)`,
+`(0, 0, 1)`, `(0, 0.007, 1)` and `(-0.003, -0.122, 0.993)`: world Z every time,
+orthogonalised against the view direction exactly as `gluLookAt` does it.
+
+The recorded `glTranslated` is exactly the negation of the camera node's world
+position — confirmed to six decimals against `ChannelCity.HJB`, whose camera sits at
+`(-307.907, -141.258, -95.249)` while the recording translates by
+`(307.907349, 141.258438, 95.248672)`.
+
+**NOTHING COULD HAVE CAUGHT THIS, and that is the finding.** The engine puts both the
+projection and the view on `GL_PROJECTION`, and `WINEDEBUG=+opengl` prints a matrix
+argument as a **pointer** — so the camera is invisible to the cheap recorder.
+`matrices-vs-trace` checks NODE transforms, which are a different call and were
+correct throughout. The camera had no gate because it had no observable, until
+apitrace supplied one. `camera-vs-trace.mjs` now closes it, and needs no frame fit:
+the recording yields eye and forward directly, so the only thing under test is the up
+convention.
+
 ## The map `amount` is the alpha, and half the meshes are additive (2026-08-27)
 
 A material's slot-1 map carries an `amount`. It is not a mix weight — it is the

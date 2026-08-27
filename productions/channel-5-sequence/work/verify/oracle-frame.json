@@ -1,0 +1,18 @@
+{
+  "source": "ch5-stub2/gl.log",
+  "frames": 9610,
+  "distinct": [
+    {
+      "sequence": "color depth",
+      "count": 5896
+    },
+    {
+      "sequence": "color overlay depth",
+      "count": 3712
+    },
+    {
+      "sequence": "color overlay depth depth depth",
+      "count": 2
+    }
+  ]
+}
