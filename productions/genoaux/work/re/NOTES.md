@@ -217,6 +217,51 @@ section below. The engine's full registry is
 a Genoaux port needs only its two, but the shared runtime will grow the rest as
 its siblings land.
 
+## The map `amount` is the alpha, and half the meshes are additive (2026-08-27)
+
+A material's slot-1 map carries an `amount`. It is not a mix weight — it is the
+material's opacity, and it decides the blend state the engine compiles into the mesh's
+display list:
+
+| `amount` | compiled into the list |
+|---|---|
+| `< 1` | `glEnable(GL_BLEND)`, `glBlendFunc(GL_SRC_ALPHA, GL_ONE)` — **additive** — `glDepthMask(0)`, `glColor4f(1, 1, 1, amount)` |
+| `== 1` | none of it |
+
+**Measured, exactly, in order.** The recorded part-2 trace compiles 30 display lists,
+two per mesh after the two effect quads; 7 of the first-of-pair lists set a blend
+function, all `770/1`, with alphas 0.99, 0.99, 0.99, 0.34, 0.11, 0.99, 0.99. Walking
+the meshes in scene load order and reading their map amounts gives the same sequence,
+mesh for mesh, 14 of 14:
+
+    Layers      Box01 1     Box02 1     Box03 0.99*
+    Tunnel_Plane Box01 0.99* Sphere01 0.99* Sphere02 0.34* Sphere03 0.11*
+    Silhuets    Line01 1    Sphere01 1  Line02 1   Line03 1
+    Circles_Plane Box01 0.99*   Twist Torus01 1    Black Box01 0.99*
+
+`0.34` and `0.11` appear in exactly one material and exactly one display list each, so
+the mapping is not a coincidence of the common 0.99.
+
+**Why it mattered.** `Black.HJB` is a box textured with a BLACK image. Additive, it
+contributes nothing and is invisible — that is the entire point of it. Opaque, it is a
+black slab, and what it covers is this production's end titles. The same box sits over
+Channel 5's title cards, which is where a viewer reported it: "something is going
+wrong either with the blendmodes or alpha of the overlays". It was the blend mode,
+though on the scene mesh rather than the overlay. Beyond the black boxes, the
+render-to-texture panel in part 1 stops being a hard-edged rectangle and composites
+into the scene, which is most of what the production looks like.
+
+**The counting trap, recorded because it cost a withdrawal.** An earlier pass counted
+`glBlendFunc` calls PER FRAME across the 123-frame recording, found 7 additive and 2
+`SRC_ALPHA/SRC_ALPHA`, and concluded that scene links do not blend — and a previous
+"missing blending" diagnosis was *withdrawn* on that basis. It was the withdrawal that
+was wrong. **In a display-list engine the material state is compiled INSIDE the lists
+at load and replayed by `glCallList`**, so per-frame counting sees none of it and
+returns a confident negative. The state has to be read between `glNewList` and
+`glEndList` — and read as the ENABLE, not the state at `glEndList`, because a list
+enables blending, draws, and disables again before it closes. Reading the closing
+state reports every list as opaque, which this cost one measurement too.
+
 ## The tunnel's per-ring twist (2026-08-27)
 
 Each instance carries four rotations, in this order:

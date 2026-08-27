@@ -223,6 +223,25 @@
      "lowercase"
     ]
    }
+  },
+  {
+   "name": "blend-vs-trace",
+   "note": "The map `amount` decides blending, checked against the state the engine compiles INTO each display list. Rule: a material whose slot-1 map has amount < 1 gets glBlendFunc(GL_SRC_ALPHA, GL_ONE) — additive — depth writes off, and glColor4f(1,1,1,amount); at amount == 1 it gets none of that. An ORDERING check, not a count: most alphas are 0.99, so pairing meshes to lists by alpha would be pairing on a non-unique value, which METHOD.md forbids precisely because it would succeed whether or not the mapping were right. Meshes are enumerated in scene load order and matched positionally, two lists each; the two unique fingerprints 0.34 and 0.11 then land on the mesh that owns them or the check fails, and their multiplicity is asserted separately. WHY IT MATTERS: Black.HJB is a box textured with a BLACK image — additive it contributes nothing and is invisible, which is its purpose; opaque it is a black slab covering the end titles, and the same box sits over Channel 5's title cards, which is where a viewer reported it. THE TRAP UNDERNEATH: an earlier measurement counted glBlendFunc PER FRAME, found 7 additive calls in 123 frames, and concluded scene links do not blend. In a display-list engine that state is compiled inside the lists at load and replayed by glCallList, so a per-frame count sees none of it and reads as a confident negative; the withdrawal of that earlier diagnosis was itself wrong. Read inside glNewList/glEndList, and read the ENABLE, not the state at glEndList — a list enables, draws, and disables before it closes.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/blend-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-blend.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "BLEND_TRACE_SABOTAGE": [
+     "opaque",
+     "alwaysblend",
+     "modulate",
+     "alpha1"
+    ]
+   }
   }
  ]
 }

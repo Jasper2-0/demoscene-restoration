@@ -153,8 +153,48 @@ export function transformOf(node, frame, ev = {}) {
  * it, so nothing here is validated against it. Implement it when a production needs
  * it, and do not claim it is checked.
  */
+/**
+ * GL_SRC_ALPHA and GL_ONE — the additive blend the engine compiles into a display
+ * list for any material whose map `amount` is below 1.
+ */
+export const BLEND_SRC_ALPHA = 770, BLEND_ONE = 1;
+
+/**
+ * Whether a mesh draws in the BLENDED pass.
+ *
+ * THE MAP'S `amount` IS BOTH THE FLAG AND THE ALPHA. A material whose slot-1 map has
+ * `amount < 1` is compiled into a display list that enables blending, sets
+ * `glBlendFunc(GL_SRC_ALPHA, GL_ONE)`, turns depth writes off and calls
+ * `glColor4f(1, 1, 1, amount)`. A material at `amount == 1` gets none of that.
+ *
+ * Measured, not guessed. The engine compiles TWO display lists per mesh and calls the
+ * one the material selects; in the recorded part-2 trace 14 of 30 lists blend, every
+ * one of them additively, with alphas 0.99, 0.99, 0.99, 0.34, 0.11, 0.99 and 0.99.
+ * The files hold exactly those numbers: `Tunnel_Plane.HJB`'s four materials are
+ * 0.99, 0.99, 0.34 and 0.11, and 0.34 and 0.11 each appear in exactly one material
+ * and exactly one display list. `Black.HJB` is 0.99; `Silhuets.HJB`'s two materials
+ * are both 1 and neither of its lists blends.
+ *
+ * WHY THIS MATTERED SO MUCH. `Black.HJB` is a box textured with a BLACK image. Drawn
+ * additively it contributes nothing and is invisible, which is the point of it. Drawn
+ * opaque — which is what this did until the rule was found — it is a black slab that
+ * covers whatever is behind it, and what is behind it in that part is the end titles.
+ * The same box is in Channel 5, over its title cards, which is where it was reported.
+ *
+ * AND THE COUNTING TRAP THAT HID IT. An earlier pass through this counted
+ * `glBlendFunc` calls PER FRAME, found almost none, and concluded blending was
+ * essentially unused. In a display-list engine the blend state is compiled INSIDE the
+ * lists at load and replayed by `glCallList`, so per-frame counts see none of it. The
+ * state has to be read from inside `glNewList`/`glEndList`.
+ */
+export function isBlended(scene, node) {
+  const mat = scene.materials[node.groups?.[0]?.mat] ?? scene.materials[0];
+  return (mat?.maps?.[0]?.amount ?? 1) < 1;
+}
+
 export function drawScene(gl, scene, frame, resources = {}) {
-  const { meshOf = () => null, textureOf = () => null, blended = () => false } = resources;
+  const { meshOf = () => null, textureOf = () => null } = resources;
+  const blended = resources.blended ?? ((node) => isBlended(scene, node));
   const nodes = flattenNodes(scene);
   // The evaluators are injectable for the same reason `gl` is: a gate has to be able
   // to substitute a deliberately wrong one and see this module carry the defect
@@ -188,9 +228,15 @@ export function drawScene(gl, scene, frame, resources = {}) {
 
   gl.enableDepthTest(true);
   gl.depthMask(true);
+  gl.enableBlend(false);
   pass(false);
+  // The blended pass: additive, depth-tested but not depth-writing, exactly as the
+  // engine compiles it into the list.
   gl.depthMask(false);
+  gl.enableBlend(true);
+  gl.blendFunc(BLEND_SRC_ALPHA, BLEND_ONE);
   pass(true);
+  gl.enableBlend(false);
   gl.depthMask(true);
   gl.texGenSphereMap(false);
 }
