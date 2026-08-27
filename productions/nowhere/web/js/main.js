@@ -446,8 +446,25 @@ async function boot() {
      * the same picture. Without it the reference would be stretched back over
      * content the capture never contained, which is worse than the misalignment
      * it set out to fix.
+     *
+     * IT IS IN CANVAS BACKING-STORE PIXELS (tools/inspect/ADAPTER.md), and the
+     * backing store is not always 640x480 any more -- ?remaster renders at the
+     * display's native resolution. A constant here would not fail, it would
+     * LIE: compare.mjs hands this rect to ffmpeg as `crop` BEFORE the scale to
+     * 640x480, and demo.mjs captures the backing store via toDataURL(), so at
+     * 3x an unscaled 637x472 crops the top-left DEVICE corner -- about 212x157
+     * logical pixels -- and stretches that fragment over the reference. ffmpeg
+     * does not error. Nothing throws. Every score simply becomes wrong.
+     *
+     * Derived from canvas.width and NOT from device.renderScale, deliberately:
+     * canvas.width is the same quantity ffmpeg's crop is measured in and the
+     * same one toDataURL emits, so the rect and the image cannot disagree even
+     * if some future resize path forgot to call setRenderScale.
      */
-    frameRect() { return { x: 0, y: 0, w: 637, h: 472 }; },
+    frameRect() {
+      const s = canvas.width / SCREEN_WIDTH;
+      return { x: 0, y: 0, w: Math.round(637 * s), h: Math.round(472 * s) };
+    },
 
     state() { return lastInfo; },
     features: {},
