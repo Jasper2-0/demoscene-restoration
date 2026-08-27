@@ -1,0 +1,196 @@
+// scene.js — draw a .HJB scene, the way the engine's frame loop does.
+//
+// Follows `FUN_00406df0` (the per-layer prologue), `FUN_00412980` (the per-scene
+// state and the two passes) and `FUN_00412e20`/`FUN_00412eb0` (the node walk), all
+// decompiled from Genoaux.exe. The prose version is docs/haujobb/TRANSFORM_SPEC.md.
+//
+// GL CALLS GO THROUGH AN INJECTED OBJECT, not a captured one. `gl` is a MiniGL in the
+// browser and a recording stub in a test, which is what lets the draw stream be
+// diffed against the original's in Node, with no WebGL context and no browser. It is
+// the same boundary tools/record-minigl-draws.mjs records for the Sunflower ports:
+// the original submits immediate-mode primitives while MiniGL batches them, so
+// comparing at the WebGL level would report a difference on every frame and mean
+// nothing.
+
+import { evalRotation, evalValue, nodeMatrix } from './track.js';
+import { usesTexGen } from './mesh.js';
+
+const DEG = 180 / Math.PI;
+
+/** gluPerspective's matrix, column-major. */
+export function perspective(fovyDeg, aspect, near, far) {
+  const f = 1 / Math.tan((fovyDeg / DEG) / 2);
+  const m = new Float32Array(16);
+  m[0] = f / aspect; m[5] = f;
+  m[10] = (far + near) / (near - far); m[11] = -1;
+  m[14] = (2 * far * near) / (near - far);
+  return m;
+}
+
+/** gluLookAt's matrix, column-major. */
+export function lookAt(eye, center, up) {
+  const fx = center[0] - eye[0], fy = center[1] - eye[1], fz = center[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  const f = [fx / fl, fy / fl, fz / fl];
+  const ul = Math.hypot(up[0], up[1], up[2]) || 1;
+  const u0 = [up[0] / ul, up[1] / ul, up[2] / ul];
+  const s = [f[1] * u0[2] - f[2] * u0[1], f[2] * u0[0] - f[0] * u0[2], f[0] * u0[1] - f[1] * u0[0]];
+  const sl = Math.hypot(s[0], s[1], s[2]) || 1;
+  const sn = [s[0] / sl, s[1] / sl, s[2] / sl];
+  const u = [sn[1] * f[2] - sn[2] * f[1], sn[2] * f[0] - sn[0] * f[2], sn[0] * f[1] - sn[1] * f[0]];
+  const m = new Float32Array([
+    sn[0], u[0], -f[0], 0,
+    sn[1], u[1], -f[1], 0,
+    sn[2], u[2], -f[2], 0,
+    0, 0, 0, 1,
+  ]);
+  // The translation folds in as -(basis · eye), same as GLU's own glTranslated.
+  m[12] = -(sn[0] * eye[0] + sn[1] * eye[1] + sn[2] * eye[2]);
+  m[13] = -(u[0] * eye[0] + u[1] * eye[1] + u[2] * eye[2]);
+  m[14] = f[0] * eye[0] + f[1] * eye[1] + f[2] * eye[2];
+  return m;
+}
+
+/** Flatten a scene's node tree in the order the engine walks it. */
+export function flattenNodes(scene) {
+  const out = [];
+  (function walk(ns) { for (const n of ns) { out.push(n); walk(n.children); } })(scene.nodes);
+  return out;
+}
+
+/** A camera's target is linked BY IDENTICAL NAME, not by index. */
+export function targetOf(scene, camera) {
+  return flattenNodes(scene).find((n) => n.kind === 'target' && n.name === camera.name) ?? null;
+}
+
+/**
+ * Set the camera. Both the projection AND the view land on GL_PROJECTION, and
+ * MODELVIEW is left identity — that is not a simplification, it is what
+ * `FUN_00410e90` does, and a port that puts the view in the modelview looks right
+ * until something reads the modelview (lighting, sphere-map texgen).
+ */
+export function setCamera(gl, scene, frame, aspect, { near = 0.1, far = 10000 } = {}) {
+  const cam = flattenNodes(scene).find((n) => n.kind === 'camera');
+  if (!cam) return null;
+  const eye = evalValue(cam.pos, frame);
+  const tgt = targetOf(scene, cam);
+  const center = tgt ? evalValue(tgt.pos, frame) : [0, 0, 0];
+  // fov is a track, and the engine converts it as fov * 360/PI before gluPerspective.
+  const fovDeg = (evalValue(cam.fov, frame)?.[0] ?? 0.8) * 360 / Math.PI;
+  const roll = evalValue(cam.roll, frame)?.[0] ?? 0;
+
+  gl.matrixMode(gl.PROJECTION);
+  gl.loadIdentity();
+  gl.multMatrix(perspective(fovDeg, aspect, near, far));
+  // Roll turns the up vector about the view axis before the look-at is built.
+  const up = rollUp(eye, center, roll);
+  gl.multMatrix(lookAt(eye, center, up));
+  gl.matrixMode(gl.MODELVIEW);
+  gl.loadIdentity();
+  return { eye, center, fovDeg, roll };
+}
+
+/** The up vector, rotated by the roll track about the eye→target axis. */
+function rollUp(eye, center, roll) {
+  const fx = center[0] - eye[0], fy = center[1] - eye[1], fz = center[2] - eye[2];
+  const fl = Math.hypot(fx, fy, fz) || 1;
+  const f = [fx / fl, fy / fl, fz / fl];
+  let up = [0, 1, 0];
+  if (Math.abs(f[1]) > 0.999) up = [0, 0, 1];      // degenerate: looking straight up/down
+  if (!roll) return up;
+  const c = Math.cos(roll), s = Math.sin(roll);
+  const d = up[0] * f[0] + up[1] * f[1] + up[2] * f[2];
+  const cr = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]];
+  return [
+    up[0] * c + cr[0] * s + f[0] * d * (1 - c),
+    up[1] * c + cr[1] * s + f[1] * d * (1 - c),
+    up[2] * c + cr[2] * s + f[2] * d * (1 - c),
+  ];
+}
+
+/**
+ * The composed 4x4 of one node at `frame`.
+ *
+ * EVERY NODE HAS ONE, not just meshes — the engine's walk multiplies a matrix in for
+ * each node it visits, and Silhuets' six matrices per layer are four meshes plus the
+ * camera and its target. A node with only a position track (camera, target) gets an
+ * identity rotation and unit scale, which the recording confirms: the camera's matrix
+ * is identity plus its position.
+ *
+ * Reproducing the SLOT matters even where the value does not. The target's recorded
+ * matrix has m[0] = 0 — a degenerate matrix the engine evidently never initialises,
+ * harmless because nothing is drawn under it. A port that skips the node instead
+ * shifts every later matrix in the stream and misaligns the comparison.
+ */
+export function transformOf(node, frame, ev = {}) {
+  const { evalRot = evalRotation, evalVal = evalValue, quat = (q) => q } = ev;
+  if (!node.pos) return null;
+  const q = node.rot ? evalRot(node.rot, frame) : Float32Array.of(1, 0, 0, 0);
+  const s = node.scale ? evalVal(node.scale, frame) : Float32Array.of(1, 1, 1);
+  return nodeMatrix(quat(q), s, evalVal(node.pos, frame));
+}
+
+/**
+ * Walk the tree and draw, in the engine's two passes.
+ *
+ * `FUN_00412980` runs the opaque pass, then `glDepthMask(0)`, then the blended pass,
+ * then `glDepthMask(1)`. `resources.meshOf(node)` returns whatever `gl.createMesh`
+ * produced for that node, and `resources.blended(node)` says which pass it belongs
+ * to — the engine reads a per-node flag at +0x2e that this reader does not yet
+ * recover, so a caller that has no opinion gets one pass and a note in the output
+ * rather than a silent guess.
+ *
+ * BLENDING IS NOT ENABLED HERE, and measurement says that is CORRECT for a scene
+ * layer rather than a gap. `FUN_00406df0` passes NULL as `FUN_00412980`'s blend
+ * argument for every scene link, so the enable/blendFunc/disable block is skipped
+ * entirely — and the recording agrees: across 123 frames the only per-frame
+ * glBlendFunc is the tunnel effect's (SRC_ALPHA, SRC_ALPHA), 123 of them, while the
+ * additive (SRC_ALPHA, ONE) appears just 7 times in the whole run. Scene geometry
+ * here is opaque, and drawing it opaque matches.
+ *
+ * The `blended` hook stays because the engine's second pass is real — it exists for
+ * the productions and parts that do pass a blend spec — but Genoaux does not exercise
+ * it, so nothing here is validated against it. Implement it when a production needs
+ * it, and do not claim it is checked.
+ */
+export function drawScene(gl, scene, frame, resources = {}) {
+  const { meshOf = () => null, textureOf = () => null, blended = () => false } = resources;
+  const nodes = flattenNodes(scene);
+  // The evaluators are injectable for the same reason `gl` is: a gate has to be able
+  // to substitute a deliberately wrong one and see this module carry the defect
+  // through. Without the seam, routing the check through scene.js silently bypassed
+  // the sabotage wrappers and two modes went BLIND — caught by the sabotage suite,
+  // which is what it is for.
+  const ev = resources.evaluators ?? {};
+
+  const pass = (wantBlended) => {
+    for (const node of nodes) {
+      const m = transformOf(node, frame, ev);
+      gl.pushMatrix();
+      if (m) gl.multMatrix(m);
+      if (node.kind === 'mesh' && blended(node) === wantBlended) {
+        const mesh = meshOf(node);
+        if (mesh) {
+          const mat = scene.materials[node.groups[0]?.mat] ?? scene.materials[0];
+          const tex = textureOf(mat);
+          if (tex != null) { gl.enableTexture(true); gl.bindTexture(tex); }
+          // A map outside slot 1 is drawn with sphere-map texgen and no UVs at all.
+          gl.texGenSphereMap(usesTexGen(mat));
+          // The map's `amount` is the alpha the engine passes to glColor4f.
+          const amount = mat?.maps?.[0]?.amount ?? 1;
+          gl.color4(1, 1, 1, amount);
+          gl.drawMesh(mesh);
+        }
+      }
+      gl.popMatrix();
+    }
+  };
+
+  gl.enableDepthTest(true);
+  gl.depthMask(true);
+  pass(false);
+  gl.depthMask(false);
+  pass(true);
+  gl.depthMask(true);
+  gl.texGenSphereMap(false);
+}

@@ -69,8 +69,9 @@
     }
   ],
   "status": {
-    "web": "none",
-    "pagesRepo": null
+    "web": "engineering",
+    "pagesRepo": null,
+    "note": "Renders as the shared Haujobb runtime's second consumer, through the interface unmodified (METHOD.md's promotion rule). 92 parts, 94 layers, all scenes; 77 of them carry a title overlay. NO gate manifest yet: tools/winebox/ has never been run on morning.exe, so nothing here is checked against the original's own draw stream the way Genoaux's eleven gates are. Measured 2026-08-27."
   },
   "_confidence": {
     "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",

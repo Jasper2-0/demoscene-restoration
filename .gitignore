@@ -112,6 +112,13 @@ productions/*/work/verify/*
 # what tools/smoke-prod.mjs exists to catch.
 productions/genoaux/web/assets/data
 productions/genoaux/web/assets/Script.txt
+productions/channel-5-sequence/web/assets/data
+productions/channel-5-sequence/web/assets/Script.txt
+
+# Soundtracks stay out, as every other production's does: 1.9 MB of mp3 that the
+# originals already carry and the manifest already pins.
+productions/channel-5-sequence/work/unpacked/hjb_ch5/Data/*.mp3
+productions/*/work/.rar-tmp/
 # disagree-known.json is a SIGNED exception list (each row cites a FIXLOOP entry) —
 # an acknowledgement that isn't committed is a threshold quietly bent.
 !productions/*/work/verify/disagree-known.json

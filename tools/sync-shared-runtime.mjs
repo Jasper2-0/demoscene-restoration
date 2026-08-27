@@ -45,6 +45,7 @@ const PACKAGES = {
     targets: [
       'productions/lapsus/web/js/shared',
       'productions/genoaux/web/js/shared',
+      'productions/channel-5-sequence/web/js/shared',
     ],
   },
   // The D3D7 immediate-mode shim, written for `lost vegas` and now also the
@@ -76,13 +77,24 @@ const PACKAGES = {
       'productions/wonder/web/js/shared',
     ],
   },
-  // The Haujobb engine runtime. Genoaux is its first consumer; the other eight
-  // productions in the family follow, and the second one through this interface
-  // unmodified is what will have earned it the name (METHOD.md's promotion rule).
+  // The Haujobb engine runtime, across two productions — which is what earns it the
+  // name under METHOD.md's promotion rule: "Promotion to shared requires a second
+  // production passing through the interface unmodified."
+  //
+  // Genoaux and Channel 5 exercise nearly disjoint halves of it, which is why Channel
+  // 5 was the right second consumer rather than the easiest one. Genoaux is 2 parts,
+  // 7 layers, two effects, one overlay, and a clock that anchors ONCE and free-runs
+  // for 144 s. Channel 5 is 92 parts, 94 layers, ZERO effects, nineteen overlays, and
+  // a clock that reaches the part-boundary re-anchor the way the engine's drift rule
+  // actually intends. Between them the scene path, the overlay path, the clock and
+  // the script reader are each driven by a production that leans on them.
   haujobb: {
     source: 'shared/haujobb/js',
     files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js'],
-    targets: ['productions/genoaux/web/js/shared'],
+    targets: [
+      'productions/genoaux/web/js/shared',
+      'productions/channel-5-sequence/web/js/shared',
+    ],
   },
   minid3d7: {
     source: 'shared/threestate/js',
