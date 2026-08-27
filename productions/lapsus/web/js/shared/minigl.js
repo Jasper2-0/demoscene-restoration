@@ -1050,6 +1050,12 @@ export class MiniGL {
       gl.drawArrays(gl.LINE_STRIP, 0, n);
     } else if (this.immMode === this.POINTS) {
       gl.drawArrays(gl.POINTS, 0, n);
+    } else {
+      // Not a no-op. MiniGL's modes are its OWN small enum (QUADS === 1), not GL's,
+      // so a caller that passes GL_QUADS (7) out of habit lands here — and used to
+      // get a silently discarded batch with no GL error to show for it. Say so.
+      this.immCount = 0;
+      throw new Error(`MiniGL: unknown begin() mode ${this.immMode} — use gl.QUADS/TRIANGLES/LINES/LINE_STRIP/POINTS, not GL constants`);
     }
     this.immCount = 0;
   }
