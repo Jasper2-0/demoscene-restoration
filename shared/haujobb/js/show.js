@@ -26,7 +26,7 @@
 // recording stub and compare the ORDER of the structural calls with the original's.
 // A gate that tests a part cannot test where the part goes.
 
-import { RENDER_TEXTURE, drawEffect, drawOverlay } from './effects.js';
+import { RENDER_TEXTURE, drawEffect, drawOverlay, tunnelBase } from './effects.js';
 import { drawScene, setCamera, sceneIsLit } from './scene.js';
 import { hasMorph, morphGeometry } from './mesh.js';
 import { msToFrame, partAt } from './clock.js';
@@ -151,10 +151,14 @@ export function drawFrame(gl, script, showMs, deps) {
       const did = drawEffect(gl, link, {
         textureOf: (n) => textures.get(textureKey(n)) ?? null,
         starMesh,
-        // The tunnel's time phase advances with the show. Its rotation BASES are
-        // time-dependent and underived (see effects.js), so they are left at rest
-        // rather than invented — the starfield places correctly and does not spin.
         timePhase: (showMs / 1000) * 0.1,
+        // The rotation bases advance linearly with the PART's running time. The
+        // decompile passes the effect branch `fStack_30` — the same part clock the
+        // scene branch gets, without a layer offset — and the measurement was taken
+        // inside Genoaux's part 0, which starts at zero, so show time and part time
+        // coincided there and could not be told apart. The decompile is what settles
+        // it; the measurement fixes the rate. See TUNNEL.angleBaseRate.
+        rotationBase: tunnelBase(partMs, link.speed ?? 90),
         aspect: vp.w / vp.h,
       });
       if (did) c.effects = (c.effects ?? 0) + 1;

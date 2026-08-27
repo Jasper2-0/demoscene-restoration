@@ -141,7 +141,7 @@
   },
   {
    "name": "tunnel-vs-trace",
-   "note": "The tunnel drawer's instance placement AND per-ring rotation against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7. The rotation STEPS (45, 0, 360, 230), the PER-RING TWIST (19.31329, 0, 838.80078, 535.89844 degrees, measured over 14,735 gaps across all 123 recorded frames) and the unnormalised (4,5,7) axis are all checked. The rotation BASE angles are time-dependent, are not derived, and are NOT checked. The ring twist is a separate assertion for a reason: it was missing for as long as the drawer existed while this gate stayed clean at 6e-7, because a placement check cannot see a rotation — every instance was exactly where the original put it while all 120 rings sat aligned. The noringtwist sabotage reproduces that defect precisely: perfect translations, wrong picture.",
+   "note": "The tunnel drawer's instance placement AND per-ring rotation against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7. The rotation STEPS (45, 0, 360, 230), the PER-RING TWIST (19.31329, 0, 838.80078, 535.89844 degrees, measured over 14,735 gaps across all 123 recorded frames) and the unnormalised (4,5,7) axis are all checked. The rotation BASE angles are checked by tunnel-base-vs-trace, which needs a PINNED clock and so is a separate gate. The ring twist is a separate assertion for a reason: it was missing for as long as the drawer existed while this gate stayed clean at 6e-7, because a placement check cannot see a rotation — every instance was exactly where the original put it while all 120 rings sat aligned. The noringtwist sabotage reproduces that defect precisely: perfect translations, wrong picture.",
    "cmd": [
     "node",
     "shared/haujobb/test/tunnel-vs-trace.mjs",
@@ -275,6 +275,23 @@
      "allscenes",
      "intcolor",
      "falloff"
+    ]
+   }
+  },
+  {
+   "name": "tunnel-base-vs-trace",
+   "note": "The tunnel's rotation BASES advance linearly with the clock — the one thing tunnel-vs-trace explicitly did not check, and which the port held at rest for the whole campaign. A free-running recording cannot measure them: they advance continuously, so every frame samples an instant nothing records and fitting a rate means fitting the frame timing too. bassstub pins BOTH clocks (HJB_POS_MS for the BASS position, an IAT patch for GetTickCount), turning a recording into a reading AT A KNOWN SHOW TIME; two of them measure the rate. The evidence is the EXACT DOUBLING: at 20 s and 40 s the recorded bases are 347.6395/90/15278.4004/9706.2002 and 695.2790/90/30556.8008/19412.4004 — every one exactly twice the other at exactly twice the time, which is what establishes proportionality with a zero intercept where two arbitrary samples would fit any line. Rotation 1 is a constant 90 and the same pair confirms it does not advance. NOT CLAIMED: the rates are measured, not decomposed into the binary's constants — rotation 0's is its per-ring twist x 1e-5 exactly, rotations 2 and 3 do not reduce to that and no story is invented for them; and only Genoaux's speed of 90 has been observed, so dividing by speed is the natural reading of a per-effect parameter rather than a measured one.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/tunnel-base-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-tunnel-base.json"
+   ],
+   "sabotage": {
+    "TUNNEL_BASE_SABOTAGE": [
+     "atrest",
+     "nospeed",
+     "swap",
+     "constant"
     ]
    }
   }

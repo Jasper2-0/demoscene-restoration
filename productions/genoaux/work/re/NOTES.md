@@ -297,6 +297,44 @@ returns a confident negative. The state has to be read between `glNewList` and
 enables blending, draws, and disables again before it closes. Reading the closing
 state reports every list as opaque, which this cost one measurement too.
 
+## The tunnel's rotation BASES advance with the clock (2026-08-28)
+
+The one thing left "time-dependent and underived". They are linear in the part's
+running time, and the port had been holding them at rest.
+
+**A free-running recording cannot measure them.** The bases advance continuously, so
+every frame samples an instant nothing records, and fitting a rate from a free-running
+trace means fitting the frame timing too. `tools/winebox/bassstub` pins BOTH clocks —
+`HJB_POS_MS` for the BASS position and an IAT patch for `GetTickCount` — which turns a
+recording into a reading **at a known show time**. Two of them measure the rate.
+
+| showMs | rot0 | rot1 | rot2 | rot3 |
+|---|---|---|---|---|
+| 20000 | 347.6395 | 90 | 15278.4004 | 9706.2002 |
+| 40000 | 695.2790 | 90 | 30556.8008 | 19412.4004 |
+
+**Every base is exactly double at exactly double the time.** That is what establishes
+proportionality with a zero intercept; two arbitrary samples would fit any line at
+all. Rotation 1 is a constant 90 and the same pair confirms it does not advance.
+
+Rates, in degrees per millisecond per unit of the effect's `speed` (Genoaux's
+`[addeffect] tunnel` declares 90):
+
+    angleBaseRate = [1.9313e-4, 0, 8.4880e-3, 5.3923e-3]
+
+**What is NOT claimed.** The rates are measured, not decomposed into the binary's own
+constants. Rotation 0's works out to its per-ring twist times 1e-5 exactly
+(19.31329 × 1e-5 × 90 = 0.01738197 against 347.6395/20000 = 0.017381975); rotations 2
+and 3 do not reduce to that form and no story is invented for them. And only one
+production's `speed` has been observed, so dividing by it is the natural reading of a
+per-effect parameter rather than a measured one — Elements is the family's only other
+tunnel user and would settle it.
+
+**Which clock.** The measurement was taken inside part 0, which begins at zero, so show
+time and part time coincided and could not be told apart. `FUN_00406df0` settles it:
+the effect branch is passed `fStack_30`, the same part clock the scene branch gets
+without a layer offset. The port uses part time.
+
 ## The tunnel's per-ring twist (2026-08-27)
 
 Each instance carries four rotations, in this order:

@@ -20,6 +20,7 @@
     "test:haujobb-textures": "node shared/haujobb/test/textures-vs-trace.mjs productions/genoaux/work/verify/oracle-textures.json productions/genoaux/work/unpacked/hjb_geno/Data productions/genoaux/work/unpacked/hjb_geno/Script.txt",
     "test:haujobb-clock": "node shared/haujobb/test/clock-properties.mjs",
     "test:haujobb-tunnel": "node shared/haujobb/test/tunnel-vs-trace.mjs productions/genoaux/work/verify/oracle-tunnel.json",
+    "test:haujobb-tunnel-base": "node shared/haujobb/test/tunnel-base-vs-trace.mjs productions/genoaux/work/verify/oracle-tunnel-base.json",
     "test:haujobb-overlay": "node shared/haujobb/test/overlay-vs-trace.mjs productions/genoaux/work/verify/oracle-overlay.json",
     "test:haujobb-overlay-tiling": "node shared/haujobb/test/overlay-tiling.mjs",
     "test:haujobb-frame-order": "node shared/haujobb/test/frame-order.mjs productions/genoaux/work/verify/oracle-frame.json productions/genoaux/work/unpacked/hjb_geno/Script.txt",

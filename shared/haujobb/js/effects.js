@@ -98,6 +98,29 @@ export const TUNNEL = Object.freeze({
   // measured steps, so if they are ever two constants the gate says so rather than
   // this comment being quietly wrong.
   angleRingPhase: [0.4291845, 0, 2.33, 2.33],
+  // THE ROTATION BASES ADVANCE LINEARLY WITH SHOW TIME, in degrees per millisecond,
+  // per unit of the effect's `speed` parameter. Measured with both clocks pinned by
+  // `bassstub` at two independent instants — 20 s and 40 s — where every base was
+  // EXACTLY double at double the time:
+  //
+  //     showMs   rot0        rot2          rot3
+  //     20000    347.6395    15278.4004    9706.2002
+  //     40000    695.2790    30556.8008    19412.4004
+  //
+  // An exact factor of two at an exact factor of two in time is what establishes
+  // proportionality with zero intercept; two arbitrary samples would not.
+  //
+  // Genoaux's tunnel declares `speed` 90 in its [addeffect] block, so the rates below
+  // are the measured degrees-per-millisecond divided by 90. Rotation 0's works out to
+  // its own per-ring twist times 1e-5 exactly (19.31329 x 1e-5 x 90 = 0.01738197,
+  // against 347.6395/20000 = 0.017381975); rotations 2 and 3 do NOT reduce to that
+  // form, and no decomposition into the binary's own constants is claimed for them —
+  // what is claimed is the measurement, which `tunnel-base-vs-trace` re-checks.
+  //
+  // ONLY ONE PRODUCTION'S `speed` HAS BEEN OBSERVED. Dividing by it is the natural
+  // reading of a per-effect speed parameter, but a second tunnel at a different speed
+  // would be the thing that confirms it, and Elements is the only other user.
+  angleBaseRate: [0.017381975 / 90, 0, 0.76392002 / 90, 0.48531001 / 90],
   // The drawer sets its OWN projection and leaves MODELVIEW identity — it draws in
   // view space rather than through the scene camera. Read out of the recorded
   // projection matrix: fovY exactly 45 (which is _DAT_0043c8f8, the same constant
@@ -135,6 +158,15 @@ export function tunnelPlacement(ring, i, timePhase = 0) {
  */
 export const tunnelAngle = (k, ring, i, base = [0, 90, 0, 0]) =>
   base[k] + TUNNEL.angleStep[k] * (i + TUNNEL.angleRingPhase[k] * ring);
+
+/**
+ * The tunnel's rotation bases at a show time, for an effect declaring `speed`.
+ *
+ * Rotation 1 is a constant 90 and does not advance; the other three are linear in
+ * show time. See TUNNEL.angleBaseRate for the measurement.
+ */
+export const tunnelBase = (showMs, speed = 90) =>
+  TUNNEL.angleBaseRate.map((r, k) => (k === 1 ? 90 : r * speed * showMs));
 
 export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
   if (!mesh) return false;

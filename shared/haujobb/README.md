@@ -121,6 +121,7 @@ Every sabotage mode has been seen to exit 1 — 35 bites, 0 blind:
 | `assets-resolve` | that every scripted name reaches a file over HTTP | `nofold`, `stale`, `lowercase` |
 | `blend-vs-trace` | that the map `amount` decides additive blending | `opaque`, `alwaysblend`, `modulate`, `alpha1` |
 | `camera-vs-trace` | that the camera's up axis is world **Z** | `yup`, `negup`, `noortho` |
+| `tunnel-base-vs-trace` | that the tunnel's rotation bases advance with the clock | `atrest`, `nospeed`, `swap`, `constant` |
 | `lighting-vs-trace` | that the `omni` nodes are the engine's lights | `nolights`, `allscenes`, `intcolor`, `falloff` |
 | `scene-clock` (Channel 5) | that a scene runs on its PART's clock | `absolute`, `noparam`, `negparam`, `doublerate` |
 | `camera-vs-trace` | that the camera's up axis is world Z | `yup`, `negup`, `noortho` |
@@ -231,12 +232,12 @@ invoked by a shipped show; `render2texture` and `tunnel` are done, and `droid3`,
 remaining 11 are **measured dead** in every binary that carries them, and that
 question is closed rather than open.
 
-**The tunnel's rotation base angles.** The steps (45, 0, 360, 230), the per-ring
-twist (0.4291845, 0, 2.33, 2.33) and the unnormalised `(4, 5, 7)` axis are all checked
-against the recording. What remains is the per-frame **base**, one number per
-rotation: it is time-dependent, is supplied by the caller, and is not derived.
-Genoaux holds it at rest, so its starfield places and twists correctly and does not
-spin. A guess would score better and be less honest.
+**The tunnel is complete**: steps, per-ring twist, the unnormalised `(4, 5, 7)` axis
+and now the rotation BASES, which advance linearly with the part clock. Measuring them
+needed `bassstub` to pin both clocks so a recording became a reading at a known show
+time; two of them, at 20 s and 40 s, gave bases exactly double at exactly double the
+time. The rates are measured rather than decomposed into the binary's constants, and
+only one production's `speed` has been observed — see the gate note.
 
 The per-ring twist is worth a note as a *method* failure, not just a missing feature.
 It was absent for as long as the tunnel has existed, and the placement gate was clean
