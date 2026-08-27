@@ -721,6 +721,24 @@ export class MiniGL {
   texGenSphereMap(on) { this.textureUnits[this.activeTextureUnit].sphereMap = !!on; }
   enableNormalize(on) { this.normalizeNormals = !!on; }
 
+  /**
+   * Copy the current colour buffer into a texture — glCopyTexSubImage2D.
+   *
+   * The Haujobb engines' `render2texture` effect is exactly this plus a colour
+   * clear: layers drawn before it land in the frame buffer, are copied into a
+   * texture at a hardcoded 512x256, and the colour is wiped so later layers start
+   * clean. Whatever names that texture in a later material then samples the earlier
+   * layers. It binds the texture to the active unit, as the original does.
+   *
+   * Mip levels are NOT regenerated. Neither does the original, and the texture it
+   * targets is flagged `nomipmap` in the script, so there are none to go stale.
+   */
+  copyTexSubImage(tex, { x = 0, y = 0, width, height, level = 0, xoffset = 0, yoffset = 0 } = {}) {
+    const gl = this.gl;
+    this.bindTexture(tex);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, level, xoffset, yoffset, x, y, width, height);
+  }
+
   /** Configure the active unit's fixed-function texture environment. */
   texEnv(config) {
     const unit = this.textureUnits[this.activeTextureUnit];
@@ -864,10 +882,19 @@ export class MiniGL {
   lockArrays() {} // GL_EXT_compiled_vertex_array is only a driver hint.
   unlockArrays() {}
 
-  clear() {
+  /**
+   * Clear the buffers. `clear()` clears both, as it always has.
+   *
+   * The selective form exists because the Haujobb engines composite several scenes
+   * into ONE colour buffer, clearing only DEPTH between them — five layers, five
+   * depth ranges, one image. Every earlier consumer here clears once per frame and
+   * never needed it. depthMask is forced true first because a depth clear is masked
+   * by it, which is a quiet way to lose the clear entirely.
+   */
+  clear({ color = true, depth = true } = {}) {
     const gl = this.gl;
     gl.depthMask(true);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clear((color ? gl.COLOR_BUFFER_BIT : 0) | (depth ? gl.DEPTH_BUFFER_BIT : 0));
   }
 
   _applyCommonUniforms(pointMode = false) {

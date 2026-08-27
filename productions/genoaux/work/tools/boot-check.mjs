@@ -29,7 +29,7 @@ const page = await browser.newPage();
 const errors = [], logs = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
-await page.goto(`http://127.0.0.1:${port}/index.html?t=4&keep=1`, { waitUntil: 'load', timeout: 60000 });
+await page.goto(`http://127.0.0.1:${port}/index.html?${process.argv[4] ?? 't=4&keep=1'}`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction('window.__demoReady === true', { timeout: 60000 }).catch(() => {});
 
 const info = await page.evaluate(() => ({

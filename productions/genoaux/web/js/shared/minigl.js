@@ -721,6 +721,24 @@ export class MiniGL {
   texGenSphereMap(on) { this.textureUnits[this.activeTextureUnit].sphereMap = !!on; }
   enableNormalize(on) { this.normalizeNormals = !!on; }
 
+  /**
+   * Copy the current colour buffer into a texture — glCopyTexSubImage2D.
+   *
+   * The Haujobb engines' `render2texture` effect is exactly this plus a colour
+   * clear: layers drawn before it land in the frame buffer, are copied into a
+   * texture at a hardcoded 512x256, and the colour is wiped so later layers start
+   * clean. Whatever names that texture in a later material then samples the earlier
+   * layers. It binds the texture to the active unit, as the original does.
+   *
+   * Mip levels are NOT regenerated. Neither does the original, and the texture it
+   * targets is flagged `nomipmap` in the script, so there are none to go stale.
+   */
+  copyTexSubImage(tex, { x = 0, y = 0, width, height, level = 0, xoffset = 0, yoffset = 0 } = {}) {
+    const gl = this.gl;
+    this.bindTexture(tex);
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, level, xoffset, yoffset, x, y, width, height);
+  }
+
   /** Configure the active unit's fixed-function texture environment. */
   texEnv(config) {
     const unit = this.textureUnits[this.activeTextureUnit];

@@ -79,13 +79,13 @@ export function setCamera(gl, scene, frame, aspect, { near = 0.1, far = 10000 } 
   const fovDeg = (evalValue(cam.fov, frame)?.[0] ?? 0.8) * 360 / Math.PI;
   const roll = evalValue(cam.roll, frame)?.[0] ?? 0;
 
-  gl.matrixMode('projection');
+  gl.matrixMode(gl.PROJECTION);
   gl.loadIdentity();
   gl.multMatrix(perspective(fovDeg, aspect, near, far));
   // Roll turns the up vector about the view axis before the look-at is built.
   const up = rollUp(eye, center, roll);
   gl.multMatrix(lookAt(eye, center, up));
-  gl.matrixMode('modelview');
+  gl.matrixMode(gl.MODELVIEW);
   gl.loadIdentity();
   return { eye, center, fovDeg, roll };
 }
@@ -139,6 +139,14 @@ export function transformOf(node, frame, ev = {}) {
  * to — the engine reads a per-node flag at +0x2e that this reader does not yet
  * recover, so a caller that has no opinion gets one pass and a note in the output
  * rather than a silent guess.
+ *
+ * BLENDING IS NOT ENABLED HERE YET, and the consequence has been measured rather
+ * than guessed at. Every mesh is drawn opaque, so a later layer fully occludes an
+ * earlier one: rendering Genoaux's layers individually gives four different images
+ * across show time, while the composite of all of them is byte-identical at t = 2,
+ * 4, 20 and 60 s, because whatever draws last wins the whole frame. The layering
+ * model is structurally right and visually wrong until the blended pass exists, and
+ * a single screenshot would happily have been called "working".
  */
 export function drawScene(gl, scene, frame, resources = {}) {
   const { meshOf = () => null, textureOf = () => null, blended = () => false } = resources;

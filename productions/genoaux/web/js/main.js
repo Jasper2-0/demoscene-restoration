@@ -24,12 +24,11 @@ import { parseScript } from './shared/script.js';
 import { buildGeometry, vertexNormals, usesTexGen } from './shared/mesh.js';
 import { drawScene, setCamera } from './shared/scene.js';
 import { createShowClock, msToFrame, partAt } from './shared/clock.js';
+import { drawEffect, RENDER_TEXTURE } from './shared/effects.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k) => params.has(k) && params.get(k) !== '0';
 const headless = flag('inspect') || flag('step') || params.has('t');
-
-const RENDER_TEXTURE = { w: 512, h: 256 };   // hardcoded in render2texture's glCopyTexSubImage2D
 
 const status = (m) => { const el = document.getElementById('status'); if (el) el.textContent = m; };
 
@@ -131,6 +130,7 @@ async function boot() {
   });
 
   let livePart = 0;
+  const drawn = { scenes: 0, effects: 0, effectsSkipped: 0 };
   const only = params.has('layer') ? Number(params.get('layer')) : null;
 
   function renderAt(showMs) {
@@ -143,7 +143,7 @@ async function boot() {
 
     for (const [i, link] of part.layers.entries()) {
       if (only !== null && i !== only) continue;
-      const vp = link.renderTexture ? RENDER_TEXTURE : { w, h };
+      const vp = link.renderTexture ? { w: RENDER_TEXTURE.width, h: RENDER_TEXTURE.height } : { w, h };
       gl.viewport(0, 0, vp.w, vp.h);
       gl.pushMatrix();
       gl.clear({ color: false });       // DEPTH only — this is what layers the scenes
@@ -153,16 +153,19 @@ async function boot() {
         if (entry) {
           const frame = msToFrame(showMs);
           setCamera(gl, entry.scene, frame, vp.w / vp.h);
+          drawn.scenes++;
           drawScene(gl, entry.scene, frame, {
             meshOf: (n) => entry.meshes.get(n) ?? null,
             textureOf: (mat) => textures.get(textureKey(mat?.maps?.[0]?.path ?? '')) ?? null,
           });
         }
+      } else if (link.kind === 'effect') {
+        // drawEffect returns false for an effect that is specified but not written —
+        // tunnel among them. The layer is then left alone rather than approximated,
+        // so what is missing is missing rather than wrong.
+        const did = drawEffect(gl, link, { textureOf: (name) => textures.get(textureKey(name)) ?? null });
+        if (did) drawn.effects++; else drawn.effectsSkipped++;
       }
-      // Effects are not implemented yet. render2texture and tunnel are specified in
-      // docs/haujobb/TRANSFORM_SPEC.md with the original's own placement recorded in
-      // work/verify/oracle-tunnel.json; the layer is skipped rather than approximated,
-      // so what is missing is missing rather than wrong.
       gl.popMatrix();
     }
     void overlays;
@@ -186,7 +189,7 @@ async function boot() {
     id: 'genoaux',
     schedule: () => script.parts.map((p, i) => ({ name: `part${i}:${p.scene}`, endMs: p.endMs })),
     render: ({ showMs }) => renderAt(showMs),
-    state: () => ({ parts: script.parts.length, scenes: scenes.size, textures: textures.size }),
+    state: () => ({ parts: script.parts.length, scenes: scenes.size, textures: textures.size, drawn: { ...drawn } }),
   };
   window.__demoReady = true;
 

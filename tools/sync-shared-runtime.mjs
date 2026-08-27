@@ -42,7 +42,10 @@ const PACKAGES = {
   minigl: {
     source: 'shared/sunflower/js',
     files: ['minigl.js', 'mathlib.js'],
-    targets: ['productions/lapsus/web/js/shared'],
+    targets: [
+      'productions/lapsus/web/js/shared',
+      'productions/genoaux/web/js/shared',
+    ],
   },
   // The D3D7 immediate-mode shim, written for `lost vegas` and now also the
   // substrate for `nowhere` — the second consumer is what promoted it out of
@@ -73,6 +76,14 @@ const PACKAGES = {
       'productions/wonder/web/js/shared',
     ],
   },
+  // The Haujobb engine runtime. Genoaux is its first consumer; the other eight
+  // productions in the family follow, and the second one through this interface
+  // unmodified is what will have earned it the name (METHOD.md's promotion rule).
+  haujobb: {
+    source: 'shared/haujobb/js',
+    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js'],
+    targets: ['productions/genoaux/web/js/shared'],
+  },
   minid3d7: {
     source: 'shared/threestate/js',
     files: ['minid3d7.js', 'mathlib.js', 'MINID3D7_API.md'],
@@ -86,13 +97,7 @@ const PACKAGES = {
   //   minigl:   OpenGL 1.x FF over WebGL2   (ptct, wonder, energia)
   //   minid3d8: D3D8 fixed function         (sonnet)
   //   xm:       XM replayer                 (lost-vegas, sonnet, sunflower pair)
-  //   haujobb:  .HJB/.OB3/script.txt + the engine runtime  (genoaux first, then
-  //             the other eight). NOT listed above on purpose: this table is
-  //             target-driven, and no production vendors shared/haujobb yet
-  //             because productions/genoaux/web/ does not exist. An entry with an
-  //             empty `targets` would vendor nothing while reporting success, and
-  //             a drift gate that guards zero files is a report, not a gate. It
-  //             becomes a real entry when genoaux/web/js/shared/ is created.
+  //   (haujobb landed above once genoaux/web/js/shared/ existed to vendor into.)
 };
 
 const check = process.argv.includes('--check');
