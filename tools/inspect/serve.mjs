@@ -18,7 +18,9 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { serve, fromRepo } from '../harness/index.mjs';
 import { addNote, listNotes, outDir } from './notes.mjs';
-import { scorePair } from './compare.mjs';
+import { scorePair, grayOf, scoreRegion } from './compare.mjs';
+import { refPathFor } from './refpath.mjs';
+import { listRegions, addRegion, removeRegion, validateRect } from './regions.mjs';
 
 const argv = process.argv.slice(2);
 const prod = argv.find((a) => !a.startsWith('--'));
@@ -125,9 +127,15 @@ const server = await serve(fromRepo('.'), {
     // compare.mjs exists to prevent. So the page renders (it already does, on every
     // navigation) and the server scores, reusing scorePair unchanged.
     //
-    // Body: { png: dataURL, captureTime: number, frameRect: {x,y,w,h}|null }
+    // Body: { png: dataURL, captureTime: number, frameRect: {x,y,w,h}|null,
+    //         region: {x,y,w,h}|null }
+    //
+    // `frameRect` and `region` are DIFFERENT RECTANGLES and both may be
+    // present. frameRect is the geometry correction ffmpeg applies to ours
+    // before the scale; region is a measurement restriction applied to both
+    // sides afterwards, in 640x480 space. See compare.mjs's clampBox.
     'POST /_inspect/score': async (req, res, body) => {
-      const { png, captureTime, frameRect = null } = body ?? {};
+      const { png, captureTime, frameRect = null, region = null } = body ?? {};
       if (typeof png !== 'string' || !png.startsWith('data:image/png;base64,')) {
         return json(res, 400, { error: 'expected a PNG data URL' });
       }
@@ -136,7 +144,10 @@ const server = await serve(fromRepo('.'), {
       }
       // The SAME cached file the sweep wrote. Not re-extracted here: a second ffmpeg
       // seek could land on a different frame and score against a different picture.
-      const ref = path.join(outDir(prod), 'frames', `ref_${captureTime.toFixed(3)}.png`);
+      // refPathFor, not a hand-built name: the capture rect is part of the
+      // filename, and building it here meant this route 409'd on every
+      // production that has one.
+      const ref = refPathFor(prod, captureTime);
       if (!fs.existsSync(ref)) {
         return json(res, 409, { error: `no cached reference frame for ${captureTime.toFixed(3)}s`
           + ` — run the sweep first so ${path.basename(ref)} exists` });
@@ -144,7 +155,20 @@ const server = await serve(fromRepo('.'), {
       const tmp = path.join(os.tmpdir(), `inspect-score-${process.pid}.png`);
       try {
         fs.writeFileSync(tmp, Buffer.from(png.split(',')[1], 'base64'));
-        json(res, 200, scorePair(tmp, ref, frameRect));
+        const out = scorePair(tmp, ref, frameRect);
+        if (region) {
+          // Decoded once more rather than threaded out of scorePair, because a
+          // live score is one frame on a keystroke and clarity is worth more
+          // here than the second ffmpeg call. The sweep, which does this
+          // hundreds of times, reuses the buffers it already has.
+          try {
+            const rect = validateRect(region);
+            out.region = { rect, ...scoreRegion(grayOf(tmp, frameRect), grayOf(ref), rect) };
+          } catch (e) {
+            out.regionError = String(e?.message ?? e);
+          }
+        }
+        json(res, 200, out);
       } catch (e) {
         json(res, 500, { error: String(e?.message ?? e) });
       } finally {
@@ -167,7 +191,41 @@ const server = await serve(fromRepo('.'), {
       json(res, 200, { tags });
     },
     'GET /_inspect/notes': async (req, res) => json(res, 200, listNotes(prod)),
+    // Marked regions. Declaring one is what turns "this looked wrong" into a
+    // number the sweep re-measures on its own every run.
+    'GET /_inspect/regions': async (req, res) => json(res, 200, { regions: listRegions(prod) }),
+    'POST /_inspect/region': async (req, res, body) => {
+      try {
+        const stored = addRegion(prod, body ?? {});
+        console.log(`  region ${stored.id}  "${stored.label}"  ${stored.scope}`
+          + `${stored.part ? ` ${stored.part}` : ''}  `
+          + `${stored.rect.w}x${stored.rect.h} at ${stored.rect.x},${stored.rect.y}`);
+        json(res, 200, stored);
+      } catch (e) {
+        // 400, not 500: a too-small rect is the user being told why, not a bug.
+        json(res, 400, { error: String(e?.message ?? e) });
+      }
+    },
+    'POST /_inspect/region/delete': async (req, res, body) => {
+      const ok = removeRegion(prod, body?.id);
+      json(res, ok ? 200 : 404, ok ? { ok } : { error: `no region ${body?.id}` });
+    },
     'GET /_inspect/issues': async (req, res) => json(res, 200, trackerInTime()),
+    // The reference frame for one instant. The page cannot build this path
+    // itself: the capture rect is encoded in the filename and the browser has
+    // no prod.json. It used to try, and on a production WITH a rect the
+    // reference pane silently showed nothing at all.
+    'GET /_inspect/ref': async (req, res) => {
+      const t = Number(new URL(req.url, 'http://x').searchParams.get('t'));
+      if (!Number.isFinite(t)) return json(res, 400, { error: 't must be a finite number' });
+      const f = refPathFor(prod, t);
+      if (!fs.existsSync(f)) {
+        return json(res, 404, { error: `no cached reference for ${t.toFixed(3)}s`
+          + ` — run the sweep so ${path.basename(f)} exists` });
+      }
+      res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-cache' });
+      res.end(fs.readFileSync(f));
+    },
   },
 });
 

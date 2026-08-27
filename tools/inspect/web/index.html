@@ -16,12 +16,18 @@
   <main>
     <section id="stage">
       <div class="pane">
-        <div class="paneLabel">ours</div>
-        <iframe id="demo" title="demo"></iframe>
+        <div class="paneLabel">ours <span class="hintTiny">drag to mark a region</span></div>
+        <div class="frameBox">
+          <iframe id="demo" title="demo"></iframe>
+          <canvas class="overlay" id="ovOurs"></canvas>
+        </div>
       </div>
       <div class="pane" id="refPane">
         <div class="paneLabel">reference</div>
-        <img id="ref" alt="reference frame">
+        <div class="frameBox">
+          <img id="ref" alt="reference frame">
+          <canvas class="overlay" id="ovRef"></canvas>
+        </div>
       </div>
     </section>
 
@@ -59,6 +65,24 @@
         </div>
         <div id="noteStatus"></div>
         <div id="noteList"></div>
+      </div>
+
+      <!-- Marked regions. A region is a standing declaration the sweep
+           re-measures every run, which is what separates it from a note. -->
+      <div class="block">
+        <div class="h">marked regions</div>
+        <div id="regionDraft" class="dim">drag on either frame to mark an area</div>
+        <input id="regionLabel" placeholder="what is this? e.g. welded tower block">
+        <div class="noteRow">
+          <select id="regionScope" title="which samples this region is measured on">
+            <option value="part">this part</option>
+            <option value="sample">this sample only</option>
+            <option value="show">the whole show</option>
+          </select>
+          <button id="regionSave" disabled>mark</button>
+        </div>
+        <div id="regionStatus"></div>
+        <div id="regionList"></div>
       </div>
     </aside>
   </main>

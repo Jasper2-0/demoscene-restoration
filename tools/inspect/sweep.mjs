@@ -43,8 +43,10 @@ import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { defaultPlan, safePart } from './plan.mjs';
 import { refFrame as sharedRefFrame, assertUniqueParts } from './demo.mjs';
-import { W, H, N, grayOf, corr, rmse, meanOf, classify, rgbOf, colorStats } from './compare.mjs';
+import { W, H, N, grayOf, corr, rmse, meanOf, classify, rgbOf, colorStats,
+  scoreRegion, isBlankGray } from './compare.mjs';
 import { partCeiling } from './ceiling.mjs';
+import { listRegions, regionsFor } from './regions.mjs';
 
 const argv = process.argv.slice(2);
 const prodName = argv.find((a) => !a.startsWith('--'));
@@ -107,6 +109,17 @@ const refFrame = (t) => sharedRefFrame(prodName, CAPTURE, t);
 console.log(`sweep ${prodName}  step ${STEP}s${TAG ? `  tag ${TAG}` : ''}`);
 
 const samples = [];
+// Hoisted out of the page callback so it reaches run.json. It used to live
+// only inside, which meant no tool that reopened a run could reproduce the
+// crop the sweep had scored with -- errmap.mjs claimed in its header to use
+// "the same crop" and in fact passed none.
+let frameRect = null;
+
+// The rectangles a human marked. Absent file means none, so every production
+// that has never marked one behaves exactly as before.
+const REGIONS = listRegions(prodName);
+if (REGIONS.length) console.log(`  ${REGIONS.length} marked region(s) to re-measure`);
+
 await withPage(
   { root: `productions/${prodName}`, path: '/web/index.html', query: PAGE_QUERY,
     width: W, height: H, viewport: { width: W, height: H } },
@@ -139,6 +152,7 @@ await withPage(
     const hasOwnPlan = await page.evaluate(() => typeof window.__demo.plan === 'function');
     // The sub-rect of the canvas the page actually draws, if it declares one.
     const FRAME_RECT = await page.evaluate(() => window.__demo.frameRect?.() ?? null);
+    frameRect = FRAME_RECT;
     if (FRAME_RECT) console.log(`  frameRect ${FRAME_RECT.w}x${FRAME_RECT.h} at ` +
       `${FRAME_RECT.x},${FRAME_RECT.y} — cropping our frames to the drawn band`);
 
@@ -196,13 +210,34 @@ await withPage(
       // number the issue pass can threshold rather than a fact someone has to
       // suspect first and reach for channels.mjs to confirm.
       const col = colorStats(rgbOf(ours, FRAME_RECT), rgbOf(refFrame(s.captureTime)));
+      // MARKED REGIONS RIDE ALONG FREE. `a` and `b` are already decoded to
+      // 640x480 here, so each region costs one pass over a few thousand bytes
+      // -- no ffmpeg call, no second decode. That is what makes re-measuring
+      // them on every sample of every run affordable enough to be automatic.
+      // A BLANK REFERENCE IS AN ABSENT MEASUREMENT. The capture carries
+      // scattered black frames -- a phase scan across tunnel-dy is flat at
+      // r 0.79 everywhere except three isolated instants where the reference
+      // is black and the score drops to 0.000 -- and the oracle golden at
+      // those same instants is a full picture, so the frame is missing from
+      // the capture, not from the port. Scored anyway it reads as a total
+      // failure and drags a part's median to zero. Recorded, excluded from
+      // the medians below, and counted in the report.
+      const refBlank = isBlankGray(b) && !isBlankGray(a);
+      const here = regionsFor(REGIONS, s);
       samples.push({
         ...s, ours,
+        ...(refBlank ? { refBlank: true } : {}),
         r: +corr(a, b).toFixed(4),
         rmse: +rmse(a, b).toFixed(2),
         meanOurs: +meanOf(a).toFixed(1), meanRef: +meanOf(b).toFixed(1),
         cast: +col.castDelta.toFixed(3), castValid: col.castValid,
         info: dataUrl.info ?? null,
+        ...(here.length ? {
+          regions: here.map((g) => {
+            const sc = scoreRegion(a, b, g.rect);
+            return { id: g.id, r: +sc.r.toFixed(4), rmse: +sc.rmse.toFixed(2), px: sc.px };
+          }),
+        } : {}),
       });
       if (++i % 10 === 0) process.stdout.write(`\r  rendered ${i}/${plan.length}`);
     }
@@ -213,8 +248,20 @@ await withPage(
 // ---- issues. A number is not a finding; a number with a threshold and a
 // grouping is. Per-sample noise is real, so single samples must clear a wider
 // bar than a part's median does.
+// SAMPLES WITH NO REFERENCE ARE NOT EVIDENCE. They stay in run.json -- hiding
+// them would make the run look cleaner than the capture is -- but they take no
+// part in any median, threshold or ranking, because a score against a black
+// frame is not a measurement of the renderer.
+const blankRef = samples.filter((s) => s.refBlank);
+const scored = samples.filter((s) => !s.refBlank);
+if (blankRef.length) {
+  const byName = [...new Set(blankRef.map((s) => s.part))].join(', ');
+  console.log(`  ${blankRef.length}/${samples.length} sample(s) have a BLANK REFERENCE and are `
+    + `excluded from the medians: ${byName}`);
+  console.log('    the capture has no frame there; re-check its alignment before reading these parts');
+}
 const byPart = new Map();
-for (const s of samples) {
+for (const s of scored) {
   if (!byPart.has(s.part)) byPart.set(s.part, []);
   byPart.get(s.part).push(s);
 }
@@ -270,10 +317,52 @@ for (const [part, ss] of byPart) {
     text: `r ranges ${Math.min(...ss.map((s) => s.r)).toFixed(2)}..${Math.max(...ss.map((s) => s.r)).toFixed(2)} across the part — suspect timing or a transition` });
   byPart.set(part, Object.assign(ss, { mr, mrm, mo, mf, ceiling }));
 }
+
+// ---- marked regions. A region is a human asserting "the defect is HERE", so
+// the question is not "is this box's score low" -- a box over a dark corner
+// scores low for reasons of its own -- but "is this box WORSE THAN THE PART
+// AROUND IT". That difference is the whole point: it separates "a small thing
+// is badly wrong" from "everything is slightly off", which is exactly what a
+// whole-frame median cannot do.
+const regionRuns = [];
+for (const g of REGIONS) {
+  const hits = samples.map((s) => (s.regions ?? []).find((x) => x.id === g.id)).filter(Boolean);
+  // A region that matched no sample is NOT a region that is fine. A changed
+  // --step moves every sample's local time, and a sample-scoped region then
+  // silently measures nothing. Say so rather than omit it.
+  if (!hits.length) {
+    regionRuns.push({ ...g, samples: 0, medianR: null, medianRmse: null, deltaVsPart: null });
+    issues.push({ part: g.part ?? '(show)', sev: 'note', kind: 'region',
+      text: `marked region "${g.label}" matched no sample in this run — `
+        + (g.scope === 'sample'
+          ? `it is pinned to local ${g.local}s and --step=${STEP} does not sample there`
+          : 'its part is not in this run') + ', so it is no longer being measured' });
+    continue;
+  }
+  const mr = +median(hits.map((h) => h.r)).toFixed(4);
+  const mrm = +median(hits.map((h) => h.rmse)).toFixed(2);
+  const partMr = g.part && byPart.has(g.part) ? byPart.get(g.part).mr : null;
+  // A BOX AGAINST A WHOLE FRAME IS NOT AN EQUALITY. Different content and
+  // different variance, so this is a signal to read alongside both numbers,
+  // never a figure to quote on its own.
+  const delta = partMr != null ? +(mr - partMr).toFixed(4) : null;
+  regionRuns.push({ id: g.id, label: g.label, scope: g.scope, part: g.part, local: g.local,
+    rect: g.rect, px: hits[0].px, samples: hits.length,
+    medianR: mr, medianRmse: mrm, partMedianR: partMr, deltaVsPart: delta });
+
+  if (delta != null && delta < -0.10) {
+    issues.push({ part: g.part, sev: delta < -0.25 ? 'major' : 'minor', kind: 'region',
+      text: `marked region "${g.label}" scores r ${mr.toFixed(3)} against the part's `
+        + `${partMr.toFixed(3)} (${delta.toFixed(3)}) over ${hits.length} samples — `
+        + `${g.rect.w}x${g.rect.h} at ${g.rect.x},${g.rect.y}` });
+  }
+}
+regionRuns.sort((a, b) => (a.medianR ?? -1) - (b.medianR ?? -1));
+
 const SEV = { error: 0, major: 1, minor: 2, note: 3 };
 issues.sort((a, b) => SEV[a.sev] - SEV[b.sev] || a.part.localeCompare(b.part));
 
-const worst = [...samples].sort((a, b) => a.r - b.r).slice(0, 12);
+const worst = [...scored].sort((a, b) => a.r - b.r).slice(0, 12);
 const run = {
   production: prodName, tag: TAG || null, when: new Date().toISOString(),
   step: STEP, capture: cap.path, captureSha256: cap.sha256 ?? null,
@@ -281,8 +370,16 @@ const run = {
   // not the URL, so two runs of the same production down different authenticity
   // paths were indistinguishable after the fact.
   query: PAGE_QUERY,
-  medianR: +median(samples.map((s) => s.r)).toFixed(4),
-  medianRmse: +median(samples.map((s) => s.rmse)).toFixed(2),
+  // THE CROP THIS RUN SCORED WITH. Without it no tool that reopens run.json can
+  // reproduce the pairing — errmap.mjs read `ours` straight off disk with no
+  // crop while its header promised the sweep's, so on the two productions that
+  // declare a frameRect its error maps were of a differently-framed picture.
+  frameRect,
+  medianR: +median(scored.map((s) => s.r)).toFixed(4),
+  medianRmse: +median(scored.map((s) => s.rmse)).toFixed(2),
+  // How much of this run was not measurable, and where.
+  blankReference: { samples: blankRef.length,
+    parts: [...new Set(blankRef.map((s) => s.part))].sort() },
   parts: [...byPart].map(([name, ss]) => ({
     name, samples: ss.length, medianR: +ss.mr.toFixed(4), medianRmse: +ss.mrm.toFixed(2),
     meanOurs: +ss.mo.toFixed(1), meanRef: +ss.mf.toFixed(1),
@@ -303,6 +400,7 @@ const run = {
     return { medianCeiling: c.length ? +median(c).toFixed(4) : null, saturatedParts: sat, partsWithCeiling: c.length,
       totalReachableGain: c.length ? +gain.toFixed(2) : null };
   })(),
+  regions: regionRuns,
   issues, samples,
 };
 fs.writeFileSync(path.join(OUT, `run${suffix}.json`), JSON.stringify(run, null, 2));
@@ -360,6 +458,11 @@ const md = [
   `# ${prodName} — sweep${TAG ? ` (${TAG})` : ''}`,
   '',
   `${run.samples.length} samples, step ${STEP}s, against \`${cap.path}\``,
+  ...(blankRef.length ? ['',
+    `> **${blankRef.length} sample(s) scored nothing**: the capture has no frame at those `
+    + `instants (${[...new Set(blankRef.map((s) => s.part))].sort().join(', ')}). They are in `
+    + 'run.json with `refBlank` and are excluded from every median and ranking below — a '
+    + 'blank reference is an absent measurement, not a renderer failure.'] : []),
   `median r **${run.medianR}**, median RMSE **${run.medianRmse}**` +
     (run.instrument?.totalReachableGain != null
       ? `, total reachable gain **${run.instrument.totalReachableGain}** (${run.instrument.saturatedParts}/${run.instrument.partsWithCeiling} parts saturated)`
@@ -376,6 +479,25 @@ const md = [
   '|---|--:|--:|--:|--:|--:|--:|--:|',
   ...run.parts.map((p) => `| ${p.name} | ${p.samples} | ${p.medianR.toFixed(3)} | ${p.ceiling != null ? p.ceiling.toFixed(3) : '—'} | ${p.headroom != null ? (p.headroom >= 0 ? '+' : '') + p.headroom.toFixed(3) : '—'} | ${p.medianRmse.toFixed(1)} | ${p.meanOurs} | ${p.meanRef} |`),
   '',
+  // Only when someone has marked one, so this section never appears as an
+  // empty heading on the productions that have not.
+  ...(regionRuns.length ? [
+    '## Marked regions, worst first',
+    '',
+    'Rectangles someone drew on a frame, re-measured every run. `Δ vs part` is the',
+    'region\'s median r minus its part\'s: it is the number that says whether the',
+    'marked thing is worse than what surrounds it. A box and a whole frame hold',
+    'different content, so read it beside both scores, never on its own.',
+    '',
+    '| region | scope | part | rect | px | samples | median r | part r | Δ vs part |',
+    '|---|---|---|---|--:|--:|--:|--:|--:|',
+    ...regionRuns.map((g) => `| ${g.label} | ${g.scope} | ${g.part ?? '—'} | `
+      + `${g.rect.w}×${g.rect.h} @ ${g.rect.x},${g.rect.y} | ${g.px ?? '—'} | ${g.samples} | `
+      + `${g.medianR != null ? g.medianR.toFixed(3) : '—'} | `
+      + `${g.partMedianR != null ? g.partMedianR.toFixed(3) : '—'} | `
+      + `${g.deltaVsPart != null ? (g.deltaVsPart >= 0 ? '+' : '') + g.deltaVsPart.toFixed(3) : '—'} |`),
+    '',
+  ] : []),
   '## Worst samples',
   '',
   '| part | local | capture | r | RMSE |',

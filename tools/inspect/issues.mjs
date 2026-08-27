@@ -29,7 +29,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fromRepo } from '../harness/index.mjs';
-import { listNotes, writeNotes, fileNote } from './notes.mjs';
+import { listNotes, writeNotes, fileNote, prodLabel } from './notes.mjs';
 
 const argv = process.argv.slice(2);
 const prodName = argv.find((a) => !a.startsWith('--'));
@@ -83,9 +83,12 @@ const gh = (args, input) => execFileSync('gh', args, {
 
 // ---- labels. Created on demand so a fresh clone works; colours are only so
 // the list reads at a glance.
+// The prod: spec comes from notes.mjs so the two filing paths cannot drift on
+// its colour or description -- and, more to the point, so that only one of
+// them can believe the label already exists.
 const LABELS = [
   ['sweep', 'ededed', 'Raised automatically by tools/inspect/sweep.mjs'],
-  [`prod:${prodName}`, '1d76db', `Production: ${prodName}`],
+  prodLabel(prodName),
   ['sev:error', 'b60205', 'Renderer raised a GL error'],
   ['sev:major', 'd93f0b', 'The picture is wrong, not just the shading'],
   ['sev:minor', 'fbca04', 'Visible deviation from the reference'],

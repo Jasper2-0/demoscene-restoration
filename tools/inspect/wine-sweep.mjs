@@ -91,12 +91,16 @@ console.log(`wine-sweep ${prodName}  tag ${TAG}  ${PER_PART} sample(s)/part`);
 
 const samples = [];
 const failures = [];
+// Hoisted so it reaches run.json — see the same note in sweep.mjs. A tool that
+// reopens this run cannot otherwise reproduce the crop it was scored with.
+let frameRect = null;
 await withPage(
   { root: `productions/${prodName}`, path: '/web/index.html', query: PAGE_QUERY,
     width: W, height: H, viewport: { width: W, height: H } },
   async ({ page }) => {
     await page.waitForFunction('window.__demoReady === true || !!window.__demo', { timeout: 600000 });
     const FRAME_RECT = await page.evaluate(() => window.__demo.frameRect?.() ?? null);
+    frameRect = FRAME_RECT;
     let schedule = await page.evaluate(() => window.__demo.schedule());
     if (ONLY) schedule = schedule.filter((p) => ONLY.includes(p.name));
     if (!schedule.length) { console.error('no parts selected'); process.exit(2); }
@@ -168,7 +172,7 @@ for (const s of samples) {
 
 const run = {
   production: prodName, tag: TAG, when: new Date().toISOString(),
-  samplesPerPart: PER_PART, query: PAGE_QUERY,
+  samplesPerPart: PER_PART, query: PAGE_QUERY, frameRect,
   reference: {
     instrument: 'glretrace-llvmpipe',
     detail: 'original exe under Wine/llvmpipe, QPC held per instant (bassstub), '

@@ -30,7 +30,11 @@ const state = { run: null, schedule: [], samples: [], idx: 0, ready: false,
                 // and an array for an explicit whitelist. It is reset on every
                 // navigation: a subset carried to another instant would be a
                 // different picture wearing the last one's score.
-                only: null, deltas: null, baseR: null };
+                only: null, deltas: null, baseR: null,
+                // MARKED REGIONS. `regions` is what has been declared on disk;
+                // `drag` is the box being dragged right now and is cleared on
+                // navigation, because a rect is meaningless at another instant.
+                regions: [], drag: null, draftScore: null };
 
 // ---------------------------------------------------------------- boot
 $('#title').textContent = PROD;
@@ -287,14 +291,41 @@ async function renderCurrent() {
 
 // Score whatever is on the canvas against the sweep's cached reference, through the
 // SAME metric the sweep uses — see the note on POST /_inspect/score in serve.mjs.
-async function scoreCanvas(captureTime) {
+// `region`, when given, is a rect in COMPARISON space and is a different thing
+// from frameRect: frameRect corrects the geometry of our frame before the
+// scale, the region restricts the measurement afterwards, on both sides.
+//
+// A BLANK READBACK IS NOT A SCORE OF ZERO. The demo presents through WebGL, and
+// a WebGL drawing buffer is discarded once the frame has been composited — so
+// `toDataURL` on a canvas that is visibly showing the city can still hand back
+// a fully black PNG, with no error anywhere. Scored against a lit reference
+// that reads r 0.000: a confident, wrong number, produced at exactly the moment
+// someone is deciding whether they have found a defect. (Measured: the live
+// path returned 0.0000 for a region the sweep scores 0.913.)
+//
+// It cannot be told from a genuinely black frame by looking at the pixels — but
+// the SWEEP already measured this sample's mean luma, so if it saw a lit frame
+// where we now see none, the readback failed rather than the renderer. That is
+// the discriminator, and it is why `expectMean` is passed in.
+//
+// Loading the iframe with ?present=2d would make readback work, and is NOT done
+// on purpose: the two presenters do not produce the same picture (measured —
+// 63% of pixels differ, r 0.9967), so the live number would quietly stop
+// agreeing with the gate, which is the drift this whole path exists to prevent.
+async function scoreCanvas(captureTime, region = null, expectMean = null) {
   const png = demo.contentWindow.document.querySelector('canvas').toDataURL('image/png');
   const frameRect = demo.contentWindow.__demo.frameRect?.() ?? null;
   const res = await fetch('/_inspect/score', {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ png, captureTime, frameRect }),
+    body: JSON.stringify({ png, captureTime, frameRect, region }),
   });
-  return res.json();
+  const out = await res.json();
+  if (out.meanOurs === 0 && expectMean > 1) {
+    out.readbackBlank = true;
+    out.error = 'canvas readback came back blank — the WebGL drawing buffer was '
+      + 'already discarded, so there is nothing to score here';
+  }
+  return out;
 }
 
 function paintLayers(s) {
@@ -359,14 +390,14 @@ $('#layerMeasure').addEventListener('click', async () => {
   note.textContent = `measuring ${live.length + 1} renders…`;
   try {
     await demo.contentWindow.__demo.render({ part: s.part, local: s.local, only: live });
-    const base = await scoreCanvas(s.captureTime);
+    const base = await scoreCanvas(s.captureTime, null, s.meanOurs ?? null);
     if (base.error) { note.textContent = base.error; return; }
     const deltas = new Map();
     for (const name of live) {
       await demo.contentWindow.__demo.render({
         part: s.part, local: s.local, only: live.filter((n) => n !== name),
       });
-      const without = await scoreCanvas(s.captureTime);
+      const without = await scoreCanvas(s.captureTime, null, s.meanOurs ?? null);
       if (without.error) { note.textContent = without.error; return; }
       deltas.set(name, base.r - without.r);
     }
@@ -384,6 +415,9 @@ async function go(i) {
   // A whitelist belongs to ONE instant; carrying it forward would show a subset
   // labelled with the next sample's score.
   state.only = null; state.deltas = null; state.baseR = null;
+  // Likewise a half-drawn box: it is a rect on THIS frame, and carrying it to
+  // the next instant would silently re-target it.
+  state.drag = null; state.draftScore = null;
   const info = await demo.contentWindow.__demo.render({ part: s.part, local: s.local });
   paintLayers(s);
 
@@ -411,9 +445,14 @@ async function go(i) {
     ? assets.map((a) => `<div>${a}</div>`).join('')
     : '<div>—</div>';
 
-  // reference frame: the sweep caches one per sample, so no video decoding here
-  const ref = `${BASE}/work/verify/inspect/frames/ref_${s.captureTime.toFixed(3)}.png`;
-  $('#ref').src = ref;
+  // Reference frame: the sweep caches one per sample, so no video decoding here.
+  //
+  // Asked for by TIME, not by filename. The capture rect is part of the cached
+  // file's name and the browser has no prod.json to build it from — this page
+  // used to guess `ref_<t>.png` and on every production that declares a rect
+  // (nowhere) the reference pane silently showed nothing at all.
+  $('#ref').src = `/_inspect/ref?t=${s.captureTime.toFixed(3)}`;
+  $('#ref').onload = paintOverlays;
 
   // Everything filed against this part: the tracker where we have it (so an
   // issue number is one click away) and the sweep's own findings otherwise.
@@ -433,8 +472,314 @@ async function go(i) {
         `${n.issue?.number ? ` · #${n.issue.number}` : ''}</div>`).join('')
     : '';
 
+  paintRegionList();
+  paintOverlays();
   draw();
 }
+
+// ---------------------------------------------------------------- regions
+//
+// Mark an AREA of the frame and let the sweep re-measure it on every run.
+//
+// WHY, in one number: state-of-mind's `city` part scores a healthy median r
+// 0.903 while ten of its objects are visibly destroyed by a bad mesh weld. The
+// broken objects are a small share of a busy frame, so the whole-frame score
+// cannot see them — it reads as one of the better parts. A box drawn round one
+// of them scores 0.673, and THAT GAP is the finding. A whole-frame number
+// cannot tell "a small thing is badly wrong" from "everything is slightly
+// off"; this is how you ask the second question.
+//
+// THE RECT LIVES IN COMPARISON SPACE (640x480) — what every tool under
+// tools/inspect/ measures in. Not canvas pixels: the canvas is 640x480 on some
+// productions and 960x960 on ptct, so a canvas-space rect would mean different
+// things in different productions and would not survive a change of capture
+// geometry.
+const CW = 640, CH = 480;      // compare.mjs's W,H; that module is node-only.
+// Mirrors regions.mjs MIN_SIDE. The SERVER is authoritative and will refuse a
+// smaller one with a reason — this only greys the button out early.
+const MIN_SIDE = 32;
+
+/**
+ * The affine map from comparison space to CLIENT pixels for one pane:
+ *
+ *     clientX = ox + X * sx        clientY = oy + Y * sy
+ *
+ * Both directions are derived from this ONE object. The timeline has a forward
+ * xOf() and a separately written inverse inside its click handler; they have
+ * not drifted yet, but adding a second hand-written pair here would be asking
+ * for it.
+ *
+ * Neither pane can be assumed to map 1:1 onto its element. The demo letterboxes
+ * its canvas with its own CSS inside the iframe, and #ref is object-fit:contain
+ * — so the true content rect is measured on each side rather than computed from
+ * the pane.
+ */
+function mapOf(which) {
+  if (which === 'ref') {
+    const img = $('#ref');
+    if (!img.naturalWidth || !img.naturalHeight) return null;
+    const b = img.getBoundingClientRect();
+    const s = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
+    return {
+      ox: b.x + (b.width - img.naturalWidth * s) / 2, sx: s * (img.naturalWidth / CW),
+      oy: b.y + (b.height - img.naturalHeight * s) / 2, sy: s * (img.naturalHeight / CH),
+    };
+  }
+  const win = demo.contentWindow;
+  const cvs = win?.document?.querySelector('canvas');
+  if (!cvs) return null;
+  const f = demo.getBoundingClientRect(), r = cvs.getBoundingClientRect();
+  // frameRect is the sub-rect of the canvas the demo actually draws into, in
+  // CANVAS pixels — the same declaration the sweep crops our frames by, so a
+  // region drawn here lands where the sweep will measure it.
+  const fr = win.__demo?.frameRect?.() ?? { x: 0, y: 0, w: cvs.width, h: cvs.height };
+  const px = r.width / cvs.width, py = r.height / cvs.height;   // css px per canvas px
+  return {
+    ox: f.x + r.x + fr.x * px, sx: px * fr.w / CW,
+    oy: f.y + r.y + fr.y * py, sy: py * fr.h / CH,
+  };
+}
+const toComp = (m, cx, cy) => ({ x: (cx - m.ox) / m.sx, y: (cy - m.oy) / m.sy });
+const toClient = (m, X, Y) => ({ x: m.ox + X * m.sx, y: m.oy + Y * m.sy });
+
+const clampComp = (v, hi) => Math.max(0, Math.min(hi, v));
+const draftRect = () => {
+  const d = state.drag;
+  if (!d) return null;
+  const x = Math.round(Math.min(d.x0, d.x1)), y = Math.round(Math.min(d.y0, d.y1));
+  return { x, y, w: Math.round(Math.abs(d.x1 - d.x0)), h: Math.round(Math.abs(d.y1 - d.y0)) };
+};
+
+/** Regions that apply to the sample on screen. Mirrors regions.mjs regionsFor. */
+const regionsHere = (s) => state.regions.filter((g) => {
+  if (g.status && g.status !== 'open') return false;
+  if (g.scope === 'show') return true;
+  if (g.part !== s.part) return false;
+  return g.scope === 'part' || Math.abs(g.local - s.local) < 1e-9;
+});
+
+function paintOverlay(which) {
+  const cv = which === 'ours' ? $('#ovOurs') : $('#ovRef');
+  const b = cv.getBoundingClientRect();
+  if (b.width < 2) return;
+  const D = devicePixelRatio;
+  // ONLY WHEN IT ACTUALLY CHANGED. Assigning to canvas.width RESETS the
+  // element even when the value is identical, and this runs on every
+  // pointermove — in Safari that reset drops the active pointer capture, so
+  // the pointerup ending a drag was never delivered and the box stayed stuck
+  // to the cursor. Cheap to avoid, and the reset was pure waste anyway.
+  const w = Math.round(b.width * D), h = Math.round(b.height * D);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  const g = cv.getContext('2d');
+  g.setTransform(D, 0, 0, D, 0, 0);
+  g.clearRect(0, 0, b.width, b.height);
+  const m = mapOf(which);
+  if (!m) return;
+  // comparison rect -> this overlay's own pixels
+  const place = (t) => {
+    const a = toClient(m, t.x, t.y), c = toClient(m, t.x + t.w, t.y + t.h);
+    return [a.x - b.x, a.y - b.y, c.x - a.x, c.y - a.y];
+  };
+  g.lineWidth = 1.5;
+  g.font = '11px ui-monospace, monospace';
+  // Keep a label inside the pane and off the box it belongs to. Drawn above by
+  // default and below when the box is against the top edge.
+  const label = (text, x, y, h, colour) => {
+    g.fillStyle = colour;
+    const w = g.measureText(text).width;
+    g.fillText(text, Math.max(2, Math.min(x + 2, b.width - w - 2)),
+      y < 14 ? y + h + 12 : y - 4);
+  };
+  const s = state.samples[state.idx];
+  for (const reg of s ? regionsHere(s) : []) {
+    const [x, y, w, h] = place(reg.rect);
+    g.strokeStyle = '#4ea1d3'; g.fillStyle = 'rgba(78,161,211,.10)';
+    g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h);
+    const scored = (state.run?.regions ?? []).find((v) => v.id === reg.id);
+    label(reg.label + (scored?.medianR != null ? `  r ${scored.medianR.toFixed(3)}` : ''),
+      x, y, h, '#4ea1d3');
+  }
+  const d = draftRect();
+  if (d && state.drag?.which) {
+    const [x, y, w, h] = place(d);
+    const ok = d.w >= MIN_SIDE && d.h >= MIN_SIDE;
+    g.strokeStyle = ok ? '#e0b341' : '#d6503f';
+    g.setLineDash([4, 3]); g.strokeRect(x, y, w, h); g.setLineDash([]);
+    // Always below the box: a draft usually sits on top of a persisted region
+    // whose label already owns the space above it.
+    label(`${d.w}x${d.h}`, x, y + h + 2, 0, g.strokeStyle);
+  }
+}
+// BOTH panes, always. A region drawn on ours is drawn on the reference too,
+// which is the visible proof that the two mappings agree — if the box lands on
+// different content on each side, one of them is wrong.
+const paintOverlays = () => { paintOverlay('ours'); paintOverlay('ref'); };
+
+function armRegion() {
+  const d = draftRect();
+  const el = $('#regionDraft'), btn = $('#regionSave');
+  if (!d || !d.w || !d.h) {
+    el.textContent = 'drag on either frame to mark an area';
+    el.className = 'dim'; btn.disabled = true; return;
+  }
+  const ok = d.w >= MIN_SIDE && d.h >= MIN_SIDE;
+  el.className = ok ? 'armed' : 'err';
+  el.textContent = ok
+    ? `${d.w}x${d.h} at ${d.x},${d.y}${state.draftScore ? `   ${state.draftScore}` : ''}`
+    : `${d.w}x${d.h} — too small; ${MIN_SIDE}x${MIN_SIDE} is the floor, below it the `
+      + 'score is capture compression noise';
+  btn.disabled = !ok;
+}
+
+// THE DRAG LISTENS ON THE WINDOW, NOT ON THE CANVAS.
+//
+// The obvious shape — down/move/up all on the overlay, held together by
+// setPointerCapture — is the one that broke in Safari: the release was never
+// delivered and the box stayed glued to the cursor. Pointer capture is the
+// fragile part. It is silently dropped when the element is disturbed (see the
+// canvas.width note in paintOverlay), and it is the only thing making a
+// pointerup outside the canvas come back to it.
+//
+// Watching the window removes the dependency entirely: wherever the release
+// happens — over the sidebar, over the other pane, outside the viewport — the
+// drag ends. `state.drag.which` already records which pane owns the gesture, so
+// nothing is lost by not binding per element. pointercancel is handled too,
+// because a gesture the browser takes away must not leave a live drag behind.
+for (const which of ['ours', 'ref']) {
+  const cv = which === 'ours' ? $('#ovOurs') : $('#ovRef');
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button != null && e.button !== 0) return;      // left button only
+    const m = mapOf(which); if (!m) return;
+    const p = toComp(m, e.clientX, e.clientY);
+    state.drag = { which, x0: clampComp(p.x, CW), y0: clampComp(p.y, CH),
+                   x1: clampComp(p.x, CW), y1: clampComp(p.y, CH) };
+    state.draftScore = null;
+    // Best-effort only, and never relied upon: it keeps the cursor sensible
+    // while dragging, and Safari may discard it at any moment.
+    try { cv.setPointerCapture(e.pointerId); } catch { /* not required */ }
+    e.preventDefault();
+    paintOverlays(); armRegion();
+  });
+  // Belt and braces for the same Safari behaviour the CSS guards against.
+  cv.addEventListener('dragstart', (e) => e.preventDefault());
+}
+
+addEventListener('pointermove', (e) => {
+  // `done` is what makes the release stick. The drag object has to OUTLIVE the
+  // gesture — the draft box stays on screen to be named and saved — so it
+  // cannot simply be cleared on pointerup, and without this flag every later
+  // mouse move went on resizing the box as though the button were still held.
+  // That is indistinguishable from "the release did not register".
+  if (!state.drag || state.drag.done) return;
+  const m = mapOf(state.drag.which); if (!m) return;
+  const p = toComp(m, e.clientX, e.clientY);
+  state.drag.x1 = clampComp(p.x, CW); state.drag.y1 = clampComp(p.y, CH);
+  paintOverlays(); armRegion();
+});
+
+addEventListener('pointercancel', () => {
+  if (!state.drag) return;
+  state.drag = null; state.draftScore = null;
+  paintOverlays(); armRegion();
+});
+
+addEventListener('pointerup', async () => {
+  {
+    if (!state.drag || state.drag.done) return;
+    state.drag.done = true;
+    const d = draftRect();
+    armRegion();
+    if (!d || d.w < MIN_SIDE || d.h < MIN_SIDE) return;
+    // Score it immediately, server-side, through the same ffmpeg path the sweep
+    // uses. Seeing the number before committing is most of the value: it says
+    // whether the thing you can see is a thing the metric can see.
+    try {
+      const s = state.samples[state.idx];
+      // RE-RENDER FIRST. The canvas is not a still: by the time a pointer
+      // gesture ends the drawing buffer may have been cleared by compositing,
+      // and toDataURL then yields black with no error at all. Scored against a
+      // live reference that reads as r 0.000 — a confident, wrong number
+      // exactly where someone is deciding whether they found a defect. Every
+      // other caller of scoreCanvas renders immediately before it for this
+      // reason; this one was measured disagreeing with the sweep (0.000 against
+      // 0.913 on city@2.50) before it did the same.
+      await renderCurrent();
+      const out = await scoreCanvas(s.captureTime, d, s.meanOurs ?? null);
+      // No number rather than a wrong one. The region is still markable — the
+      // sweep will measure it properly on the next run, which is the number
+      // that counts anyway.
+      state.draftScore = out?.readbackBlank ? '(live score unavailable here)'
+        : out?.region ? `r ${out.region.r.toFixed(4)}`
+        : out?.regionError ? `— ${out.regionError}` : null;
+      armRegion();
+    } catch { /* the region is still markable without a live score */ }
+  }
+});
+
+async function refreshRegions() {
+  try {
+    const r = await (await fetch('/_inspect/regions')).json();
+    state.regions = r.regions ?? [];
+  } catch { state.regions = []; }
+}
+
+function paintRegionList() {
+  const s = state.samples[state.idx];
+  const here = s ? regionsHere(s) : [];
+  $('#regionList').innerHTML = here.length
+    ? here.map((g) => {
+        const v = (state.run?.regions ?? []).find((x) => x.id === g.id);
+        const num = v?.medianR != null
+          ? `${v.medianR.toFixed(3)}${v.deltaVsPart != null
+              ? ` (${v.deltaVsPart >= 0 ? '+' : ''}${v.deltaVsPart.toFixed(3)})` : ''}`
+          : 'unswept';
+        return `<div><b>${g.label}</b><span class="num">${num}</span>`
+          + `<button data-region="${g.id}" title="remove this region">×</button></div>`;
+      }).join('')
+    : '<div style="color:var(--dim)">none here</div>';
+  for (const b of $('#regionList').querySelectorAll('button[data-region]')) {
+    b.onclick = async () => {
+      await fetch('/_inspect/region/delete', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: b.dataset.region }),
+      });
+      await refreshRegions(); paintRegionList(); paintOverlays();
+    };
+  }
+}
+
+$('#regionSave').onclick = async () => {
+  const st = $('#regionStatus');
+  const d = draftRect();
+  const s = state.samples[state.idx];
+  const scope = $('#regionScope').value;
+  const label = $('#regionLabel').value.trim();
+  if (!d) { st.className = 'err'; st.textContent = 'draw a box first'; return; }
+  if (!label) { st.className = 'err'; st.textContent = 'give it a name — it is how it reads in issues.md'; return; }
+  st.className = ''; st.textContent = 'marking…';
+  try {
+    const res = await fetch('/_inspect/region', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        scope, label, rect: d,
+        part: scope === 'show' ? null : s.part,
+        local: scope === 'sample' ? s.local : null,
+        note: $('#noteText').value.trim() || null,
+      }),
+    });
+    const out = await res.json();
+    if (out.error) throw new Error(out.error);
+    st.className = 'ok';
+    st.textContent = `marked · the next sweep will measure it${
+      scope === 'show' ? ' on every sample' : scope === 'part' ? ` on all of ${s.part}` : ' here'}`;
+    $('#regionLabel').value = '';
+    state.drag = null; state.draftScore = null;
+    await refreshRegions();
+    armRegion(); paintRegionList(); paintOverlays();
+  } catch (e) {
+    st.className = 'err'; st.textContent = String(e.message ?? e);
+  }
+};
 
 // ---- recording an observation.
 //
@@ -442,16 +787,54 @@ async function go(i) {
 // already attached. Everything the tool knows about this instant goes with it,
 // including the rendered pixels, so whoever picks it up is not re-deriving a
 // timestamp and hoping they land on the same frame.
+/**
+ * Is a captured PNG entirely black? Decoded rather than inspected as bytes,
+ * because a black PNG and a lit one differ by a handful of compressed bytes
+ * and there is no cheaper honest test. Sampled, not exhaustive — one lit pixel
+ * anywhere is enough to say the readback worked.
+ */
+const isBlank = (dataUrl) => new Promise((res) => {
+  const im = new Image();
+  im.onerror = () => res(false);           // undecodable is not evidence of blankness
+  im.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = Math.min(im.naturalWidth, 320); c.height = Math.min(im.naturalHeight, 200);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(im, 0, 0, c.width, c.height);
+    try {
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] > 8 || d[i + 1] > 8 || d[i + 2] > 8) return res(false);
+      }
+      res(true);
+    } catch { res(false); }
+  };
+  im.src = dataUrl;
+});
+
 $('#noteSend').onclick = async () => {
   const text = $('#noteText').value.trim();
   const st = $('#noteStatus');
   if (!text) { st.className = 'err'; st.textContent = 'say what is wrong first'; return; }
   const s = state.samples[state.idx];
   st.className = ''; st.textContent = 'recording…';
-  // Grab the canvas as it stands, in the iframe, before anything re-renders.
+  // THE SHOT IS THE EVIDENCE, so a blank one is worse than none. Grabbing the
+  // canvas as it stood used to hand back a fully black PNG whenever the WebGL
+  // drawing buffer had already been composited away — every one of the first
+  // five notes filed against this production carried a black rectangle as its
+  // proof. Re-render first, then check: if our frame reads empty where the
+  // sweep measured a lit one, the readback failed rather than the renderer,
+  // and the note should say so instead of attaching a black image.
   let ourPng = null;
+  let shotNote = null;
   try {
+    await renderCurrent();
     ourPng = demo.contentWindow.document.querySelector('canvas').toDataURL('image/png');
+    if (await isBlank(ourPng) && (s.meanOurs ?? 0) > 1) {
+      ourPng = null;
+      shotNote = 'our frame could not be captured here — the canvas readback came '
+        + 'back blank while the sweep measured a lit frame, so no "ours" image is attached';
+    }
   } catch { /* tainted or gone; the note is still worth having */ }
   try {
     const r = await fetch('/_inspect/note', {
@@ -461,7 +844,7 @@ $('#noteSend').onclick = async () => {
         r: s.r ?? null, rmse: s.rmse ?? null, text,
         info: await demo.contentWindow.__demo.state?.() ?? null,
         assets: demo.contentWindow.__demo.assets?.(s.part) ?? null,
-        ourPng, file: $('#noteFile').checked,
+        ourPng, shotNote, file: $('#noteFile').checked,
       }),
     });
     const out = await r.json();
@@ -492,5 +875,10 @@ addEventListener('keydown', (e) => {
 $('#showIssues').onchange = draw;
 $('#showRef').onchange = () => $('#stage').classList.toggle('solo', !$('#showRef').checked);
 
+await refreshRegions();
 layout();
 await go(0);
+// The overlays are sized from their laid-out boxes, and the reference image
+// may not have decoded by the first paint. Repaint once both have settled.
+addEventListener('resize', paintOverlays);
+requestAnimationFrame(() => { armRegion(); paintOverlays(); });

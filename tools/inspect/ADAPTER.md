@@ -36,6 +36,34 @@ window.__demo = {
 };
 ```
 
+## `render()` must leave the frame ON THE CANVAS
+
+Every consumer of this contract screenshots the canvas immediately after
+`render()` resolves — the sweep via `toDataURL`, the inspector for its live
+score and its note evidence. So `render()` is not finished when the engine has
+advanced; it is finished when the canvas shows that frame.
+
+This is easy to break without noticing, and expensive when you do. A demo
+driving a 25 Hz show from a 60 Hz `requestAnimationFrame` loop is asked for the
+same frame about 2.4 times in a row, so skipping the upload when the frame
+number has not changed is an obvious and correct optimisation for playback —
+and fatal here. A WebGL drawing buffer is discarded once it has been
+composited, so a skipped upload hands back a **fully black PNG with no error
+anywhere**. state-of-mind did exactly this: 19 of 368 sweep samples read back
+black, 13 scored r=0.000, and two whole parts reported a median of 0.000 built
+entirely from frames that render correctly. A third part scored a perfect 1.000
+because a black readback was compared against a black reference.
+
+If the production keeps such an optimisation, it must be disabled whenever the
+adapter is installed. `productions/state-of-mind/web/js/main.js` gates it on
+its own `?inspect=1` flag for this reason.
+
+A schedule row must also have a **positive `dur`**. `plan.mjs` refuses a
+non-positive one rather than clamping it: a row whose duration is negative
+produces samples at negative `local` times, and since a sample renders
+`start + local`, those land elsewhere in the show while still carrying the
+part's name. A terminal marker phase should simply not be published.
+
 ## `render()`'s return value, and `state()`
 
 Both return a free-form object. The tools display whatever is there and only

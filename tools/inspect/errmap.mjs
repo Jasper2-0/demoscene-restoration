@@ -100,7 +100,11 @@ let wrote = 0;
 for (const s of picked) {
   const ref = refOf(s.captureTime);
   if (!fs.existsSync(s.ours) || !ref) { console.log(`skip ${s.part}@${s.local}: frames not on disk`); continue; }
-  const map = dissimilarity(grayOf(s.ours), grayOf(ref));
+  // run.frameRect is the crop the sweep scored with. Passing none here while
+  // the header promised "the same crop" made this tool map a differently-framed
+  // picture on exactly the productions that need a crop — the whole band was
+  // offset, so every block read as different and the map was uniformly bright.
+  const map = dissimilarity(grayOf(s.ours, run.frameRect ?? null), grayOf(ref));
   // Zone summary: thirds, so the report says WHERE in words.
   const zones = [['top', 0, H / 3], ['middle', H / 3, 2 * H / 3], ['bottom', 2 * H / 3, H]]
     .map(([name, y0, y1]) => {

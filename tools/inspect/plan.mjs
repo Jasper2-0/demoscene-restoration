@@ -47,13 +47,34 @@
 export function defaultPlan(schedule, step = 2, fps = 0) {
   const out = [];
   for (const p of schedule) {
+    // A PART WITH NO DURATION IS NOT A PART. The floor below silently turned a
+    // negative duration into five samples, and since each sample's time is
+    // `start + local`, a negative `local` renders somewhere else entirely in
+    // the show. state-of-mind's `end` row measured itself against the exit
+    // sentinel, came out -219.2 s, and produced five samples scattered
+    // backwards across the whole show -- one of them landing inside `city`,
+    // where a defect was then recorded against the part name `end`. Refuse it
+    // and name the part, rather than producing samples that look ordinary.
+    if (!(p.dur > 0)) {
+      throw new Error(`part "${p.name}" has dur ${p.dur} — a schedule row must have a `
+        + 'positive duration (tools/inspect/ADAPTER.md). A terminal marker phase '
+        + 'should not be published in schedule().');
+    }
     // At least five, however short the part is.
     const n = Math.max(5, Math.floor((p.dur - 0.5) / step));
+    // THE INSET MUST FIT INSIDE THE PART. A flat 0.3 s makes `dur - 0.3`
+    // NEGATIVE for anything shorter than that, which inverts the mapping and
+    // walks samples off the FRONT of the part: state-of-mind's `tunnel` is
+    // 50 ms, and its last sample came out at local -0.075 -- rendering the
+    // previous part while carrying the name `tunnel`. Scaling the inset leaves
+    // every part of 0.6 s or longer byte-identical to before and only affects
+    // the short ones, which were the broken case.
+    const inset = Math.min(0.3, p.dur * 0.5);
     for (let i = 0; i < n; i++) {
       // Inset from both ends by a quarter of a slot so a sample is never taken
       // exactly on a part boundary, where a one-frame timing difference decides
       // which part is on screen at all.
-      let local = +((i + 0.5) / n * (p.dur - 0.3) + 0.15).toFixed(3);
+      let local = +((i + 0.5) / n * (p.dur - inset) + inset / 2).toFixed(3);
       let captureTime = +(p.captureStart + local).toFixed(3);
       if (fps > 0) {
         // Snap the CAPTURE time (that is the side with frames), then carry the
@@ -70,7 +91,26 @@ export function defaultPlan(schedule, step = 2, fps = 0) {
       out.push({ part: p.name, phase: p.phase ?? 1, local, captureTime });
     }
   }
-  return out;
+  // FIVE COPIES OF ONE MEASUREMENT ARE NOT FIVE SAMPLES. The floor of five
+  // applies however short the part is, but a part shorter than the sample
+  // spacing has fewer distinct instants than that -- state-of-mind's `die-in`
+  // is 300 ms and all five of its samples snapped to the same capture frame.
+  // Scoring the identical pair five times does not measure anything more; it
+  // just weights that part's median by the number of copies and reports a
+  // sample count the part cannot support.
+  //
+  // Deduped on (part, captureTime) because that is what decides the reference
+  // frame: two samples naming the same instant of the same part ARE the same
+  // comparison. Measured across every production with a sweep on disk, this
+  // removes 8 of state-of-mind's 368 samples and none at all from nowhere or
+  // lost-vegas, so no existing baseline moves.
+  const seen = new Set();
+  return out.filter((s) => {
+    const k = `${s.part}\x00${s.captureTime}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 }
 
 /**

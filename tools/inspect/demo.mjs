@@ -22,6 +22,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { withPage, fromRepo } from '../harness/index.mjs';
 import { W, H } from './compare.mjs';
+import { captureRectOf, framesDir, refName } from './refpath.mjs';
 
 /** prod.json's first capture, with the file existence check every tool needs. */
 export function captureOf(prodName) {
@@ -63,17 +64,13 @@ export function captureOf(prodName) {
  * recovered. The adapter must then declare a matching frameRect() so the same
  * band is dropped from OUR frame; otherwise the reference is compared against
  * content the capture never contained.
+ *
+ * THE IMPLEMENTATION LIVES IN refpath.mjs, not here, because the rect decides
+ * the cached frame's FILENAME and three readers outside this module need to
+ * build that name too. This module cannot be their import: it pulls in
+ * puppeteer through the harness.
  */
-function captureRectOf(prodName) {
-  const prod = JSON.parse(
-    fs.readFileSync(fromRepo('productions', prodName, 'prod.json'), 'utf8'));
-  const r = prod.captures?.[0]?.captureRect ?? null;
-  if (!r) return null;
-  for (const k of ['x', 'y', 'w', 'h']) {
-    if (!Number.isFinite(r[k])) throw new Error(`${prodName}: captureRect.${k} is not a number`);
-  }
-  return r;
-}
+export { captureRectOf };
 
 /**
  * A part NAME is the id every tool looks a part up by, so two parts may not
@@ -110,14 +107,13 @@ export function assertUniqueParts(prodName, schedule) {
 
 /** Reference frame at capture time T, cached beside the sweep's own frames. */
 export function refFrame(prodName, captureFile, t) {
-  const dir = fromRepo('productions', prodName, 'work/verify/inspect/frames');
+  const dir = framesDir(prodName);
   fs.mkdirSync(dir, { recursive: true });
   const rect = captureRectOf(prodName);
   // The rect is part of the cache KEY, not just the filter: a cached frame from
   // before a geometry change is a different picture, and silently reusing it
   // would make a re-measurement agree with the measurement it replaced.
-  const tag = rect ? `_r${rect.x}-${rect.y}-${rect.w}-${rect.h}` : '';
-  const f = path.join(dir, `ref_${t.toFixed(3)}${tag}.png`);
+  const f = path.join(dir, refName(t, rect));
   if (!fs.existsSync(f)) {
     const vf = (rect ? `crop=${rect.w}:${rect.h}:${rect.x}:${rect.y},` : '') + `scale=${W}:${H}`;
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-ss', String(t), '-i', captureFile,

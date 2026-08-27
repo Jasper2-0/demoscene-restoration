@@ -12,7 +12,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fromRepo } from '../harness/index.mjs';
 import { withDemo, captureOf, refFrame } from './demo.mjs';
-import { scorePair } from './compare.mjs';
+import { scorePair, W, H } from './compare.mjs';
 
 const args = process.argv.slice(2);
 const flag = (n, d) => (args.find((a) => a.startsWith(`--${n}=`)) ?? `--${n}=${d}`).slice(n.length + 3);
@@ -39,8 +39,20 @@ await withDemo(prodName, extra, async (api) => {
   const sbs = path.join(outDir, `${base}_sbs.png`);
   fs.copyFileSync(pngPath, ours);
   fs.copyFileSync(refFrame(prodName, cap.file, t), ref);
+  // BOTH SIDES INTO THE COMPARISON RESOLUTION FIRST. hstack requires equal
+  // heights, and the two sides rarely have them: ours is the raw canvas
+  // (1600x1200 on state-of-mind) while the cached reference is already
+  // 640x480. Stacking them directly failed with "Error reinitializing
+  // filters", which ffmpeg reports AFTER writing the two single frames, so the
+  // tool looked like it had worked and simply never produced the picture it
+  // exists to produce. Normalising also makes the side-by-side show the same
+  // pixels the score was computed from, which is the point of putting them
+  // next to each other.
+  const norm = (crop) => (crop ? `crop=${crop.w}:${crop.h}:${crop.x}:${crop.y},` : '')
+    + `scale=${W}:${H},setsar=1`;
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', ours, '-i', ref,
-    '-filter_complex', '[0:v][1:v]hstack=inputs=2', sbs]);
+    '-filter_complex',
+    `[0:v]${norm(api.frameRect)}[l];[1:v]${norm(null)}[r];[l][r]hstack=inputs=2`, sbs]);
 
   const s = scorePair(ours, ref, api.frameRect);
   console.log(`${prodName}/${part}  local ${local}s   capture ${t.toFixed(3)}s`);

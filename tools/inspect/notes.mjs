@@ -27,6 +27,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fromRepo } from '../harness/index.mjs';
 import { safePart } from './plan.mjs';
+import { refPathFor } from './refpath.mjs';
 
 const KEY_RE = /<!--\s*sweep-key:\s*([^\s]+)\s*-->/;
 
@@ -60,7 +61,10 @@ export function addNote(note) {
     shots.ours = path.relative(fromRepo('.'), f);
   }
   if (note.captureTime != null) {
-    const ref = path.join(dir, 'frames', `ref_${Number(note.captureTime).toFixed(3)}.png`);
+    // refPathFor knows the capture rect is part of the name. Building it by
+    // hand here meant that on a production with a rect this silently found
+    // nothing and every note was filed with the ours-shot only.
+    const ref = refPathFor(prod, Number(note.captureTime));
     if (fs.existsSync(ref)) {
       const f = path.join(notesDir, `${id}_ref.png`);
       fs.copyFileSync(ref, f);
@@ -75,6 +79,10 @@ export function addNote(note) {
     text: note.text.trim(),
     info: note.info ?? null, assets: note.assets ?? null,
     shots,
+    // Why a shot is missing, when it is. An absent "ours" image with no
+    // explanation reads as "nobody bothered"; it usually means the readback
+    // failed, which is a fact about the tooling and belongs in the record.
+    ...(note.shotNote ? { shotNote: String(note.shotNote) } : {}),
   };
 
   const file = path.join(dir, 'notes.json');
@@ -101,6 +109,47 @@ export function addNote(note) {
 
 const gh = (args, input) => execFileSync('gh', args,
   { encoding: 'utf8', input, maxBuffer: 1 << 24, cwd: fromRepo('.') });
+
+/**
+ * The label definitions both filing paths share. `issues.mjs` imports these so
+ * a colour and a description exist in ONE place; it used to hold its own copy
+ * of the `prod:` spec while this file quietly assumed the label already
+ * existed.
+ */
+export const OBSERVED_LABEL = ['observed', '5319e7', 'Reported from the inspector by a human'];
+export const prodLabel = (prod) => [`prod:${prod}`, '1d76db', `Production: ${prod}`];
+
+/**
+ * Create any of `wanted` that the tracker does not have, and return the names
+ * that are safe to apply.
+ *
+ * WHY IT RETURNS A LIST. `gh issue create` treats an unknown label as a hard
+ * failure, so a label this repo has never created takes the whole issue down
+ * with it. That is exactly what happened to the first five state-of-mind
+ * notes: `observed` was created on demand, `prod:state-of-mind` never was, and
+ * all five filings aborted with `could not add label ... not found` — the
+ * observations survived only because they had already been written to disk.
+ * A label is decoration; losing the report to it is the wrong trade, and the
+ * comment here has always said so. Now the code does too.
+ */
+export function ensureLabels(wanted) {
+  let have;
+  try {
+    have = new Set(JSON.parse(gh(['label', 'list', '--limit', '200', '--json', 'name']))
+      .map((l) => l.name));
+  } catch {
+    return [];                    // cannot even list them: apply none, file anyway
+  }
+  const ok = [];
+  for (const [name, color, desc] of wanted) {
+    if (have.has(name)) { ok.push(name); continue; }
+    try {
+      gh(['label', 'create', name, '--color', color, '--description', desc]);
+      ok.push(name);
+    } catch { /* no permission, or a race; drop this one and keep filing */ }
+  }
+  return ok;
+}
 
 /** Comment on the part's open sweep issue, or open one if it has none. */
 function fileToGitHub(n) {
@@ -140,16 +189,11 @@ function fileToGitHub(n) {
   // it as one of its findings and closes it from under you.
   // `gh label create` prints to stderr when the label exists, which is noise
   // rather than an error; check first instead.
-  try {
-    const have = JSON.parse(gh(['label', 'list', '--limit', '200', '--json', 'name']))
-      .map((l) => l.name);
-    if (!have.includes('observed')) {
-      gh(['label', 'create', 'observed', '--color', '5319e7',
-          '--description', 'Reported from the inspector by a human']);
-    }
-  } catch { /* labels are cosmetic; never block filing on them */ }
+  // Both labels, created if missing — and only the ones that actually exist
+  // are applied, so a label problem can never sink the filing.
+  const labels = ensureLabels([OBSERVED_LABEL, prodLabel(n.production)]);
   const out = gh(['issue', 'create', '--title', `${n.part} — ${n.text.split('\n')[0].slice(0, 70)}`,
-    '--body-file', '-', '--label', 'observed', '--label', `prod:${n.production}`], body);
+    '--body-file', '-', ...labels.flatMap((l) => ['--label', l])], body);
   const url = out.trim().split('\n').pop();
   return { url, action: 'create' };
 }

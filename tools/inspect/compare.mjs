@@ -49,13 +49,56 @@ export const grayOf = (png, crop = null) => execFileSync('ffmpeg',
   ['-v', 'error', '-i', png, '-vf', chain(crop), '-f', 'rawvideo', '-'],
   { maxBuffer: 1 << 28 });
 
-/** Pearson correlation: "is this the same picture". */
-export function corr(a, b) {
+/**
+ * A REGION of the comparison frame, in 640x480 space; null means the whole
+ * frame. Every metric below takes one, and it is NOT the same rectangle as the
+ * `crop` above.
+ *
+ *   * `crop` is a GEOMETRY CORRECTION. It is in the input PNG's own pixels, it
+ *     is applied by ffmpeg BEFORE the scale to 640x480, and it is applied to
+ *     OURS ONLY -- the reference was already cropped when it was extracted.
+ *   * a `box` is a MEASUREMENT RESTRICTION. It is in comparison space, it is
+ *     applied AFTER the scale, and it applies to BOTH sides.
+ *
+ * Feeding a region-of-interest to `crop` would compare our box stretched to
+ * fill the frame against the whole reference, which is not a weaker
+ * measurement but a meaningless one. channels.mjs's --box already draws this
+ * distinction the same way, and for the same reason.
+ *
+ * Clamped to the frame and rounded to whole pixels, so a rect dragged past an
+ * edge measures the part that exists rather than reading out of bounds.
+ */
+const clampBox = (box) => {
+  if (!box) return { x0: 0, y0: 0, x1: W, y1: H, n: N };
+  const x0 = Math.max(0, Math.min(W, Math.round(box.x)));
+  const y0 = Math.max(0, Math.min(H, Math.round(box.y)));
+  const x1 = Math.max(x0, Math.min(W, x0 + Math.round(box.w)));
+  const y1 = Math.max(y0, Math.min(H, y0 + Math.round(box.h)));
+  return { x0, y0, x1, y1, n: (x1 - x0) * (y1 - y0) };
+};
+
+/**
+ * Pearson correlation: "is this the same picture", over `box` (default: all).
+ *
+ * The row-span loop is used even for the whole frame rather than keeping a
+ * separate flat `i < N` version. Two loop bodies for one metric is how the
+ * region path drifts from the full-frame path, and here the identity of the
+ * two is a property of the code rather than something a test has to catch.
+ */
+export function corr(a, b, box = null) {
+  const { x0, y0, x1, y1, n } = clampBox(box);
+  if (n === 0) return 0;
   let ma = 0, mb = 0;
-  for (let i = 0; i < N; i++) { ma += a[i]; mb += b[i]; }
-  ma /= N; mb /= N;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0, i = y * W + x0; x < x1; x++, i++) { ma += a[i]; mb += b[i]; }
+  }
+  ma /= n; mb /= n;
   let d = 0, sa = 0, sb = 0;
-  for (let i = 0; i < N; i++) { const u = a[i] - ma, v = b[i] - mb; d += u * v; sa += u * u; sb += v * v; }
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0, i = y * W + x0; x < x1; x++, i++) {
+      const u = a[i] - ma, v = b[i] - mb; d += u * v; sa += u * u; sb += v * v;
+    }
+  }
   // A FLAT FRAME HAS NO VARIANCE, so Pearson's r is 0/0 and reads 0 — which
   // brands a PERFECT match as a total failure. lapsus's empt ends on black: it
   // matched the capture exactly (RMSE 0.0) and scored r 0.000, and that number
@@ -63,7 +106,15 @@ export function corr(a, b) {
   // only question correlation could answer is whether they are flat at the same
   // level, so answer that instead. One flat and one not is a real mismatch and
   // still scores 0.
-  const varA = sa / N, varB = sb / N;
+  //
+  // THE GUARD MATTERS MORE FOR A REGION THAN FOR A FRAME. A whole frame is
+  // rarely flat; a small box very often is -- a rect drawn over sky, a shadow,
+  // or any dark corner has almost no variance, and without this every such
+  // region would report r 0.000 and read as a total failure on content that
+  // matches perfectly. The tolerance is a property of the reference's
+  // compression noise, not of how many pixels are being asked about, so it
+  // carries over to a box unchanged.
+  const varA = sa / n, varB = sb / n;
   // The tolerance is a property of the REFERENCE, not a taste setting. A
   // YouTube-compressed capture moves mean luma by around a unit on a flat field,
   // so 1.0 sits exactly ON the noise floor and decides matches by coin flip:
@@ -76,14 +127,59 @@ export function corr(a, b) {
   return d / Math.sqrt(sa * sb || 1);
 }
 
-/** RMSE: "is it the same brightness". */
-export function rmse(a, b) {
+/** RMSE: "is it the same brightness", over `box` (default: the whole frame). */
+export function rmse(a, b, box = null) {
+  const { x0, y0, x1, y1, n } = clampBox(box);
+  if (n === 0) return 0;
   let s = 0;
-  for (let i = 0; i < N; i++) { const d = a[i] - b[i]; s += d * d; }
-  return Math.sqrt(s / N);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0, i = y * W + x0; x < x1; x++, i++) { const d = a[i] - b[i]; s += d * d; }
+  }
+  return Math.sqrt(s / n);
 }
 
-export const meanOf = (a) => { let s = 0; for (let i = 0; i < N; i++) s += a[i]; return s / N; };
+export function meanOf(a, box = null) {
+  const { x0, y0, x1, y1, n } = clampBox(box);
+  if (n === 0) return 0;
+  let s = 0;
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0, i = y * W + x0; x < x1; x++, i++) s += a[i];
+  }
+  return s / n;
+}
+
+/**
+ * Score one marked REGION of an already-decoded pair. Both buffers are the
+ * 640x480 output of grayOf, so this costs no ffmpeg call and no decode -- the
+ * sweep already holds them at the moment it scores, which is what makes
+ * tracking a region on every sample nearly free.
+ *
+ * `px` rides along because a score over 400 pixels and a score over 300,000 of
+ * them are not the same kind of claim, and the reader cannot tell from r.
+ */
+export function scoreRegion(a, b, box) {
+  const { n } = clampBox(box);
+  return {
+    r: corr(a, b, box), rmse: rmse(a, b, box),
+    meanOurs: meanOf(a, box), meanRef: meanOf(b, box), px: n,
+  };
+}
+
+/**
+ * Is an ALREADY-DECODED frame blank? The same question `isFlat` answers, on a
+ * buffer that is already in hand.
+ *
+ * `isFlat` shells out to ffmpeg, which is why the sweep never called it — one
+ * more process per sample, on top of the three it already runs. So the guard
+ * existed, was documented as load-bearing, and was used by nobody on the path
+ * that needed it most: 27 of state-of-mind's 368 samples were scored against a
+ * blank reference and every one of them counted as a renderer failure. This
+ * version costs a pass over 307,200 bytes the caller already has.
+ */
+export const isBlankGray = (buf, max = 4) => {
+  for (let i = 0; i < N; i++) if (buf[i] > max) return false;
+  return true;
+};
 
 /**
  * Is a REFERENCE frame blank? A blank reference is an ABSENT MEASUREMENT, not a
