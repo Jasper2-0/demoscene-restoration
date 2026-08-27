@@ -13,6 +13,7 @@
     "verify:genoaux": "node tools/run-gates.mjs genoaux && node tools/inspect/claim.mjs genoaux",
     "test:haujobb-geometry": "node shared/haujobb/test/geometry-vs-trace.mjs \"${HAUJOBB_LISTS:-work/lists.json}\" \"${HAUJOBB_DATA:-productions/genoaux/work/unpacked/hjb_geno/Data}\"",
     "test:haujobb-layers": "node shared/haujobb/test/layers-vs-trace.mjs \"${HAUJOBB_LAYERS:-work/layers.json}\" \"${HAUJOBB_SCRIPT:-productions/genoaux/work/unpacked/hjb_geno/Script.txt}\"",
+    "test:haujobb-tracks": "node shared/haujobb/test/track-properties.mjs ${HAUJOBB_DATA:-productions/genoaux/work/unpacked/hjb_geno/Data}",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",

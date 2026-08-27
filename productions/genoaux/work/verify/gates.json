@@ -13,7 +13,10 @@
         "productions/genoaux/work/unpacked/hjb_geno/Data"
       ],
       "sabotage": {
-        "GEOMETRY_TRACE_SABOTAGE": ["dropface", "extralist"]
+        "GEOMETRY_TRACE_SABOTAGE": [
+          "dropface",
+          "extralist"
+        ]
       }
     },
     {
@@ -26,7 +29,26 @@
         "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
       ],
       "sabotage": {
-        "LAYERS_TRACE_SABOTAGE": ["flat", "reorder", "dropaddpart"]
+        "LAYERS_TRACE_SABOTAGE": [
+          "flat",
+          "reorder",
+          "dropaddpart"
+        ]
+      }
+    },
+    {
+      "name": "track-properties",
+      "note": "The animation evaluator's necessary properties: rotation stays on the unit sphere, and every curve passes through its own control points. NOT sufficient — a wrong tangent still satisfies both. Tangents need the engine's own composed matrices (tools/winebox/extract-matrices.mjs); that comparison is not written yet and this gate does not stand in for it.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/track-properties.mjs",
+        "productions/genoaux/work/unpacked/hjb_geno/Data"
+      ],
+      "sabotage": {
+        "TRACK_PROPERTIES_SABOTAGE": [
+          "lerp",
+          "basis"
+        ]
       }
     }
   ]

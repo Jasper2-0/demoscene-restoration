@@ -149,18 +149,30 @@ with `tension`, `continuity`, `bias` read from that key. Note `last.in` slerps f
 the last quaternion **toward** the previous one — the argument pair is swapped
 relative to `first.out`.
 
-**Interior (`FUN_00408b40`) — NOT TRANSCRIBED.** It is a chain of slerps whose weights
-use `(bias + 1)·(−⅓)`, `(1 − bias)·⅓`, `(continuity + 1)·½`, and a Kochanek-Bartels
-time-adjustment of the shape
+**Interior — transcribed.** `FUN_00408b40` writes `key[i].in` (`+0x1c`) and
+`FUN_00408e40` writes `key[i].out` (`+0x3c`); the caller runs them over
+`i = 1 … n−2`. Both build the same two neighbour points and differ in exactly two
+places:
 
 ```
-(tension − 1) · ( (dtPrev/(dtNext + dtPrev) − ½)·(1 − |continuity|) + ½ )
+ratio = dtPrev / (dtPrev + dtNext)
+w     = (tension − 1) · ( (ratio − ½)·(1 − |continuity|) + ½ )
+
+A = slerp(q[i], q[i−1], (bias + 1) · (−⅓))
+B = slerp(q[i], q[i+1], (1 − bias) · (+⅓))
+
+in [i] = slerp(q[i], slerp(A, B, (1 + continuity)/2), +2w)
+out[i] = slerp(q[i], slerp(A, B, (1 − continuity)/2), −2w)
 ```
 
-The body is 90 lines of register-shuffled decompiler output and reading it correctly
-by eye is exactly the kind of transcription that produces a plausible, wrong
-implementation. It is in `re/eval.c`; it must be checked against §6, not against
-someone's reading of it.
+The `+2` and `−2` are literal constants in the binary (`_DAT_0043cc28 = −2`), and the
+continuity sign flips between the two. **That the pair are exact mirrors through
+`q[i]` is the check that this transcription is coherent** — in and out tangents
+should be, and nothing in the reading was arranged to make them so.
+
+Sanity, with all TCB zero and uniform key spacing: `ratio = ½`, so `w = −½`, giving
+`out[i] = slerp(q[i], C, +1) = C` and `in[i] = slerp(q[i], C, −1)`, the reflection of
+`C` through `q[i]`. Textbook, and it falls out rather than being imposed.
 
 **One mercy:** every TCB float in every multi-key track across all 252 corpus files is
 `0.0`. With `tension = continuity = bias = 0` the endpoint weights above both collapse
@@ -263,6 +275,7 @@ and read as success.
 |---|---|
 | `_DAT_0043cc20` | `1/3` |
 | `_DAT_0043cc24` | `−1/3` |
+| `_DAT_0043cc28` | `−2` (the out-tangent mirror) |
 | `_DAT_0043c658` | `1/2` |
 | `_DAT_0043c668` | `3.0` |
 | `_DAT_0043c71c`, `_DAT_0043c548` | `1.0` |
