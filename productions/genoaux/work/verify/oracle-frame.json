@@ -1,0 +1,18 @@
+{
+  "source": "geno-seek/gl.log",
+  "frames": 126,
+  "distinct": [
+    {
+      "sequence": "color overlay depth",
+      "count": 122
+    },
+    {
+      "sequence": "color depth depth",
+      "count": 2
+    },
+    {
+      "sequence": "color depth depth depth depth depth",
+      "count": 2
+    }
+  ]
+}

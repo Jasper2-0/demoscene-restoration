@@ -301,6 +301,35 @@ matches perfectly while the picture is scrambled. Hence two gates:
 latter proving the screen -> uv -> texel -> canvas -> source composition is the
 identity map. Neither subsumes the other.
 
+### The overlay is drawn BEFORE the chain, and the port had it after
+
+`overlayBefore` means what it says. The recording is unambiguous — **122 of 126
+frames are `color overlay depth`**:
+
+    glClear(COLOR)                 <- head, once per frame
+    [ ortho + four tiles ]         <- the overlay
+    glClear(DEPTH) ... per layer   <- the chain, in script order
+
+The port drew it after the chain, and `overlay-vs-trace` passed the whole time,
+because that gate runs `drawOverlay` **on its own** and a drawer running on its own
+has no position relative to anything. It also LOOKED right here: this part's chain is
+`Black.hjb`, a single black box, over a black background. Channel 5 puts title cards
+under 77 real scenes and the difference is the whole frame.
+
+Fixed by moving the frame structure out of the page and into
+`shared/haujobb/js/show.js`, and gated by `frame-order.mjs` — which runs `drawFrame`
+and compares the sequence, and also checks that no RECORDED frame puts the overlay
+after a depth clear, so its own premise is measured rather than assumed.
+
+**OPEN, and exposed by that fix.** With the correct order, part 2 at t=150 falls from
+10,705 lit pixels to 1,598: `Black.hjb`'s box now covers the titles it used to sit
+under. In the original the titles are the visible content of that part, so either the
+box does not cover the view there and this port draws it too large, or that instant
+genuinely is nearly black and the earlier frame was flattering for the wrong reason.
+**This cannot be settled without pixels from the original**, which is a frame capture
+under Wine rather than a draw-stream recording. Not guessed either way; the order is
+what the recording says, and the box is now the question.
+
 ### What the bug actually was
 
 The overlay drew nothing for its first attempt, with `glError` clear and the drawer

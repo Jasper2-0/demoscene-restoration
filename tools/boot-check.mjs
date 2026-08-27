@@ -1,3 +1,28 @@
+#!/usr/bin/env node
+// boot-check.mjs — serve a production's web/ and report what one frame drew.
+//
+//   node tools/boot-check.mjs <web-dir> <out.png> [query]
+//
+// MODE:       REPORT — prints what the page loaded, drew and lit. It does not decide
+//             whether a frame is CORRECT, and it exits 0 on an ugly frame. Turning
+//             any of it into a verdict belongs in a gate with a sabotage mode.
+// OBSERVABLE: the adapter's own state() counters, the GL error code, the count of
+//             non-black pixels, and every 404 the page provoked.
+// UNITS:      pixels for the lit count; the query string is the page's own.
+//
+// WHY THE COUNTERS AND NOT JUST THE PIXELS. "It drew nothing" and "it drew something
+// invisible" look identical in a PNG and are different defects. This has already
+// separated three of them in the Haujobb port: an effect that ran with no projection
+// (drawn, unchanged frame), a mesh with no index buffer (litPixels 0, glError set),
+// and a quad submitted with a GL constant where MiniGL wanted its own enum (drawn,
+// glError 0, litPixels 0). Read `drawn` before reading the image.
+//
+// preserveDrawingBuffer is REQUIRED for readback — pass ?keep=1 (or a headless flag
+// the page recognises), or the capture returns a blank frame that looks exactly like
+// a page that drew nothing.
+//
+// Lives in tools/ rather than one production's work/ because two productions use it.
+
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

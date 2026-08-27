@@ -40,7 +40,7 @@ and no shader-era call of any kind.
 29341 glMultiTexCoord2fARB               1202 glTranslatef      35 glActiveTextureARB
 ```
 
-## Two things that will waste an afternoon if you do not know them
+## Three things that will waste an afternoon if you do not know them
 
 **The setup dialog blocks everything.** The engine opens an MFC dialog (Run Demo
 / window / fullscreen) and waits. Headless, nothing presses it, the program
@@ -48,6 +48,20 @@ emits **zero** GL calls, and the run reads exactly like a rendering failure
 rather than an un-pressed button. `record-gl.sh` drives it with `xdotool` and
 logs the attempt, so an un-pressed dialog is visible in the output. This cost
 one full probe run here.
+
+**A 47 MB log is not a successful run — count the clears.** The engine compiles every
+mesh into a display list at startup and `+opengl` traces every call of it, so the LOAD
+alone is 1,026,507 GL calls for Channel 5. A recording can therefore be enormous and
+contain almost no frames. `morning.exe` produces 47 MB of which 1,026,507 lines are
+the load and **two** are frames, then shuts down cleanly. Raising the window from 90
+to 330 seconds produced a byte-identical log, which rules the window out: the demo
+stops on its own. Cause not yet established — the BASS stub (BASS_STUB_NOTES.md) is
+the first thing to try, since the show clock is driven by the audio position and a
+failed `BASS_Init` in a container with no audio device would explain a show that ends
+immediately. Genoaux does not do this, so it went unseen until the second production.
+
+Read the clear counts, not the file size: `grep -o 'glClear mask [0-9]*' gl.log | sort
+| uniq -c`. Mask 16384 is a frame head, 256 is a layer, 16640 is the one-time init.
 
 **Frames are delimited by `glClear`/`glViewport`, not `wglSwapBuffers`** —
 `+opengl` does not trace the swap, which lives in the gdi/winex11 path.

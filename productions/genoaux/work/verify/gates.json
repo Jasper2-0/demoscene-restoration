@@ -188,6 +188,23 @@
      "swaphalves"
     ]
    }
+  },
+  {
+   "name": "frame-order",
+   "note": "WHERE the overlay is drawn, not what it draws. overlay-vs-trace compares the overlay's emitted stream with the original's exactly, by running drawOverlay ON ITS OWN — and a drawer running on its own has no position relative to anything, so that gate is structurally incapable of noticing it is CALLED in the wrong place. It passed while the port drew the overlay AFTER the layer chain instead of before it. The recording is unambiguous: 122 of 126 frames are `color overlay depth`. This runs drawFrame (shared/haujobb/js/show.js, where the frame structure now lives) against a recording stub and compares the order of the structural events; it also asserts, independently of the drawer, that no recorded frame puts the overlay after a depth clear, so the gate's own premise is checked rather than assumed. A gate that tests a part cannot test where the part goes.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/frame-order.mjs",
+    "productions/genoaux/work/verify/oracle-frame.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "FRAME_ORDER_SABOTAGE": [
+     "after",
+     "nohead",
+     "perlayer"
+    ]
+   }
   }
  ]
 }

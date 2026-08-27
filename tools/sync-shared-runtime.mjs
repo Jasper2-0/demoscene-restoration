@@ -34,6 +34,28 @@ const PACKAGES = {
       'productions/energia/web/js/shared',
     ],
   },
+  // Tribes takes the AUDIO half of the sunflower runtime and none of the scene
+  // half. It is a 1997 software rasteriser -- it calls no 3D API at all -- so
+  // minigl, exp.js and exp-renderer.js would be emulating an interface the demo
+  // never used. What it does share is the thing those productions also needed:
+  // a complete FT2 replayer whose POSITION is the show clock.
+  //
+  // That is not a convenience here, it is the sync model. Tribes' cue
+  // dispatcher (FUN_00011368) compares each cue against two counters living in
+  // the sound system's own data, so the script is sequenced by module position
+  // and never by elapsed time. xm.js exposes `position`/`row`/`tick` as plain
+  // fields, which is exactly the observable the script speaks in.
+  //
+  // asset-catalog.js earns its place for a different reason: 178 container
+  // entries carry DOS 8.3 names and the scripts refer to them in mixed case,
+  // which is the case-folding-plus-basename problem it already solves.
+  tribes: {
+    source: 'shared/sunflower/js',
+    files: ['xm.js', 'audio-clock.js', 'timeline.js', 'asset-catalog.js'],
+    targets: [
+      'productions/tribes/web/js/shared',
+    ],
+  },
   // Lapsus renders its meshes through minigl but has no use for the rest of
   // the sunflower scene layer, so it takes the shim and the maths it imports
   // and nothing else. Vendored rather than cross-imported for the same reason
@@ -90,7 +112,7 @@ const PACKAGES = {
   // the script reader are each driven by a production that leans on them.
   haujobb: {
     source: 'shared/haujobb/js',
-    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js'],
+    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js', 'show.js'],
     targets: [
       'productions/genoaux/web/js/shared',
       'productions/channel-5-sequence/web/js/shared',

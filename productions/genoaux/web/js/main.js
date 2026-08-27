@@ -23,10 +23,9 @@ import { parseHjb } from './shared/hjb.js';
 import { parseScript } from './shared/script.js';
 import { buildGeometry, vertexNormals, usesTexGen, ob3Geometry } from './shared/mesh.js';
 import { parseOb3 } from './shared/ob3.js';
-import { drawScene, setCamera } from './shared/scene.js';
-import { createShowClock, msToFrame, partAt } from './shared/clock.js';
-import { drawEffect, drawOverlay, RENDER_TEXTURE } from './shared/effects.js';
-import { loadTextures, textureKey } from './shared/textures.js';
+import { createShowClock, partAt } from './shared/clock.js';
+import { loadTextures } from './shared/textures.js';
+import { drawFrame } from './shared/show.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k) => params.has(k) && params.get(k) !== '0';
@@ -129,57 +128,18 @@ async function boot() {
   const drawn = { scenes: 0, effects: 0, effectsSkipped: 0, overlays: 0 };
   const only = params.has('layer') ? Number(params.get('layer')) : null;
 
-  function renderAt(showMs) {
-    const part = script.parts[partAt(script.parts, showMs)] ?? script.parts[script.parts.length - 1];
-    const w = canvas.width, h = canvas.height;
-
-    // The frame head: projection reset, full viewport, and the ONE colour clear.
-    gl.viewport(0, 0, w, h);
-    gl.clear();                       // colour and depth, once per frame
-
-    for (const [i, link] of part.layers.entries()) {
-      if (only !== null && i !== only) continue;
-      const vp = link.renderTexture ? { w: RENDER_TEXTURE.width, h: RENDER_TEXTURE.height } : { w, h };
-      gl.viewport(0, 0, vp.w, vp.h);
-      gl.pushMatrix();
-      gl.clear({ color: false });       // DEPTH only — this is what layers the scenes
-
-      if (link.kind === 'scene') {
-        const entry = scenes.get(link.scene.toLowerCase());
-        if (entry) {
-          const frame = msToFrame(showMs);
-          setCamera(gl, entry.scene, frame, vp.w / vp.h);
-          drawn.scenes++;
-          drawScene(gl, entry.scene, frame, {
-            meshOf: (n) => entry.meshes.get(n) ?? null,
-            textureOf: (mat) => textures.get(textureKey(mat?.maps?.[0]?.path ?? '')) ?? null,
-          });
-        }
-      } else if (link.kind === 'effect') {
-        // drawEffect returns false for an effect that is specified but not written —
-        // tunnel among them. The layer is then left alone rather than approximated,
-        // so what is missing is missing rather than wrong.
-        const did = drawEffect(gl, link, {
-          textureOf: (name) => textures.get(textureKey(name)) ?? null,
-          starMesh,
-          // The tunnel's time phase advances with the show. Its ROTATION BASES are
-          // time-dependent and underived (see effects.js), so they are left at rest
-          // rather than invented — the starfield will place correctly and not spin.
-          timePhase: (showMs / 1000) * 0.1,
-          aspect: vp.w / vp.h,
-        });
-        if (did) drawn.effects++; else drawn.effectsSkipped++;
-      }
-      gl.popMatrix();
-    }
-    // The overlay, when the part names one. `overlayBefore` is the fifth [part] line;
-    // `standard` means none.
-    const name = part.overlayBefore;
-    if (name && name.toLowerCase() !== 'standard') {
-      const tiles = overlays.get(textureKey(name));
-      if (tiles) { drawn.overlays++; drawOverlay(gl, tiles, w, h); }
-    }
-  }
+  // One frame, in the engine's own order — head clear, THEN the overlay, THEN the
+  // layer chain. That order lives in shared/haujobb/js/show.js because it was wrong
+  // here for as long as it lived here, and a gate can only check it where it is
+  // emitted as a sequence. See show.js's header.
+  const renderAt = (showMs) => drawFrame(gl, script, showMs, {
+    width: canvas.width, height: canvas.height,
+    textures, overlays,
+    sceneOf: (name) => scenes.get(name.toLowerCase()) ?? null,
+    starMesh: starMesh,
+    only,
+    counters: drawn,
+  });
 
   let raf = 0;
   function frame() {

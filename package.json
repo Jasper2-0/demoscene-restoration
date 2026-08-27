@@ -22,6 +22,7 @@
     "test:haujobb-tunnel": "node shared/haujobb/test/tunnel-vs-trace.mjs productions/genoaux/work/verify/oracle-tunnel.json",
     "test:haujobb-overlay": "node shared/haujobb/test/overlay-vs-trace.mjs productions/genoaux/work/verify/oracle-overlay.json",
     "test:haujobb-overlay-tiling": "node shared/haujobb/test/overlay-tiling.mjs",
+    "test:haujobb-frame-order": "node shared/haujobb/test/frame-order.mjs productions/genoaux/work/verify/oracle-frame.json productions/genoaux/work/unpacked/hjb_geno/Script.txt",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",
