@@ -27,7 +27,7 @@ hand-build, no hardware, no capture.
 | wine | 8.0 (Debian bookworm i386), runs under the emulation |
 | GL | Mesa llvmpipe, software, no GPU |
 | subject | `Genoaux.exe` from the pinned original |
-| result | **156,286 GL calls with full arguments, 19 frames, in ~75 s** |
+| result | **156,286 GL calls with full arguments, 19 clear groups, in ~75 s** |
 | reproducibility | two runs **byte-identical** after stripping thread ids |
 
 The recorded profile independently confirms the static analysis: fixed-function
@@ -51,6 +51,15 @@ one full probe run here.
 
 **Frames are delimited by `glClear`/`glViewport`, not `wglSwapBuffers`** —
 `+opengl` does not trace the swap, which lives in the gdi/winex11 path.
+
+**And in these engines a clear group is a LAYER, not a frame.** The Haujobb frame
+loop clears DEPTH once per script layer, so `parse-gl-trace.mjs`'s frame count is
+the layer count. Measured on a 90 s offset-0 Genoaux recording: **123 frames of 7
+layers each**, which is where its "1109 frames / 863 with draw ops" comes from
+(123 x 7 = 861). That is ~1.4 fps, and it matters — llvmpipe is drawing 35,838
+corners seven times over per frame. `extract-layers.mjs` segments on the real
+frame boundary and reports both numbers. Every count below written as "frames"
+predates this and should be read as clear groups.
 
 ## Making time an input — SOLVED, with no patching at all
 
@@ -129,7 +138,22 @@ frame 20  digest=dc334128f522  calls=69  lists=0
   ops: ["bind 14@TEXTURE0","prim QUADS:4:t14","bind 15@TEXTURE0","prim QUADS:4:t15", ...]
 ```
 
+`extract-layers.mjs` recovers the other half — not what was drawn but **which
+layers were drawn, in what order, at what viewport size**, which is what a
+`script.txt` reader claims to predict:
+
+```
+frames        123
+layer chains  1 distinct
+    123 x  512x256 512x256* 632x453 632x453 632x453 632x453 632x453
+```
+
+The `*` marks the layer that called `glCopyTexSubImage2D`, i.e. `render2texture`,
+which is what pins the chain's alignment rather than merely its length.
+`shared/haujobb/test/layers-vs-trace.mjs` asserts it against `Script.txt`.
+
 ```sh
+node tools/winebox/extract-layers.mjs out/gl.log --out layers.json --summary
 node tools/winebox/parse-gl-trace.mjs out/gl.log --out frames.jsonl
 node tools/winebox/parse-gl-trace.mjs out/gl.log --frame 20     # one frame, pretty
 node tools/winebox/parse-gl-trace.mjs out/gl.log --summary --min-frames 100

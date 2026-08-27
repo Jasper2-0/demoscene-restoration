@@ -11,6 +11,7 @@
     "test:haujobb": "node shared/haujobb/test/hjb-vs-oracle.mjs ${HAUJOBB_CORPUS:-originals/haujobb}",
     "verify:energia": "node productions/energia/work/tools/verify-browser.mjs",
     "test:haujobb-geometry": "node shared/haujobb/test/geometry-vs-trace.mjs \"${HAUJOBB_LISTS:-work/lists.json}\" \"${HAUJOBB_DATA:-productions/genoaux/work/unpacked/hjb_geno/Data}\"",
+    "test:haujobb-layers": "node shared/haujobb/test/layers-vs-trace.mjs \"${HAUJOBB_LAYERS:-work/layers.json}\" \"${HAUJOBB_SCRIPT:-productions/genoaux/work/unpacked/hjb_geno/Script.txt}\"",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",

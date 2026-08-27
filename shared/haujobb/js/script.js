@@ -15,6 +15,20 @@
 // ("0"), in a 5-line block it is a camera or texture name ("standard"). That is a
 // local, decidable test, which beats asking the caller to know.
 //
+// ORDER IS SEMANTICS, and `parts[].addParts` / `parts[].effects` do not carry it.
+// The engine builds ONE linked list per part in FILE order — the [part]'s own scene,
+// then each [addpart] and [addeffect] as it appears — and draws it front to back,
+// clearing only DEPTH between links. So an [addeffect] written before the
+// [addpart]s draws before them. Use `parts[].layers` for anything that renders;
+// the two split arrays are kept only because the triage counts cite them.
+//
+// [parameter] IS POSITIONAL AND STICKY, not a file-level setting. The parser holds
+// one byte (0 = renderfullscreen, the initial value; 1 = rendertexturesize) and
+// stamps whatever is in force into every [part]/[addpart]/[addeffect] record it
+// builds after that point — three separate store sites, all writing +0x1d, which
+// the frame loop reads back per record. `layers[].renderTexture` carries it;
+// `parameters` is a flat list that cannot.
+//
 // A WARNING THE FILES DO NOT CARRY. In Moments the [part] number is PARSED AND
 // NEVER READ BACK — the real timing is a hardcoded table of absolute seconds in
 // the executable. Art and Mikrostrange keep their whole sequence in code too.
@@ -28,6 +42,9 @@ export class ScriptFormatError extends Error {
 const SECTIONS = ['[module]', '[mp3]', '[textures]', '[scenes]',
                   '[parameter]', '[part]', '[addpart]', '[addeffect]'];
 const TEXTURE_FLAGS = new Set(['fullscreen', 'nomipmap', 'grayscale']);
+// The only two values the parser tests for. Anything else is silently inert in the
+// original, which is worth a warning rather than a shrug.
+const PARAMETERS = new Set(['rendertexturesize', 'renderfullscreen']);
 const isNumeric = (s) => /^-?\d+$/.test(String(s).trim());
 
 // The engine's effect registry, recovered from Genoaux's dispatch switch. The id
@@ -58,7 +75,8 @@ export function parseScript(text, { source = '<script>' } = {}) {
     }
     return items;
   };
-  let current = null;   // the [part] that later [addpart]/[addeffect] attach to
+  let current = null;       // the [part] that later [addpart]/[addeffect] attach to
+  let renderTexture = false;  // the sticky [parameter] flag, initially renderfullscreen
 
   while (i < raw.length) {
     const line = next();
@@ -93,9 +111,15 @@ export function parseScript(text, { source = '<script>' } = {}) {
       case '[scenes]':
         out.scenes.push(...untilBlank());
         break;
-      case '[parameter]':
-        out.parameters.push((next() ?? '').trim());
+      case '[parameter]': {
+        const name = (next() ?? '').trim();
+        const lowered = name.toLowerCase();
+        if (lowered.includes('rendertexturesize')) renderTexture = true;
+        else if (lowered.includes('renderfullscreen')) renderTexture = false;
+        else out.warnings.push(`${source}: unknown [parameter] "${name}"`);
+        out.parameters.push(name);
         break;
+      }
       case '[part]': {
         const scene = (next() ?? '').trim();
         const endMs = Number((next() ?? '0').trim());
@@ -111,7 +135,8 @@ export function parseScript(text, { source = '<script>' } = {}) {
           out.warnings.push(`${source}: [part] arity changes mid-file (${out.generation} then ${gen})`);
         }
         current = { scene, endMs, param, camera, overlayBefore, overlayAfter,
-                    addParts: [], effects: [] };
+                    addParts: [], effects: [], layers: [] };
+        current.layers.push({ kind: 'scene', scene, param, camera, renderTexture });
         out.parts.push(current);
         break;
       }
@@ -121,6 +146,7 @@ export function parseScript(text, { source = '<script>' } = {}) {
                     camera: (next() ?? '').trim() };
         if (!current) { out.warnings.push(`${source}: [addpart] before any [part]`); break; }
         current.addParts.push(p);
+        current.layers.push({ kind: 'scene', ...p, renderTexture });
         break;
       }
       case '[addeffect]': {
@@ -135,6 +161,7 @@ export function parseScript(text, { source = '<script>' } = {}) {
         if (e.id === null) out.warnings.push(`${source}: unknown effect "${name}"`);
         if (!current) { out.warnings.push(`${source}: [addeffect] before any [part]`); break; }
         current.effects.push(e);
+        current.layers.push({ kind: 'effect', ...e, renderTexture });
         break;
       }
     }

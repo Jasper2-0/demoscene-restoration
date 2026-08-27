@@ -64,6 +64,18 @@ if (calls.length === 0) {
   process.exit(77);
 }
 
+// WHAT A "FRAME" IS HERE, AND WHERE IT IS NOT ONE. This tool segments on glClear,
+// which equals a frame only in an engine that clears once per frame. The Sunflower
+// engines do. THE HAUJOBB ENGINES DO NOT: their frame loop clears DEPTH once per
+// script layer, so a Genoaux run reported as 1109 "frames" is 123 real frames of
+// 7 layers each (123 x 7 = 861, which is exactly the 863 this tool counts as
+// having draw ops, plus the two heads). Measured 2026-08-27 against a 90 s offset-0
+// recording; tools/winebox/extract-layers.mjs segments the Haujobb loop properly,
+// on the glViewport + glPushMatrix layer prologue, and reports both numbers.
+// Nothing below is wrong — the digest and the ordering check are still per clear
+// group, which is the right comparison unit either way — but do not read a rate
+// out of the frame count without knowing which engine produced it.
+//
 // --- segment into frames on glClear, and build each frame's draw stream.
 const frames = [];
 let cur = null;
