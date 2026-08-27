@@ -207,7 +207,35 @@ refactoring — see its [README](haujobb/../../shared/haujobb/README.md).
 |---|---|
 | `js/hjb.js` | `.HJB` scenes — **252/252 agree with the Python oracle** |
 | `js/ob3.js` | `.OB3` geometry — size assertion holds (`4 + 72 + 120 = 196`) |
-| `js/script.js` | `script.txt`, both generations — **8/8 scripts parse, zero warnings** |
+| `js/script.js` | `script.txt`, both generations — **8/8 scripts parse, zero warnings**, and its ordered layer chain is confirmed against Genoaux's own frame loop |
+
+The reader now also gains a warning for an unrecognised `[parameter]` value, since
+the original silently ignores one. Re-measured 2026-08-27 over **all eight** scripts,
+every payload restored — Liquid's two with [`tools/rarbox/`](../tools/rarbox/README.md),
+Elements' and We Are's with [`tools/acebox/`](../tools/acebox/README.md) — all clean,
+zero warnings:
+
+| script | gen | parts | `[addpart]` | effects | layers | at render-texture size |
+|---|---|---|---|---|---|---|
+| Channel 5 | 2002 | 92 | 2 | 0 | 94 | 0 |
+| Elements | 2002 | 94 | 54 | 1 | 149 | 0 |
+| Genoaux | 2002 | 2 | 4 | 2 | 8 | **2** |
+| Liquid `SCRIPT.TXT` | 2002 | 46 | 69 | 14 | 129 | **30** |
+| Liquid `SCRIPT2.TXT` | 2002 | 47 | 53 | 8 | 108 | **12** |
+| Moments | 2000 | 18 | 0 | 0 | 18 | 0 |
+| Mosaik | 2000 | 90 | 0 | 0 | 90 | 0 |
+| We Are | 2002 | 273 | 375 | 19 | 667 | **38** |
+
+The parts / `[addpart]` / effects columns reproduce the triage's independently
+derived counts exactly — We Are 273 / 375 / 19, Elements 94 / 54 / 1, Channel 5's 92.
+
+**The last column is why the `[parameter]` correction matters beyond Genoaux.**
+Three productions depend on it, and Genoaux's 2 layers are the smallest case by far:
+Liquid — the Assembly 2002 winner — renders **42 of its 237 layers** at 512x256, and
+We Are **38 of its 667**. Which ones is decided purely by where the `[parameter]`
+lines sit in the file. A reader returning a flat list of parameter names cannot say,
+so a port built on the old output would have rendered 82 layers across the family at
+the wrong resolution, with nothing in the data to reveal it.
 
 The script reader independently reproduces the per-production counts the triage
 agents derived separately: We Are 273 parts / 375 `[addpart]` / 19 effects,
@@ -279,13 +307,124 @@ these three needs its table extracted from the binary.
   information is lost, and 158 of the other 159 `nmat == 1` files parse exact, so
   it is not a material-count bug. Open: whether `elements.exe` reads them at all.
   Named explicitly in `hjb_corpus_check.py` rather than absorbed by a fuzzy rule.
-- Effect *drawer* internals (the 16 effects' actual geometry) are not yet read.
+- ~~Effect *drawer* internals are not yet read.~~ **PARTLY CLOSED 2026-08-27** —
+  `docs/haujobb/re/drawers.c`. `tunnel` and `droid1`/`droid2` are one function
+  (`FUN_00404650`) with a mode flag, and its GL state is confirmed twice over: the
+  decompile asks for `glDrawBuffer(GL_BACK)` and
+  `glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA)`, and the recorded trace shows exactly
+  **123 of each — once per frame**. That blend is unusual and it is what the engine
+  wants; preserve it. `droid3` (`FUN_00404df0`) and `griddistord2`/`3`
+  (`FUN_004035e0`/`FUN_00403680`) are read too, which is every drawer any shipped
+  show invokes except `render2texture`, already known.
+  **The grid family is one shape**: `FUN_00403fe0` is called by every grid case
+  (7-15, 20), so they share an emit step and differ only in a deform call — visible
+  in the switch itself, without decompiling a dead drawer.
+- **The projection is four scalars, not sixteen opaque doubles.** Every projection in
+  `Genoaux.exe` comes from `gluPerspective` (ten call sites, no `glFrustum`), and the
+  scene camera applies **`gluLookAt` to GL_PROJECTION**, leaving MODELVIEW identity at
+  the start of each layer. So the `glMultMatrixd` that `WINEDEBUG=+opengl` logs as a
+  bare pointer is `gluPerspective`'s output and is fully determined by
+  `(fov, aspect, near, far)` — the fov itself sampled from the camera's own float
+  track. Counted: 865 `glMatrixMode(GL_PROJECTION)` against 864 `glMultMatrixd`, one
+  per layer. A port that puts the camera in the modelview will look correct until
+  something reads the modelview, which this family does for lighting and sphere-map
+  texgen.
+- **`evalTrack` has a measured defect at track ends.** The engine stores
+  Kochanek-Bartels tangents on each key at load and evaluates a fixed Hermite basis
+  (`FUN_004153c0` scalar, `FUN_00414ab0` point3); the JS reader recomputes
+  Catmull-Rom tangents and clamps at the ends. Interior segments agree exactly with
+  all-zero TCB; **first and last segments do not.** Recorded in
+  `shared/haujobb/README.md`; unfixed until a gate exists that fails on it.
+- ~~The rotation/quaternion evaluator is unlocated.~~ **FOUND 2026-08-27** —
+  `FUN_00408740`, and it is the 3-level de Casteljau this study predicted, now read
+  rather than inferred. Per segment it runs **six slerps in three levels** over the
+  four quaternion control points `{value[i], out[i], in[i+1], value[i+1]}`:
+
+  ```
+  level 1:  q0 = slerp(value[i],  out[i],     t)
+            q1 = slerp(out[i],    in[i+1],    t)
+            q2 = slerp(in[i+1],   value[i+1], t)
+  level 2:  r0 = slerp(q0, q1, t)     r1 = slerp(q1, q2, t)
+  level 3:  out = slerp(r0, r1, t)
+  ```
+
+  The primitive (`FUN_00409140`) is textbook slerp — `θ = acos(dot)` via the CRT,
+  `out = sin(θ(1−t))/sin(θ)·a + sin(θt)/sin(θ)·b` — with **no shortest-arc sign flip**.
+  Preserve that; do not add one. All three levels use the same `t`, so this is plain
+  de Casteljau on a cubic quaternion Bézier, not the `2t(1−t)` outer parameter some
+  squad formulations use.
+
+  **How it was found matters, because the obvious method fails.** Ghidra's
+  1500-function export contains only functions it *discovered*; anything reached
+  solely through a vtable was never disassembled, so no grep over the export could
+  ever have found it. The route was: locate vtables as runs of consecutive code
+  pointers in `.rdata`, diff their slot targets against the discovered set (154 were
+  missing), force-decompile those, and follow the node update from there.
+
+  Runtime rotation-key layout, from the offsets that code reads: `+0x04` frame,
+  `+0x08` tension, `+0x1c` in-tangent quaternion, `+0x2c` value quaternion, `+0x3c`
+  out-tangent quaternion. The on-disk key is still the 40-byte
+  `{frame, tcb[5], quat[4]}` the reader already parses — the tangents are built at
+  load, not stored in the file.
+
+  **The load-time precompute is `FUN_004082d0`**, and it has three cases, which is
+  where a naive implementation will go wrong:
+
+  | keys | what it writes |
+  |---|---|
+  | 1 | nothing — the evaluator's `n == 1` early-out returns the value quaternion |
+  | 2 | `key[0].out = slerp(q0, q1, (1 − t0)·C)` and `key[1].in = slerp(q1, q0, (1 − t1)·C)` — note the **reversed argument order** on the second |
+  | ≥3 | first key via `FUN_00408a40`, interior keys via `FUN_00408b40` over the triple `(q[i−1], q[i], q[i+1])` and their three keys, last key via its own helper |
+
+  So the tangents are themselves built from slerps, weighted by each key's tension —
+  the quaternion analogue of the Kochanek-Bartels inner quadrangle. Any port that
+  computes rotation tangents as `0.5·(next − prev)` on raw components is wrong twice
+  over: wrong tangents, then wrong interpolation between them.
+
+  Still to transcribe before this can be implemented: the exact bodies of
+  `FUN_00408a40`, `FUN_00408ac0`, `FUN_00408b40` and `FUN_00408e40` (the endpoint and
+  interior tangent formulas). They are decompiled in `docs/haujobb/re/eval.c`; nobody
+  has read them line by line yet, and this study does not claim them.
+  First measurement, from Genoaux's layer 6: **`tunnel` replays `STAR.OB3`'s display
+  list 484 times per frame** with one texture bound (`Star.jpg`), under
+  `[addeffect] tunnel / Star.jpg / 0 / 90 / 85`. So it is an instanced starfield, not
+  a generated mesh — which makes it a much cheaper port than the name suggests. What
+  places the 484 instances is still unread.
+- ~~`[parameter]` is a file-level setting.~~ **WRONG, corrected 2026-08-27.** It is
+  positional and sticky: the parser holds one byte and stamps it into every
+  `[part]`/`[addpart]`/`[addeffect]` record built after it (three store sites, all
+  `+0x1d`), and the frame loop reads it back per record to pick the viewport.
+  Genoaux renders its first two layers at 512x256 and its next five at the window
+  size for exactly this reason. A flat list of parameter names cannot express it.
 - `[addeffect]` p3's meaning is stored but unverified.
 - Track `flag` and file `word0` have no observed non-zero value and no located
   consumer — likely dead, unproven.
 - Mikrostrange's `.dat` decode is validated by parsing but not yet against a
   reference capture.
-- Archive SHA-256s for all nine are unpinned (local trees are unpacked).
+- ~~Archive SHA-256s for all nine are unpinned (local trees are unpacked).~~
+  **RESOLVED 2026-08-27.** All nine now have a `productions/<slug>/prod.json` with
+  their release archive fetched and pinned — eleven archives, because Mikrostrange and
+  Channel 5 each have a second release worth keeping. Every one of the nine was then
+  checked byte-for-byte against the tree already on disk with
+  `tools/fetch/verify-archive-tree.mjs` (a bijection, both directions, exact case):
+  **all nine reproduce their tree exactly**, so every "UNVERIFIED mapping" note in the
+  triage drafts is now a measurement. Two of those drafts asked specific questions and
+  both are answered:
+    - Channel 5, the weakest mapping: `channel.zip` is 49/49 identical to the tree, and
+      the party upload itself carries 43 unpacked `Data/` members **alongside**
+      `data.rar` — so the tree's loose `Data/` was not extracted by hand, as suspected.
+      The group-dir `hjb_ch5s.zip` shares 48 files with it; the only real difference is
+      the executable, and `morning.exe` and `ch5seq.exe` are **both 425,984 bytes and
+      different binaries** — same size, not a rename. That size is the family's
+      recurring build (`Genoaux.exe` is 425,984 too).
+    - Mikrostrange: the Mekka & Symposium 2000 party release is genuinely a different
+      release, not a repack — 78 of 86 files byte-identical, 5 changed, and both
+      executables renamed *and* changed. The restoration targets the group-dir final,
+      which is the tree on disk.
+- **`unar` mis-decodes 12 of the 112 RAR entries** across Channel 5 and Liquid,
+  where RARLAB's `unrar` reads all 112 and every one parses to byte-exact EOF. Not
+  an open question about the data — an open bug in a third-party decoder, recorded
+  in `tools/rarbox/README.md` so the `UNCONFIRMED` lines are not re-litigated.
 
 ## Oracles — both complete
 
@@ -298,6 +437,14 @@ productions to byte-exact EOF. `hjb_corpus_check.py` asserts the corpus — exit
 on regression, 1 on a corpus too small to mean anything, 77 when absent — and has
 been seen to fail against a deliberately sabotaged key stride.
 
+Both container payloads are now recoverable from a clean checkout, with tools that
+refuse to guess: [`tools/rarbox/`](../tools/rarbox/README.md) for Channel 5's and
+Liquid's embedded RAR (two decoders, cross-checked; it found that `unar` mis-decodes
+12 of 112 entries) and [`tools/acebox/`](../tools/acebox/README.md) for Elements' and
+We Are's embedded ACE (209/209 entries match their stored CRC-32). Restored, the
+corpus is **252/252 agreeing** and **251/252 byte-exact**, the one exception being
+the already-documented `Strain3D.HJB`.
+
 **2. The draw-stream oracle.** `tools/winebox/` runs the original Win32 binary and
 records the GL calls it makes, then renders them as a per-frame draw stream. This
 is the Planet Potion technique with its cheaper half doing the work: not "execute
@@ -306,7 +453,11 @@ the pure subsystems" — little here is pure, since the assets are files — but
 (`WINEDEBUG=+opengl`), so no stub had to be built.
 
 - `--platform linux/386` runs on Apple Silicon; Wine 8.0 executes the 32-bit PE.
-- Genoaux yields **833,807 GL calls over 1,118 frames**, with full arguments.
+- Genoaux yields **833,807 GL calls**, with full arguments. Re-measured 2026-08-27:
+  that is **123 frames of 7 layers each**, not the 1,118 frames first reported —
+  `parse-gl-trace.mjs` segments on `glClear`, and this engine clears DEPTH once per
+  *layer*. The oracle runs at ~1.4 fps under llvmpipe, which is what you would
+  expect of software rendering 35,838 corners seven times a frame.
 - **Time is an input**, two ways. Cheaply, via `Script.txt`'s `[mp3]` start
   offset — the original's own seek path, no build — once ALSA has a null device
   so BASS opens. Exactly, via a **stub `BASS.DLL`** (`tools/winebox/bassstub/`)

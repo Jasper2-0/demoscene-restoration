@@ -15,7 +15,7 @@ cross-production study is **[docs/HAUJOBB_PORT_STUDY.md](../../docs/HAUJOBB_PORT
 |---|---|
 | `js/hjb.js` | `.HJB` — the 3ds Max scene export: node tree, meshes, cameras, lights, TCB controller tracks, baked vertex-morph tracks, material table |
 | `js/ob3.js` | `.OB3` — compact fixed-point geometry |
-| `js/script.js` | `script.txt` — the show language, both generations, plus the 16-effect registry |
+| `js/script.js` | `script.txt` — the show language, both generations, the 16-effect registry, and the ordered **layer chain** each `[part]` draws |
 
 Every grammar here was read out of a decompiled loader, not inferred from hex
 dumps. `hjb.js` follows Moments.exe's record tree (`FUN_0040db10`/`FUN_0040dbe0`);
@@ -25,7 +25,21 @@ dumps. `hjb.js` follows Moments.exe's record tree (`FUN_0040db10`/`FUN_0040dbe0`
 
 ```sh
 npm run test:haujobb                               # the 62 loose .HJB in originals/
-HAUJOBB_CORPUS="originals/haujobb <rar-dir> <ace-dir>" npm run test:haujobb   # all 252
+
+# Four productions keep their scenes inside a container rather than loose on disk.
+# Channel 5 and Liquid use RAR; Elements and We Are append an ACE to the executable.
+tools/rarbox/rarbox.sh extract originals/haujobb/channel/Satellite/data.rar /tmp/hjb/channel5
+tools/rarbox/rarbox.sh extract originals/haujobb/hjb_liqu/liquid.wen        /tmp/hjb/liquid
+uv run --with acefile tools/acebox/acebox.py extract originals/haujobb/hjb_elef/elements.exe /tmp/hjb/elements
+uv run --with acefile tools/acebox/acebox.py extract originals/haujobb/hjb_we/WE_ARE.EXE     /tmp/hjb/we_are
+
+HAUJOBB_CORPUS="originals/haujobb /tmp/hjb/channel5 /tmp/hjb/liquid /tmp/hjb/elements /tmp/hjb/we_are" \
+  npm run test:haujobb                                                                     # 252/252
+```
+
+```sh
+node tools/winebox/extract-layers.mjs out/gl.log --out layers.json
+HAUJOBB_LAYERS=layers.json npm run test:haujobb-layers    # the script vs the frame loop
 ```
 
 `test/hjb-vs-oracle.mjs` checks this reader against the **independent Python
@@ -35,9 +49,83 @@ the record-type sequence in tree order. Two implementations agreeing is a much
 stronger statement than either succeeding, and it is how the earlier `.HJB`
 parser dispute was settled.
 
-**Result: 252/252 agree.** Exit 0 agree · 1 disagreement or corpus below floor ·
+**Result: 252/252 agree**, re-measured 2026-08-27 with every container payload
+restored from the originals by `tools/rarbox/` and `tools/acebox/`. 251 of the 252
+also close byte-exact; the one exception is the documented `Strain3D.HJB`. Exit 0 agree · 1 disagreement or corpus below floor ·
 **77 corpus absent**. It has been seen to fail: widening the rotation key from 40
 to 44 bytes drops it to 129/252 and returns 1.
+
+Two of the three are wired into `productions/genoaux/work/verify/gates.json` and run
+as `npm run verify:genoaux`. They are **hermetic** — they read only tracked files: the
+six `.HJB` and `Script.txt` under `productions/genoaux/work/unpacked/`, and two
+blessed oracle artifacts (`oracle-lists.json`, `oracle-layers.json`) recorded from the
+original under Wine and committed the way `baseline_golden.json` is. No Docker, no
+rehydrated `originals/`, no network.
+
+`test:haujobb` is deliberately **not** in that manifest: the 252-file corpus needs
+`originals/haujobb/`, which the repo does not ship, so on a fresh clone it exits 77 —
+and `run-gates.mjs --sabotage` counts a 77 as *survival*, which would launder both of
+its sabotage modes into blindness. It stays an npm script.
+
+All seven sabotage modes have been seen to exit 1:
+
+| gate | modes |
+|---|---|
+| `hjb-vs-oracle` (npm only) | `consumed` (a wrong key stride, downstream), `types` (a loop-termination bug) |
+| `geometry-vs-trace` | `dropface`, `extralist` |
+| `layers-vs-trace` | `flat`, `reorder`, `dropaddpart` |
+
+`test/layers-vs-trace.mjs` checks the **script** reader the same way, against the
+original's own frame loop. The engine emits `glViewport` + `glPushMatrix` +
+`glClear(DEPTH)` once per layer, so the layer *sequence* is observable from
+outside the program — and that is the thing a count cannot check. Measured on
+Genoaux: `rt rt* win win win win win` for part 0 and `win` for part 1, matching
+`Script.txt` exactly, where `*` is the layer that copied the frame buffer.
+Seen to fail three ways: ignoring the sticky `[parameter]` flag, appending the
+effects after the addparts instead of interleaving them, and dropping one
+`[addpart]` — all exit 1. Absent data exits 77.
+
+## Order is semantics, and counts cannot see it
+
+The triage validated this script reader on per-production **counts** — parts,
+`[addpart]`s, `[addeffect]`s — and it reproduced every one of them while still
+being unable to describe a correct frame. Two reasons, both fixed:
+
+1. The engine draws **one chain in file order**. An `[addeffect]` written above
+   the `[addpart]`s draws *before* them, and Genoaux's `render2texture` does
+   exactly that. `addParts[]` and `effects[]` as separate arrays cannot say so;
+   `parts[].layers` can, and is what anything rendering should read.
+2. **`[parameter]` is positional and sticky.** The parser holds one byte —
+   0 `renderfullscreen`, 1 `rendertexturesize` — and stamps whatever is in force
+   into every record it builds after that point, which the frame loop reads back
+   per record to choose the viewport. Genoaux's first two layers render at
+   512x256 (the size `render2texture`'s `glCopyTexSubImage2D` hardcodes) and its
+   next five at the window size, purely because of where the two `[parameter]`
+   lines sit. `layers[].renderTexture` carries it; the flat `parameters` array is
+   kept only because the triage counts cite it.
+
+## Two known defects in `evalTrack`, recorded rather than hidden
+
+Both measured 2026-08-27 against `Genoaux.exe` — see `docs/haujobb/re/eval.c`. The
+*parsing* is fine; the *evaluation* is not.
+
+**1. Rotation is interpolated as four independent numbers.** `evalTrack` runs the same
+component-wise Hermite over a rotation track that it runs over a position track, and
+does not renormalise. The engine (`FUN_00408740`) does **six slerps in three
+de Casteljau levels** over `{value[i], out[i], in[i+1], value[i+1]}`, with a slerp
+primitive that takes `acos` of the dot product and applies **no shortest-arc sign
+flip**. Component-wise Hermite is not slerp, and the results diverge as soon as the
+arc is wide. Genoaux alone has nine multi-key rotation tracks.
+
+**2. The tangents at track ends are wrong.** The engine reads tangents **stored on each
+key at load** by a Kochanek-Bartels precompute whose first-key and last-key formulas
+differ from the interior ones (`FUN_004153c0` scalar, `FUN_00414ab0` point3). With
+every shipped TCB zero the interior agrees exactly; **the first and last segment of
+every track do not.**
+
+Neither is fixed yet, because no gate can currently fail on either — `hjb-vs-oracle`
+checks the record structure, not the evaluation. The fixes and their tests land
+together.
 
 ## Three things the data will mislead you about
 
