@@ -61,6 +61,22 @@ case "$PROD" in
   # verify, vendor drift, dist verify) always run before anything ships.
   wonder)       SRC=dist/wonder-webgl; SHIP_METHOD=0
                 [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-wonder.sh first" >&2; exit 1; } ;;
+  # state-of-mind publishes from its BUILT tree so the four build guards
+  # (runtime data, GPU-free source shape, gates, dist verify) always run before
+  # anything ships. The experimental WebGL renderer lives in a sibling
+  # web-gpu/ directory that the build never reads; the dist verifier checks
+  # that again on the assembled tree.
+  state-of-mind) SRC=dist/state-of-mind-webgl; SHIP_METHOD=0
+                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-state-of-mind.sh first" >&2; exit 1; } ;;
+  # nowhere publishes from its BUILT tree, and for a reason none of the others
+  # have: productions/nowhere/web/assets/ is two SYMLINKS reaching back into
+  # work/ and originals/ (the extracted pack and the mp3, both gitignored), so
+  # the source tree is not a site at all. build-nowhere.sh materialises them
+  # with `rsync -aL`, and the dist verifier fails on any link that survived --
+  # because a dangling link rsyncs into a git repo looking perfectly fine and
+  # then 404s for every viewer.
+  nowhere)      SRC=dist/nowhere-webgl; SHIP_METHOD=0
+                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-nowhere.sh first" >&2; exit 1; } ;;
   # planet-potion publishes from SOURCE for the readable build — web/ is already
   # the site, unbuilt and unminified, which is the point of it — and from the
   # BUILT tree for the pack, so the 64k gate has always run before anything
@@ -68,7 +84,7 @@ case "$PROD" in
   planet-potion) SRC=productions/planet-potion/web
                 MASHI=dist/planet-potion-mashi
                 [ -f "$MASHI/index.html" ] || { echo "error: run ./scripts/build-planet-potion-mashi.sh first" >&2; exit 1; } ;;
-  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion} <path-to-repo-checkout>" >&2; exit 2 ;;
+  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere} <path-to-repo-checkout>" >&2; exit 2 ;;
 esac
 [ -n "$TARGET" ] || { echo "usage: $0 $PROD <path-to-repo-checkout> [--staging]" >&2; exit 2; }
 if [ "$STAGING" = 1 ]; then

@@ -21,6 +21,8 @@ The pipeline, the tooling lessons, and the reverse-engineering findings are in
 |---|---|---|---|---|
 | [please the cookie thing](productions/ptct/) | Aardbei | 2000 | OpenGL 1.1 | [published](https://jasper2-0.github.io/ptct-webgl/) |
 | [lost vegas](productions/lost-vegas/) | threestate | 2000 | Direct3D 7 | [published](https://jasper2-0.github.io/lost-vegas-webgl/) |
+| [nowhere](productions/nowhere/) | threestate | 2000 | Direct3D 7 | [published](https://jasper2-0.github.io/threestate_nowhere/) |
+| [state of mind](productions/state-of-mind/) | Bomb | 1998 | software (320x200) | [published](https://jasper2-0.github.io/bomb_state-of-mind/) |
 | [sonnet](productions/sonnet/) | threestate | 2001 | Direct3D 8 | engineering (readable + 64k builds) |
 | [wonder](productions/wonder/) | Sunflower | 1999 | OpenGL FF | engineering |
 | [energia](productions/energia/) | Sunflower | 2001 | OpenGL FF | engineering |

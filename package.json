@@ -14,12 +14,15 @@
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",
+    "verify:state-of-mind": "node tools/run-gates.mjs state-of-mind && node tools/inspect/claim.mjs state-of-mind",
+    "verify:wonder": "node tools/run-gates.mjs wonder && node tools/inspect/claim.mjs wonder",
     "verify:gates": "node tools/run-gates.mjs --all",
     "test:gates-bite": "node tools/run-gates.mjs --all --sabotage",
     "test:shims": "node tools/run-html-test.mjs shared/sunflower/test/minigl.html && node tools/run-html-test.mjs productions/lost-vegas/web/test/minid3d7_test.html",
     "test:fp": "node --test \"shared/fp/test/*.test.mjs\"",
     "verify:repo": "npm run lint:tools && npm run test:tools && npm run check:shared-runtime && npm run test:fp && npm run test:shims && npm run test:gates-bite",
     "verify:all": "npm run verify:repo && npm run test:shared",
-    "test:tools": "node --test \"tools/test/*.test.mjs\""
+    "test:tools": "node --test \"tools/test/*.test.mjs\"",
+    "test:gpu-page": "node tools/run-html-test.mjs productions/state-of-mind/web-gpu/test/gpu.html --timeout=180000"
   }
 }
