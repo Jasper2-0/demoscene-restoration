@@ -47,6 +47,90 @@ export function renderToTexture(gl, texture) {
 }
 
 /**
+ * `tunnel` — case 4, and `droid1`/`droid2` are the same function with a mode flag.
+ *
+ * 120 rings of 4 instances, each replaying STAR.OB3's geometry. Every constant below
+ * is a double in the binary, and the placement was then checked against the original's
+ * own recorded stream: ONE fitted time phase reproduces all 8 sampled rings x 4
+ * instances — 64 constraints against 1 unknown — to a relative error of 6.3e-7.
+ *
+ *   phase(ring, i) = time + ring*0.4291845 + i
+ *   radius(i)      = ((2000 - 250*i) + 3000) * 0.5
+ *   x = (cos(phase*0.7856145) + 0.5*cos(phase*3.142458)) * radius(i)
+ *   y = (sin(phase*0.7856145) + 0.5*sin(phase*3.142458)) * radius(i)
+ *
+ * THE PER-RING PHASE STEP HID BEHIND THE PERIOD. Fitting each ring separately gave
+ * steps of 8.42698, -31.562 and 80.407, which look unrelated — until you notice the
+ * placement repeats every 2*PI/0.7856145 = 7.9976 in phase, so each fit is only
+ * determined modulo that. Reduced, all three collapse to 0.4291845, which is a
+ * constant already sitting in the binary.
+ *
+ * The two frequencies are exactly 4:1 (3.142458 / 0.7856145 = 4.0000), which is what
+ * gives the ring its four-lobed shape rather than a circle.
+ *
+ * ROTATIONS: the four glRotatef calls per instance step by 45, 0, 360 and 230 degrees
+ * respectively, and the (4,5,7) axis is UNNORMALISED — GL normalises it, so pass it
+ * as it stands. Their per-frame BASE angles are time-dependent and are not derived
+ * here; `rotationBase` is supplied by the caller. The steps are verified, the bases
+ * are not.
+ */
+export const TUNNEL = Object.freeze({
+  rings: 120, perRing: 4, ringStep: -600, instanceStep: 100, baseDepth: 36000,
+  phaseStep: 0.4291845, freqLow: 0.7856145, freqHigh: 3.142458, mix: 0.5,
+  radiusBase: 2000, radiusStep: 250, radiusOffset: 3000, radiusScale: 0.5,
+  angleStep: [45, 0, 360, 230],
+});
+
+/** The world position of one instance, in the effect's own space. */
+export function tunnelPlacement(ring, i, timePhase = 0) {
+  const T = TUNNEL;
+  const p = timePhase + ring * T.phaseStep + i;
+  const r = ((T.radiusBase - T.radiusStep * i) + T.radiusOffset) * T.radiusScale;
+  return [
+    (Math.cos(p * T.freqLow) + T.mix * Math.cos(p * T.freqHigh)) * r,
+    (Math.sin(p * T.freqLow) + T.mix * Math.sin(p * T.freqHigh)) * r,
+    T.instanceStep * i,
+  ];
+}
+
+/**
+ * Draw the tunnel. `mesh` is STAR.OB3 as a MiniGL mesh; without one the effect
+ * declines rather than drawing nothing invisibly.
+ */
+export function drawTunnel(gl, { mesh, texture, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
+  if (!mesh) return false;
+  const T = TUNNEL;
+  if (texture != null) { gl.enableTexture(true); gl.bindTexture(texture); }
+  gl.enableBlend(true);
+  gl.blendFunc(770, 770);            // GL_SRC_ALPHA, GL_SRC_ALPHA — unusual, and what it asks for
+  gl.enableDepthTest(false);
+  gl.depthMask(false);
+  gl.enableCullFace(false);
+  gl.translate(0, 0, T.baseDepth);
+  for (let ring = 0; ring < T.rings; ring++) {
+    gl.pushMatrix();
+    gl.translate(0, 0, T.ringStep * ring);
+    for (let i = 0; i < T.perRing; i++) {
+      const [x, y, z] = tunnelPlacement(ring, i, timePhase);
+      gl.pushMatrix();
+      gl.translate(x, y, z);
+      gl.rotate(rotationBase[0] + i * T.angleStep[0], 0, 0, 1);
+      gl.rotate(90, 0, 1, 0);
+      gl.rotate(rotationBase[2] + i * T.angleStep[2], 0, 0, 1);
+      gl.rotate(rotationBase[3] + i * T.angleStep[3], 4, 5, 7);
+      gl.scale(scale, scale, scale);
+      gl.drawMesh(mesh);
+      gl.popMatrix();
+    }
+    gl.popMatrix();
+  }
+  gl.enableBlend(false);
+  gl.enableDepthTest(true);
+  gl.depthMask(true);
+  return true;
+}
+
+/**
  * Draw one `[addeffect]` link. Returns false when the effect is known but not yet
  * written, so a caller can leave the layer alone rather than approximate it.
  */

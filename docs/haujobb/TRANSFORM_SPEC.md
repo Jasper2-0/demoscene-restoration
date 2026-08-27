@@ -402,16 +402,35 @@ cannot see them and their presence in the decompile is not independently confirm
 `(4, 5, 7)` is not normalised, and GL normalises the axis itself. Pass it as it
 stands rather than pre-normalising — the values are the fingerprint.
 
-The x/y placement is `sin`/`cos` of a per-instance phase scaled by a radius that
-falls off with the instance index (`FUN_00404650`'s inner loop); the exact
-expression is decompiled but its parameter plumbing is not trustworthy, and it has
-not been reduced to a formula here. `work/verify/oracle-tunnel.json` holds the
-original's own placement for the first 8 rings so a port can be diffed against it
-rather than argued with.
+**The placement, recovered.** Every constant is a double in the binary:
 
-**No gate yet, deliberately.** There is nothing to compare: a check that asserted
-properties of the recording against the recording would be circular. The gate lands
-with the drawer.
+```
+phase(ring, i) = time + ring·0.4291845 + i
+radius(i)      = ((2000 − 250·i) + 3000) · 0.5
+x = (cos(phase·0.7856145) + 0.5·cos(phase·3.142458)) · radius(i)
+y = (sin(phase·0.7856145) + 0.5·sin(phase·3.142458)) · radius(i)
+z = 100·i                     within the ring
+```
+
+The two frequencies are exactly **4:1** (`3.142458 / 0.7856145 = 4.0000`), which is
+what makes each ring four-lobed rather than circular.
+
+**The per-ring phase step hid behind the period.** Fitting each ring separately gave
+steps of 8.42698, −31.562 and 80.407 — apparently unrelated, until you notice the
+placement repeats every `2π/0.7856145 = 7.9976` in phase, so each fit is only
+determined modulo that. Reduced, all three collapse to **0.4291845**, a constant
+already sitting in the binary.
+
+Verified: one fitted time phase reproduces all 8 sampled rings × 4 instances — 64
+constraints against 1 unknown — to a relative error of **6.3e-7**.
+
+**What is not derived.** The four rotations step by 45, 0, 360 and 230 degrees per
+instance and those steps are checked, as is the unnormalised `(4,5,7)` axis. Their
+per-frame BASE angles are time-dependent, are not derived, and the drawer takes them
+from its caller — `tunnel-vs-trace` says nothing about them.
+
+The gate exists now because there is something to compare. While the effect was only
+recorded and specified, a check would have asserted the recording against itself.
 
 ## Constants
 

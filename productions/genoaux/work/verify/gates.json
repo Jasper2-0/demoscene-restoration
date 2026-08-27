@@ -137,6 +137,22 @@
           "noskip"
         ]
       }
+    },
+    {
+      "name": "tunnel-vs-trace",
+      "note": "The tunnel drawer's instance placement against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently — when the effect was only recorded and specified, a check would have asserted the recording against itself, which is why it did not land earlier. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7; the rotation STEPS and the unnormalised (4,5,7) axis are checked against the recording; the rotation BASE angles are time-dependent, are not derived, and are NOT checked.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/tunnel-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-tunnel.json"
+      ],
+      "sabotage": {
+        "TUNNEL_TRACE_SABOTAGE": [
+          "onefreq",
+          "nophasestep",
+          "normaxis"
+        ]
+      }
     }
   ]
 }
