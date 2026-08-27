@@ -136,23 +136,60 @@ tools/winebox/fsoundstub/FSOUND.DLL
 # Nowhere's extracted pack: stevie's artwork, the .zeu scenes and the script,
 # all straight out of nowhere.stv. `work/unpack-stv.mjs` + `work/MANIFEST.sha256`
 # are committed, so the extraction is reproducible and verifiable without this
-# repo redistributing the payload. Same call as lapsus above: nothing ships
-# publicly yet, so it stays out until there is a publication decision — flip
-# this line and commit the files to match energia's unpacked/ if that changes.
+# repo redistributing the payload. The publication decision is now TAKEN, and it
+# changes nothing here: the payload still never enters this repo. It travels
+# work/unpacked/ -> the gitignored dist/ (scripts/build-nowhere.sh materialises
+# the symlinks below with `rsync -aL`) -> the separate threestate_nowhere Pages
+# repo. So these patterns stay exactly as they are.
 # Rehydrate: `node tools/fetch/originals.mjs nowhere` (or unzip
 # originals/threestate/3s-nowhere.zip), then
 # `node productions/nowhere/work/unpack-stv.mjs`.
 productions/nowhere/work/unpacked/
 # Nowhere's web tree symlinks the extracted pack in as its assets; the pack
-# itself is ignored above, so the link would dangle in a fresh clone. It is
-# recreated by `ln -s ../../work/unpacked/stv productions/nowhere/web/assets/stv
-# ...and the soundtrack, which is NOT inside nowhere.stv — it is a separate
-# file in the release zip. Recreate with
-# `ln -s ../../../../originals/threestate/3s-nowhere/sound.vic productions/nowhere/web/assets/sound.vic`.
-productions/nowhere/web/assets/sound.vic`
-# after unpack-stv.mjs runs.
+# itself is ignored above, so the link would dangle in a fresh clone. Recreate
+# it after unpack-stv.mjs runs:
+#   ln -s ../../work/unpacked/stv productions/nowhere/web/assets/stv
 productions/nowhere/web/assets/stv
 # ...and the soundtrack, which is NOT inside nowhere.stv — it is a separate
-# file in the release zip. Recreate with
-# `ln -s ../../../../originals/threestate/3s-nowhere/sound.vic productions/nowhere/web/assets/sound.vic`.
+# file in the release zip:
+#   ln -s ../../../../originals/threestate/3s-nowhere/sound.vic productions/nowhere/web/assets/sound.vic
 productions/nowhere/web/assets/sound.vic
+
+# state-of-mind: oracle build tree — regenerated from the pinned source zip
+# by productions/state-of-mind/work/oracle/build.sh
+productions/state-of-mind/work/oracle/build/
+# state-of-mind: golden frames — regenerated bit-exactly by
+# productions/state-of-mind/work/verify/gen-golden.sh
+productions/state-of-mind/work/verify/golden/
+# state-of-mind: the mind.dat extraction. The container is a plain
+# concatenation of the release's OWN artwork, meshes and music — 42 .jpg, 30
+# .gif, 10 .3ds, 2 .mp3 — so a public repo must not carry it. Nothing is lost
+# by holding it out: unpack.mjs WRITES the three small build inputs
+# scripts/build-state-of-mind.sh reads (ffx.json, sprites.json, lines.json)
+# from the pinned source, so they are derived, not extracted.
+#
+# This entry is the ONLY thing keeping the payload out. The pre-commit hook
+# catches files over 10 MB and MZ/hunk headers; every file here is small and
+# header-innocent, which is the exact blind spot that hook documents in its
+# own comment. Deleting this line ships somebody else's demo.
+#
+# Rehydrate: `node tools/fetch/originals.mjs state-of-mind` then
+# `node productions/state-of-mind/work/unpack.mjs` (verified by
+# work/MANIFEST.sha256).
+productions/state-of-mind/work/unpacked/
+
+# tribes: the container extraction. ENGINE.ARC / TRIBES.TP7 hold the release's
+# own artwork, scenes and music, so a public repo must not carry them, and the
+# whole tree is regenerable from the pinned originals:
+#   node tools/fetch/originals.mjs tribes && node productions/tribes/work/unpack.mjs
+productions/tribes/work/unpacked/
+# ...and the flat image of the LE executable's code object. `le.mjs --image`
+# applies the DOS4GW fixups and writes obj1 out raw, so this is 485 KB of
+# somebody else's relocated i386 — the same kind of artefact as
+# planet-potion's work/re/dbp/ above, and held out for the same reason: it
+# carries NO header the pre-commit guard can recognise (`file` calls it
+# "data") and it is comfortably under the 10 MB limit, so .gitignore is the
+# only thing stopping it. The DISASSEMBLY beside it is analysis and stays in,
+# as lapsus's and energia's disasm.asm do.
+# Rebuild: `node productions/tribes/work/tools/le.mjs <exe> --image final_obj1.bin`
+productions/tribes/work/re/disasm/*.bin
