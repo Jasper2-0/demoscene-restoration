@@ -53,6 +53,24 @@
      "perlayer"
     ]
    }
+  },
+  {
+   "name": "scene-clock",
+   "note": "A scene runs on its PART's clock, not the show's: sceneFrame = layer.param + (showMs - partStartMs) * 30/1000, from FUN_00406df0, which passes (float)(int)puVar5[1] + fStack_30 to the scene draw — puVar5[1] is the layer's own integer (the third field of its [part]/[addpart] block) and fStack_30 is the part's running time. TESTED WITHOUT AN ORACLE because none can exist here: node transforms reach GL as glMultMatrixf(POINTER), so +opengl shows no scene animation at all. Instead the two candidate clocks are compared against the DATA — every .HJB declares an nframes and all its keys lie inside 0..nframes, so a correct clock leaves layers inside their authored range and a wrong one does not: part-relative overruns 1 of 94 layers, absolute time overruns 91. The per-layer offset gets its own assertion because dropping it keeps everything in range and is invisible to the fit test; Cartoon.hjb (nframes 1000) appears in seventeen parts cycling param 700/600/500/400, each ~1.2 s part showing a different WINDOW of one animation. Genoaux exits 77 here on purpose: its part 0 begins at 0 with param 0, so the two clocks are the same number and it cannot separate them — which is exactly why the defect survived a whole campaign behind Genoaux's green gates.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/scene-clock.mjs",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/Data"
+   ],
+   "sabotage": {
+    "SCENE_CLOCK_SABOTAGE": [
+     "absolute",
+     "noparam",
+     "negparam",
+     "doublerate"
+    ]
+   }
   }
  ]
 }

@@ -31,6 +31,23 @@ import { drawScene, setCamera } from './scene.js';
 import { msToFrame, partAt } from './clock.js';
 import { textureKey } from './textures.js';
 
+/** The show time at which a part begins: the previous part's end, or 0 for the first. */
+export const partStart = (parts, index) => (index > 0 ? parts[index - 1].endMs : 0);
+
+/**
+ * The scene-track frame a layer is drawn at.
+ *
+ *     layer.param + (showMs - partStartMs) * 30/1000
+ *
+ * `FUN_00406df0` passes `(float)(int)puVar5[1] + fStack_30` to the scene draw:
+ * `puVar5[1]` is the layer's own integer — the third field of its `[part]` or
+ * `[addpart]` block — and `fStack_30` is the part's running time. Exported so
+ * `scene-clock.mjs` can test the rule without re-deriving it.
+ */
+export function sceneFrame(parts, index, layer, showMs) {
+  return (layer?.param ?? 0) + msToFrame(Math.max(0, showMs - partStart(parts, index)));
+}
+
 /**
  * Draw one frame.
  *
@@ -55,8 +72,31 @@ import { textureKey } from './textures.js';
 export function drawFrame(gl, script, showMs, deps) {
   const { width: w, height: h, textures, overlays, sceneOf, starMesh = null, only = null } = deps;
   const c = deps.counters ?? {};
-  const part = script.parts[partAt(script.parts, showMs)] ?? script.parts[script.parts.length - 1];
+  const partIndex = partAt(script.parts, showMs);
+  const part = script.parts[partIndex] ?? script.parts[script.parts.length - 1];
   if (!part) return;
+  // THE SCENE'S CLOCK IS THE PART'S, NOT THE SHOW'S, plus a per-layer offset.
+  //
+  //     sceneFrame = layer.param + (showMs - partStartMs) * 30/1000
+  //
+  // `FUN_00406df0` passes `(float)(int)puVar5[1] + fStack_30` to the scene draw:
+  // `puVar5[1]` is the LAYER's own integer — the third field of its `[part]` or
+  // `[addpart]` block, which script.js already keeps as `param` — and `fStack_30` is
+  // the part's running time.
+  //
+  // WHY IT MATTERS, AND WHY GENOAUX COULD NOT SHOW IT. Every `.HJB` is authored to a
+  // short per-scene `nframes` (Channel 5: Noise1 38, Station 120, Flower 160, Torso
+  // 500) and all its keys lie inside it. Driving a scene with the ABSOLUTE show frame
+  // — 3000 at 100 s — clamps every track at its last key within seconds, and the scene
+  // holds one pose for the rest of the show. Genoaux's part 0 begins at 0 and runs
+  // frames 0..4323 against scenes authored at nframes 4000, so for it the two are the
+  // same thing and it animated correctly throughout.
+  //
+  // THE OFFSET IS AN EDITING DEVICE, not a detail. Channel 5 uses `Cartoon.hjb`
+  // (nframes 1000) in seventeen parts, cycling param 700, 600, 500, 400 — each
+  // roughly 1.2-second part shows a different WINDOW of one animation. On absolute
+  // time all seventeen collapse to the same clamped pose.
+  const partMs = Math.max(0, showMs - partStart(script.parts, partIndex));
 
   // The frame head: full viewport, and the ONE colour clear.
   gl.viewport(0, 0, w, h);
@@ -82,7 +122,7 @@ export function drawFrame(gl, script, showMs, deps) {
     if (link.kind === 'scene') {
       const entry = sceneOf(link.scene);
       if (entry) {
-        const frame = msToFrame(showMs);
+        const frame = sceneFrame(script.parts, partIndex, link, showMs);
         setCamera(gl, entry.scene, frame, vp.w / vp.h);
         c.scenes = (c.scenes ?? 0) + 1;
         drawScene(gl, entry.scene, frame, {

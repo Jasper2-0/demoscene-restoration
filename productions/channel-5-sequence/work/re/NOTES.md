@@ -65,7 +65,7 @@ declined this one, so it rests on unrar alone. The manifest is the record.
 this production carries and never draws (it has no effects). `work/unpack.mjs` keeps
 only what `script.txt` names.
 
-## OPEN: every scene past the first part is FROZEN (2026-08-27)
+## RESOLVED: a scene runs on its PART's clock (2026-08-27)
 
 Reported by a viewer: *"later scenes are missing all their animation."* They are, and
 the cause is established even though the fix is not.
@@ -84,7 +84,31 @@ authored range and Genoaux animates correctly (t=30.0, 30.5 and 31.0 are three d
 frames). A production whose parts start at zero cannot distinguish absolute time from
 part-relative time. Channel 5's 92 parts can.
 
-**The rule is NOT yet derived, and is not guessed here.** Two candidates fit the
+**THE RULE, from `FUN_00406df0`:**
+
+    sceneFrame = layer.param + (showMs - partStartMs) * 30/1000
+
+The frame loop passes `(float)(int)puVar5[1] + fStack_30` to the scene draw:
+`puVar5[1]` is the layer's own integer — the third field of its `[part]` or
+`[addpart]` block, which `script.js` already kept as `param` — and `fStack_30` is the
+part's running time, held in the part record at `+0x18`.
+
+**The per-layer offset is an editing device.** `Cartoon.hjb` (nframes 1000) appears in
+seventeen parts cycling param **700, 600, 500, 400** — each ~1.2 s part shows a
+different WINDOW of one animation. On absolute time all seventeen collapse to the same
+clamped pose.
+
+**The fit, measured over all 94 layers**: part-relative + param leaves all but **1**
+inside its scene's authored range; absolute time overruns **91**. Gated by
+`scene-clock.mjs`, which compares the two hypotheses against the data rather than
+asserting the port equals itself — there can be no recording for this, because node
+transforms reach GL as `glMultMatrixf(POINTER)`.
+
+Genoaux's hashes are byte-identical before and after the change, which is the check
+that matters: for a production whose part 0 begins at 0 with param 0 the new rule
+reduces exactly to the old one.
+
+**Superseded, kept for the reasoning:** Two candidates fit the
 symptom — part-relative time (`(showMs - partStartMs) * 30/1000`) and absolute time
 wrapped (`showFrame mod nframes`) — and the data does not yet separate them:
 

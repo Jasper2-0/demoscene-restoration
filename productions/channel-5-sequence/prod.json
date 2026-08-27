@@ -71,7 +71,7 @@
   "status": {
     "web": "engineering",
     "pagesRepo": null,
-    "note": "Renders as the shared Haujobb runtime's second consumer, through the interface unmodified (METHOD.md's promotion rule). 92 parts, 94 layers, all scenes; 77 of them carry a title overlay. NO gate manifest yet: tools/winebox/ has never been run on morning.exe, so nothing here is checked against the original's own draw stream the way Genoaux's eleven gates are. OPEN: every scene past the first part is frozen — the port drives scenes with the ABSOLUTE show frame while each .HJB is authored to a short per-scene nframes (38..1410), so tracks clamp within seconds. Cause established, rule not yet derived; see work/re/NOTES.md. Measured 2026-08-27."
+    "note": "Renders as the shared Haujobb runtime's second consumer, through the interface unmodified (METHOD.md's promotion rule). 92 parts, 94 layers, all scenes; 77 of them carry a title overlay. NO gate manifest yet: tools/winebox/ has never been run on morning.exe, so nothing here is checked against the original's own draw stream the way Genoaux's eleven gates are. Scene animation RESOLVED: a scene runs on its part clock, sceneFrame = layer.param + partElapsed*30/1000 (FUN_00406df0), gated by scene-clock. Measured 2026-08-27."
   },
   "_confidence": {
     "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",

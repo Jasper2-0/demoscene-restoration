@@ -26,6 +26,7 @@
     "test:haujobb-blend": "node shared/haujobb/test/blend-vs-trace.mjs productions/genoaux/work/verify/oracle-blend.json productions/genoaux/work/unpacked/hjb_geno/Data productions/genoaux/work/unpacked/hjb_geno/Script.txt",
     "test:haujobb-camera": "node shared/haujobb/test/camera-vs-trace.mjs productions/genoaux/work/verify/oracle-camera.json",
     "test:haujobb-lighting": "node shared/haujobb/test/lighting-vs-trace.mjs productions/genoaux/work/verify/oracle-lighting.json productions/genoaux/work/unpacked/hjb_geno/Data productions/genoaux/work/unpacked/hjb_geno/Script.txt",
+    "test:haujobb-scene-clock": "node shared/haujobb/test/scene-clock.mjs productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt productions/channel-5-sequence/work/unpacked/hjb_ch5/Data",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",
