@@ -17,6 +17,7 @@
 // stub that is never called is indistinguishable from one that is broken.
 
 import { EFFECTS } from './script.js';
+import { perspective } from './scene.js';
 
 /** The render-texture size is hardcoded in the original's glCopyTexSubImage2D. */
 export const RENDER_TEXTURE = Object.freeze({ width: 512, height: 256 });
@@ -79,6 +80,11 @@ export const TUNNEL = Object.freeze({
   phaseStep: 0.4291845, freqLow: 0.7856145, freqHigh: 3.142458, mix: 0.5,
   radiusBase: 2000, radiusStep: 250, radiusOffset: 3000, radiusScale: 0.5,
   angleStep: [45, 0, 360, 230],
+  // The drawer sets its OWN projection and leaves MODELVIEW identity — it draws in
+  // view space rather than through the scene camera. Read out of the recorded
+  // projection matrix: fovY exactly 45 (which is _DAT_0043c8f8, the same constant
+  // that steps the per-instance rotation), near 0.1, far 10000.
+  fov: 45, near: 0.1, far: 10000,
 });
 
 /** The world position of one instance, in the effect's own space. */
@@ -97,9 +103,18 @@ export function tunnelPlacement(ring, i, timePhase = 0) {
  * Draw the tunnel. `mesh` is STAR.OB3 as a MiniGL mesh; without one the effect
  * declines rather than drawing nothing invisibly.
  */
-export function drawTunnel(gl, { mesh, texture, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
+export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
   if (!mesh) return false;
   const T = TUNNEL;
+  // Its own projection, identity modelview. With the base at z=+36000 and rings
+  // stepping -600, only the slice that lands within [near, far] is visible — about
+  // seventeen of the hundred and twenty. The rest are clipped, as they are in the
+  // original.
+  gl.matrixMode(gl.PROJECTION);
+  gl.loadIdentity();
+  gl.multMatrix(perspective(T.fov, aspect, T.near, T.far));
+  gl.matrixMode(gl.MODELVIEW);
+  gl.loadIdentity();
   if (texture != null) { gl.enableTexture(true); gl.bindTexture(texture); }
   gl.enableBlend(true);
   gl.blendFunc(770, 770);            // GL_SRC_ALPHA, GL_SRC_ALPHA — unusual, and what it asks for
@@ -134,9 +149,16 @@ export function drawTunnel(gl, { mesh, texture, timePhase = 0, rotationBase = [0
  * Draw one `[addeffect]` link. Returns false when the effect is known but not yet
  * written, so a caller can leave the layer alone rather than approximate it.
  */
-export function drawEffect(gl, effect, { textureOf = () => null } = {}) {
+export function drawEffect(gl, effect, { textureOf = () => null, starMesh = null, timePhase = 0, rotationBase, aspect } = {}) {
   switch (EFFECTS[String(effect.name).toLowerCase()]) {
+    case 4: return drawTunnel(gl, {
+      mesh: starMesh, texture: textureOf(effect.texture), timePhase, rotationBase, aspect,
+      // [addeffect] tunnel / Star.jpg / 0 / 90 / 85 — p2 and p3 are the effect's own
+      // speed and a third parameter whose use is stored but unverified, so neither is
+      // wired in here rather than being guessed at.
+      scale: 1,
+    });
     case 6: return renderToTexture(gl, textureOf(effect.texture));
-    default: return false;             // tunnel, droid3, griddistord2/3 — specified, not drawn
+    default: return false;             // droid3, griddistord2/3 — specified, not drawn
   }
 }

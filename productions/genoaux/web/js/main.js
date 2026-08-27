@@ -21,7 +21,8 @@
 import { MiniGL } from './shared/minigl.js';
 import { parseHjb } from './shared/hjb.js';
 import { parseScript } from './shared/script.js';
-import { buildGeometry, vertexNormals, usesTexGen } from './shared/mesh.js';
+import { buildGeometry, vertexNormals, usesTexGen, ob3Geometry } from './shared/mesh.js';
+import { parseOb3 } from './shared/ob3.js';
 import { drawScene, setCamera } from './shared/scene.js';
 import { createShowClock, msToFrame, partAt } from './shared/clock.js';
 import { drawEffect, RENDER_TEXTURE } from './shared/effects.js';
@@ -119,6 +120,14 @@ async function boot() {
     scenes.set(name.toLowerCase(), { scene, meshes });
   }
 
+  // STAR.OB3 — the geometry `tunnel` replays 480 times a frame. It is shared
+  // byte-identically across five of the nine productions.
+  let starMesh = null;
+  try {
+    const g = ob3Geometry(parseOb3(await loadBytes('assets/data/STAR.OB3'), { source: 'STAR.OB3' }));
+    starMesh = gl.createMesh({ positions: g.positions, uvs: [g.uvs], indices: g.indices });
+  } catch (e) { status(`STAR.OB3: ${e.message}`); }
+
   status('');
   const audio = new Audio(`assets/data/${script.music.file}`);
   audio.preload = 'auto';
@@ -163,7 +172,15 @@ async function boot() {
         // drawEffect returns false for an effect that is specified but not written —
         // tunnel among them. The layer is then left alone rather than approximated,
         // so what is missing is missing rather than wrong.
-        const did = drawEffect(gl, link, { textureOf: (name) => textures.get(textureKey(name)) ?? null });
+        const did = drawEffect(gl, link, {
+          textureOf: (name) => textures.get(textureKey(name)) ?? null,
+          starMesh,
+          // The tunnel's time phase advances with the show. Its ROTATION BASES are
+          // time-dependent and underived (see effects.js), so they are left at rest
+          // rather than invented — the starfield will place correctly and not spin.
+          timePhase: (showMs / 1000) * 0.1,
+          aspect: vp.w / vp.h,
+        });
         if (did) drawn.effects++; else drawn.effectsSkipped++;
       }
       gl.popMatrix();

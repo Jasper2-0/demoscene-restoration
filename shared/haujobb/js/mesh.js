@@ -62,20 +62,28 @@ export function cornerStream(mesh) {
  * demand it; there is no index buffer worth building, since almost every vertex is
  * split anyway.
  *
- * @returns {{positions:Float32Array, uvs:Float32Array, count:number}}
+ * INDICES ARE THE IDENTITY, and they are built anyway. Every corner is its own
+ * vertex here, so the index buffer is 0..n−1 and carries no information — but MiniGL's
+ * retained path draws with `drawElements` and will not synthesise one, so a mesh
+ * without it binds no element array and silently draws nothing.
+ *
+ * @returns {{positions:Float32Array, uvs:Float32Array, indices:Uint16Array|Uint32Array, count:number}}
  */
 export function buildGeometry(mesh) {
   const corners = cornerStream(mesh);
   const positions = new Float32Array(corners.length * 3);
   const uvs = new Float32Array(corners.length * 2);
+  const indices = corners.length <= 65536
+    ? new Uint16Array(corners.length) : new Uint32Array(corners.length);
   for (const [i, c] of corners.entries()) {
     positions[i * 3] = mesh.verts[c.v * 3];
     positions[i * 3 + 1] = mesh.verts[c.v * 3 + 1];
     positions[i * 3 + 2] = mesh.verts[c.v * 3 + 2];
     uvs[i * 2] = c.u;
     uvs[i * 2 + 1] = c.t;
+    indices[i] = i;
   }
-  return { positions, uvs, count: corners.length };
+  return { positions, uvs, indices, count: corners.length };
 }
 
 /**
@@ -119,4 +127,35 @@ export function vertexNormals(mesh) {
     out[i * 3] = x / L; out[i * 3 + 1] = y / L; out[i * 3 + 2] = z / L;
   }
   return out;
+}
+
+/**
+ * Expand a parsed `.OB3` the same way `buildGeometry` expands a `.HJB` mesh.
+ *
+ * `.OB3` carries its UVs on the face corner too, and its V IS flipped relative to GL
+ * — the reader already applies that, and it is the format's convention rather than a
+ * bug to correct. Positions are `s16`, used as-is: the engine scales them with the
+ * modelview, not at load.
+ *
+ * STAR.OB3 is 12 vertices and 6 faces, and `tunnel` replays it 480 times a frame.
+ */
+export function ob3Geometry(ob3) {
+  const n = ob3.nfaces * 3;
+  const positions = new Float32Array(n * 3);
+  const uvs = new Float32Array(n * 2);
+  const indices = new Uint16Array(n);
+  let k = 0;
+  for (const face of ob3.faces) {
+    for (let c = 0; c < 3; c++) {
+      const v = face.v[c];
+      positions[k * 3] = ob3.verts[v * 3];
+      positions[k * 3 + 1] = ob3.verts[v * 3 + 1];
+      positions[k * 3 + 2] = ob3.verts[v * 3 + 2];
+      uvs[k * 2] = face.uv[c * 2];
+      uvs[k * 2 + 1] = face.uv[c * 2 + 1];
+      indices[k] = k;
+      k++;
+    }
+  }
+  return { positions, uvs, indices, count: n };
 }

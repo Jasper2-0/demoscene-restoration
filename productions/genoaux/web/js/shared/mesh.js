@@ -128,3 +128,34 @@ export function vertexNormals(mesh) {
   }
   return out;
 }
+
+/**
+ * Expand a parsed `.OB3` the same way `buildGeometry` expands a `.HJB` mesh.
+ *
+ * `.OB3` carries its UVs on the face corner too, and its V IS flipped relative to GL
+ * — the reader already applies that, and it is the format's convention rather than a
+ * bug to correct. Positions are `s16`, used as-is: the engine scales them with the
+ * modelview, not at load.
+ *
+ * STAR.OB3 is 12 vertices and 6 faces, and `tunnel` replays it 480 times a frame.
+ */
+export function ob3Geometry(ob3) {
+  const n = ob3.nfaces * 3;
+  const positions = new Float32Array(n * 3);
+  const uvs = new Float32Array(n * 2);
+  const indices = new Uint16Array(n);
+  let k = 0;
+  for (const face of ob3.faces) {
+    for (let c = 0; c < 3; c++) {
+      const v = face.v[c];
+      positions[k * 3] = ob3.verts[v * 3];
+      positions[k * 3 + 1] = ob3.verts[v * 3 + 1];
+      positions[k * 3 + 2] = ob3.verts[v * 3 + 2];
+      uvs[k * 2] = face.uv[c * 2];
+      uvs[k * 2 + 1] = face.uv[c * 2 + 1];
+      indices[k] = k;
+      k++;
+    }
+  }
+  return { positions, uvs, indices, count: n };
+}
