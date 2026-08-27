@@ -80,6 +80,24 @@ export const TUNNEL = Object.freeze({
   phaseStep: 0.4291845, freqLow: 0.7856145, freqHigh: 3.142458, mix: 0.5,
   radiusBase: 2000, radiusStep: 250, radiusOffset: 3000, radiusScale: 0.5,
   angleStep: [45, 0, 360, 230],
+  // EACH RING IS TWISTED RELATIVE TO THE ONE BEFORE IT, and this was missing until
+  // it was measured. The angle of rotation k on ring r, instance i, is
+  //
+  //     base[k] + angleStep[k] * (i + angleRingPhase[k] * r)
+  //
+  // so the ring contributes on the same scale as the instance index. Measured over
+  // 14,735 ring-to-ring gaps across all 123 recorded frames, the per-ring steps are
+  // 19.31329, 0, 838.80078 and 535.89844 degrees, constant to float32 precision;
+  // dividing by angleStep gives 0.4291842, 0, 2.3300022 and 2.3299932.
+  //
+  // Rotations 2 and 3 share 2.33 exactly (2.33 x 360 = 838.8, 2.33 x 230 = 535.9).
+  // Rotation 0's multiplier is `phaseStep` — the SAME constant that advances the
+  // translation phase per ring, agreeing to seven digits, which is as far as float32
+  // carries at these magnitudes. Treating them as one constant is an inference from
+  // that agreement, not something read out of the binary; the gate checks the
+  // measured steps, so if they are ever two constants the gate says so rather than
+  // this comment being quietly wrong.
+  angleRingPhase: [0.4291845, 0, 2.33, 2.33],
   // The drawer sets its OWN projection and leaves MODELVIEW identity — it draws in
   // view space rather than through the scene camera. Read out of the recorded
   // projection matrix: fovY exactly 45 (which is _DAT_0043c8f8, the same constant
@@ -103,6 +121,21 @@ export function tunnelPlacement(ring, i, timePhase = 0) {
  * Draw the tunnel. `mesh` is STAR.OB3 as a MiniGL mesh; without one the effect
  * declines rather than drawing nothing invisibly.
  */
+/**
+ * The angle of the tunnel's rotation `k` for ring `r`, instance `i`.
+ *
+ *     base[k] + angleStep[k] * (i + angleRingPhase[k] * r)
+ *
+ * The ring term is what twists each ring against the one before it. Without it the
+ * 120 rings sit rotationally aligned and the tunnel reads as a corridor of identical
+ * slices rather than a spiral — a difference no placement check catches, because
+ * every instance is still exactly where the original put it.
+ *
+ * `base` is supplied by the caller and is not derived; see drawTunnel.
+ */
+export const tunnelAngle = (k, ring, i, base = [0, 90, 0, 0]) =>
+  base[k] + TUNNEL.angleStep[k] * (i + TUNNEL.angleRingPhase[k] * ring);
+
 export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
   if (!mesh) return false;
   const T = TUNNEL;
@@ -129,10 +162,10 @@ export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, r
       const [x, y, z] = tunnelPlacement(ring, i, timePhase);
       gl.pushMatrix();
       gl.translate(x, y, z);
-      gl.rotate(rotationBase[0] + i * T.angleStep[0], 0, 0, 1);
-      gl.rotate(90, 0, 1, 0);
-      gl.rotate(rotationBase[2] + i * T.angleStep[2], 0, 0, 1);
-      gl.rotate(rotationBase[3] + i * T.angleStep[3], 4, 5, 7);
+      gl.rotate(tunnelAngle(0, ring, i, rotationBase), 0, 0, 1);
+      gl.rotate(rotationBase[1], 0, 1, 0);          // a constant 90; step and ring phase are both 0
+      gl.rotate(tunnelAngle(2, ring, i, rotationBase), 0, 0, 1);
+      gl.rotate(tunnelAngle(3, ring, i, rotationBase), 4, 5, 7);
       gl.scale(scale, scale, scale);
       gl.drawMesh(mesh);
       gl.popMatrix();

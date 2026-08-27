@@ -217,6 +217,48 @@ section below. The engine's full registry is
 a Genoaux port needs only its two, but the shared runtime will grow the rest as
 its siblings land.
 
+## The tunnel's per-ring twist (2026-08-27)
+
+Each instance carries four rotations, in this order:
+
+| k | axis | per-instance step | per-ring twist |
+|---|---|---|---|
+| 0 | (0, 0, 1) | 45 | 19.31329 |
+| 1 | (0, 1, 0) | 0 — a constant 90 | 0 |
+| 2 | (0, 0, 1) | 360 | 838.80078 |
+| 3 | (4, 5, 7), unnormalised | 230 | 535.89844 |
+
+so the angle is `base[k] + angleStep[k] * (i + angleRingPhase[k] * ring)`.
+
+Dividing the twist by the step gives 0.4291842, 0, 2.3300022, 2.3299932. Rotations 2
+and 3 share **2.33** exactly (2.33 x 360 = 838.8, 2.33 x 230 = 535.9). Rotation 0's
+multiplier agrees with `phaseStep` — the constant that advances the *translation*
+phase per ring — to seven digits, which is as far as float32 carries at these
+magnitudes; treating them as one constant is an inference from that agreement, not a
+value read out of the binary.
+
+Measured over **14,735 ring-to-ring gaps across all 123 recorded frames**, constant
+to float32 precision in every one. Not taken from the decompile: Ghidra's x87 tracking
+collapses in `FUN_00404650` — it emits a zero-argument `glRotatef` and a seven-argument
+one, and the operands are `CONCAT44` soup. The immediate constants are still legible
+there (`0x42b40000` = 90, `0x40800000/0x40a00000/0x40e00000` = the 4/5/7 axis) and
+they agree, which is the only use made of it.
+
+**Why nothing caught this.** The twist was missing for as long as the drawer existed,
+and `tunnel-vs-trace` was clean at a 6e-7 placement residual the whole time: every
+instance sat exactly where the original put it, while all 120 rings were rotationally
+aligned. A placement check cannot see a rotation. The gate now asserts the
+ring-to-ring twist as its own constraint, with a `noringtwist` sabotage mode that
+reproduces exactly this failure — perfect translations, wrong picture.
+
+**Still open: the per-frame base.** One number per rotation per frame. It is not
+aliased the way the fitted translation phase is (which is only recoverable modulo the
+period 7.9976), so the recording's rotation angles actually carry *more* time
+information than its translations do. Recovering the rule needs the constants read
+out of clean disassembly rather than fitted from an aliased phase — 14 sampled frames
+gave a 1593-degree residual against a linear model, which is a statement about the
+model, not about noise.
+
 ## The fullscreen overlay — the end titles (2026-08-27)
 
 Part 2's fifth `[part]` field names `End_Titles` instead of `standard`, and that is

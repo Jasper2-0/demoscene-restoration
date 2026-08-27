@@ -141,7 +141,7 @@
   },
   {
    "name": "tunnel-vs-trace",
-   "note": "The tunnel drawer's instance placement against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently — when the effect was only recorded and specified, a check would have asserted the recording against itself, which is why it did not land earlier. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7; the rotation STEPS and the unnormalised (4,5,7) axis are checked against the recording; the rotation BASE angles are time-dependent, are not derived, and are NOT checked.",
+   "note": "The tunnel drawer's instance placement AND per-ring rotation against the original's own recorded stream. This gate was CIRCULAR until effects.js could compute the placement independently. The time phase is fitted, not assumed: one unknown against 8 rings x 4 instances x 3 components. Translations come from constants read out of the binary and reproduce the recording to a relative 6e-7. The rotation STEPS (45, 0, 360, 230), the PER-RING TWIST (19.31329, 0, 838.80078, 535.89844 degrees, measured over 14,735 gaps across all 123 recorded frames) and the unnormalised (4,5,7) axis are all checked. The rotation BASE angles are time-dependent, are not derived, and are NOT checked. The ring twist is a separate assertion for a reason: it was missing for as long as the drawer existed while this gate stayed clean at 6e-7, because a placement check cannot see a rotation — every instance was exactly where the original put it while all 120 rings sat aligned. The noringtwist sabotage reproduces that defect precisely: perfect translations, wrong picture.",
    "cmd": [
     "node",
     "shared/haujobb/test/tunnel-vs-trace.mjs",
@@ -151,7 +151,8 @@
     "TUNNEL_TRACE_SABOTAGE": [
      "onefreq",
      "nophasestep",
-     "normaxis"
+     "normaxis",
+     "noringtwist"
     ]
    }
   },

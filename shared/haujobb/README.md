@@ -198,11 +198,20 @@ invoked by a shipped show; `render2texture` and `tunnel` are done, and `droid3`,
 remaining 11 are **measured dead** in every binary that carries them, and that
 question is closed rather than open.
 
-**The tunnel's rotation base angles.** The steps (45, 0, 360, 230) and the
-unnormalised `(4, 5, 7)` axis are checked against the recording; the per-frame bases
-are time-dependent, are not derived, and are supplied by the caller. Genoaux holds
-them at rest, so its starfield places correctly and does not spin. A guess would
-score better and be less honest.
+**The tunnel's rotation base angles.** The steps (45, 0, 360, 230), the per-ring
+twist (0.4291845, 0, 2.33, 2.33) and the unnormalised `(4, 5, 7)` axis are all checked
+against the recording. What remains is the per-frame **base**, one number per
+rotation: it is time-dependent, is supplied by the caller, and is not derived.
+Genoaux holds it at rest, so its starfield places and twists correctly and does not
+spin. A guess would score better and be less honest.
+
+The per-ring twist is worth a note as a *method* failure, not just a missing feature.
+It was absent for as long as the tunnel has existed, and the placement gate was clean
+at 6e-7 throughout — every instance was exactly where the original put it while all
+120 rings sat rotationally aligned. **A placement check cannot see a rotation.** The
+gate now asserts the ring-to-ring twist separately, with a sabotage mode
+(`noringtwist`) that reproduces the defect precisely: perfect translations, wrong
+picture.
 
 **A confirmed reference capture.** `prod.json`'s `captures[0]` is still an unfetched
 candidate with a null `sha256`, so nothing here has a correlation score against real
