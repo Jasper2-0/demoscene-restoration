@@ -18,9 +18,11 @@
 // site read tracked files only, and this script exists to reproduce and check them
 // rather than to be a build dependency.
 //
-// ONLY WHAT THE SHOW LOADS is kept: the 17 scenes and 37 textures `script.txt` names.
-// Eight further scenes and several images sit in the sources unused, and the mp3 is
-// gitignored the way every other production's soundtrack is.
+// ONLY WHAT THE SHOW LOADS is kept: the 17 scenes, 37 textures and the soundtrack
+// `script.txt` names. Eight further scenes and several images sit in the sources
+// unused. The mp3 is written into the tree — a checkout without it plays silence and
+// gives the show clock nothing to anchor to — but gitignored, the way every other
+// production's soundtrack is.
 //
 // Writes work/MANIFEST.sha256 over the result.
 import { createHash } from 'node:crypto';
@@ -72,6 +74,14 @@ for (const [dir, names] of [[join(tree, 'Data'), readdirSync(join(tree, 'Data'))
 
 const wanted = new Set();
 for (const n of s.scenes) wanted.add(n.toLowerCase());
+// The soundtrack too. It is gitignored like every other production's, so it does not
+// enter git — but it has to be IN the tree, or a local checkout plays silence and the
+// show clock has nothing to anchor to.
+if (s.music?.file) {
+  const hit = [...pool.keys()].find((f) => f === s.music.file.toLowerCase());
+  if (!hit) throw new Error(`${s.music.file} is named by the script and is in neither source`);
+  wanted.add(hit);
+}
 for (const t of s.textures) {
   const hit = [...pool.keys()].find((f) => key(f) === key(t.name));
   if (!hit) throw new Error(`${t.name} is named by the script and is in neither source`);
@@ -94,6 +104,18 @@ for (const lower of [...wanted].sort()) {
   add(join('Data', src.split('/').pop()), readFileSync(src));
 }
 rmSync(rarTmp, { recursive: true, force: true });
+
+// The real filenames, verbatim, for the page to resolve against. script.txt asks for
+// `loading.jpg` and `station.hjb` while the archives hold `Loading.jpg` and
+// `Station.HJB`; Windows did not care and HTTP does. See shared/haujobb/js/assets.js.
+const shipped = readdirSync(dataOut).sort();
+const lower = new Set();
+for (const n of shipped) {
+  const k = n.toLowerCase();
+  if (lower.has(k)) throw new Error(`${n} collides with another entry differing only by case — resolution would depend on directory order`);
+  lower.add(k);
+}
+writeFileSync(join(outputDir, 'index.json'), JSON.stringify({ data: shipped }, null, 1) + '\n');
 
 writeFileSync(join(workDir, 'MANIFEST.sha256'), manifest.sort((a, b) => a.slice(66) < b.slice(66) ? -1 : 1).join('\n') + '\n');
 console.log(`unpack: ${manifest.length} file(s) into unpacked/hjb_ch5/, manifest written`);

@@ -1,0 +1,24 @@
+{
+ "production": "channel-5-sequence",
+ "note": "Channel 5's first gate. It is HERMETIC — it reads only tracked files: script.txt and the extracted tree under work/unpacked/hjb_ch5/. There is NO draw-stream oracle for this production: tools/winebox/ has never produced a usable recording of morning.exe (it emits 1,026,507 GL calls of display-list compilation and then exactly two frames before shutting down, and a 330-second window gives a byte-identical log, so the window is not the cause). Until that is solved, nothing here is checked against the original's own draw stream the way Genoaux's twelve gates are, and this manifest says so rather than implying coverage it does not have.",
+ "gates": [
+  {
+   "name": "assets-resolve",
+   "note": "Every name script.txt asks for must reach a file over HTTP. The engine ran on a case-insensitive filesystem: the script asks for loading.jpg, Black.hjb and station.hjb while the archives hold Loading.jpg, Black.HJB and Station.HJB. On Windows all of them open; over HTTP all of them 404, and the first kills the page before it draws a pixel — which is how this was found, by someone opening the page in a browser. 27 of the 71 scripted names across the two ported productions needed case folding. Every local check had passed, because macOS APFS is case-insensitive and so was the test server built on it; boot-check.mjs is now case-sensitive on purpose and reports miscased requests separately, and this is the hermetic half so a fresh clone catches it with no browser. The check is EXACT-CASED deliberately: it does not ask whether some file matches ignoring case — that is the question the broken version already answered yes to — it asks whether the string the page puts in a URL equals a real directory entry byte for byte. It also verifies index.json against the directory first, so a stale index is distinguishable from a resolver bug.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/assets-resolve.mjs",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/Data",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/index.json"
+   ],
+   "sabotage": {
+    "ASSETS_RESOLVE_SABOTAGE": [
+     "nofold",
+     "stale",
+     "lowercase"
+    ]
+   }
+  }
+ ]
+}

@@ -33,6 +33,7 @@ import { parseScript } from './shared/script.js';
 import { buildGeometry, vertexNormals, usesTexGen } from './shared/mesh.js';
 import { createShowClock, partAt } from './shared/clock.js';
 import { loadTextures } from './shared/textures.js';
+import { createAssetResolver } from './shared/assets.js';
 import { drawFrame } from './shared/show.js';
 
 const params = new URLSearchParams(location.search);
@@ -75,16 +76,24 @@ async function boot() {
   // Textures, in the script's own order. Scene textures upload BOTTOM-UP and
   // `fullscreen` entries become four overlay tiles instead — both conventions live in
   // shared/haujobb/js/textures.js, together, because they must not drift apart.
+  // The engine ran on a case-insensitive filesystem and HTTP does not: Script.txt
+  // asks for `Black.hjb` where the archive holds `Black.HJB`. index.json carries the
+  // real filenames and the resolver maps to them — see shared/haujobb/js/assets.js
+  // for how long that went unnoticed and why.
+  const index = JSON.parse(await loadText('assets/index.json'));
+  const resolve = createAssetResolver(index.data);
+  const asset = (name) => `assets/data/${resolve(name)}`;
+
   status('decoding textures');
   const { textures, overlays } = await loadTextures(gl, script, {
-    loadImage: (name) => loadImage(`assets/data/${name}`),
+    loadImage: (name) => loadImage(asset(name)),
     canvas: () => document.createElement('canvas'),
   });
 
   status('reading scenes');
   const scenes = new Map();
   for (const name of script.scenes) {
-    const bytes = await loadBytes(`assets/data/${name}`);
+    const bytes = await loadBytes(asset(name));
     const scene = parseHjb(bytes, { source: name });
     // One retained mesh per node, built once. The engine compiles a display list at
     // load and replays it; createMesh is the same idea with the same lifetime.
@@ -120,7 +129,7 @@ async function boot() {
   // about the runtime — `drawn.effects` staying 0 is the assertion.
 
   status('');
-  const audio = new Audio(`assets/data/${script.music.file}`);
+  const audio = new Audio(asset(script.music.file));
   audio.preload = 'auto';
   const muted = flag('mute') || headless;
 

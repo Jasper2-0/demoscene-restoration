@@ -112,7 +112,7 @@ const PACKAGES = {
   // the script reader are each driven by a production that leans on them.
   haujobb: {
     source: 'shared/haujobb/js',
-    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js', 'show.js'],
+    files: ['hjb.js', 'ob3.js', 'script.js', 'track.js', 'mesh.js', 'scene.js', 'clock.js', 'effects.js', 'textures.js', 'show.js', 'assets.js'],
     targets: [
       'productions/genoaux/web/js/shared',
       'productions/channel-5-sequence/web/js/shared',

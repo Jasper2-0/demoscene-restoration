@@ -112,8 +112,10 @@ productions/*/work/verify/*
 # what tools/smoke-prod.mjs exists to catch.
 productions/genoaux/web/assets/data
 productions/genoaux/web/assets/Script.txt
+productions/genoaux/web/assets/index.json
 productions/channel-5-sequence/web/assets/data
 productions/channel-5-sequence/web/assets/Script.txt
+productions/channel-5-sequence/web/assets/index.json
 
 # Soundtracks stay out, as every other production's does: 1.9 MB of mp3 that the
 # originals already carry and the manifest already pins.

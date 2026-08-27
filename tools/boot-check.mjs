@@ -33,12 +33,47 @@ const MIME = { '.html':'text/html', '.js':'text/javascript', '.mjs':'text/javasc
   '.json':'application/json', '.jpg':'image/jpeg', '.png':'image/png', '.mp3':'audio/mpeg',
   '.txt':'text/plain', '.hjb':'application/octet-stream', '.ob3':'application/octet-stream' };
 const missing = [];
+const miscased = [];
+
+// THIS SERVER IS CASE-SENSITIVE ON PURPOSE, and macOS is why. APFS is
+// case-INsensitive by default, so `fs.readFile` happily returns `Loading.jpg` for a
+// request for `loading.jpg` — while GitHub Pages, and every Linux host, returns 404.
+// A page can therefore pass every local check and be broken for every viewer. That is
+// not hypothetical: both Haujobb productions asked for `.hjb` where the files are
+// `.HJB`, 25 names across the two, and nothing here could see it until this existed.
+//
+// So each path component is compared against the real directory entry, and a request
+// whose casing does not match is a 404 with its own list — "you asked for the wrong
+// name" is a different defect from "the file is not there", and they want different
+// fixes.
+function resolveExact(rel) {
+  let dir = ROOT;
+  const parts = rel.split('/').filter((x) => x && x !== '.');
+  for (const [i, want] of parts.entries()) {
+    let entries;
+    try { entries = fs.readdirSync(dir); } catch { return { ok: false, why: 'missing' }; }
+    if (!entries.includes(want)) {
+      const hit = entries.find((e) => e.toLowerCase() === want.toLowerCase());
+      return { ok: false, why: hit ? 'miscased' : 'missing', actual: hit };
+    }
+    dir = path.join(dir, want);
+    if (i === parts.length - 1) return { ok: true, file: dir };
+  }
+  return { ok: false, why: 'missing' };
+}
+
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\//, '') || 'index.html';
-  const file = path.join(ROOT, rel);
-  fs.readFile(file, (err, buf) => {
+  const hit = resolveExact(rel);
+  if (!hit.ok) {
+    if (hit.why === 'miscased') miscased.push(`${rel} -> the file is named ${hit.actual}`);
+    else missing.push(rel);
+    res.writeHead(404); res.end('no');
+    return;
+  }
+  fs.readFile(hit.file, (err, buf) => {
     if (err) { missing.push(rel); res.writeHead(404); res.end('no'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] ?? 'application/octet-stream' });
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(hit.file).toLowerCase()] ?? 'application/octet-stream' });
     res.end(buf);
   });
 });
@@ -73,7 +108,8 @@ const info = await page.evaluate(() => ({
 }));
 console.log(JSON.stringify(info, null, 1));
 if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors.slice(0,5)) console.log('  ' + e); }
-if (missing.length) { console.log('404s:', [...new Set(missing)].slice(0,8)); }
+if (missing.length) { if (miscased.length) console.log('MISCASED (404 on a case-sensitive host):', miscased);
+console.log('404s:', [...new Set(missing)].slice(0,8)); }
 const interesting = logs.filter(l => !/^log: $/.test(l)).slice(0,6);
 if (interesting.length) { console.log('CONSOLE:'); for (const l of interesting) console.log('  ' + l); }
 await page.screenshot({ path: process.argv[3] });

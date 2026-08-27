@@ -21,7 +21,7 @@
 // Writes work/MANIFEST.sha256 over the extracted tree.
 import { createHash } from 'node:crypto';
 import { inflateRawSync } from 'node:zlib';
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, rmSync, readdirSync } from 'node:fs';
 import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -121,6 +121,20 @@ for (let i = 0; i < entryCount; i++) {
 
 written.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
 const rel = `unpacked${sep}hjb_geno${sep}`;
+// The real filenames, verbatim, for the page to resolve against. Script.txt asks for
+// `allwhite.jpg` and `Black.hjb` while the archive holds `AllWhite.jpg` and
+// `Black.HJB`; Windows did not care and HTTP does. See shared/haujobb/js/assets.js.
+{
+  const shipped = readdirSync(join(outputDir, 'Data')).sort();
+  const lower = new Set();
+  for (const n of shipped) {
+    const k = n.toLowerCase();
+    if (lower.has(k)) throw new Error(`${n} collides with another entry differing only by case — resolution would depend on directory order`);
+    lower.add(k);
+  }
+  writeFileSync(join(outputDir, 'index.json'), JSON.stringify({ data: shipped }, null, 1) + '\n');
+}
+
 writeFileSync(
   join(workDir, 'MANIFEST.sha256'),
   written.map(([n, h]) => `${h}  ${rel}${n.split('/').join(sep)}`).join('\n') + '\n',
