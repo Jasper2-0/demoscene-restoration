@@ -43,6 +43,29 @@ ported with the runtime as it stands — Liquid cannot, because the three remain
 drawers in the whole family (`droid3`, `griddistord2`, `griddistord3`) are all its and
 none is written.
 
+## MEASURED: it renders, on the runtime unmodified
+
+Not "portable in principle" — driven. A scratch page (Channel 5's, with only the
+adapter id changed) pointed at the extracted assets loads all 41 scenes and 35
+non-fullscreen textures and draws:
+
+| t | lit pixels | glError | 404s | miscased |
+|---|---|---|---|---|
+| 20 s | 142,862 | 0 | none | none |
+| 60 s | 183,166 | 0 | none | none |
+| 150 s | 143,642 | 0 | none | none |
+| 250 s | 181,867 | 0 | none | none |
+
+At 150 s it is a cityscape flying through a golden organic tunnel, letterboxed. This is
+the **third** production through `shared/haujobb` with no change to it — after Genoaux
+and Channel 5, and past the point where the interface was corrected twice by its second
+consumer.
+
+**Nothing is committed for it yet.** The scratch tree is 15 MB, 4.5 MB of that the mp3
+which would be gitignored as every other soundtrack is, leaving ~11 MB of assets — a
+larger payload than Genoaux's 1.4 MB or Channel 5's 6.9 MB, and worth being deliberate
+about rather than adding unattended. The measurement above needs none of it.
+
 ## Why 273 parts matters beyond size
 
 The show clock re-anchors **only** at a part boundary, and then only if ten seconds have

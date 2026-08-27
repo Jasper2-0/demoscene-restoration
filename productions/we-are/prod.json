@@ -67,7 +67,7 @@
   "status": {
     "web": "none",
     "pagesRepo": null,
-    "note": "Reading half established 2026-08-28 and this is the next PORTABLE production: acebox extracts 94 files from the appended ACE, every one CRC-clean; 273 parts / 667 layers / 41 scenes (all parse) / 50 textures, 0 warnings, nothing missing. Its ONLY effect is render2texture (19 uses), which is implemented and gated — Liquid by contrast needs the three unwritten drawers. 273 parts over 310 s also makes it the sharpest test of both the clock re-anchor rule and the part-relative scene clock."
+    "note": "Reading half established 2026-08-28 and this is the next PORTABLE production: acebox extracts 94 files from the appended ACE, every one CRC-clean; 273 parts / 667 layers / 41 scenes (all parse) / 50 textures, 0 warnings, nothing missing. MEASURED to render on the runtime unmodified (scratch page + extracted assets: 41 scenes, 35 textures, 4 sampled instants, no GL error, no 404s) — the THIRD production through shared/haujobb with no change to it. Assets not committed: ~11 MB after the gitignored mp3, worth a deliberate decision. Its ONLY effect is render2texture (19 uses), which is implemented and gated — Liquid by contrast needs the three unwritten drawers. 273 parts over 310 s also makes it the sharpest test of both the clock re-anchor rule and the part-relative scene clock."
   },
   "_confidence": {
     "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
