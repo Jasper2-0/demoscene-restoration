@@ -1,0 +1,87 @@
+{
+  "schema": 1,
+  "slug": "art",
+  "title": "Art",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2000-08-05",
+  "party": {
+    "name": "Assembly 2000",
+    "compo": "Combined Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 230,
+    "pouet": 125
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/230/",
+    "pouet": "https://www.pouet.net/prod.php?which=125",
+    "youtube": "https://www.youtube.com/watch?v=Kj2BNGvh8aQ"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code",
+      "note": "3d engine"
+    },
+    {
+      "name": "Droid",
+      "role": "Code",
+      "note": "additional"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Janne",
+      "role": "Graphics",
+      "note": "3d"
+    },
+    {
+      "name": "Melwyn",
+      "role": "Music"
+    },
+    {
+      "name": "SolarC",
+      "role": "Music",
+      "note": "sound effects"
+    },
+    {
+      "name": "Hellfire",
+      "role": "Support"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/hjb_artf.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_artf.zip"
+      ],
+      "sha256": "b57daeace3d0eb8b1192be7a4c7bc6fbee40adbb428b51047183e1caa7454f08",
+      "bytes": 6524789,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/hjb_artf/ (75 members, both directions, tools/fetch/verify-archive-tree.mjs)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "Kj2BNGvh8aQ",
+      "path": "productions/art/work/reference/art_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/hjb_artf/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/hjb_artf/"
+  }
+}

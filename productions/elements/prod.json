@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "slug": "elements",
+  "title": "Elements",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2001-12-28",
+  "party": {
+    "name": "The Party 2001",
+    "compo": "Demo",
+    "ranking": 1
+  },
+  "ids": {
+    "demozoo": 8975,
+    "pouet": 4776
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/8975/",
+    "pouet": "https://www.pouet.net/prod.php?which=4776",
+    "youtube": "https://www.youtube.com/watch?v=Kbhe_mUdCbQ"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code"
+    },
+    {
+      "name": "Hellfire",
+      "role": "Code"
+    },
+    {
+      "name": "Droid",
+      "role": "Code"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Virgill",
+      "role": "Music"
+    },
+    {
+      "name": "Tasium",
+      "role": "Music",
+      "note": "feat."
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/hjb_elef.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_elef.zip"
+      ],
+      "sha256": "e1a68f2c06694d7be4a26fa6e8d2515a6dde3e40b550c41ab704bfce297c464c",
+      "bytes": 7370388,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/hjb_elef/ (2 members, both directions, tools/fetch/verify-archive-tree.mjs). Two members only: elements.exe and file_id.diz — this production ships as a single executable with its data appended as ACE (see tools/acebox/)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "Kbhe_mUdCbQ",
+      "path": "productions/elements/work/reference/elements_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/hjb_elef/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/hjb_elef/"
+  }
+}

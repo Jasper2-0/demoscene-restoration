@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "slug": "mosaik",
+  "title": "Mosaik",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2001-04-15",
+  "party": {
+    "name": "Mekka & Symposium 2001",
+    "compo": "PC Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 24897,
+    "pouet": 1959
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/24897/",
+    "pouet": "https://www.pouet.net/prod.php?which=1959",
+    "youtube": "https://www.youtube.com/watch?v=YHrF6E8fujw"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code",
+      "note": "3d engine"
+    },
+    {
+      "name": "Hellfire",
+      "role": "Code"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics",
+      "note": "modelling"
+    },
+    {
+      "name": "Visualice",
+      "role": "Direction"
+    },
+    {
+      "name": "Janne",
+      "role": "Graphics",
+      "note": "additional modelling"
+    },
+    {
+      "name": "Radix",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/mosaik.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2001/mekkasymposium01/demo/mosaik.zip"
+      ],
+      "sha256": "f9ed87c249c7b0a83a00f95fa77c3fe3343c374dd4a06f2c88b57520ce2fbda7",
+      "bytes": 7085327,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/mosaik/ (101 members, both directions, tools/fetch/verify-archive-tree.mjs)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "YHrF6E8fujw",
+      "path": "productions/mosaik/work/reference/mosaik_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/mosaik/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/mosaik/"
+  }
+}

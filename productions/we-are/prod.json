@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "slug": "we-are",
+  "title": "We Are",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2002-12-14",
+  "party": {
+    "name": "State of the Art 2002",
+    "compo": "Demo",
+    "ranking": 7
+  },
+  "ids": {
+    "demozoo": 56947,
+    "pouet": 8281
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/56947/",
+    "pouet": "https://www.pouet.net/prod.php?which=8281",
+    "youtube": "https://www.youtube.com/watch?v=bu0S_b82jvg"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code"
+    },
+    {
+      "name": "Droid",
+      "role": "Code"
+    },
+    {
+      "name": "Hellfire",
+      "role": "Code"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Xhale",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/hjb_we.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2002/sota02/demo/hjb_we.zip",
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_we.zip"
+      ],
+      "sha256": "f65a226eb20face70dd2361eeabccc63e5bcfed23a7a31c94e596e9607741213",
+      "bytes": 8747689,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/hjb_we/ (3 members, both directions, tools/fetch/verify-archive-tree.mjs). Three members only: WE_ARE.EXE, FILE_ID.DIZ and the scene.org insert — a single executable with its data appended as ACE (see tools/acebox/)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "bu0S_b82jvg",
+      "path": "productions/we-are/work/reference/we-are_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/hjb_we/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/hjb_we/"
+  }
+}

@@ -1,0 +1,33 @@
+FROM debian:bookworm-slim
+ENV DEBIAN_FRONTEND=noninteractive
+
+# TWO INDEPENDENT RAR DECODERS, deliberately.
+#
+#   unrar  — RARLAB's own UnRAR, the reference implementation (non-free)
+#   unar   — The Unarchiver's clean-room decoder, a wholly separate codebase (main)
+#
+# The point is not redundancy in case one is missing. These payloads are the only
+# copy of ~112 scene files, they are read-only originals, and a decoder bug would be
+# indistinguishable from a format we had misread. Two implementations producing
+# byte-identical output is a far stronger statement than either succeeding — the
+# same argument hjb-vs-oracle.mjs makes for the .HJB reader itself. And it earned
+# its keep immediately: on Channel 5's data.rar the two DISAGREE on one entry of 25.
+#
+# WHY NOT libarchive/bsdtar. It lists these archives correctly and then cannot
+# extract them — "Prefix found: Inappropriate file type or format" after the first
+# entry, identically on libarchive 3.6.2 and 3.7.4. Listing is not reading, and the
+# distinction cost an hour here; do not re-add it as a decoder on the strength of a
+# working `bsdtar -tf`.
+#
+# WHY NOT 7-Zip. Debian's `7zip` package ships without the RAR codec, so `7zz x`
+# fails with "Cannot open the file as archive", which looks exactly like a corrupt
+# payload and is not. Checked in the image: `7zz i | grep -i rar` is empty.
+#
+# On the licence: UnRAR is non-free because its source may not be used to build a
+# RAR *compressor*. Extraction, and building this image locally to do it, is what
+# the licence exists to allow. The image is not published anywhere.
+RUN sed -i 's/^Components: main.*/Components: main non-free non-free-firmware/' \
+      /etc/apt/sources.list.d/debian.sources \
+ && apt-get update -qq && apt-get install -y --no-install-recommends \
+      unrar unar coreutils \
+ && rm -rf /var/lib/apt/lists/*

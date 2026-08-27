@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "slug": "moments",
+  "title": "Moments",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2000-12-28",
+  "party": {
+    "name": "The Party 2000",
+    "compo": "PC Demo",
+    "ranking": 4
+  },
+  "ids": {
+    "demozoo": 259,
+    "pouet": 1237
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/259/",
+    "pouet": "https://www.pouet.net/prod.php?which=1237",
+    "youtube": "https://www.youtube.com/watch?v=4dvcvWPOnq4"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code",
+      "note": "engine"
+    },
+    {
+      "name": "Hellfire",
+      "role": "Code",
+      "note": "support"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Janne",
+      "role": "Graphics",
+      "note": "3d"
+    },
+    {
+      "name": "Jazz",
+      "role": "Music"
+    },
+    {
+      "name": "Kimmo",
+      "role": "Text"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/moments.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2000/theparty00/demo/moments.zip"
+      ],
+      "sha256": "17c2420be5803814da2a470c3a316be30554423e95a61b533ddefb60c5255340",
+      "bytes": 9139970,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/moments/ (87 members, both directions, tools/fetch/verify-archive-tree.mjs)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "4dvcvWPOnq4",
+      "path": "productions/moments/work/reference/moments_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate 'Haujobb - Moments (2000) [60fps]' found by search, NOT linked from Demozoo — verify it is this production before pinning"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/moments/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/moments/"
+  }
+}

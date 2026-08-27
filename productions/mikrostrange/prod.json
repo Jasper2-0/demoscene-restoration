@@ -1,0 +1,92 @@
+{
+  "schema": 1,
+  "slug": "mikrostrange",
+  "title": "Mikrostrange",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2000-04-23",
+  "party": {
+    "name": "Mekka & Symposium 2000",
+    "compo": "PC Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 23701,
+    "pouet": 1092
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/23701/",
+    "pouet": "https://www.pouet.net/prod.php?which=1092",
+    "youtube": "https://www.youtube.com/watch?v=MK32d-pkIIw"
+  },
+  "credits": [
+    {
+      "name": "Hellfire",
+      "role": "Code",
+      "note": "special fx"
+    },
+    {
+      "name": "Cynic",
+      "role": "Code",
+      "note": "engine"
+    },
+    {
+      "name": "raytrayza",
+      "role": "Music"
+    },
+    {
+      "name": "Acryl",
+      "role": "Graphics"
+    },
+    {
+      "name": "Amoc",
+      "role": "Graphics",
+      "note": "3d"
+    },
+    {
+      "name": "Bolek",
+      "role": "Graphics",
+      "note": "3d, modelling and animation"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/hjb_mifi.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_mifi.zip"
+      ],
+      "sha256": "dc7b6add9d3d06f313622c10fcbfd2ae5fc20d8800547813552e332ab43b6df9",
+      "bytes": 7300663,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/hjb_mifi/ (86 members, both directions, tools/fetch/verify-archive-tree.mjs). This is the group-dir final and it IS the tree on disk."
+    },
+    {
+      "path": "originals/haujobb/hjb_mist.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2000/mekkasymposium00/demo/hjb_mist.zip"
+      ],
+      "sha256": "240eb56dd03f2bb0d199c19b57793cf967193dec63ea74fd7d93dc54e2f1c7f7",
+      "bytes": 7304665,
+      "note": "The Mekka & Symposium 2000 PARTY release, and a genuinely different one — not a repack. Compared by basename against the final (the two nest at different depths): 78 of 86 files byte-identical, 5 differ (5tfina.mp3, embryo-o.jpg, innenwelt-opacity.jpg, innenwelt-vordergrund.jpg, mikro.nfo), and the executables are both renamed and changed (fscreen/windowed.exe vs mikro-fullscreen/mikro-window.exe). Kept for the record; the restoration targets the final. Measured 2026-08-27."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "MK32d-pkIIw",
+      "path": "productions/mikrostrange/work/reference/mikrostrange_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/hjb_mifi/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/hjb_mifi/"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "slug": "channel-5-sequence",
+  "title": "Channel 5 Sequence",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2002-03-31",
+  "party": {
+    "name": "Mekka & Symposium 2002",
+    "compo": "PC Demo",
+    "ranking": 4
+  },
+  "ids": {
+    "demozoo": 26203,
+    "pouet": 5591
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/26203/",
+    "pouet": "https://www.pouet.net/prod.php?which=5591",
+    "youtube": "https://www.youtube.com/watch?v=gvMMxRH-8JU"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code"
+    },
+    {
+      "name": "Droid",
+      "role": "Code"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Radix",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/channel.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2002/mekkasymposium02/demo/shown/channel.zip"
+      ],
+      "sha256": "0a6ae507a46afcb9e7ece2f6c848f09b9a2190a0fead5abe1d735f238a3e249d",
+      "bytes": 5141362,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/channel/ (49 members, both directions, tools/fetch/verify-archive-tree.mjs). This closes the draft's weakest mapping AND disproves its suspicion that the tree's unpacked Data/ was extracted by hand: the party upload itself carries 43 Data/ members ALONGSIDE data.rar, so nothing was unpacked locally. Measured 2026-08-27."
+    },
+    {
+      "path": "originals/haujobb/hjb_ch5s.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_ch5s.zip"
+      ],
+      "sha256": "7c50a44e333dd4bb95a612fd2d2af35335f05d9c393008937426840fbbccda30",
+      "bytes": 5136121,
+      "note": "The group-dir final. 48 files byte-identical to channel.zip after stripping its Satellite/ prefix; the only differences are the executable and an infofile. morning.exe (party) and ch5seq.exe (final) are BOTH 425,984 bytes and are DIFFERENT binaries — same size, not a rename, which is the family's recurring build size (Genoaux.exe is 425,984 too). No tree on disk; kept as the alternative release. Measured 2026-08-27."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "gvMMxRH-8JU",
+      "path": "productions/channel-5-sequence/work/reference/channel-5-sequence_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/channel/Satellite/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured. The 'Satellite' folder name and morning.exe do NOT appear in any Haujobb title — the production is Channel 5 Sequence; 'Satellite'/'morning' look like the packager's working names.",
+    "localUnpackedPath": "originals/haujobb/channel/Satellite/"
+  }
+}

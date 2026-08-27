@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "slug": "liquid-wen",
+  "title": "Liquid... Wen?",
+  "group": "Haujobb",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2002-08-03",
+  "party": {
+    "name": "Assembly 2002",
+    "compo": "Combined Demo",
+    "ranking": 1
+  },
+  "ids": {
+    "demozoo": 31629,
+    "pouet": 7130
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/31629/",
+    "pouet": "https://www.pouet.net/prod.php?which=7130",
+    "youtube": "https://www.youtube.com/watch?v=BIEdt7EqyCo"
+  },
+  "credits": [
+    {
+      "name": "Cynic",
+      "role": "Code",
+      "note": "3d engine"
+    },
+    {
+      "name": "Droid",
+      "role": "Code"
+    },
+    {
+      "name": "Visualice",
+      "role": "Graphics"
+    },
+    {
+      "name": "Vic",
+      "role": "Music"
+    },
+    {
+      "name": "Kimmo S.",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/haujobb/hjb_liqu.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/haujobb/hjb_liqu.zip"
+      ],
+      "sha256": "94f6a6873e7028b070826cd3c37380adb6940fbdb34babccaaa18470e38fbb01",
+      "bytes": 11764608,
+      "note": "VERIFIED 2026-08-27 byte-identical to the unpacked tree at originals/haujobb/hjb_liqu/ (119 members, both directions, tools/fetch/verify-archive-tree.mjs)."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "BIEdt7EqyCo",
+      "path": "productions/liquid-wen/work/reference/liquid-wen_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Demozoo's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "_confidence": {
+    "verified": "title, releaseDate, party/compo/ranking, ids, links, credits — all from the Demozoo API (production detail JSON), cross-checked against the shipped file_id.diz/nfo on disk",
+    "unverified": "originals[].sha256 and bytes are null — the local copy is an UNPACKED tree at originals/haujobb/hjb_liqu/, not the release archive; the archive->dir mapping is inferred (see note) and must be confirmed by fetching the archive, hashing it, and diffing its extraction against the local tree. captures[] sha256/alignment are null until fetched/measured.",
+    "localUnpackedPath": "originals/haujobb/hjb_liqu/"
+  }
+}
