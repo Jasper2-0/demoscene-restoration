@@ -21,6 +21,20 @@
 // the page recognises), or the capture returns a blank frame that looks exactly like
 // a page that drew nothing.
 //
+// --interactive DRIVES THE PATH A VIEWER TAKES, which is the one nothing else does.
+// ?t= / ?step= / ?inspect= all set html.headless + body.playing, which hides the
+// launcher on purpose so the inspect harness scores a page with no chrome. The result
+// was that both Haujobb productions shipped a launcher whose button was never enabled
+// and had no click handler — the page rendered perfectly and could not be STARTED by a
+// person, and no check could see it. This mode loads with no parameters, waits for the
+// button to become enabled, clicks it, and reports whether the show then advances.
+//
+// PASS keep=1 WITH IT. The advance probe reads pixels back twice, 1.2 s apart, and
+// without preserveDrawingBuffer that readback is undefined after present — both
+// samples hash the same and `advanced` reads false for a show that is running
+// perfectly. keep=1 turns the buffer on WITHOUT setting html.headless, so the
+// launcher stays visible and the viewer's path is still the one under test.
+//
 // Lives in tools/ rather than one production's work/ because two productions use it.
 
 import http from 'node:http';
@@ -85,12 +99,44 @@ const browser = await puppeteer.launch({
   headless: 'new', args: ['--use-angle=metal', '--hide-scrollbars', '--window-size=900,760'],
   protocolTimeout: 300000,
 });
+const INTERACTIVE = process.argv.includes('--interactive');
 const page = await browser.newPage();
 const errors = [], logs = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => logs.push(`${m.type()}: ${m.text()}`));
 await page.goto(`http://127.0.0.1:${port}/index.html?${process.argv[4] ?? 't=4&keep=1'}`, { waitUntil: 'load', timeout: 60000 });
 await page.waitForFunction('window.__demoReady === true', { timeout: 60000 }).catch(() => {});
+
+// The viewer's path: no parameters, so the launcher is visible. Wait for the button
+// to become pressable, press it, and see whether the show actually advances.
+let interactive = null;
+if (INTERACTIVE) {
+  const enabled = await page.waitForFunction(
+    () => { const b = document.getElementById('start'); return !!b && !b.disabled; },
+    { timeout: 60000 },
+  ).then(() => true).catch(() => false);
+  const label = await page.evaluate(() => document.getElementById('start')?.textContent ?? null);
+  let advanced = false, playing = false;
+  if (enabled) {
+    await page.click('#start');
+    playing = await page.evaluate(() => document.body.classList.contains('playing'));
+    // Two samples a beat apart: a frame loop that never starts renders the same
+    // instant forever, which is indistinguishable from a still frame in one sample.
+    const shot = () => page.evaluate(() => {
+      const c = document.getElementById('screen');
+      const g = c.getContext('webgl2');
+      const d = new Uint8Array(64 * 64 * 4);
+      g.readPixels(0, 0, 64, 64, g.RGBA, g.UNSIGNED_BYTE, d);
+      let h = 0; for (const v of d) h = (h * 31 + v) | 0;
+      return h;
+    });
+    const a = await shot();
+    await new Promise((r) => setTimeout(r, 1200));
+    const b = await shot();
+    advanced = a !== b;
+  }
+  interactive = { buttonEnabled: enabled, label, playing, advanced };
+}
 
 const info = await page.evaluate(() => ({
   ready: !!window.__demoReady,
@@ -106,6 +152,7 @@ const info = await page.evaluate(() => ({
     return { litPixels: lit, total: d.length / 4 };
   })(),
 }));
+if (interactive) info.interactive = interactive;
 console.log(JSON.stringify(info, null, 1));
 if (errors.length) { console.log('PAGE ERRORS:'); for (const e of errors.slice(0,5)) console.log('  ' + e); }
 if (missing.length) { if (miscased.length) console.log('MISCASED (404 on a case-sensitive host):', miscased);

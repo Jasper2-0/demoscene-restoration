@@ -27,6 +27,7 @@ import { createShowClock, partAt } from './shared/clock.js';
 import { loadTextures } from './shared/textures.js';
 import { createAssetResolver } from './shared/assets.js';
 import { drawFrame } from './shared/show.js';
+import { createLauncher } from './shared/launcher.js';
 
 const params = new URLSearchParams(location.search);
 const flag = (k) => params.has(k) && params.get(k) !== '0';
@@ -128,12 +129,9 @@ async function boot() {
   audio.preload = 'auto';
   const muted = flag('mute') || headless;
 
-  const clock = createShowClock({
-    now: () => performance.now(),
-    audioMs: () => (muted ? 0 : audio.currentTime * 1000),
-  });
 
   let livePart = 0;
+  let clock = null;
   const drawn = { scenes: 0, effects: 0, effectsSkipped: 0, overlays: 0 };
   const only = params.has('layer') ? Number(params.get('layer')) : null;
 
@@ -173,11 +171,36 @@ async function boot() {
   window.__demoReady = true;
 
   if (params.has('t')) renderAt(Number(params.get('t')) * 1000);
-  if (!headless) {
-    if (!muted) { try { await audio.play(); } catch { status('press play'); } }
-    raf = requestAnimationFrame(frame);
-  }
+
+  // The launcher. THE BUTTON HAD NO HANDLER AND WAS NEVER ENABLED — the page could
+  // not be started by a person, in either production, because every check drove it
+  // through ?t= / ?step= / ?inspect=, all of which hide the launcher on purpose.
+  //
+  // The clock is created HERE, on the press, not at load. Its anchor is taken when
+  // it is constructed, so a clock built during a slow asset load would already be
+  // several seconds into the show before anyone pressed anything — and audio cannot
+  // start before a gesture anyway, so anchoring to it earlier would anchor to zero.
+  const launcher = createLauncher({
+    document,
+    onStart: async () => {
+      if (!muted) {
+        try { await audio.play(); }
+        catch { status('audio blocked by the browser — running on the wall clock'); }
+      }
+      clock = createShowClock({
+        now: () => performance.now(),
+        audioMs: () => (muted ? 0 : audio.currentTime * 1000),
+      });
+      raf = requestAnimationFrame(frame);
+    },
+  });
+  if (!headless) launcher.ready();
   void raf;
 }
 
-boot().catch((e) => { status(`error: ${e.message}`); throw e; });
+boot().catch((e) => {
+  status(`error: ${e.message}`);
+  const b = document.getElementById('start');
+  if (b) { b.disabled = true; b.textContent = 'failed to load'; }
+  throw e;
+});
