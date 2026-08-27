@@ -53,6 +53,21 @@ the executable runs, and whether it loads both, is unread.
 Both parse with **zero warnings**. `SCRIPT2.TXT` also contains one `[Part]` with a
 capital P among 46 lower-case ones, and the reader folds it — 47 parts, as counted.
 
+## The family splits on where the script lives
+
+Read out of the executables' strings:
+
+| production | script path | container referenced |
+|---|---|---|
+| Genoaux | `script.txt` (beside the exe) | `data.rar` |
+| Channel 5 | `script.txt` (beside the exe) | `data.rar` |
+| **Liquid** | **`data\script.txt`, `data\script2.txt`** | `liquid.wen` |
+| We Are | `data\script.txt` | — (its ACE is appended to itself) |
+
+Genoaux and Channel 5 ship their script loose beside the executable and it is found
+directly. Liquid ships neither script on disk — both are inside `liquid.wen` — which is
+why the container looked like the blocker until staging them loose changed nothing.
+
 ## What blocks a port
 
 **The three remaining live effect drawers are all Liquid's, and none is written.**
@@ -90,8 +105,40 @@ images loose beside it — so runtime container access is the first thing to loo
 the dialog and not BASS. Channel 5's failure was different in kind: it ran, and its show
 clock ended the show immediately.
 
-Two attempts were spent here; the diagnosis above is where a third should start rather
-than re-running the same probe.
+### Attempts two and three narrowed it further
+
+**The script location is NOT the cause.** The executable's strings show it asks for
+`data\script.txt` and `data\script2.txt`, and the loose `data/` contains neither —
+they live inside `liquid.wen`. That looked decisive, so `data/` was staged with all 85
+`.HJB` and both scripts loose (200 files) and the probe re-run. The log came back
+**byte-identical**: 70,224 bytes, 826 calls. Refuted.
+
+**What the 826 calls actually are, read in order:**
+
+    wglCreateContext · wglMakeCurrent
+    glEnable(GL_TEXTURE_2D) · glClearColor · glClearDepth
+    glDepthFunc(GL_LEQUAL) · glEnable(GL_DEPTH_TEST) · glShadeModel(GL_SMOOTH)
+    [ glMatrixMode(PROJECTION) · glLoadIdentity · glMultMatrixd
+      · glViewport(0, 0, 640, 480) · glMatrixMode(MODELVIEW) · glLoadIdentity ] x2
+
+So it creates a context, initialises GL, and enters its **frame loop** — that bracket is
+the frame head, twice. It stops immediately before the `glClearColor`/`glClear` that
+follows the head in every working recording.
+
+**The viewport is the tell.** Liquid sets `640x480`; Genoaux and Channel 5 both record
+`632x453`, which is the Xvfb CLIENT AREA of a window. Liquid is running **fullscreen**,
+and a fullscreen mode-set under Xvfb is exactly what the log's
+`wait_for_withdrawn_state window ... wait timed out` reports — alongside 324
+`wglChoosePixelFormat` probes, which is what a mode search looks like.
+
+The engine's setup dialog offers window and fullscreen; `record-gl.sh` drives it by
+pressing **Return**, which takes whichever is default. That default is evidently
+windowed for Genoaux and Channel 5 and fullscreen for Liquid.
+
+**Where a fourth attempt starts:** drive the dialog to the WINDOWED option rather than
+pressing Return — and that means seeing the dialog rather than guessing keystrokes, so
+a screenshot of it (the winebox image has no `xwd`/ImageMagick; that is the gap) is the
+first thing to add. Not another blind re-run.
 
 Its release archive is fetched and pinned in `prod.json` — see the `originals[]`
 note for what was measured about the mapping. Rehydrate with
