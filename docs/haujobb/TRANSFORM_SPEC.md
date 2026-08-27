@@ -269,6 +269,33 @@ and read as success.
 
 ---
 
+## 7. Mesh geometry, and the one material that generates its own UVs
+
+The engine compiles each mesh into a display list, binds a vertex array, and per face
+corner emits a texture coordinate then `glArrayElement(index)`. So geometry is an
+**ordered corner stream**; UVs sit on the corner, not the vertex, and a port must
+expand to three independent vertices per face rather than index them together.
+
+**`.HJB` does not flip V.** `.OB3` does, and borrowing that convention would be
+wrong: 26 of Genoaux's 28 compiled lists reproduce exactly with the UVs as stored,
+and **zero** reproduce with `1 − v`.
+
+**The other two are sphere-map texgen.** `Twist.HJB`'s material carries
+`Galaxies.bmp` in **map slot 9** rather than slot 1, and its display list holds one
+single texture coordinate — `(0.7498, 0.5)` — repeated for all 21,168 corners. That
+is the stale current texcoord, because the engine submits none. The trace says why:
+
+```
+glTexGenf(coord=GL_S, pname=GL_TEXTURE_GEN_MODE, param=GL_SPHERE_MAP)
+glTexGenf(coord=GL_T, pname=GL_TEXTURE_GEN_MODE, param=GL_SPHERE_MAP)
+glEnable(GL_TEXTURE_GEN_S) · glEnable(GL_TEXTURE_GEN_T)
+```
+
+Its index stream still matches the file exactly. So: **a material whose map is not in
+slot 1 means enable sphere-map texgen and upload no UVs.** `minigl` already provides
+`texGenSphereMap`, so the substrate needs nothing new. This closes the "what the
+engine does with slot 9 is unread" question from the triage.
+
 ## Constants
 
 | symbol | value |

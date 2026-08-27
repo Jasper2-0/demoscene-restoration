@@ -69,6 +69,23 @@
         ]
       },
       "timeoutMs": 600000
+    },
+    {
+      "name": "streams-vs-trace",
+      "note": "The mesh reader's ORDERED corner stream against the display lists the original compiled, as a hash per list. geometry-vs-trace pairs on (corner count, vertex bound), which three meshes sharing 2004 corners make coarse; this sees a wrong corner ORDER or a wrong UV on the right vertex. Grouped as an accounting rather than assigned, because Silhuets' three Line meshes are identical geometry and hash identically. The two lists matched on indices alone are Twist's torus, whose material puts its map in slot 9 and is drawn with GL_SPHERE_MAP texgen — the engine submits no per-corner UV for it, and the exclusion is derived from the material, not counted.",
+      "cmd": [
+        "node",
+        "shared/haujobb/test/streams-vs-trace.mjs",
+        "productions/genoaux/work/verify/oracle-streams.json",
+        "productions/genoaux/work/unpacked/hjb_geno/Data"
+      ],
+      "sabotage": {
+        "STREAMS_TRACE_SABOTAGE": [
+          "vflip",
+          "order",
+          "uvswap"
+        ]
+      }
     }
   ]
 }
