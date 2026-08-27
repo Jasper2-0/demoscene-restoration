@@ -217,6 +217,38 @@ section below. The engine's full registry is
 a Genoaux port needs only its two, but the shared runtime will grow the rest as
 its siblings land.
 
+## FIRST PIXELS FROM THE ORIGINAL (2026-08-28)
+
+Every finding in this campaign until now came from the CALL STREAM — what the program
+asked GL to do — because there was no way to see what it actually drew. `glretrace
+--snapshot` segfaults under qemu-i386 in the winebox image, and `frame-at.sh` needs a
+`prod.json` `oracle` block no Haujobb production has.
+
+`tools/winebox/shot.sh` grabs the live **Xvfb root framebuffer** instead, which
+sidesteps the replay entirely and works whether the demo is windowed or fullscreen. The
+clock is pinned by `bassstub`, so the grab is addressable rather than "whatever was on
+screen". The image now carries `x11-apps` and `netpbm` for it.
+
+**Genoaux at a pinned 20 s, original vs port: unmistakably the same frame.** The same
+glowing portal left of centre, the same dark angular shards top-right and bottom-left,
+the same ribbed metallic tunnel walls, the same composition and framing. That is the
+first direct confirmation of what this campaign derived from the call stream alone —
+the Z-up camera basis, the omni lighting, the `amount < 1` additive rule and the
+part-relative scene clock — none of which had ever been checked against a picture.
+
+**Two differences, and they are the next thing to chase:**
+
+1. **The port is BRIGHTER.** The original's portal core is a flat white blowout; the
+   port renders visible concentric structure inside it. Consistent with an additive
+   term applied more than once, or a missing saturation.
+2. **The port is STARRIER.** The original shows noticeably fewer tunnel stars than the
+   port draws.
+
+Neither is diagnosed. One frame at one instant is a lead, not a measurement — the
+port's effect state and the pinned original are not guaranteed to coincide even at
+equal show time. A `tools/inspect` style comparison over several pinned instants is the
+honest next step, and is possible for the first time.
+
 ## The camera's up axis is world Z (2026-08-27)
 
 `.HJB` is a 3ds Max scene export and **Max is Z-up**. The port's look-at used
