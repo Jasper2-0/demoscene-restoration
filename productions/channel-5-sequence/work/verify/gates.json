@@ -1,6 +1,6 @@
 {
  "production": "channel-5-sequence",
- "note": "Channel 5's gates. The three trace-backed ones read a recording made with the BASS stub (tools/winebox/bassstub): without it morning.exe emits 1,026,507 GL calls of display-list compilation and then exactly TWO frames before shutting down cleanly, and a 330-second window gives a byte-identical log — the window was never the cause, the audio clock was. With HJB_POS_MS=46000 and a creeping HJB_TICK_STEP the same binary renders 9,610 frames at an addressable instant. HJB_TICK_STEP must be NONZERO: the engine's frame loop spins until the millisecond changes, so a fully frozen GetTickCount never lets it advance. NOT yet gated here: blend-vs-trace, which reproduces 64 of this production's 66 meshes and disagrees on two — a load-order question recorded in work/re/NOTES.md rather than papered over with a tolerance. NOT listed, deliberately: layers-vs-trace. It PASSES here, but 91 of this production's 92 parts declare a single window-sized layer, so its `flat` and `reorder` sabotage modes are unobservable in the chain shape and both go BLIND — registering it would launder two modes into blindness, which is the exact failure the --sabotage sweep exists to prevent, and the same reasoning that keeps test:haujobb out of Genoaux's manifest. Genoaux's chains are 7 layers with render-texture viewports and both modes bite there, so the gate is not weak, this production's data is uniform. The oracle artifact is committed either way and `npm run test:haujobb-layers` can still be pointed at it.",
+ "note": "Channel 5's gates. The three trace-backed ones read a recording made with the BASS stub (tools/winebox/bassstub): without it morning.exe emits 1,026,507 GL calls of display-list compilation and then exactly TWO frames before shutting down cleanly, and a 330-second window gives a byte-identical log — the window was never the cause, the audio clock was. With HJB_POS_MS=46000 and a creeping HJB_TICK_STEP the same binary renders 9,610 frames at an addressable instant. HJB_TICK_STEP must be NONZERO: the engine's frame loop spins until the millisecond changes, so a fully frozen GetTickCount never lets it advance. blend-vs-trace now reproduces all 65 of this production's non-morph meshes; the earlier 64-of-66 disagreement was the morph mesh, which is not display-list-compiled. NOT listed, deliberately: layers-vs-trace. It PASSES here, but 91 of this production's 92 parts declare a single window-sized layer, so its `flat` and `reorder` sabotage modes are unobservable in the chain shape and both go BLIND — registering it would launder two modes into blindness, which is the exact failure the --sabotage sweep exists to prevent, and the same reasoning that keeps test:haujobb out of Genoaux's manifest. Genoaux's chains are 7 layers with render-texture viewports and both modes bite there, so the gate is not weak, this production's data is uniform. The oracle artifact is committed either way and `npm run test:haujobb-layers` can still be pointed at it.",
  "gates": [
   {
    "name": "assets-resolve",
@@ -69,6 +69,25 @@
      "noparam",
      "negparam",
      "doublerate"
+    ]
+   }
+  },
+  {
+   "name": "blend-vs-trace",
+   "note": "The map `amount` decides additive blending, on a production with 13 distinct alphas against Genoaux's 3 — 0.11, 0.41, 0.44, 0.45, 0.52, 0.7, 0.75, 0.89, 0.9, 0.96, 0.97, 0.98, 0.99 across 28 blended meshes of 65. An ORDERING check: meshes are enumerated in scene load order and matched positionally to display-list pairs. A MESH WITH A MORPH TRACK IS SKIPPED, because a display list is static geometry and a morph mesh's vertices change every frame, so the engine cannot compile it — Molecule.hjb holds two meshes of identical 4142v/8280f of which only Molecule03 carries a morph track, and the recording has 132 lists for 66 meshes, one pair short, the missing one being exactly that mesh. Establishing which mesh was absent took a texture-identity search over every single-deletion alignment; it is not a tolerance.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/blend-vs-trace.mjs",
+    "productions/channel-5-sequence/work/verify/oracle-blend.json",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/Data",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt"
+   ],
+   "sabotage": {
+    "BLEND_TRACE_SABOTAGE": [
+     "opaque",
+     "alwaysblend",
+     "modulate",
+     "alpha1"
     ]
    }
   }

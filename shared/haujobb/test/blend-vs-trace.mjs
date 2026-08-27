@@ -71,6 +71,18 @@ for (const name of script.scenes) {
   const scene = parseHjb(new Uint8Array(readFileSync(`${dataDir}/${f}`)), { source: name });
   for (const node of flattenNodes(scene)) {
     if (node.kind !== 'mesh') continue;
+    // A MESH WITH A MORPH TRACK IS NOT COMPILED INTO A DISPLAY LIST, because a list is
+    // static geometry and a morph mesh's vertices change every frame — the engine has
+    // to submit it directly. Channel 5's Molecule.hjb is the case: two meshes of
+    // identical 4142v/8280f, of which only Molecule03 carries a morph track, and the
+    // recording holds 132 lists for 66 meshes — 65 pairs, one short, and the missing
+    // one is exactly that mesh. (Its material also names Guy.bmp, which the script
+    // never lists and the engine therefore never uploads; the compiled list binds
+    // Cartoon_E, Molecule01's texture.) Skipping morph meshes here is what makes the
+    // positional pairing line up, and it took a texture-identity search over every
+    // single-deletion alignment to establish which mesh was missing.
+    const morphKeys = node.morph?.keys?.length ?? (Array.isArray(node.morph) ? node.morph.length : 0);
+    if (morphKeys > 0) continue;
     const mat = scene.materials[node.groups?.[0]?.mat] ?? scene.materials[0];
     const amount = mat?.maps?.[0]?.amount ?? 1;
     let want = { blend: isBlended(scene, node), alpha: amount, sfactor: BLEND_SRC_ALPHA, dfactor: BLEND_ONE };

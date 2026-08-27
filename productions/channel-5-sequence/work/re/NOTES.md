@@ -126,6 +126,32 @@ large enough for the engine's millisecond spin to advance; the working recording
 `HJB_TICK_STEP=1`, which advances the show and so needs the two instants to be
 separated by seek rather than by waiting.
 
+## A morph mesh is not display-list-compiled (2026-08-27)
+
+`blend-vs-trace` reproduced 64 of this production's 66 meshes and disagreed on two.
+The cause is not a tolerance and not an ordering guess.
+
+The recording compiles **132 display lists for 66 meshes** — 65 pairs, one short. A
+texture-identity search over every single-deletion alignment (requiring the
+list-id ↔ texture-name relation to stay a function) found exactly one skip that leaves
+**zero** contradictions: `Molecule.hjb` contributes one mesh, not two.
+
+`Molecule.HJB` holds `Molecule03` and `Molecule01`, both **4142 verts / 8280 faces** —
+the same geometry twice. Only `Molecule03` carries a morph track (7 keys), and it is
+the one with no display list. **A display list is static geometry; a morph mesh's
+vertices change every frame, so the engine cannot compile it** and must submit it
+directly.
+
+Two details that confirm it rather than merely fitting it: `Molecule03`'s material
+names `Guy.bmp`, which the script never lists in `[textures]` and the engine therefore
+never uploads, while the compiled list binds texture 29 — 128x128, which is
+`Cartoon_E.jpg`, `Molecule01`'s material. And Molecule is the ONLY Channel 5 scene with
+a morph track at all, which is why exactly one pair is missing rather than several.
+
+**Consequence for the port, still open**: morph is not implemented. `Molecule03` is
+drawn at its base pose. It is one mesh in one scene, and it is now the only known
+rendering gap in this production.
+
 ## Not done here yet
 
 No draw-stream oracle: `tools/winebox/` has never been run on `morning.exe`, so
