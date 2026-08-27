@@ -27,6 +27,7 @@ import { createShowClock, partAt } from './shared/clock.js';
 import { loadTextures } from './shared/textures.js';
 import { createAssetResolver } from './shared/assets.js';
 import { drawFrame } from './shared/show.js';
+import { sceneIsLit } from './shared/scene.js';
 import { createLauncher } from './shared/launcher.js';
 
 const params = new URLSearchParams(location.search);
@@ -91,6 +92,7 @@ async function boot() {
     // One retained mesh per node, built once. The engine compiles a display list at
     // load and replays it; createMesh is the same idea with the same lifetime.
     const meshes = new Map();
+    const lit = sceneIsLit(scene);
     (function walk(ns) {
       for (const n of ns) {
         if (n.kind === 'mesh') {
@@ -99,8 +101,13 @@ async function boot() {
           // Normals are computed only where they are used: a sphere-map material
           // derives its coordinates from the normal and the eye vector, and every
           // other mesh here is unlit and textured from file UVs.
+          // Normals are needed by BOTH a sphere-map material (which derives its
+          // coordinates from the normal and the eye vector) and any mesh in a LIT
+          // scene. Computing them only for texgen left every lit scene flat-shaded
+          // and, in MiniGL, effectively black — reported as "the 3d object is
+          // completely unlit while in the original it is lit".
           let normals = null;
-          if (usesTexGen(mat)) {
+          if (usesTexGen(mat) || lit) {
             const vn = vertexNormals(n);
             normals = new Float32Array(g.count * 3);
             let k = 0;

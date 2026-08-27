@@ -1,0 +1,63 @@
+{
+ "source": "geno-light.txt",
+ "observed": 10,
+ "distinct": 3,
+ "litLayers": 2,
+ "entries": [
+  {
+   "materialDiffuse": [
+    0.8,
+    0.8,
+    0.8,
+    1
+   ],
+   "lighting": false,
+   "shadeModel": "GL_FLAT",
+   "lights": [],
+   "count": 6
+  },
+  {
+   "materialDiffuse": [
+    0.8,
+    0.8,
+    0.8,
+    1
+   ],
+   "lighting": true,
+   "shadeModel": "GL_SMOOTH",
+   "lights": [
+    {
+     "index": 0,
+     "position": [
+      0.00003227551,
+      738.3776,
+      18.87929,
+      1
+     ],
+     "diffuse": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "GL_CONSTANT_ATTENUATION": 1,
+     "GL_LINEAR_ATTENUATION": 0,
+     "GL_QUADRATIC_ATTENUATION": 0
+    }
+   ],
+   "count": 2
+  },
+  {
+   "materialDiffuse": [
+    0.8,
+    0.8,
+    0.8,
+    1
+   ],
+   "lighting": false,
+   "shadeModel": "GL_SMOOTH",
+   "lights": [],
+   "count": 2
+  }
+ ]
+}

@@ -152,6 +152,7 @@ const recorder = () => {
     multMatrix(m) { rec.push(m); },
     enableTexture() {}, bindTexture() {}, texGenSphereMap() {}, color4() {},
     enableBlend() {}, blendFunc() {},
+    material() {}, lightModelAmbient() {}, setLights() {}, enableLighting() {},
     drawMesh() {}, enableDepthTest() {}, depthMask() {} };
 };
 

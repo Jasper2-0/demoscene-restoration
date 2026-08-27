@@ -258,6 +258,25 @@
      "noortho"
     ]
    }
+  },
+  {
+   "name": "lighting-vs-trace",
+   "note": "The scene's omni nodes ARE the engine's lights. Every layer gets glMaterialfv(GL_FRONT, GL_DIFFUSE, {0.8,0.8,0.8,1}) and nothing else, so ambient and specular stay at GL's defaults; GL_LIGHTING is enabled iff the scene contains an omni; each omni becomes a POSITIONAL light at its animated world position with the omni's own colour and attenuation 1/0/0 — no falloff. The omni's colour is three float BIT PATTERNS stored as u32: 1065353216 is 0x3F800000 = 1.0f. Genoaux's single omni sits at (0, 738.3776, 18.8793) and the recorded GL_LIGHT0 position is (3.227551e-05, 738.3776, 18.87929) — the same point. WHY A VIEWER FOUND IT AND NO GATE DID: glMaterialfv and glLightfv take their values through a POINTER, which WINEDEBUG=+opengl prints as a hex address, so the whole lighting state is invisible to the cheap recorder exactly as the camera is; the port ran every scene unlit for the entire campaign behind green gates. This gate exists because apitrace can see what +opengl cannot. Note also that lit scenes need vertex NORMALS: computing them only for sphere-mapped materials lights nothing.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/lighting-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-lighting.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "LIGHTING_TRACE_SABOTAGE": [
+     "nolights",
+     "allscenes",
+     "intcolor",
+     "falloff"
+    ]
+   }
   }
  ]
 }

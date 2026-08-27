@@ -211,6 +211,62 @@ export function isBlended(scene, node) {
   return (mat?.maps?.[0]?.amount ?? 1) < 1;
 }
 
+/**
+ * The material the engine sets for every layer: `glMaterialfv(GL_FRONT, GL_DIFFUSE,
+ * {0.8, 0.8, 0.8, 1})`, and nothing else. Ambient and specular are therefore GL's own
+ * defaults — 0.2 grey and black — because the engine never touches them.
+ */
+export const MATERIAL_DIFFUSE = Object.freeze([0.8, 0.8, 0.8]);
+export const MATERIAL_AMBIENT = Object.freeze([0.2, 0.2, 0.2]);
+/** GL_LIGHT_MODEL_AMBIENT's default, which the engine never overrides. */
+export const LIGHT_MODEL_AMBIENT = Object.freeze([0.2, 0.2, 0.2]);
+
+const F32 = new Float32Array(1);
+const U32 = new Uint32Array(F32.buffer);
+
+/**
+ * An omni light's colour. The `.HJB` omni record carries three u32 words which are
+ * float BIT PATTERNS, not integers: `1065353216` is `0x3F800000`, which is 1.0f.
+ * Genoaux's single omni is (1, 1, 1) and the recording's GL_DIFFUSE is {1, 1, 1, 1};
+ * Channel 5's are tinted, e.g. (1, 0.8627, 0.9490).
+ */
+export function omniColor(node) {
+  const w = node.words ?? [];
+  return [0, 1, 2].map((i) => { U32[0] = w[i] >>> 0; return F32[0]; });
+}
+
+/**
+ * The scene's lights: one per `omni` node, at its animated world position.
+ *
+ * THE ENGINE LIGHTS A LAYER ONLY IF ITS SCENE HAS AN OMNI. In the recorded Genoaux
+ * frame four of the five layers `glDisable(GL_LIGHTING)` and the fifth enables it —
+ * the fifth is `Twist.HJB`, the one scene of the six with a light. Its omni sits at
+ * (0, 738.3776, 18.8793) and the recorded GL_LIGHT0 position is
+ * (3.227551e-05, 738.3776, 18.87929): the same point.
+ *
+ * Positional (w = 1), white-or-tinted diffuse, and NO falloff — the recording sets
+ * constant attenuation 1, linear 0, quadratic 0, which is GL's default and means
+ * distance does not attenuate at all.
+ *
+ * The position is passed in WORLD coordinates on purpose. `glLightfv(GL_POSITION)`
+ * transforms by the modelview at call time, and this engine leaves modelview identity
+ * and puts the view on GL_PROJECTION — so the original's lighting is computed in world
+ * space, and MiniGL's shader, reading a modelview that is also identity, agrees.
+ */
+export function sceneLights(scene, frame, ev = {}) {
+  const out = [];
+  for (const node of flattenNodes(scene)) {
+    if (node.kind !== 'omni') continue;
+    const M = transformOf(node, frame, ev);
+    if (!M) continue;
+    out.push({ pos: [M[12], M[13], M[14], 1], diffuse: omniColor(node) });
+  }
+  return out;
+}
+
+/** Whether a scene is lit at all — the layer-level GL_LIGHTING decision. */
+export const sceneIsLit = (scene) => flattenNodes(scene).some((n) => n.kind === 'omni');
+
 export function drawScene(gl, scene, frame, resources = {}) {
   const { meshOf = () => null, textureOf = () => null } = resources;
   const blended = resources.blended ?? ((node) => isBlended(scene, node));
@@ -245,6 +301,17 @@ export function drawScene(gl, scene, frame, resources = {}) {
     }
   };
 
+  // Lighting, per layer. The engine sets the same 0.8 grey diffuse every time and
+  // enables GL_LIGHTING only when the scene has an omni; everything else runs unlit,
+  // taking its colour from the texture and glColor. Lit scenes need vertex NORMALS,
+  // which is why a caller must supply them for a lit scene and not only for a
+  // sphere-mapped one.
+  const lights = sceneLights(scene, frame, ev);
+  gl.material({ ambient: MATERIAL_AMBIENT, diffuse: MATERIAL_DIFFUSE, specular: [0, 0, 0] });
+  gl.lightModelAmbient(...LIGHT_MODEL_AMBIENT);
+  if (lights.length) { gl.setLights(lights); gl.enableLighting(true); }
+  else { gl.enableLighting(false); }
+
   gl.enableDepthTest(true);
   gl.depthMask(true);
   gl.enableBlend(false);
@@ -258,4 +325,5 @@ export function drawScene(gl, scene, frame, resources = {}) {
   gl.enableBlend(false);
   gl.depthMask(true);
   gl.texGenSphereMap(false);
+  gl.enableLighting(false);
 }
