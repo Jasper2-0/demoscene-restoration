@@ -1,0 +1,468 @@
+// remaster-native.mjs — at native resolution, is it the same image with more
+// detail?
+//
+//   node productions/wonder/work/verify/remaster-native.mjs
+//   REMASTER_NATIVE_SABOTAGE=viewport node .../remaster-native.mjs   (must FAIL)
+//
+// PRECONDITIONS: NONE, and it must never exit 77 — see remaster-inert.mjs for
+// why a skip would launder every sabotage below.
+//
+// WHAT IT CAN AND CANNOT CLAIM. There is no ground truth above 640x480: the
+// capture is 640x480-class, so nothing here is measured against the tape. Every
+// number is the port against its own render. remaster-inert.mjs is the gate with
+// an external anchor; this one holds the shape of the native path in place.
+//
+// THE WIDTH IS PINNED AT 1920 ON PURPOSE. 1920x1440 is scale 3 exactly, and
+// 1920/20 = 1440/15 = 96, so the 20x15 block grid is exact on both sides with no
+// partial blocks. A gate that took its size from the runner's window would
+// report different numbers on every machine.
+//
+// AND THE MOST IMPORTANT ASSERTION IS NOT A METRIC. If a bug silently fell back
+// to 640x480, every ratio below would read exactly 1.000 and the gate would pass
+// perfectly while testing nothing. SIZE is checked first for that reason, and
+// `nosize` proves it.
+//
+// ---- WHY THE BOUNDS ARE TIGHTER THAN LAPSUS'S, AND WHY THAT IS EARNED
+//
+// Measured 2026-08-27, one sample per part, all 22 parts, at 1920x1440:
+//
+//     ink      median 0.9999   range 0.9991 .. 1.0002
+//     r@20x15  median 1.0000   worst 0.9999
+//
+// Lapsus needs [0.90, 1.10] because its accumulator quantizes to 1/255 and its
+// hair pen is a fitted constant; nowhere needs room because its wireframe is
+// rasterised differently at each scale. WONDER HAS NEITHER. It draws no lines
+// and no points, owns no feedback buffer, and every one of its projections is
+// built from an aspect RATIO rather than a pixel count, so a 4:3 box of any size
+// is the same geometry sampled more finely. The measured spread is 0.0011 wide;
+// the band below is 0.04 wide, about 18x that, and still an order of magnitude
+// tighter than the other two. Real defects land nowhere near it — the precedents
+// measured 0.53 (un-scaled pen), 0.79 (thin wireframe), 0.92 (UV warp) and
+// 0.0055 (no foreground).
+//
+// ---- THE VIEWPORT TIER, WHICH IS WONDER'S OWN
+//
+// `mgl.viewport` is a bare passthrough (shared/minigl.js:863) called from
+// exactly one place, shared/exp-renderer.js:129. Effects that never enter
+// ExpSceneRenderer.render() ride whatever viewport is LATCHED — at boot, the
+// implicit one WebGL sized from the drawing buffer at getContext time and never
+// updates again. If applySize did not set gl.viewport as part of sizing, those
+// effects would draw into the bottom-left 640x480 corner of a 1920x1440 buffer,
+// silently, with no GL error and no exception.
+//
+// The VIEWPORT assertion checks the state a frame BEGINS in — the viewport must
+// cover the whole drawing buffer before anything draws, because that is exactly
+// what an effect which never calls mgl.viewport inherits. It is asserted on
+// every sample rather than on a subset; see INSTRUMENT below for the two proxies
+// that were tried first and why measuring the frame's starting state replaced
+// both.
+//
+// BE HONEST ABOUT WHAT IT BUYS: the `viewport` sabotage models the real defect —
+// the viewport never updated at all — and that breaks the EXP tier too, so it
+// trips INK and STRUCTURE alongside. VIEWPORT is not independently load-bearing
+// here in the way lapsus's ink/structure pair is. It is kept because it names
+// the CAUSE: "every frame began with the viewport at 0,0,640,480 on a 1920x1440
+// buffer" is a repair instruction, where three collapsed metrics are only a
+// symptom.
+//
+// Under `viewport` the whole-frame ink reads 0.1111 — exactly 1/9, which is
+// 1/SCALE^2. That is not a coincidence to be smoothed over: it is the arithmetic
+// signature of a correct render confined to the bottom-left 1/9 of the buffer,
+// and it is the fastest way to recognise this specific bug from a log alone.
+//
+// ---- WHAT THE SABOTAGES MEASURED, INCLUDING WHERE THEY CONTRADICTED THE PLAN
+//
+//   mode       ink        r@20x15    what else fired
+//   nosize     1.0000     1.0000     SIZE alone — every metric trivially perfect
+//   viewport   0.1111     -0.3162    INK, STRUCTURE, VIEWPORT, both ISOLATIONs
+//   warp       0.6305     -0.0190    INK, STRUCTURE, VIEWPORT, one ISOLATION
+//   flat       0.0000     (flat)     INK, STRUCTURE, VIEWPORT, COVERAGE
+//   stale      0.9991     0.9999     ROUND-TRIP alone
+//
+// INK AND STRUCTURE ARE NOT INDEPENDENTLY LOAD-BEARING HERE, and `warp` is where
+// that was expected to show and did not. Lapsus can demonstrate the separation
+// as a matched pair — its `wmul=2` moves r to 0.4954 while ink stays inside
+// bounds at 0.9183 — so the same UV doubling was chosen here to reproduce it. It
+// does not: wonder's textures are neither uniform nor tileable, so doubling the
+// UVs changes how much light is on screen as much as where it is, and ink falls
+// to 0.6305. Every sabotage that trips one trips the other, which is nowhere's
+// result rather than lapsus's.
+//
+// Both are kept anyway, and for nowhere's reason rather than a principled one:
+// they fail with different NUMBERS and the numbers are diagnostic — 1/9 says
+// viewport, 0.0000 says nothing drew, 0.63 with a healthy median says the
+// geometry is intact and the sampling is wrong. The weaker claim is the true one
+// and is the one made here.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { withDemo } from '../../../../tools/inspect/demo.mjs';
+import { defaultPlan } from '../../../../tools/inspect/plan.mjs';
+import { stats, blocks, pearson, rawRGB } from '../../../../tools/inspect/native-metrics.mjs';
+
+const SAB = process.env.REMASTER_NATIVE_SABOTAGE ?? '';
+const WIDTH = 1920, HEIGHT = 1440, SCALE = 3;
+const BASE_W = 640, BASE_H = 480;
+const [BX, BY] = [20, 15];
+
+// Measured spread is 0.0011 wide and worst r is 0.9999; see the header for why
+// these are tighter than the other two productions' and still not brittle.
+const INK_LO = 0.98, INK_HI = 1.02;
+const R_FLOOR = 0.995;
+// Below this variance a frame has no content to correlate; scored on ink alone
+// and counted, so a black show cannot pass on a perfect ratio.
+const FLAT_VAR = 4;
+const MIN_LIT = 0.75;
+
+const PER_PART = 2;
+// Rendered alone on a COLD page. nowhere's remaster-native passed green while
+// kubus's wireframe was completely absent, because by the time its turn came an
+// earlier effect had left CULLMODE at NONE: a whole-show gate cannot see an
+// order-dependent fault and reports it as healthy. Wonder composites many
+// overlapping clips per frame (main.js) with effects mutating blend and depth
+// state, so the exposure is real. One EXP-tier part and one latched-viewport
+// part, so a leak in either tier is visible.
+const ISOLATED_PARTS = ['effect_40bfa0', 'effect_40b040'];
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'wonder-native-'));
+let nWritten = 0;
+const keep = (p) => { const q = path.join(tmp, `k${nWritten++}.png`); fs.copyFileSync(p, q); return q; };
+
+let failures = 0;
+const fail = (m) => { failures++; console.log(`  FAIL  ${m}`); };
+const ok = (m) => console.log(`  ok    ${m}`);
+const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : null);
+
+// Sabotages are monkeypatched into the live page rather than added as debug
+// query parameters, so nothing here appears in shipped code. nowhere established
+// the technique; wonder needs it more, because it has no ?pen= or ?wmul= knob to
+// abuse — there is no pixel-unit constant in the whole production.
+const PATCH = {
+  // THE REAL DEFECT this gate exists for: the drawing buffer is resized and the
+  // viewport is not. Pinned through MiniGL.viewport as well, so exp-renderer
+  // cannot quietly repair it partway through the show and make the result depend
+  // on which part rendered first.
+  viewport: () => {
+    const mgl = [...window.__wonderScenes.values()][0].renderer.mgl;
+    Object.getPrototypeOf(mgl).viewport = function pinned() {
+      this.gl.viewport(0, 0, 640, 480);
+    };
+    mgl.gl.viewport(0, 0, 640, 480);
+  },
+  // Right light, wrong picture: tile every texture twice. Moves STRUCTURE while
+  // leaving roughly the same amount of it on screen.
+  warp: () => {
+    const mgl = [...window.__wonderScenes.values()][0].renderer.mgl;
+    const p = Object.getPrototypeOf(mgl);
+    const t2 = p.texCoord2, mt2 = p.multiTexCoord2;
+    p.texCoord2 = function warped(u, v) { return t2.call(this, u * 2, v * 2); };
+    p.multiTexCoord2 = function warped(unit, u, v) { return mt2.call(this, unit, u * 2, v * 2); };
+  },
+  // Drop every draw at the GL boundary — renderer-agnostic, so it cannot be
+  // defeated by a path that submits geometry some other way.
+  flat: () => {
+    const gl = document.querySelector('canvas').getContext('webgl2');
+    gl.drawArrays = () => {};
+    gl.drawElements = () => {};
+  },
+};
+
+/** PER_PART samples per part, evenly spaced through the part. */
+function samplePlan(schedule) {
+  const full = defaultPlan(schedule, 4);
+  const byPart = new Map();
+  for (const s of full) {
+    if (!byPart.has(s.part)) byPart.set(s.part, []);
+    byPart.get(s.part).push(s);
+  }
+  const out = [];
+  for (const rows of byPart.values()) {
+    const n = Math.min(PER_PART, rows.length);
+    const stride = rows.length / n;
+    for (let i = 0; i < n; i++) out.push(rows[Math.floor(i * stride)]);
+  }
+  return out;
+}
+
+// Instrument the viewport so the latched-viewport tier is measured rather than
+// guessed. Two quantities per sample, and the distinction between them is the
+// whole point:
+//
+//   vpAtStart  the GL viewport when the frame BEGAN, before anything drew. This
+//              is the invariant that makes the latched path safe: whatever an
+//              effect that never calls mgl.viewport inherits, it inherits THIS.
+//              It must be the full drawing buffer on every frame.
+//   vpCalls    how many times the frame called mgl.viewport at all. Zero means
+//              the frame drew entirely on the latch and nothing refreshed it.
+//
+// THE FIRST PROXY TRIED WAS "the clip declares no .exp asset", and it was wrong
+// in both directions: effect_40fe10 (wonder-backdrop) and effect_40f2f0
+// (scene-mask) name an .exp in their clip data but are drawn by their own
+// classes and never call ExpSceneRenderer.render().
+//
+// THE SECOND WAS vpCalls === 0 ALONE, and measuring it is what showed why it is
+// too weak: only 1 sample of 44 makes zero calls, because wonder's clips OVERLAP
+// and at nearly every instant some concurrent EXP layer is active and re-sets
+// the viewport from canvas.width. That says almost nothing about the ordering
+// WITHIN a frame — a non-EXP effect compositing before the frame's first
+// mgl.viewport call still inherits the latch. vpAtStart is the property that
+// actually governs that, it is defined for every frame, and it is what VIEWPORT
+// asserts. vpCalls is kept as a report, because "how much of the show relies on
+// the latch alone" is worth knowing and is not otherwise visible.
+//
+// INSTALLED AFTER the sabotage patch, wrapping whatever is there, so both stay
+// meaningful under `viewport` — which replaces the same method.
+const INSTRUMENT = `(${(() => {
+  const mgl = [...window.__wonderScenes.values()][0].renderer.mgl;
+  const proto = Object.getPrototypeOf(mgl);
+  const inner = proto.viewport;
+  window.__vpCalls = 0;
+  proto.viewport = function counted(...a) { window.__vpCalls++; return inner.apply(this, a); };
+}).toString()})()`;
+
+async function shoot(label, extra, plan = null, patch = null) {
+  return withDemo('wonder', extra, async (api) => {
+    if (patch) await api.page.evaluate(patch);
+    await api.page.evaluate(INSTRUMENT);
+    const use = plan ?? samplePlan(api.schedule);
+    const rows = [];
+    for (const s of use) {
+      const vpAtStart = await api.page.evaluate(() => {
+        window.__vpCalls = 0;
+        const gl = document.querySelector('canvas').getContext('webgl2');
+        return Array.from(gl.getParameter(gl.VIEWPORT));
+      });
+      const { pngPath } = await api.render(s.part, s.local);
+      const vpCalls = await api.page.evaluate(() => window.__vpCalls);
+      rows.push({ key: `${s.part}@${s.local}`, part: s.part, png: keep(pngPath),
+                  vpAtStart, latched: vpCalls === 0 });
+    }
+    const shape = await api.page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const p = window.__wonderPresent ?? null;
+      return {
+        canvasW: c.width, canvasH: c.height,
+        viewport: Array.from(c.getContext('webgl2').getParameter(c.getContext('webgl2').VIEWPORT)),
+        present: p && { w: p.w, h: p.h, scale: p.scale, fallback: p.fallback, samples: p.samples },
+      };
+    });
+    console.log(`  rendered ${label}: ${rows.length} samples at ${shape.canvasW}x${shape.canvasH}`);
+    if (api.errors.length) console.log(`  note  ${label} errors: ${api.errors.join(' | ')}`);
+    return { rows, shape, plan: use };
+  });
+}
+
+/**
+ * Fraction of the 640x480 frame whose value actually changes, box-downsampling
+ * the native render by SCALE first.
+ *
+ * REPORTED, NEVER FLOORED. nowhere planned a per-part floor for the same
+ * quantity and found it would have failed a correct frame — its kaleido
+ * legitimately changes only 3.7% because an alpha-blended overlay inherits what
+ * is underneath. The number's job is to say how far the native path reaches, and
+ * to supply the tier table in work/re/RESOLUTION.md.
+ */
+function changedFrac(natPng, basePng) {
+  const nb = rawRGB(natPng), bb = rawRGB(basePng);
+  const stride = BASE_W * SCALE * 3;
+  let diff = 0;
+  for (let y = 0; y < BASE_H; y++) {
+    for (let x = 0; x < BASE_W; x++) {
+      for (let c = 0; c < 3; c++) {
+        let s = 0;
+        for (let dy = 0; dy < SCALE; dy++) {
+          const row = (y * SCALE + dy) * stride + (x * SCALE) * 3 + c;
+          for (let dx = 0; dx < SCALE; dx++) s += nb[row + dx * 3];
+        }
+        if (Math.abs(s / (SCALE * SCALE) - bb[(y * BASE_W + x) * 3 + c]) > 1) { diff++; break; }
+      }
+    }
+  }
+  return diff / (BASE_W * BASE_H);
+}
+
+console.log(`remaster-native wonder${SAB ? `  [SABOTAGE ${SAB}]` : ''}`);
+
+// `nosize` runs the whole native gate at scale 1, where every metric is
+// trivially 1.000 — so SIZE has to be what fails.
+const nativeExtra = SAB === 'nosize' ? ['remaster=640'] : [`remaster=${WIDTH}`];
+const patch = PATCH[SAB] ? `(${PATCH[SAB].toString()})()` : null;
+
+const A = await shoot('A (640x480)', ['remaster=640']);
+const N = await shoot(`N (${nativeExtra.join('&')}${patch ? ` +${SAB}` : ''})`,
+                      nativeExtra, A.plan, patch);
+
+// ---- SIZE, first: without it every metric below is trivially perfect.
+//
+// The result is also carried forward, because the changed-area report BOX
+// DOWNSAMPLES the native frame by SCALE and reads out of bounds if N is not
+// actually SCALE times larger. Under `nosize` that printed a confident 11.0%
+// median computed from nothing, which is exactly the kind of number a reader
+// would quote later.
+const nativeSized = (() => {
+  const p = N.shape.present;
+  if (!p) { fail('N exposes no __wonderPresent — the flag did not take effect'); return false; }
+  if (p.fallback) { fail('N fell back from an unavailable drawing buffer — not a native render'); return false; }
+  if (p.w !== WIDTH || p.h !== HEIGHT || p.scale !== SCALE
+      || N.shape.canvasW !== WIDTH || N.shape.canvasH !== HEIGHT) {
+    fail(`SIZE: N rendered at ${p.w}x${p.h} (scale ${p.scale}), expected ${WIDTH}x${HEIGHT} (scale ${SCALE})`);
+    return false;
+  }
+  ok(`SIZE: N really rendered at ${WIDTH}x${HEIGHT}, scale ${SCALE}, MSAA ${p.samples}x`);
+  return true;
+})();
+
+// ---- INK, STRUCTURE, VIEWPORT, COVERAGE
+{
+  const rows = [];
+  for (let i = 0; i < A.rows.length; i++) {
+    const a = stats(A.rows[i].png), n = stats(N.rows[i].png);
+    const ink = a.mean > 0.5 ? n.mean / a.mean : 1;
+    const isFlat = a.variance < FLAT_VAR && n.variance < FLAT_VAR;
+    const r = isFlat ? null
+      : pearson(blocks(N.rows[i].png, N.shape.canvasW, N.shape.canvasH, BX, BY),
+                blocks(A.rows[i].png, A.shape.canvasW, A.shape.canvasH, BX, BY));
+    rows.push({ ...A.rows[i], ink, r, isFlat, nativeVp: N.rows[i].vpAtStart });
+  }
+
+  const worstInk = (xs) => xs.reduce((a, b) =>
+    (Math.abs(Math.log(a.ink)) > Math.abs(Math.log(b.ink)) ? a : b));
+
+  // Per-part table, with the changed fraction one sample per part so the report
+  // is the tier table without paying for it on every sample.
+  const byPart = new Map();
+  for (const x of rows) {
+    if (!byPart.has(x.part)) byPart.set(x.part, []);
+    byPart.get(x.part).push(x);
+  }
+  console.log(`\n  part                latch   ink       r@${BX}x${BY}    changed`);
+  const chgs = [];
+  for (const [p, xs] of byPart) {
+    const chg = nativeSized ? changedFrac(N.rows[rows.indexOf(xs[0])].png, xs[0].png) : null;
+    if (chg !== null) chgs.push(chg);
+    const prs = xs.filter((x) => x.r !== null).map((x) => x.r);
+    console.log(`  ${p.padEnd(19)} ${(xs.some((x) => x.latched) ? 'yes  ' : '-    ')} `
+      + `${worstInk(xs).ink.toFixed(4)}    `
+      + `${prs.length ? med(prs).toFixed(4) : '  flat'}     `
+      + `${chg === null ? '  n/a' : (100 * chg).toFixed(1).padStart(5) + '%'}`);
+  }
+
+  const wi = worstInk(rows);
+  console.log(`\n  ink worst ${wi.ink.toFixed(4)} at ${wi.key}, median ${med(rows.map((x) => x.ink)).toFixed(4)}`);
+  if (wi.ink < INK_LO || wi.ink > INK_HI)
+    fail(`INK: ${wi.key} renders ${wi.ink.toFixed(4)} of the 640x480 light, bounds [${INK_LO}, ${INK_HI}]`);
+  else ok(`INK: every sample within [${INK_LO}, ${INK_HI}]`);
+
+  const lit = rows.filter((x) => !x.isFlat && x.r !== null);
+  const rs = lit.map((x) => x.r).sort((a, b) => a - b);
+  const show = (v) => (typeof v === 'number' ? v.toFixed(4) : 'no correlatable sample');
+  console.log(`  structure r@${BX}x${BY}: median ${show(med(rs))}, worst ${show(rs[0])}`);
+  // NOT `rs[0] < R_FLOOR`: an empty list gives undefined, and every comparison
+  // against undefined is false, so the naive form would PASS a show in which
+  // nothing drew at all. COVERAGE would still object, but a gate should not
+  // depend on a second assertion to notice its own first one had no input.
+  if (!(rs[0] >= R_FLOOR))
+    fail(`STRUCTURE: worst r@${BX}x${BY} is ${show(rs[0])}, floor is ${R_FLOOR}`);
+  else ok(`STRUCTURE: worst r@${BX}x${BY} ${rs[0].toFixed(4)} >= ${R_FLOOR}`);
+
+  // ---- VIEWPORT: what an effect that never calls mgl.viewport inherits.
+  //
+  // Asserted on EVERY sample, not on a subset, because the invariant is about
+  // the state a frame STARTS in and every frame has one. A sample whose clips
+  // all happen to refresh the viewport still proves the frame began correct.
+  {
+    const wrong = rows.filter((x) => x.nativeVp[0] !== 0 || x.nativeVp[1] !== 0
+      || x.nativeVp[2] !== WIDTH || x.nativeVp[3] !== HEIGHT);
+    const latchOnly = rows.filter((x) => x.latched);
+    console.log(`  viewport at frame start: ${rows.length - wrong.length}/${rows.length}`
+      + ` are 0,0,${WIDTH},${HEIGHT}`
+      + `  (${latchOnly.length} sample(s) drew on the latch alone, calling mgl.viewport 0 times)`);
+    if (wrong.length)
+      fail(`VIEWPORT: ${wrong.length}/${rows.length} frames began with the viewport at `
+        + `${wrong[0].nativeVp.join(',')} on a ${WIDTH}x${HEIGHT} buffer — every effect that `
+        + `never calls mgl.viewport inherits that. If whole-frame ink is near `
+        + `${(1 / (SCALE * SCALE)).toFixed(4)} = 1/${SCALE * SCALE}, the render is correct and `
+        + `confined to the bottom-left corner: the drawing buffer was resized and gl.viewport `
+        + `was not`);
+    else ok(`VIEWPORT: every frame began with the viewport covering the whole ${WIDTH}x${HEIGHT} buffer`);
+  }
+
+  const litFrac = lit.length / rows.length;
+  console.log(`  ${lit.length}/${rows.length} samples carry content (${(litFrac * 100).toFixed(1)}%)`);
+  if (litFrac < MIN_LIT) fail(`COVERAGE: only ${(litFrac * 100).toFixed(1)}% of samples have content`);
+  else ok(`COVERAGE: ${(litFrac * 100).toFixed(1)}% of samples carry content`);
+
+  console.log(`  GAIN: changed area median ${(100 * med(chgs)).toFixed(1)}%, `
+    + `range ${(100 * Math.min(...chgs)).toFixed(1)}% .. ${(100 * Math.max(...chgs)).toFixed(1)}%  (reported, not gated)`);
+}
+
+// ---- ISOLATION: the same parts, alone, on a cold page.
+//
+// nowhere §9: a whole-show gate cannot see an order-dependent fault and will
+// report it as healthy. Its numeric gate was green while kubus's wireframe was
+// completely absent, because an earlier effect had left the cull mode open.
+if (SAB !== 'nosize') {
+  console.log('\n  isolation: each part alone, on a cold page');
+  for (const part of ISOLATED_PARTS) {
+    const s = A.plan.find((x) => x.part === part);
+    if (!s) { console.log(`  note  ${part} is not in the plan — skipped`); continue; }
+    const cold = await shoot(`cold ${part}`, nativeExtra, [s], patch);
+    const warmRow = A.rows.find((x) => x.key === `${part}@${s.local}`);
+    const ink = stats(cold.rows[0].png).mean / Math.max(0.5, stats(warmRow.png).mean);
+    const warmIdx = A.rows.indexOf(warmRow);
+    const warmInk = stats(N.rows[warmIdx].png).mean / Math.max(0.5, stats(warmRow.png).mean);
+    console.log(`    ${part}  cold ink ${ink.toFixed(4)}   warm ink ${warmInk.toFixed(4)}`);
+    if (ink < INK_LO || ink > INK_HI)
+      fail(`ISOLATION: ${part} renders ${ink.toFixed(4)} on a cold page `
+        + `(warm ${warmInk.toFixed(4)}) — an order-dependent fault the whole-show pass cannot see`);
+    else ok(`ISOLATION: ${part} holds on a cold page`);
+  }
+}
+
+// ---- RESIZE ROUND-TRIP: 1920 -> 1280 -> 1920 must return the same frame.
+//
+// BYTE-IDENTICAL, not within a tolerance, and that is a claim about wonder
+// rather than a stricter taste. Lapsus has to compare against a same-vs-same
+// control because its empt carries a per-part RNG that advances on every render;
+// wonder's renderAt is a pure function of show time — the adapter contract
+// requires it (tools/inspect/ADAPTER.md) and the sweep depends on it — so a
+// resize that truly round-trips leaves nothing behind.
+if (SAB !== 'nosize') {
+  const s = A.plan.find((x) => x.part === ISOLATED_PARTS[0]) ?? A.plan[0];
+  console.log(`\n  resize round-trip on ${s.part}@${s.local}`);
+  await withDemo('wonder', [`remaster=${WIDTH}`], async (api) => {
+    const sha = async () => {
+      const { pngPath } = await api.render(s.part, s.local);
+      const { createHash } = await import('node:crypto');
+      return createHash('sha256').update(fs.readFileSync(pngPath)).digest('hex');
+    };
+    const before = await sha();
+    await api.page.evaluate(() => window.__wonderPresent.set(1280));
+    const mid = await api.page.evaluate(() => document.querySelector('canvas').width);
+    if (mid !== 1280) fail(`ROUND-TRIP: set(1280) gave a ${mid}px canvas`);
+    await sha();                                            // render at the new size
+    // `stale` never goes back, so the assertions below must be what fail.
+    if (SAB !== 'stale') await api.page.evaluate(() => window.__wonderPresent.set(1920));
+    const back = await api.page.evaluate(() => {
+      const c = document.querySelector('canvas');
+      const gl = c.getContext('webgl2');
+      return { w: c.width, h: c.height, viewport: Array.from(gl.getParameter(gl.VIEWPORT)),
+               err: gl.getError() };
+    });
+    const after = await sha();
+
+    if (back.w !== WIDTH || back.h !== HEIGHT)
+      fail(`ROUND-TRIP: came back at ${back.w}x${back.h}, expected ${WIDTH}x${HEIGHT}`);
+    else if (back.viewport[2] !== WIDTH || back.viewport[3] !== HEIGHT)
+      fail(`ROUND-TRIP: canvas is ${WIDTH}x${HEIGHT} but the GL viewport is `
+        + `${back.viewport.join(',')} — sizing and the viewport came apart`);
+    else if (back.err) fail(`ROUND-TRIP: GL error 0x${back.err.toString(16)} after the round trip`);
+    else if (after !== before)
+      fail('ROUND-TRIP: the frame after 1920 -> 1280 -> 1920 differs from the frame before it');
+    else ok('ROUND-TRIP: 1920 -> 1280 -> 1920 returns the identical frame, viewport intact');
+  });
+}
+
+console.log(failures ? `\nFAIL (${failures})` : '\nOK');
+fs.rmSync(tmp, { recursive: true, force: true });
+process.exit(failures ? 1 : 0);

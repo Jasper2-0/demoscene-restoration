@@ -119,6 +119,12 @@ Browser autoplay policy requires the **Start with sound** button.
 | `?design-parts=` / `?design-passes=` | isolate design-tunnel parts or passes |
 | `?embedded` | hide the status line |
 | `?inspect=1` | install the shared tooling adapter (tools/inspect) |
+| `?remaster` | render at the display's native resolution, locked to 4:3, instead of the original's 640x480. `?remaster=<width>` pins a size |
+
+`?remaster` is opt-in and changes pixel count only — not geometry, filtering or
+framerate. Without it the page is byte-for-byte what it was, which is asserted
+rather than asserted-to: 122 samples over 22 parts, 0 differing. See
+`work/re/RESOLUTION.md`.
 
 Inspection is the repo-wide tooling, not a page in this site: run
 `node tools/inspect/serve.mjs wonder` for the live frame against the reference

@@ -23,8 +23,14 @@ is no build step or runtime dependency. Browser autoplay policy requires the
 - `?inspect=1` installs the shared tooling adapter (`tools/inspect/ADAPTER.md`):
   no audio, no click gate, no render loop, `window.__demo` driving every frame.
   Inspect with `node tools/inspect/serve.mjs wonder` rather than a page here.
+- `?remaster` renders at the display's native resolution, locked to 4:3, instead
+  of the original's 640x480; `?remaster=<width>` pins a size. It changes pixel
+  count only — not geometry, filtering or framerate — and without it the page is
+  byte-for-byte what it was. See `work/re/RESOLUTION.md` for what it gains, what
+  it cannot, and the two gates that hold it in place.
 - Shared modules are vendored under `js/shared/`; edit the canonical copies in
-  `shared/sunflower/js/` and run `node tools/sync-shared-runtime.mjs`.
+  `shared/sunflower/js/` (and `shared/present/js/` for `backbuffer.js`) and run
+  `node tools/sync-shared-runtime.mjs`.
 
 ## Restoration method and provenance
 

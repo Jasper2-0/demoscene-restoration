@@ -55,15 +55,22 @@ const PACKAGES = {
   // promotion changes who OWNS the file, not a single line of the page that
   // consumes it — while putting lost-vegas under the same drift gate as
   // everyone else. Nowhere takes the conventional vendored subdirectory.
-  // The ?remaster backbuffer pick. Two productions, identical arithmetic --
-  // both are 640x480 at 4:3 -- and a divergence between them would show up as
-  // one demo picking a different native size than the other on the same screen.
+  // The ?remaster backbuffer pick. Three productions, identical arithmetic --
+  // all three are 640x480 at 4:3 -- and a divergence between them would show up
+  // as one demo picking a different native size than another on the same screen.
+  //
+  // The three consumers sit on three different substrates -- lapsus owns its GL
+  // directly, nowhere draws through MiniD3D7, wonder through MiniGL -- and the
+  // pick is the same for all of them precisely because it is arithmetic about
+  // the DISPLAY and knows nothing about the renderer. What each production had
+  // to work out for itself stays in its own present.js.
   present: {
     source: 'shared/present/js',
     files: ['backbuffer.js'],
     targets: [
       'productions/lapsus/web/js/shared',
       'productions/nowhere/web/js/shared',
+      'productions/wonder/web/js/shared',
     ],
   },
   minid3d7: {

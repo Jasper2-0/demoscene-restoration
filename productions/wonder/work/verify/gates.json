@@ -19,6 +19,20 @@
       "cmd": ["node", "tools/inspect/repeatability.mjs", "wonder"],
       "slow": true,
       "timeoutMs": 600000
+    },
+    {
+      "name": "remaster-inert",
+      "cmd": ["node", "productions/wonder/work/verify/remaster-inert.mjs"],
+      "sabotage": { "REMASTER_INERT_SABOTAGE": ["scale", "flat", "leak"] },
+      "timeoutMs": 1800000
+    },
+    {
+      "name": "remaster-native",
+      "cmd": ["node", "productions/wonder/work/verify/remaster-native.mjs"],
+      "sabotage": {
+        "REMASTER_NATIVE_SABOTAGE": ["nosize", "viewport", "warp", "flat", "stale"]
+      },
+      "timeoutMs": 1800000
     }
   ]
 }

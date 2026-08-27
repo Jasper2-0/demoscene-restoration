@@ -29,6 +29,7 @@ import { FacetedEffect } from './effects/faceted.js';
 import { DesignTunnelEffect } from './effects/design-tunnel.js';
 import { EndEffect } from './effects/end.js';
 import { EnergyEffect } from './effects/energy.js';
+import { applyBackbuffer } from './present.js';
 
 const canvas = document.querySelector('#screen');
 const status = document.querySelector('#status');
@@ -43,6 +44,11 @@ const inspect = parameters.has('inspect');
 // Both modes skip the module, the AudioContext and the transport.
 const headless = fixedTime !== null || inspect;
 const debug = parameters.has('debug');
+// ?remaster renders at the display's native resolution, locked to 4:3, instead
+// of the original's 640x480. Opt-in, and absent it this page is byte-for-byte
+// what it was — present.js writes nothing on the default path. ?remaster=<width>
+// pins a size and ignores the pixel budget, which is how the gates get a fixed
+// number to measure on every machine. See work/re/RESOLUTION.md.
 // Wonder's per-frame triangle rejection, derived from FUN_004070d0 and proven at
 // 100% against the engine's own dumped flags.
 //
@@ -88,6 +94,24 @@ async function loadText(url) {
 try {
   if (fixedTime !== null && !Number.isFinite(fixedTime)) throw new Error('?t must be a finite number of seconds');
   const mgl = new MiniGL(canvas);
+
+  // ---- ?remaster: how many pixels the show is drawn into.
+  //
+  // AFTER MiniGL, not before, so the pick can be clamped against this context's
+  // own MAX_TEXTURE_SIZE / MAX_RENDERBUFFER_SIZE / MAX_VIEWPORT_DIMS. MiniGL
+  // publishes its context as `mgl.gl`, so there is no chicken-and-egg.
+  //
+  // AND BEFORE THE FIRST DRAW, which here is easy: everything between this line
+  // and the first renderAt() is asset loading and texture upload, and nothing
+  // rasterises. lapsus had to be careful because its boot loading screen drew
+  // before any viewport was set; wonder has no early draw to trap.
+  //
+  // present.js is the whole of the rest — no beforeResize (no size-dependent GPU
+  // resources exist) and no afterResize (no logical-viewport coordinates exist).
+  // applySize sets gl.viewport as part of sizing, which is what the ten effects
+  // that never go through ExpSceneRenderer depend on; see present.js.
+  const present = applyBackbuffer(canvas, mgl.gl, parameters);
+
   const [assets, moduleBytes, orderEnvelopeText, positionText, circleAlphaText, exitText,
     bubbleText, woahPulseText, facetedPulseText] = await Promise.all([
     AssetCatalog.load('./assets-manifest.json'),
@@ -392,7 +416,32 @@ try {
       : '';
     return { seconds, frame, active };
   };
+  // ---- follow the window, in the player only.
+  //
+  // Guarded by !headless deliberately, and it is load-bearing rather than tidy:
+  // `headless` covers both ?t= and ?inspect=1, and a sweep's backbuffer must be
+  // fixed for the life of the page or its samples are not reproducible.
+  // work/verify/remaster-native.mjs drives resizes explicitly through
+  // __wonderPresent.set() instead.
+  //
+  // THE LISTENER NEVER TOUCHES GL. It sets a flag; draw() applies it between
+  // frames, where nothing is mid-render by construction. Wonder has no
+  // size-dependent GPU resources to free and no in-flight accumulator to
+  // restart, so applying it really is this one call.
+  let pendingResize = false, resizeTimer = 0;
+  if (present.active && !headless) {
+    const onViewportChange = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { pendingResize = true; }, 250);
+    };
+    // One shared timer, so entering fullscreen -- which fires both events --
+    // coalesces to a single apply. The pick re-reads devicePixelRatio when it
+    // runs, so dragging between displays is covered without a matchMedia watcher.
+    addEventListener('resize', onViewportChange);
+    addEventListener('fullscreenchange', onViewportChange);
+  }
   const draw = () => {
+    if (pendingResize) { pendingResize = false; present.set(null); }
     renderAt(fixedTime === null ? clock.timeSeconds() : fixedTime);
     if (fixedTime === null && clock.ended) {
       clock.pause();
