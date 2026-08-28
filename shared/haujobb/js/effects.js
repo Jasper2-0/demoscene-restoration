@@ -198,7 +198,20 @@ export const TUNNEL = Object.freeze({
   //   red 0.924162  green 0.923698  blue 0.923762   -> one base, one phase per channel
   color: 0.923874,
   scale: 0.696671,
+  // PER-INSTANCE, and the constants above are only its mean. Fitted over all 480
+  // recorded instances against a running index k = ring*perRing + i.
+  scaleBase: 0.696671, scaleAmp: 0.305126, scaleOmega: 0.55874985, scalePhase: -0.011059,
 });
+
+/**
+ * The per-instance star scale. A single sinusoid in a RUNNING INSTANCE COUNTER
+ * k = ring*perRing + i reproduces all 480 recorded glScalef values to an RMS of
+ * 0.0026 and a worst case of 0.0053 — so it is not frame-driven after all, and the
+ * constant TUNNEL.scale is only its mean.
+ */
+export const tunnelScale = (ring, i) =>
+  TUNNEL.scaleBase + TUNNEL.scaleAmp
+    * Math.sin(TUNNEL.scaleOmega * (ring * TUNNEL.perRing + i) + TUNNEL.scalePhase);
 
 /** The world position of one instance, in the effect's own space. */
 export function tunnelPlacement(ring, i, timePhase = 0) {
@@ -243,7 +256,7 @@ export const tunnelBase = (showMs, speed = 90) =>
 /** The tunnel's placement phase at a show time. See TUNNEL.timePhaseRate. */
 export const tunnelTimePhase = (showMs, speed = 90) => TUNNEL.timePhaseRate * speed * showMs;
 
-export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = TUNNEL.scale }) {
+export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = null }) {
   if (!mesh) return false;
   const T = TUNNEL;
   // NO DEFAULT FOV. A default is how the wrong one survived: 45 read plausibly, drew
@@ -281,7 +294,8 @@ export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase =
       gl.rotate(rotationBase[1], 0, 1, 0);          // a constant 90; step and ring phase are both 0
       gl.rotate(tunnelAngle(2, ring, i, rotationBase), 0, 0, 1);
       gl.rotate(tunnelAngle(3, ring, i, rotationBase), 4, 5, 7);
-      gl.scale(scale, scale, scale);
+      const s = scale ?? tunnelScale(ring, i);
+      gl.scale(s, s, s);
       gl.drawMesh(mesh);
       gl.popMatrix();
     }
@@ -305,7 +319,8 @@ export function drawEffect(gl, effect, { textureOf = () => null, starMesh = null
       // out of. p2 (the speed) still is not wired in.
       fov: effect.fov,
       // The midpoint of the recorded range, not 1 — 1 is its MAXIMUM. See TUNNEL.scale.
-      scale: TUNNEL.scale,
+      // null = the per-instance tunnelScale; see TUNNEL.scaleBase.
+      scale: null,
     });
     case 6: return renderToTexture(gl, textureOf(effect.texture));
     default: return false;             // droid3, griddistord2/3 — specified, not drawn

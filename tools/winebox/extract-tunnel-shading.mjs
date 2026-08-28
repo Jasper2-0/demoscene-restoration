@@ -81,6 +81,12 @@ const out = {
   alpha: g.col4 === 0 ? 1 : null,
   colour4fInLayer: g.col4,
   instances: g.colours.length,
+  // THE PER-INSTANCE SEQUENCES, not just their statistics. Both are DETERMINISTIC: the
+  // two tunnel layers in the recording agree on all 480 scales and all 480 colours to
+  // the last digit, so this is a fixed function of the instance index and not, as an
+  // earlier reading of it had it, something frame-driven.
+  scales: g.scales,
+  colours: g.colours,
   red: stat(g.colours.map((c) => c[0])),
   green: stat(g.colours.map((c) => c[1])),
   blue: stat(g.colours.map((c) => c[2])),

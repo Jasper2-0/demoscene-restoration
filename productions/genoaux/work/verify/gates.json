@@ -179,7 +179,7 @@
   },
   {
    "name": "tunnel-shading-vs-trace",
-   "note": "The tunnel's colour, its alpha, and the ORDER of the colour against the first draw. The defect it exists for is an ABSENCE: the port set no colour at all, so GL state carried the previous layer's material alpha (0.99, 0.34 or 0.11) into glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA) — where alpha scales the DESTINATION too, so at 0.11 the star field scaled the frame behind it by 0.11 and ate light instead of adding it. The original calls glColor3f, which sets alpha to 1 by definition and makes the tunnel purely additive. A value comparison would have had nothing to compare against, so the assertion is that a colour is emitted BEFORE the first drawMesh. Colour and scale are checked as the recorded MEANS over 480 instances and not as extremes: both span a range whose maximum is 0.999985, and shipping 1.0 (as the port did for the scale) is the observed maximum rather than a neutral default. It also invalidated a measurement worth remembering — a star-scale sweep run under the stale alpha reported smaller stars as monotonically better, because a larger sprite attenuated more; under the correct blend the ordering reverses.",
+   "note": "The tunnel's colour, its alpha, and the ORDER of the colour against the first draw. The defect it exists for is an ABSENCE: the port set no colour at all, so GL state carried the previous layer's material alpha (0.99, 0.34 or 0.11) into glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA) — where alpha scales the DESTINATION too, so at 0.11 the star field scaled the frame behind it by 0.11 and ate light instead of adding it. The original calls glColor3f, which sets alpha to 1 by definition and makes the tunnel purely additive. A value comparison would have had nothing to compare against, so the assertion is that a colour is emitted BEFORE the first drawMesh. Colour and scale are checked as the recorded MEANS over 480 instances and not as extremes: both span a range whose maximum is 0.999985, and shipping 1.0 (as the port did for the scale) is the observed maximum rather than a neutral default. It also invalidated a measurement worth remembering — a star-scale sweep run under the stale alpha reported smaller stars as monotonically better, because a larger sprite attenuated more; under the correct blend the ordering reverses. THE SCALE IS PER INSTANCE AND DETERMINISTIC, correcting an earlier reading that called it frame-driven with no rate to port: the recording's two tunnel layers agree on all 480 scales and all 480 colours to the last digit. A single sinusoid in a running counter k = ring*perRing + i — scale(k) = 0.696671 + 0.305126*sin(0.55874985*k - 0.011059) — reproduces every one to an RMS of 0.0026, worst 0.0053. The gate now checks the emitted SEQUENCE instance by instance rather than its mean. RED is the same generator (R = 1 - (1-scale)/4, exact to 1e-5); BLUE fits its own sinusoid at omega 2.62954; GREEN fits neither and is not understood, so the colour is still shipped as the recorded mean and still checked against the mean.",
    "cmd": [
     "node",
     "shared/haujobb/test/tunnel-shading-vs-trace.mjs",
@@ -191,7 +191,9 @@
      "stalealpha",
      "maxcolor",
      "maxscale",
-     "addblend"
+     "addblend",
+     "constscale",
+     "scalefreq"
     ]
    }
   },

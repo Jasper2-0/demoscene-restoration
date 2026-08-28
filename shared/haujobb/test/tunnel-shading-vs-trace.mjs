@@ -32,6 +32,23 @@
 // frame. Under the correct blend the ordering reverses. A sweep of one parameter means
 // nothing unless every other parameter in the same pipeline stage is already right.
 //
+// THE SCALE IS PER INSTANCE AND DETERMINISTIC, and an earlier reading of it here was
+// wrong. It said the scale was frame-driven with "no rate to port". The recording
+// settles it: the two tunnel layers in it agree on ALL 480 scales and ALL 480 colours
+// to the last digit, so the value is a fixed function of the instance index. A single
+// sinusoid in a running counter k = ring*perRing + i,
+//
+//     scale(k) = 0.696671 + 0.305126 * sin(0.55874985 * k - 0.011059)
+//
+// reproduces every one of them to an RMS of 0.0026 and a worst case of 0.0053. This
+// gate now checks the EMITTED SEQUENCE against the recorded one, instance by instance,
+// which is a far stronger statement than the mean it used to check.
+//
+// The RED channel is the same generator: R = 1 - (1 - scale)/4, exact to 1e-5 over the
+// whole run. BLUE fits its own sinusoid at omega 2.62954. GREEN fits neither and is
+// not yet understood, so the port still draws a constant mean colour and this gate
+// still checks the colour against the recorded MEAN rather than per instance.
+//
 // THE VALUES ARE MEANS OF A RANGE, NOT CONSTANTS IN THE BINARY. Over 480 recorded
 // instances each colour channel spans 0.847412..0.999985 and the scale spans
 // 0.389694..0.999985 — the same maximum, the colour's amplitude exactly a quarter of
@@ -49,7 +66,7 @@
 //
 // Exit: 0 the shading matches · 1 it does not · 77 no oracle artifact (absent)
 import { readFileSync, existsSync } from 'node:fs';
-import { drawTunnel, TUNNEL } from '../js/effects.js';
+import { drawTunnel, TUNNEL, tunnelScale } from '../js/effects.js';
 
 const oraclePath = process.argv[2];
 if (!oraclePath) { console.error('usage: tunnel-shading-vs-trace.mjs <oracle-tunnel-shading.json>'); process.exit(2); }
@@ -57,6 +74,7 @@ if (!existsSync(oraclePath)) { console.error(`no ${oraclePath} (absent)`); proce
 
 const SABOTAGE = process.env.TUNNEL_SHADING_SABOTAGE ?? '';
 const TOL = 0.01;
+const SCALE_TOL = 0.008;   // the generator's fitted worst case is 0.0053
 
 const o = JSON.parse(readFileSync(oraclePath, 'utf8'));
 if (!o?.instances) { console.error(`${oraclePath}: no tunnel instances (absent)`); process.exit(77); }
@@ -83,7 +101,7 @@ let stream = rec;
 if (SABOTAGE === 'nocolor') stream = rec.filter((c) => c[0] !== 'color');
 if (SABOTAGE === 'stalealpha') stream = rec.map((c) => (c[0] === 'color' ? ['color', c[1], c[2], c[3], 0.11] : c));
 if (SABOTAGE === 'maxcolor') stream = rec.map((c) => (c[0] === 'color' ? ['color', o.red.max, o.green.max, o.blue.max, c[4]] : c));
-if (SABOTAGE === 'maxscale') stream = rec.map((c) => (c[0] === 'scale' ? ['scale', o.scale.max] : c));
+
 if (SABOTAGE === 'addblend') stream = rec.map((c) => (c[0] === 'blendFunc' ? ['blendFunc', 770, 1] : c));
 
 const fail = [];
@@ -113,10 +131,27 @@ if (colour) {
   }
 }
 
-const sc = stream.find((c) => c[0] === 'scale');
-if (!sc) fail.push('drawTunnel emits no scale');
-else if (sc[1] < o.scale.min || sc[1] > o.scale.max) fail.push(`scale ${sc[1]} is outside the recorded range ${o.scale.min}..${o.scale.max}`);
-else if (Math.abs(sc[1] - o.scale.mean) > TOL) fail.push(`scale ${sc[1]} is not the recorded mean ${o.scale.mean.toFixed(6)} (differs by ${Math.abs(sc[1] - o.scale.mean).toFixed(4)})`);
+// THE WHOLE EMITTED SCALE SEQUENCE against the recorded one, instance by instance.
+const emitted = stream.filter((c) => c[0] === 'scale').map((c) => c[1]);
+const recScales = o.scales ?? [];
+let scaleWorst = 0, scaleAt = -1;
+if (!emitted.length) fail.push('drawTunnel emits no scale');
+else if (!recScales.length) fail.push(`${oraclePath} has no per-instance scales — re-run extract-tunnel-shading.mjs`);
+else if (emitted.length !== recScales.length) {
+  fail.push(`drawTunnel emits ${emitted.length} scale(s); the recording has ${recScales.length}`);
+} else {
+  for (let k = 0; k < recScales.length; k++) {
+    let v = emitted[k];
+    if (SABOTAGE === 'constscale') v = o.scale.mean;
+    if (SABOTAGE === 'scalefreq') v = tunnelScale(Math.floor(k / TUNNEL.perRing) * 1.01, k % TUNNEL.perRing);
+    if (SABOTAGE === 'maxscale') v = o.scale.max;
+    const d = Math.abs(v - recScales[k]);
+    if (d > scaleWorst) { scaleWorst = d; scaleAt = k; }
+  }
+  if (scaleWorst > SCALE_TOL) {
+    fail.push(`the emitted scale sequence differs from the recording by ${scaleWorst.toFixed(5)} at instance ${scaleAt} (tolerance ${SCALE_TOL})`);
+  }
+}
 
 const bf = stream.find((c) => c[0] === 'blendFunc');
 if (!bf) fail.push('drawTunnel sets no blend function');
@@ -127,7 +162,7 @@ else if (bf[1] !== o.blend.sfactor || bf[2] !== o.blend.dfactor) {
 console.log(`tunnel-shading-vs-trace: ${o.instances} recorded instance(s) from ${o.source}`);
 console.log(`  recorded   ${o.colourCall} -> alpha ${o.alpha}, blend ${o.blend.sfactor}/${o.blend.dfactor}`);
 console.log(`  colour     ${o.red.min.toFixed(6)}..${o.red.max.toFixed(6)}  mean ${o.red.mean.toFixed(6)}   port ${colour ? colour[1] : 'NONE'} (alpha ${colour ? colour[4] : '-'})`);
-console.log(`  scale      ${o.scale.min.toFixed(6)}..${o.scale.max.toFixed(6)}  mean ${o.scale.mean.toFixed(6)}   port ${sc ? sc[1] : 'NONE'}`);
+console.log(`  scale      ${o.scale.min.toFixed(6)}..${o.scale.max.toFixed(6)}  mean ${o.scale.mean.toFixed(6)}   ${emitted.length} emitted, worst |diff| ${scaleWorst.toExponential(2)} at ${scaleAt}`);
 console.log(`  order      colour at call ${firstColour}, first draw at ${firstDraw}`);
 
 if (fail.length) {
@@ -135,5 +170,5 @@ if (fail.length) {
   for (const m of fail) console.error('  ' + m);
   process.exit(1);
 }
-console.log('  a colour with alpha 1 is set before any draw, and it and the scale are the recorded means');
+console.log('  a colour with alpha 1 is set before any draw, and every one of the 480 scales matches the recording');
 process.exit(0);

@@ -534,6 +534,56 @@ totals AWAY from the centre agree (1862 px original, 1505 port), and inside 90 p
 centre they do not — 2860 px in 30 blobs against 256 px in 34. Same stars, same places,
 same sizes; twenty times less light where they pile up.
 
+### The bisection's attribution was itself wrong, and the scale is not frame-driven
+
+Two corrections, both from capturing the original's tunnel IN ISOLATION (a script whose
+part 0 is `Black.hjb` plus `[addeffect] tunnel`) rather than by differencing two runs.
+
+**1. `full − cut5` is not the tunnel.** Over black the original's tunnel contributes
+only **6.37** to that rectangle, not the 47.5 the subtraction attributed to it — and
+87% of its star peaks appear in both configurations at a median ratio of 0.93, so it
+draws the same picture either way. Removing the last link therefore changes the EARLIER
+layers too, and the difference of two runs is not that link's contribution. The
+per-layer table above is still sound as a table of cumulative frames; only the
+subtraction between the last two rows was over-read.
+
+Matched star for star in isolation, the port's tunnel is right: of the original's 163
+peaks above level 40, **163 have a port peak within 3 px, at a median brightness ratio
+of 1.00**. What differs is faint — 89.6% of the remaining gap sits at levels 1–15, a
+smooth broad wash (94.2% of adjacent faint pixels are identical, so not dithering).
+
+**2. THE PER-INSTANCE SCALE IS DETERMINISTIC.** An earlier note here said it was
+frame-driven and that there was "no rate to port". That was wrong. The recording holds
+two consecutive tunnel layers and they agree on **all 480 scales and all 480 colours to
+the last digit**. A single sinusoid in a running counter `k = ring*perRing + i`
+
+```
+scale(k) = 0.696671 + 0.305126 * sin(0.55874985 * k - 0.011059)
+```
+
+reproduces every one to an RMS of **0.0026** and a worst case of **0.0053**. The port
+now emits that instead of the mean, and `tunnel-shading-vs-trace` checks the whole
+emitted sequence instance by instance.
+
+The RED channel is the same generator — `R = 1 - (1 - scale)/4`, exact to 1e-5 across
+the run. BLUE fits its own sinusoid at omega 2.62954 (RMS 0.0047). GREEN fits neither
+at any frequency below Nyquist (best RMS 0.038), so the colour is still shipped as the
+recorded mean and still checked against the mean.
+
+It does not move the pixels: the hot spot goes 172.3 to 172.4. It is shipped because it
+is what the original does, and because the claim it replaces was false.
+
+### Two more things the recording says and the port does not do
+
+- **Every scene mesh is drawn with `GL_CULL_FACE` enabled**, inside its own display
+  list, with `glCullFace(GL_BACK)` and the default front-face winding. The port never
+  enables culling at all. Turning it on makes the frame WORSE (hot spot 172.4 → 126.4),
+  which points at the port's triangle winding being reversed rather than at culling
+  being wrong — an open thread, and a reason not to "fix" the culling on its own.
+- The original's captured frame is **byte-identical across runs and across grab times**
+  (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
+  timing artifact.
+
 The older observations below still hold; they simply were not about the layer that
 carries the difference. The **render-to-texture capture works**:
 disabling `copyTexSubImage2D` drops that rectangle from 172.3 to 126.2, so the three
