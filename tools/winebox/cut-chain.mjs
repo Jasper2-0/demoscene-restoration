@@ -17,10 +17,13 @@
 // length — `?upto=N` on the port, and this on the original.
 //
 // It is what found the blend leak. Appending the tunnel to different prefixes made it
-// look as though the effect added +163.0, +47.5 or +6.4 to the same rectangle depending
-// on what preceded it, while its stars were identical in all three — which is only
-// possible if the layers BEFORE it were drawing differently, which is what a leaked
-// GL_BLEND does.
+// look as though the effect added +52.4 or +47.5 to the same rectangle while, drawn
+// over a black scene, its own light is only +6.4 — which is only possible if the layers
+// BEFORE it were drawing differently, which is what a leaked GL_BLEND does.
+//
+// AND CROP THE WINDOW BEFORE COMPARING. shot.sh grabs the whole 1024x768 root; reading
+// that with a 632x453 stride reports a number that looks plausible and is not the
+// picture. It is how a +52.4 here was first published as +163.0.
 //
 // A CUT IS NOT A SUBTRACTION. `full − cut5` is not the last link's contribution: it is
 // that link PLUS whatever its state does to the next frame. Read the cumulative rows,

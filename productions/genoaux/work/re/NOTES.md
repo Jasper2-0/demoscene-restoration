@@ -714,13 +714,21 @@ to different prefixes of the chain and capturing each, over the same rectangle:
 
 | chain | hotspot without the tunnel | with it | the tunnel appears to add |
 |---|---|---|---|
-| links 0–2 (Silhuets, render2texture, Tunnel_Plane) | 50.7 | 213.7 | **+163.0** |
+| links 0–2 (Silhuets, render2texture, Tunnel_Plane) | 161.3 | 213.7 | **+52.4** |
 | links 0–5 (…+ Circles_Plane, Twist, Layers) | 171.3 | 218.7 | **+47.5** |
 | Black.hjb alone | 0 | 6.4 | **+6.4** |
 
 Its stars are the SAME in all three — 148 to 163 of 163 peaks match within 3 px at
 median brightness ratios of 0.75 to 1.00 — and its whole-frame contribution is stable
 at 2.3 to 3.3. Only the centre differs, and it differs by a factor of 25.
+
+**The 0–2 row was published as +163.0 and that was wrong** — the raw 1024x768 root grab
+was read with a 632x453 stride instead of the window crop `shot.sh` records beside it.
+Corrected, the two real chains AGREE (+52.4 and +47.5) and only the tunnel-over-black
+case is different (+6.4), which is exactly what the blend leak predicts: the 52.4 and
+47.5 are mostly the leak acting on the layers before it, and 6.4 is the tunnel's own
+light with nothing there for the leak to change. The corrected numbers support that
+explanation more cleanly than the wrong one did.
 
 Additivity holds: the frame with the tunnel is **never darker** than the frame without
 it, on 0.0% of pixels. So this is light being added, not content being replaced.
@@ -788,7 +796,7 @@ material is amount 1, so `glColor4f(1,1,1,1)`, so alpha 1, so **`src + dst`**.
 
 **An "opaque" BLACK mesh then adds nothing and stops OCCLUDING.** Silhuets' black
 silhouettes vanish, its white sphere saturates, and the render-to-texture capture that
-Tunnel_Plane's three spheres resample is a far brighter image. That is the +163 / +47.5
+Tunnel_Plane's three spheres resample is a far brighter image. That is the +52.4 / +47.5
 the tunnel appeared to add on different chain prefixes: not its stars — the layers
 BEFORE it, drawing differently on the next frame.
 

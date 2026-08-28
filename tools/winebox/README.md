@@ -263,7 +263,12 @@ for something inert, which is how a single effect is given a chain of its own.
 **A CUT IS NOT A SUBTRACTION.** `full − cutN` is not link N's contribution: it is that
 link plus whatever its state does to the layers that follow, including on the NEXT
 frame. This is what found Genoaux's blend leak — appending the tunnel to different
-prefixes made it look as though the effect added +163.0, +47.5 or +6.4 to the same
-rectangle while its stars were identical in all three, which is only possible if the
-layers before it were drawing differently. Read the cumulative rows, and isolate a
+prefixes made it look as though the effect added +52.4 or +47.5 to the same rectangle
+while, drawn over a black scene, its own light is only +6.4 — which is only possible if
+the layers before it were drawing differently.
+
+**Crop the window before comparing.** `shot.sh` grabs the whole 1024x768 root and
+records the window geometry beside it; reading the raw grab with a 632x453 stride gives
+a plausible-looking number that is not the picture. That is how a +52.4 was first
+published here as +163.0. Read the cumulative rows, and isolate a
 layer by giving it its own chain rather than by subtracting.
