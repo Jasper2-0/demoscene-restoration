@@ -322,9 +322,47 @@ compares with what the port computes; sabotage `phaseold` restores the invented 
 **The structural gap is NARROWED, NOT CLOSED.** With the measured phase the port's first
 lit row moves from 0 to 14; the original's is 61. The overall metrics are unchanged
 within noise (within-8 61.9% -> 61.1%, ratio 0.870 -> 0.872), which is expected — the
-stars are a small fraction of the frame. Whatever confines the original's tunnel to
-rows 61..434 is still unidentified, and the scale parameter (`[addeffect] tunnel` p3=85,
-stored and unread) is the next thing to look at.
+stars are a small fraction of the frame.
+
+### The star SCALE, measured — and where it stops
+
+The port passes `scale: 1` to `drawTunnel`, a placeholder. The original does not:
+`glScalef` in the pinned recordings ranges over
+
+    min 0.389679   max 0.999985   midpoint 0.694832   amplitude 0.305153
+
+with **547 distinct values across 480 instances**, so it is per-instance. `oracle-tunnel
+.json`'s ring-0 instance-0 scale is 0.694824 — the midpoint, i.e. the sine's zero
+crossing. **Every star this port draws is therefore too large**, by a mean factor of
+1/0.695.
+
+The spatial structure fits well. Over 16 rings x 4 instances:
+
+    scale = 0.694832 + 0.305153 * sin(-2.2340*ring - 0.5540*inst + c)
+
+worst residual **3.0e-3** at 20 s and **2.9e-3** at 40 s. Note the ring coefficient is
+close to 4x the instance coefficient (2.2340 vs 4 x 0.5540 = 2.2160, 0.8% apart), which
+is what a running index `ring*4 + inst` would give — suggestive, not established.
+
+**AND THEN IT STOPS, on a genuinely odd measurement.** `c` is
+
+    showMs 20000 -> 0.607807
+    showMs 21000 -> 0.607807      <- IDENTICAL, to six decimals, same residual
+    showMs 40000 -> -1.922633
+
+So the scale phase does **not** advance smoothly with show time: unchanged over a
+1-second step, changed over a 20-second one. That rules out `c = rate * showMs` — the
+form both the rotation bases and the placement phase take — and it is consistent with
+the `__ftol` sitting in the decompile's scale path (`lVar6 = __ftol(); fVar7 =
+(float)(int)lVar6 * _DAT_0043c8c8`), i.e. an integer truncation somewhere in the
+computation.
+
+**NOTHING IS SHIPPED FOR THIS.** A `scale` of 0.695 instead of 1 would be closer on
+average and is still a guess about which wrongness is smaller; the tunnel's rotation
+bases sat at rest for two days rather than be approximated, and this gets the same
+treatment. **The next experiment is a bisection**: pinned samples between 21 s and 40 s
+until the instant `c` changes is located, which gives the quantum. Each is one
+`stub-probe.sh` run of about 90 seconds.
 
 **What IS sound**, and survives all three framings:
 
