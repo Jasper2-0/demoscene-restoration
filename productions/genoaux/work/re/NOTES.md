@@ -627,6 +627,37 @@ is what the original does, and because the claim it replaces was false.
   is not reversed — the faces are CCW and culling keeps the near half, as it should.
   Fixing the culling alone would make the port less like the original, so it stays
   recorded; the thing to find is the missing half, and then both go in together.
+
+### Half of the missing half, quantified: the tunnel's faint wash
+
+Re-measured after the per-instance scale landed, comparing the two tunnels in
+isolation (the original as `Black.hjb + [addeffect] tunnel`, the port as `?layer=6`):
+
+| | whole-frame mean | pixels non-zero |
+|---|---|---|
+| original | 2.28 | **57.0%** |
+| port | 0.73 | **3.8%** |
+
+| original's band | pixels | orig total | port total | share of the gap |
+|---|---|---|---|---|
+| 1–3 | 113,212 | 195,631 | 3,233 | **43.5%** |
+| 4–15 | 46,581 | 236,432 | 52,495 | **41.5%** |
+| 16–63 | 2,292 | 74,295 | 54,111 | 4.6% |
+| ≥64 | 1,143 | 146,418 | 100,225 | 10.4% |
+
+**85% of the deficit is at levels 1–15**, and the whole-frame shortfall is **1.55 per
+pixel** — about half of the ~3.3 the double-sided spheres are compensating for. The
+bright cores match (the ≥64 band is within 30%, and 163 of 163 star peaks match within
+3 px at a median brightness ratio of 1.00). What the port does not have is the broad
+faint glow: the original's tunnel touches 57% of the frame at levels 1–3 and the port's
+touches 3.8%.
+
+It is smooth, not dithered — 94.2% of adjacent faint pixels are identical, in clean
+curved contours. `Star.jpg` is 64x64 and exactly black outside a small core, so a sprite
+MAGNIFIED beyond 64 px spreads that core into a soft gradient; the sprites large enough
+to do that are the near rings, and the port does draw them (rings 55–65 alone give mean
+0.306 over 1.6% of the frame). Why the original's spread is fifteen times wider is the
+open question, and it is worth roughly half the culling compensation.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
