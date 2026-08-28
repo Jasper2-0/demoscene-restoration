@@ -1,7 +1,7 @@
 {
  "production": "genoaux",
  "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
- "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed. oracle-projection.json is from the SAME apitrace dump as oracle-camera.json (tools/winebox/extract-projection.mjs); it keeps every distinct frustum with the chain position and matrix mode it was emitted at, which is what separates the frame head's from each effect's. oracle-tunnel-shading.json is from the SAME +opengl recording as oracle-blend.json (tools/winebox/extract-tunnel-shading.mjs); the tunnel layer is found by its blend pair, which is unique in the log — glBlendFunc appears as (770,1) seven times and (770,770) exactly twice, both followed by glTranslatef z=36000. oracle-texture-params.json is from the same +opengl recording (tools/winebox/extract-texture-params.mjs): per texture object the level-0 size, the number of mip levels uploaded, and the MIN/MAG filters in force.",
+ "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed. oracle-projection.json is from the SAME apitrace dump as oracle-camera.json (tools/winebox/extract-projection.mjs); it keeps every distinct frustum with the chain position and matrix mode it was emitted at, which is what separates the frame head's from each effect's. oracle-tunnel-shading.json is from the SAME +opengl recording as oracle-blend.json (tools/winebox/extract-tunnel-shading.mjs); the tunnel layer is found by its blend pair, which is unique in the log — glBlendFunc appears as (770,1) seven times and (770,770) exactly twice, both followed by glTranslatef z=36000. oracle-texture-params.json is from the same +opengl recording (tools/winebox/extract-texture-params.mjs): per texture object the level-0 size, the number of mip levels uploaded, and the MIN/MAG filters in force. oracle-blend-leak.json (tools/winebox/extract-blend-leak.mjs) records the state calls between the tunnel layer's last star and the next frame's first draw, and the fact that NONE of them touches GL_BLEND — an absence, recorded so it can be refuted.",
  "gates": [
   {
    "name": "geometry-vs-trace",
@@ -281,6 +281,23 @@
      "alwaysblend",
      "modulate",
      "alpha1"
+    ]
+   }
+  },
+  {
+   "name": "blend-leak-vs-trace",
+   "note": "Two calls that must NOT happen. The engine's display lists tidy up after themselves — an opaque material's list enables texture and cull, draws, and disables them; a blended list does the same for GL_BLEND. THE TUNNEL EFFECT IS IMMEDIATE MODE AND DOES NOT, and it is the last link in Genoaux's chain, so its glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA) survives the frame boundary: 31 state calls separate its last star from the next frame's first draw and none touches GL_BLEND, and the list drawn first does not touch it either. What inherits it is Silhuets, whose materials are amount 1 — alpha 1, so src+dst — so an OPAQUE BLACK mesh adds nothing and STOPS OCCLUDING: its silhouettes vanish, its white sphere saturates, and the render-to-texture capture Tunnel_Plane resamples is far brighter. The port hid this twice: drawScene disabled blend defensively before its opaque pass, and ?t= renders one cold frame while the defect only exists from FRAME TWO. Fixing it took whole-frame mean |diff| from 3.99 to 2.77 and pixels-within-8 from 92.9% to 93.7%. A defensive reset is a silent correction — it looks like hygiene and quietly fixes a bug the original ships.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/blend-leak-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-blend-leak.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "BLEND_LEAK_SABOTAGE": [
+     "restore",
+     "forceoff",
+     "claimdisabled"
     ]
    }
   },

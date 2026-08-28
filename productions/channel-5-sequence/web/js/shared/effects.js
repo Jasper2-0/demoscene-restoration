@@ -301,7 +301,11 @@ export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase =
     }
     gl.popMatrix();
   }
-  gl.enableBlend(false);
+  // NO RESTORE. The engine's display lists tidy up after themselves; this effect is
+  // immediate mode and does not, and it is the last link in the chain — so its blend
+  // state survives into the next frame on purpose. Putting it back here is a
+  // reasonable-looking defensive habit that silently corrects the original. See the
+  // opaque-pass note in scene.js for what inherits it and what that does.
   gl.enableDepthTest(true);
   gl.depthMask(true);
   return true;

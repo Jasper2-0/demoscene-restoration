@@ -335,7 +335,27 @@ export function drawScene(gl, scene, frame, resources = {}) {
 
   gl.enableDepthTest(true);
   gl.depthMask(true);
-  gl.enableBlend(false);
+  // THE OPAQUE PASS DOES NOT TOUCH GL_BLEND, and that is not an oversight.
+  //
+  // An opaque material's display list contains no blend call at all — it enables
+  // texture and cull, draws, and disables them again. So an opaque mesh INHERITS
+  // whatever blend state is in force. A blended material's list does enable and
+  // disable, so lists tidy up after each other; but the `tunnel` effect is immediate
+  // mode and does NOT, and it is the last link in Genoaux's chain. Its
+  // glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA) therefore survives into the NEXT frame,
+  // where the first thing drawn is Silhuets — whose materials are amount 1, so
+  // glColor4f(1,1,1,1), so alpha 1, so `src + dst`.
+  //
+  // The consequence is not subtle: an "opaque" BLACK mesh adds nothing and stops
+  // OCCLUDING. Silhuets' black silhouettes disappear, its white sphere saturates, and
+  // the render-to-texture capture that Tunnel_Plane's three spheres resample is a much
+  // brighter image. That is most of the difference between the port and the original,
+  // and forcing blend off here is what hid it.
+  //
+  // It only exists from FRAME TWO — the first frame starts with blend disabled. The
+  // port rendered `?t=` as a single cold frame, so nothing showed it there either.
+  // Measured at a pinned t = 20 s over the rectangle where the frame differed most:
+  // frame 1 gives 172.4 and frame 2 onward 218.3, against the original's 218.7.
   pass(false);
   // The blended pass: additive, depth-tested but not depth-writing, exactly as the
   // engine compiles it into the list.

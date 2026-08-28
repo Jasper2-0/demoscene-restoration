@@ -642,6 +642,51 @@ to control flow too, not just operands.
 So the anomaly above stands with its best lead removed, and the recordings that closed
 it were already on disk.
 
+### RESOLVED: the tunnel leaves GL_BLEND on, and the next frame inherits it
+
+**2026-08-28.** The engine's display lists tidy up after themselves — an opaque
+material's list enables texture and cull, draws, and disables them again; a blended
+material's list does the same for `GL_BLEND`. **The `tunnel` effect is immediate mode
+and does not**, and it is the last link in Genoaux's chain.
+
+The recording says so as an absence. Between the tunnel layer's last star and the next
+frame's first draw there are **31 state calls and not one of them touches GL_BLEND**:
+
+```
+glMatrixMode · glLoadIdentity · glMultMatrixd · glViewport 632x453 · glMatrixMode
+glLoadIdentity · glClearColor · glClear(COLOR) · glViewport 512x256 · glClearColor
+glClear(DEPTH) · glDisable(GL_LIGHTING) · glShadeModel · … · glEnable(GL_DEPTH_TEST)
+glDepthMask(1) · glMultMatrixf · glCallList 17
+```
+
+and list 17 — Silhuets' first mesh — contains no blend call either. So it draws with
+`glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA)` still in force from the tunnel, and its
+material is amount 1, so `glColor4f(1,1,1,1)`, so alpha 1, so **`src + dst`**.
+
+**An "opaque" BLACK mesh then adds nothing and stops OCCLUDING.** Silhuets' black
+silhouettes vanish, its white sphere saturates, and the render-to-texture capture that
+Tunnel_Plane's three spheres resample is a far brighter image. That is the +163 / +47.5
+the tunnel appeared to add on different chain prefixes: not its stars — the layers
+BEFORE it, drawing differently on the next frame.
+
+It also explains why the tunnel over `Black.hjb` alone added only +6.4: the leak was
+there too, but with no Silhuets and no Tunnel_Plane there was nothing for it to change.
+
+**THE PORT HID IT TWICE.** `drawScene` disabled blend defensively before its opaque
+pass, and `?t=` renders a single COLD frame while the defect only exists from **frame
+two**. Both are reasonable-looking habits; together they made an engine bug invisible.
+
+| | hotspot | whole-frame mean \|diff\| | within 8 levels |
+|---|---|---|---|
+| port, blend reset (frame 1 or any) | 172.4 | 3.99 | 92.9% |
+| port, blend inherited, frame 2+ | **218.3** | **2.77** | **93.7%** |
+| original | 218.7 | — | — |
+
+Gated by `blend-leak-vs-trace`, which checks two calls that must NOT happen: that
+`drawTunnel` leaves blend enabled, and that `drawScene`'s opaque pass does not force it
+off before drawing. **A defensive reset is a silent correction** — it looks like
+hygiene and quietly fixes a bug the original ships.
+
 The older observations below still hold; they simply were not about the layer that
 carries the difference. The **render-to-texture capture works**:
 disabling `copyTexSubImage2D` drops that rectangle from 172.3 to 126.2, so the three
