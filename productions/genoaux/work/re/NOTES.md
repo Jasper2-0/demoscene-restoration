@@ -344,25 +344,42 @@ worst residual **3.0e-3** at 20 s and **2.9e-3** at 40 s. Note the ring coeffici
 close to 4x the instance coefficient (2.2340 vs 4 x 0.5540 = 2.2160, 0.8% apart), which
 is what a running index `ring*4 + inst` would give — suggestive, not established.
 
-**AND THEN IT STOPS, on a genuinely odd measurement.** `c` is
+### THE SCALE IS NOT A FUNCTION OF THE SHOW CLOCK
 
-    showMs 20000 -> 0.607807
-    showMs 21000 -> 0.607807      <- IDENTICAL, to six decimals, same residual
-    showMs 40000 -> -1.922633
+Six pinned recordings — 20, 21, 25, 30, 35 and 40 s — say so outright. Fitting `c` per
+FRAME rather than per run is what settles it:
 
-So the scale phase does **not** advance smoothly with show time: unchanged over a
-1-second step, changed over a 20-second one. That rules out `c = rate * showMs` — the
-form both the rotation bases and the placement phase take — and it is consistent with
-the `__ftol` sitting in the decompile's scale path (`lVar6 = __ftol(); fVar7 =
-(float)(int)lVar6 * _DAT_0043c8c8`), i.e. an integer truncation somewhere in the
-computation.
+| showMs | tunnel frames | c per frame |
+|---|---|---|
+| 20000 | 3 | 3.137667, 3.137667, **0.607807** |
+| 21000 | 3 | 3.137667, 3.137667, **0.607807** |
+| 25000 | 3 | 3.137667, 3.137667, **-2.049173** |
+| 30000 | 3 | 3.137667, 3.137667, **-0.659513** |
+| 35000 | 3 | 3.137667, 3.137667, **2.967707** |
+| 40000 | 3 | 3.137667, 3.137667, **-1.922633** |
 
-**NOTHING IS SHIPPED FOR THIS.** A `scale` of 0.695 instead of 1 would be closer on
-average and is still a guess about which wrongness is smaller; the tunnel's rotation
-bases sat at rest for two days rather than be approximated, and this gets the same
-treatment. **The next experiment is a bisection**: pinned samples between 21 s and 40 s
-until the instant `c` changes is located, which gives the quantum. Each is one
-`stub-probe.sh` run of about 90 seconds.
+The **first two frames are identical in every run**, at `c = 3.137667` — which is π to
+0.004, i.e. the sine's other zero crossing, so instance 0 sits at the midpoint 0.695.
+Only the third frame differs, and it differs between runs **at the same pinned show
+time**: with BOTH clocks frozen (`HJB_POS_MS` and the `GetTickCount` IAT patch), the
+scale still advances from frame to frame.
+
+So it is not `rate * showMs`, the form the rotation bases and the placement phase both
+take. It advances with FRAME progression, which under llvmpipe varies run to run — and
+that also explains the 20 s / 21 s agreement that looked like quantisation: those two
+runs simply happened to reach the same point.
+
+Consistent with the `__ftol` in the decompile's scale path (`lVar6 = __ftol(); fVar7 =
+(float)(int)lVar6 * _DAT_0043c8c8`), and it means the ORIGINAL's star size is
+**frame-rate dependent** — it looks different on a fast machine than a slow one.
+
+**NOTHING IS SHIPPED FOR THIS, and now for a better reason than before.** It is not that
+the rate is unmeasured; it is that there is no rate to measure against the show clock. A
+port driving `scale` from `showMs` would be inventing a determinism the original does not
+have. The options are a constant (what the port does, at the wrong value 1 instead of
+the midpoint 0.695) or a frame counter (reproducing a frame-rate dependence that differs
+by machine anyway). That is a judgement about what a restoration should do with
+non-deterministic original behaviour, and it is left open rather than settled quietly.
 
 **What IS sound**, and survives all three framings:
 
