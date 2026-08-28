@@ -225,29 +225,57 @@ asked GL to do — because there was no way to see what it actually drew. `glret
 `prod.json` `oracle` block no Haujobb production has.
 
 `tools/winebox/shot.sh` grabs the live **Xvfb root framebuffer** instead, which
-sidesteps the replay entirely and works whether the demo is windowed or fullscreen. The
-clock is pinned by `bassstub`, so the grab is addressable rather than "whatever was on
-screen". The image now carries `x11-apps` and `netpbm` for it.
+sidesteps the replay and works whether the demo is windowed or fullscreen. The image
+now carries `x11-apps` and `netpbm` for it.
 
-**Genoaux at a pinned 20 s, original vs port: unmistakably the same frame.** The same
-glowing portal left of centre, the same dark angular shards top-right and bottom-left,
-the same ribbed metallic tunnel walls, the same composition and framing. That is the
-first direct confirmation of what this campaign derived from the call stream alone —
-the Z-up camera basis, the omni lighting, the `amount < 1` additive rule and the
-part-relative scene clock — none of which had ever been checked against a picture.
+**Qualitatively, the original and the port are the same frame** at a pinned 20 s: the
+same glowing portal left of centre, the same dark angular shards top-right and
+bottom-left, the same ribbed metallic tunnel walls, the same composition and framing.
+That is the first confirmation of anything in this campaign against a PICTURE rather
+than a call stream — the Z-up camera basis, the omni lighting, the `amount < 1` additive
+rule and the part-relative scene clock had none until now.
 
-**Two differences, and they are the next thing to chase:**
+### WITHDRAWN: "the port is brighter" and "the port is starrier"
 
-1. **The port is BRIGHTER.** The original's portal core is a flat white blowout; the
-   port renders visible concentric structure inside it. Consistent with an additive
-   term applied more than once, or a missing saturation.
-2. **The port is STARRIER.** The original shows noticeably fewer tunnel stars than the
-   port draws.
+Both were reported here and both are withdrawn. They were measurements of the
+MEASUREMENT, not of the port. Three framings of the same pair gave three answers:
 
-Neither is diagnosed. One frame at one instant is a lead, not a measurement — the
-port's effect state and the pinned original are not guaranteed to coincide even at
-equal show time. A `tools/inspect` style comparison over several pinned instants is the
-honest next step, and is possible for the first time.
+| framing | port vs original |
+|---|---|
+| fixed 632x453 crop of the root, clock creeping | +29% |
+| fixed 632x453 crop of the root, clock frozen | +34% |
+| each frame's own non-black bounding box | **-25%** |
+
+A number that changes sign when the crop changes is not a finding.
+
+**Three traps, each worth the entry:**
+
+1. **CLOCK CREEP.** `shot.sh` first defaulted `HJB_TICK_STEP=1`, so `GetTickCount`
+   advanced a millisecond per call and the grab — two minutes of wall clock later —
+   was nowhere near the position it claimed. Now defaults to 0. Measured cost: the
+   pinned and crept frames differ by only 3.5% here, so the creep was NOT what made
+   the other numbers wrong; it was still wrong to ship a tool that lies about its own
+   argument.
+2. **WINDOW vs ROOT.** The grab is the whole 1024x768 root; the demo's window is
+   632 wide at x=4. Cropping a fixed 632x453 from the origin includes black padding
+   that drags the mean down.
+3. **LETTERBOX FRACTION.** The original's non-black content is 632x377 — it letterboxes,
+   so 76 of its 453 rows are black — while the port's fills 800x600. Comparing each
+   frame's own bounding box therefore compares different fractions of different frames.
+
+**The honest next step** is `tools/inspect`'s own machinery, which already has a crop
+concept and a fixed comparison resolution (`compare.mjs`'s `grayOf(png, crop)`), rather
+than ad-hoc `ffmpeg -vf scale`. Until then nothing quantitative is claimed here.
+
+**What IS sound**, and survives all three framings:
+
+- The tunnel contributes **YAVG 1.93** of the port's frame — far too little to explain
+  any gap on the order of 12, so the tunnel is ruled out of whatever difference exists.
+- Per-layer, `Tunnel_Plane.hjb` dominates the port's frame at **YAVG 74**, against
+  26 for `Silhuets`, 4.8 for `Twist`, 4.0 for `Circles_Plane` and 0.27 for `Layers`.
+  It is also the scene carrying the additive materials at 0.99, 0.99, 0.34 and 0.11.
+- The port's frame is **deterministic** — byte-identical across runs — so once a sound
+  comparison exists, any residual is the original's side or a real defect.
 
 ## The camera's up axis is world Z (2026-08-27)
 
