@@ -613,10 +613,20 @@ is what the original does, and because the claim it replaces was false.
 ### Two more things the recording says and the port does not do
 
 - **Every scene mesh is drawn with `GL_CULL_FACE` enabled**, inside its own display
-  list, with `glCullFace(GL_BACK)` and the default front-face winding. The port never
-  enables culling at all. Turning it on makes the frame WORSE (hot spot 172.4 → 126.4),
-  which points at the port's triangle winding being reversed rather than at culling
-  being wrong — an open thread, and a reason not to "fix" the culling on its own.
+  list, with `glCullFace(GL_BACK)` and the default winding. Checked per list, not just
+  once: all fourteen enable it, the three additive spheres included. The port never
+  enables culling at all.
+  **And the arithmetic is a coincidence worth staring at.** Over the rectangle the three
+  spheres dominate: the port WITHOUT culling gives 218.3, the port WITH culling 126.4,
+  and the original — which culls — gives **218.7**. So the port's double-sided draw lands
+  on the original's single-sided result, and correcting the culling on its own costs
+  2.77 → 5.46 of whole-frame agreement.
+  Two errors of opposite sign are cancelling: the port draws the back half of every
+  additive sphere, and it is short by about the same amount somewhere else. Culling
+  GL_FRONT instead removes nearly everything (whole-frame 5.85), so the port's winding
+  is not reversed — the faces are CCW and culling keeps the near half, as it should.
+  Fixing the culling alone would make the port less like the original, so it stays
+  recorded; the thing to find is the missing half, and then both go in together.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
