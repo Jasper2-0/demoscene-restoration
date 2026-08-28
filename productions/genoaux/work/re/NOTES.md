@@ -466,8 +466,26 @@ Also ruled out since:
   is free to store RGB565, which gives green an extra bit, but that quantization is
   unbiased and cannot produce a one-directional lift.
 
+**Tested, partial, and NOT shipped: 565 texture storage.** The one mechanism that can
+be green-specific is that the original's unsized `GL_RGB` may be stored as RGB565 and
+expanded by SHIFTING rather than bit-replication, which loses up to 7 levels on red and
+blue but only 3 on green — a biased, green-favouring error. Applied where it belongs,
+at texture upload rather than to the finished frame:
+
+| | R | G | B | G−R | mean \|diff\| | within 8 |
+|---|---|---|---|---|---|---|
+| original | 59.38 | 62.81 | 59.25 | 3.44 | — | — |
+| port, 8-bit textures | 59.90 | 60.24 | 60.03 | 0.34 | **2.77** | **93.7%** |
+| port, 565 textures | 57.52 | 59.02 | 57.65 | 1.51 | 3.72 | 92.2% |
+
+It moves the green gap by about a third and costs 0.95 of overall agreement, because it
+darkens everything while the original is both greener AND as bright as the port. So it
+is part of the answer at most, and shipping it would trade a real improvement for a
+partial one. Not shipped.
+
 Tunnel.jpg's dark edges do explain the original's `0,1,0` background. Nothing yet
-explains the green-only deficit on lit content, and it is now the only thing left.
+explains the green-only deficit on lit content, and it is now the only thing left —
+worth 2.57 of 255, or 1%.
 
 ### The scene camera's field of view was ungated, and is correct
 
