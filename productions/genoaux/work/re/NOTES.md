@@ -584,6 +584,52 @@ is what the original does, and because the claim it replaces was false.
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
 
+### The tunnel layer adds light its own stars do not account for
+
+**Measured 2026-08-28, reproducible, and not explained.** Appending `[addeffect] tunnel`
+to different prefixes of the chain and capturing each, over the same rectangle:
+
+| chain | hotspot without the tunnel | with it | the tunnel appears to add |
+|---|---|---|---|
+| links 0–2 (Silhuets, render2texture, Tunnel_Plane) | 50.7 | 213.7 | **+163.0** |
+| links 0–5 (…+ Circles_Plane, Twist, Layers) | 171.3 | 218.7 | **+47.5** |
+| Black.hjb alone | 0 | 6.4 | **+6.4** |
+
+Its stars are the SAME in all three — 148 to 163 of 163 peaks match within 3 px at
+median brightness ratios of 0.75 to 1.00 — and its whole-frame contribution is stable
+at 2.3 to 3.3. Only the centre differs, and it differs by a factor of 25.
+
+Additivity holds: the frame with the tunnel is **never darker** than the frame without
+it, on 0.0% of pixels. So this is light being added, not content being replaced.
+
+Ruled out: it is not the stars (matched star for star); not the scale (the full range
+0.39–1.0 moves the port's hotspot only 171.4→173.6); not GL state leaking into the next
+frame (the recording disables GL_BLEND 54 calls before the next Silhuets draw, and
+re-enables depth test and depthMask(1) immediately before it; the port is unchanged by
+removing its own restoration, over 1 to 10 renders); not the projection (the original
+issues `glLoadIdentity` on both matrices before the tunnel's perspective); not timing
+(byte-identical across grab times).
+
+**The lead is in the decompile, and it is a behaviour the port does not model at all:**
+
+```c
+glTranslatef(0,0, uStack_4c * A * B + C);   // the base depth is COMPUTED, not 36000
+lVar6 = __ftol(); iVar3 = (int)lVar6;
+if ((float)iVar3 < unaff_ESI + _DAT_0043c958) {
+    iVar2 = iVar3 * -600;                   // the ring loop STARTS at a computed index
+```
+
+**The tunnel scrolls.** Its base depth and its starting ring are both computed at draw
+time; the port hardcodes `baseDepth: 36000` and iterates rings 0–119. The recording
+happens to catch an instant where the base is exactly 36000 and the ring translates run
+0, −600, … −71400 — so `tunnel-vs-trace` verifies the placement against a frame where
+the scroll offset is zero, and would not notice that it is missing. A different offset
+brings different rings into the frustum, and the nearest of those are the enormous
+sprites that would wash the centre.
+
+This is where to start next. It also means `TUNNEL.baseDepth` is a constant the port
+should not have.
+
 The older observations below still hold; they simply were not about the layer that
 carries the difference. The **render-to-texture capture works**:
 disabling `copyTexSubImage2D` drops that rectangle from 172.3 to 126.2, so the three
