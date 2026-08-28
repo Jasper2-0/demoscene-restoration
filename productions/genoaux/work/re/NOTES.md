@@ -610,7 +610,7 @@ removing its own restoration, over 1 to 10 renders); not the projection (the ori
 issues `glLoadIdentity` on both matrices before the tunnel's perspective); not timing
 (byte-identical across grab times).
 
-**The lead is in the decompile, and it is a behaviour the port does not model at all:**
+**A LEAD I FOLLOWED AND IT WAS WRONG.** The decompile appears to say the tunnel scrolls:
 
 ```c
 glTranslatef(0,0, uStack_4c * A * B + C);   // the base depth is COMPUTED, not 36000
@@ -619,16 +619,28 @@ if ((float)iVar3 < unaff_ESI + _DAT_0043c958) {
     iVar2 = iVar3 * -600;                   // the ring loop STARTS at a computed index
 ```
 
-**The tunnel scrolls.** Its base depth and its starting ring are both computed at draw
-time; the port hardcodes `baseDepth: 36000` and iterates rings 0–119. The recording
-happens to catch an instant where the base is exactly 36000 and the ring translates run
-0, −600, … −71400 — so `tunnel-vs-trace` verifies the placement against a frame where
-the scroll offset is zero, and would not notice that it is missing. A different offset
-brings different rings into the frustum, and the nearest of those are the enormous
-sprites that would wash the centre.
+— a computed base depth and a computed starting ring, where the port hardcodes
+`baseDepth: 36000` and iterates rings 0–119. **It does not.** Six pinned recordings, at
+20, 21, 25, 30, 35 and 40 s, all give:
 
-This is where to start next. It also means `TUNNEL.baseDepth` is a constant the port
-should not have.
+```
+base z 36000.000    ring translates 0, -600, -1200, ... -71400    480 star draws
+```
+
+identical at every instant, and identical to the port. The base does not move, the ring
+range does not move, and the count does not change. `TUNNEL.baseDepth` is a constant
+after all.
+
+The reading was over-interpretation of Ghidra output in the one function this file
+already warns about: **x87 tracking collapses in `FUN_00404650`** — it emits
+zero-argument and seven-argument `glRotatef` calls and CONCAT44 soup, and only its
+immediate constants are legible. `uStack_4c * A * B + C` and
+`iVar2 = iVar3 * -600` looked like a scroll and are an artifact. The rule this campaign
+already wrote down — *immediate constants are legible, nothing else there is* — applies
+to control flow too, not just operands.
+
+So the anomaly above stands with its best lead removed, and the recordings that closed
+it were already on disk.
 
 The older observations below still hold; they simply were not about the layer that
 carries the difference. The **render-to-texture capture works**:
