@@ -392,12 +392,19 @@ So the remaining pixel gap is not structural.
 
 ### The green cast: narrowed, and still open
 
-The original is **3.5% greener than the port** on lit content — `G/R = 1.0351` against
-`1.0024` over the 98,700 pixels above luma 64 — and its single most common colour is
-`0,1,0` at **17% of all pixels**, green-only with red and blue at exactly zero. The
-port's is `1,1,1`. The luminance distributions match closely bin for bin; only hue
-differs, and the cast scales with brightness (G−R 2.0 in the darkest bin rising to 7.1
-at luma 192–223, then falling to 2.6 where it clips).
+**Refreshed after the blend fix, which changed the frame.** Whole-frame channel means
+at a pinned t = 20 s:
+
+| | R | G | B |
+|---|---|---|---|
+| original | 59.38 | **62.81** | 59.25 |
+| port (settled) | 59.90 | **60.24** | 60.03 |
+| difference | +0.52 | **−2.57** | +0.78 |
+
+**Red and blue now match to under 0.8. Green alone is short, by 2.57.** That is the
+whole of what is left. On lit content the original runs about +4 on green relative to
+its own red, against the port's +0.3, and its single most common colour is `0,1,0` at
+17% of all pixels — green-only, with red and blue at exactly zero.
 
 Ruled out, each by measurement:
 
@@ -447,8 +454,20 @@ And the transfer was measured directly, over pixels the port renders NEUTRAL
 every level.** It is an additive green offset, not a gain, and it is flat from v = 2
 to v = 90 before clipping takes it back at 255.
 
+Also ruled out since:
+
+- **Colour management or a different JPEG decoder.** None of the textures carries an
+  ICC profile — plain JFIF. And the BROWSER's decode was measured against ffmpeg's,
+  drawn to a canvas and read back: Tunnel.jpg gives R 50.080 / G 52.547 / B 51.769
+  against 50.040 / 52.566 / 51.707, and Galaxies, Star and Circles agree as closely.
+  Every channel is within 0.06. The port and the oracle see the same texels.
+- **A quantized texture format.** The original uploads with UNSIZED internal formats —
+  `3` and `GL_RGB` (25 textures) and `GL_RGBA` (8), all `GL_UNSIGNED_BYTE`. The driver
+  is free to store RGB565, which gives green an extra bit, but that quantization is
+  unbiased and cannot produce a one-directional lift.
+
 Tunnel.jpg's dark edges do explain the original's `0,1,0` background. Nothing yet
-explains the +4 on lit content.
+explains the green-only deficit on lit content, and it is now the only thing left.
 
 ### The scene camera's field of view was ungated, and is correct
 
