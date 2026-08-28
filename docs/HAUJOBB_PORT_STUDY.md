@@ -147,7 +147,7 @@ substring on lowercased lines: `[module] [mp3] [textures] [scenes] [parameter]
 | `[parameter]` | 1 | `rendertexturesize` / `renderfullscreen` — sticky, stamps all later parts |
 | `[part]` | 6 | scene (`standard`=none) / **absolute end-time ms** / int param added to the scene clock / camera name / overlay drawn ortho **before** / overlay **after** |
 | `[addpart]` | 3 | scene / param / camera — chained onto the current part |
-| `[addeffect]` | 5 | effect / texture / p1 time-offset ms / p2 speed / p3; phase = `(p1+t)·p2/30` |
+| `[addeffect]` | 5 | effect / texture / p1 time-offset ms / p2 speed / **p3 field of view, degrees**; phase = `(p1+t)·p2/30` |
 
 Clock is BASS byte-position ÷ 176.4, resynced every 10 s — so a port that plays
 the music live is sync-locked by construction, as with `lost vegas`.
@@ -396,7 +396,12 @@ these three needs its table extracted from the binary.
   `+0x1d`), and the frame loop reads it back per record to pick the viewport.
   Genoaux renders its first two layers at 512x256 and its next five at the window
   size for exactly this reason. A flat list of parameter names cannot express it.
-- `[addeffect]` p3's meaning is stored but unverified.
+- ~~`[addeffect]` p3's meaning is stored but unverified.~~ **RESOLVED 2026-08-28**
+  — p3 is the field of view in degrees, handed to `gluPerspective` by whatever
+  frustum the effect builds for itself. Genoaux's tunnel matrix carries
+  `cot(fov/2) = 1.091308501069271`, which is 85.000000 degrees, against a script
+  that says 85; across the corpus p3 is 85, 100, 90 and 0, the 0 only ever on
+  `render2texture`, which builds no frustum. Gated by `projection-vs-trace`.
 - Track `flag` and file `word0` have no observed non-zero value and no located
   consumer — likely dead, unproven.
 - Mikrostrange's `.dat` decode is validated by parsing but not yet against a

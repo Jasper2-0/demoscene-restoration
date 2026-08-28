@@ -1,0 +1,128 @@
+#!/usr/bin/env node
+// projection-vs-trace.mjs — the frustum an effect builds, against the one it built.
+//
+//   node projection-vs-trace.mjs <oracle-projection.json> <script.txt>
+//
+// MODE:       CHECK — exits 1 when the port's frustum is not the recorded one.
+// OBSERVABLE: the sixteen elements of the effect layer's projection matrix, and which
+//             layer of the chain emitted it.
+// UNITS:      matrix elements (the fov behind them is degrees, near/far world units).
+//
+// WHAT WENT WRONG, because this gate exists to keep it from coming back. The port
+// drew its tunnel with fovY 45 and far 10000 for the whole campaign. Both numbers are
+// real and both were read off a real recorded matrix — THE WRONG ONE. 45/10000 is the
+// FRAME HEAD's frustum, which the dump prints a few calls after the tunnel's. The
+// tunnel's own matrix says 85 degrees and far 80000.
+//
+// Nothing could see it. `WINEDEBUG=+opengl` prints a matrix argument as a POINTER, so
+// every gate built on the cheap recorder is blind to every frustum in the show, and
+// `camera-vs-trace` — which does read the apitrace — pairs a projection with the view
+// matrix that follows it, so it only ever sees the five SCENE cameras. The two frusta
+// with no view matrix, the head's and each effect's, were dropped on the floor by
+// both. The cost was 45 degrees where 85 belonged, which spread the stars across rows
+// the original leaves black, and a far plane eight times too near, which clipped 44 of
+// the 60 visible rings.
+//
+// WHY p3 IS THE FIELD OF VIEW, stated as evidence rather than as a reading:
+//   - the recorded tunnel matrix has m5 = 1.091308501069271, and cot(42.5 deg) is
+//     1.091308501069 — 85.000000 degrees, not a fitted number;
+//   - Genoaux's script says `[addeffect] tunnel Star.jpg 0 90 85`;
+//   - across the corpus p3 is 85, 100 (Elements' tunnel), 90 (Liquid) and 0 on every
+//     render2texture, which draws a fullscreen quad and builds no frustum at all;
+//   - `FUN_00404650` passes a caller-supplied value as gluPerspective's first
+//     argument rather than a literal (drawers.c).
+// This gate asserts the first two against each other, which is the pair that can be
+// checked from committed evidence.
+//
+// THE EFFECT IS FOUND BY STRUCTURE, NOT BY ITS VALUE. An effect leaves the scene
+// camera out: it multiplies its perspective onto MODELVIEW with PROJECTION left
+// identity, and no view matrix follows. That is what selects the entry here — picking
+// the entry whose fov is already 85 would be asking the recording whether it agrees
+// with itself.
+//
+// VALIDATION: PROJECTION_TRACE_SABOTAGE=headfov takes the frame head's field of view
+//             instead of the script's p3 — the exact defect. =headfar takes the head's
+//             far plane. =flataspect builds at aspect 1. =firstfrustum drops the
+//             MODELVIEW/no-view discrimination and takes the first recorded entry.
+//             All exit 1; a clean run exits 0.
+//
+// Exit: 0 the frustum is reproduced · 1 it is not · 77 no oracle artifact (absent)
+import { readFileSync, existsSync } from 'node:fs';
+import { perspective } from '../js/scene.js';
+import { parseScript } from '../js/script.js';
+import { TUNNEL } from '../js/effects.js';
+
+const [oraclePath, scriptPath] = process.argv.slice(2);
+if (!oraclePath || !scriptPath) {
+  console.error('usage: projection-vs-trace.mjs <oracle-projection.json> <script.txt>');
+  process.exit(2);
+}
+if (!existsSync(oraclePath)) { console.error(`no ${oraclePath} (absent)`); process.exit(77); }
+if (!existsSync(scriptPath)) { console.error(`no ${scriptPath} (absent)`); process.exit(77); }
+
+const SABOTAGE = process.env.PROJECTION_TRACE_SABOTAGE ?? '';
+const TOL = 1e-6;
+
+const o = JSON.parse(readFileSync(oraclePath, 'utf8'));
+if (!o?.entries?.length) { console.error(`${oraclePath}: no frusta (absent)`); process.exit(77); }
+
+const head = o.entries.find((e) => e.layer === 'head' || e.layers?.includes('head'));
+// An effect's frustum: onto MODELVIEW, with no view matrix after it.
+const effects = o.entries.filter((e) => e.modes?.includes('MODELVIEW') && !e.view);
+let recorded = effects[0];
+if (SABOTAGE === 'firstfrustum') recorded = o.entries[0];
+
+const fail = [];
+if (!head) fail.push('the recording has no frame-head frustum, so nothing distinguishes one');
+if (!recorded) { console.error('FAIL: no effect frustum in the recording (MODELVIEW, no view)'); process.exit(1); }
+if (effects.length !== 1) fail.push(`${effects.length} effect frusta in the recording, expected 1`);
+
+// The layer the recording says it came from, matched against the script's own chain.
+const script = parseScript(readFileSync(scriptPath, 'utf8'), { source: scriptPath.split('/').pop() });
+const layerIndex = recorded.layers?.[0];
+const chains = script.parts.map((p) => p.layers);
+const hit = chains.find((ls) => ls[layerIndex]?.kind === 'effect');
+const effect = hit?.[layerIndex];
+if (!effect) {
+  fail.push(`no part has an effect at chain position ${layerIndex}, where the recording puts one`);
+} else if (effect.name.toLowerCase() !== 'tunnel') {
+  fail.push(`chain position ${layerIndex} is "${effect.name}", the recording's frustum is a tunnel's`);
+}
+
+let fov = effect?.fov;
+let far = TUNNEL.far;
+let aspect = recorded.aspect;
+if (SABOTAGE === 'headfov') fov = head?.fov;
+if (SABOTAGE === 'headfar') far = head?.far;
+if (SABOTAGE === 'flataspect') aspect = 1;
+
+if (!Number.isFinite(fov)) fail.push('the script gives the effect no field of view');
+
+const built = Number.isFinite(fov) ? perspective(fov, aspect, TUNNEL.near, far) : null;
+let worst = Infinity;
+if (built) {
+  worst = 0;
+  for (let i = 0; i < 16; i++) worst = Math.max(worst, Math.abs(built[i] - recorded.m[i]));
+  if (worst > TOL) fail.push(`the built frustum is not the recorded one — worst element differs by ${worst.toExponential(3)}`);
+}
+
+// The head's frustum must be a DIFFERENT one. If they ever coincide this gate cannot
+// tell a port that read the right matrix from one that read the head's, and it should
+// say so rather than pass.
+if (head && Math.abs(head.far - TUNNEL.far) < 1e-6 && Math.abs(head.fov - (effect?.fov ?? 0)) < 1e-6) {
+  fail.push('the head and effect frusta are identical, so this gate cannot distinguish them');
+}
+
+console.log(`projection-vs-trace: ${o.distinct} distinct frustum(s) over ${o.frames} frame(s) of ${o.source}`);
+console.log(`  frame head            fov ${head?.fov?.toFixed(4)}  near ${head?.near}  far ${head?.far}`);
+console.log(`  effect at layer ${layerIndex}     fov ${recorded.fov.toFixed(4)}  near ${recorded.near}  far ${recorded.far}  (on ${recorded.modes.join('/')}, no view)`);
+console.log(`  script says           ${effect?.name} p3 = ${effect?.fov}`);
+console.log(`  worst element         ${worst.toExponential(3)}  (tolerance ${TOL.toExponential(0)})`);
+
+if (fail.length) {
+  console.error(`\nFAIL: ${fail.length} mismatch(es)`);
+  for (const m of fail) console.error('  ' + m);
+  process.exit(1);
+}
+console.log("  the script's own p3, at the chain position the recording names, rebuilds the recorded matrix");
+process.exit(0);

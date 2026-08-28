@@ -156,7 +156,15 @@ export function parseScript(text, { source = '<script>' } = {}) {
           texture: (next() ?? '').trim(),
           offsetMs: Number((next() ?? '0').trim()),
           speed: Number((next() ?? '0').trim()),
-          p3: Number((next() ?? '0').trim()),
+          // p3 IS THE FIELD OF VIEW, in degrees, for whatever frustum the effect sets
+          // up — 85 for Genoaux's tunnel, 100 for Elements', 90 across Liquid, and 0
+          // on every render2texture, which draws a fullscreen quad and never builds
+          // one. It was parsed and carried as an unnamed `p3` for the whole campaign
+          // because nothing could confirm it: the engine hands it to gluPerspective,
+          // and `WINEDEBUG=+opengl` prints a matrix argument as a POINTER. The
+          // apitrace shows the tunnel's matrix holding cot(fov/2) = 1.091308501069271
+          // = 85.000000 degrees exactly, against a script that says 85.
+          fov: Number((next() ?? '0').trim()),
         };
         if (e.id === null) out.warnings.push(`${source}: unknown effect "${name}"`);
         if (!current) { out.warnings.push(`${source}: [addeffect] before any [part]`); break; }

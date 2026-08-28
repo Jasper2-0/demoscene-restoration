@@ -150,9 +150,86 @@ Two things follow, and both are load-bearing for the port:
    determined by `(fov, aspect, near, far)`. Confirmed by count: 865
    `glMatrixMode(GL_PROJECTION)` against 864 `glMultMatrixd`, one per layer.
 
-**This weakens the case for the apitrace run in Phase 2 of the plan.** The camera can
+~~**This weakens the case for the apitrace run in Phase 2 of the plan.** The camera can
 be checked analytically against four scalars rather than diffed as an opaque matrix.
-apitrace is still the only way to see vertex data.
+apitrace is still the only way to see vertex data.~~
+
+**WRONG, and expensively so.** Knowing the matrix is four scalars is not the same as
+knowing the four scalars: `+opengl` shows neither. Reducing sixteen unknowns to four
+does nothing if all four are invisible. The apitrace run went on to find, in order,
+the camera's up vector (the port used world Y against a Z-up exporter, rolling every
+camera in both productions — reported by a viewer as "rotated 90 degrees counter
+clockwise"), and then BOTH of the tunnel's frustum defects below. Three defects, none
+of them visible to the cheap oracle, and this paragraph argued against the tool that
+found all three.
+
+### The tunnel's frustum is the effect's own, and `p3` is its field of view
+
+**RESOLVED 2026-08-28.** The port drew the tunnel at fovY 45 with far 10000 for the
+whole campaign. Both numbers are real, and both were read off a real recorded matrix
+— **the wrong one**. 45/10000 is the FRAME HEAD's frustum (`camera.c`'s literal
+`0x40468000_00000000`), which the dump prints a few calls *after* the tunnel's, and
+the note that recorded it said "fovY exactly 45" with an confident aside that 45 is
+also the per-instance rotation step. The coincidence was real and the reading was not.
+
+A `gluPerspective` matrix inverts back to its own arguments, so one recorded matrix
+settles all four:
+
+```
+m5  = cot(fov/2)              m0  = m5/aspect
+m10 = -(f+n)/(f-n)            m14 = -2fn/(f-n)
+```
+
+| frustum | fov | aspect | near | far |
+|---|---|---|---|---|
+| frame head | 45.0000 | 1.395143 (632/453) | 0.1 | 10000 |
+| scene cameras (5) | 54.43 – 100.39, from the fov TRACK | 1.276923 | 0.1 | 10000 |
+| **the tunnel** | **85.0000** | 1.395143 | 0.1 | **80000** |
+
+`cot(42.5°) = 1.091308501069` against a recorded `m5 = 1.091308501069271` — 85.000000
+degrees, not a fitted number. And Genoaux's script says
+
+```
+[addeffect] tunnel  Star.jpg  0  90  85
+```
+
+so **p3 is the field of view**. Across the corpus p3 is 85 (Genoaux's tunnel), 100
+(Elements' tunnel), 90 (Liquid throughout) and 0 on every `render2texture` — which
+draws a fullscreen quad and builds no frustum at all. `FUN_00404650` passes a
+caller-supplied value as `gluPerspective`'s first argument rather than a literal;
+Ghidra binds that argument to the mode flag (`case 4: FUN_00404650(1.4013e-45)`, which
+is integer 1 reinterpreted as a float), so the decompile alone could not have said it.
+
+**The far plane was wrong with it, and cost more.** At far 10000 only 16 of the 120
+rings fall inside the frustum; at 80000, 60 do. The port was drawing a quarter of the
+tunnel. It does not brighten the frame, though — `glBlendFunc(GL_SRC_ALPHA,
+GL_SRC_ALPHA)` scales the DESTINATION by alpha too, so each extra layer of distant
+stars attenuates what is behind it, and the measured YAVG moves 52.800 → 52.387.
+
+What it does fix is structural. The tunnel's extent, port against original at a pinned
+t = 20 s:
+
+| | first lit row | last | YAVG |
+|---|---|---|---|
+| port, fov 45 far 10000 | 14 | 452 | 53.616 |
+| port, fov 85 far 10000 | 61 | 437 | 52.800 |
+| port, fov 85 far 80000 | 61 | 437 | 52.387 |
+| **original** | **61** | **437** | 61.455 |
+
+The rows now agree exactly. They did not for any value of the star scale — that was
+bisected first, at 1, 0.695 and 0.390, and the first lit row stayed at 14 in all
+three, which is what ruled the scale out and sent the search to the projection.
+
+One more thing the trace shows: the original leaves PROJECTION identity and multiplies
+the perspective onto **MODELVIEW** (`FUN_00404650` sets PROJECTION identity, switches
+to MODELVIEW, then calls `gluPerspective`). With lighting and fog off the two splits
+give the same clip coordinates, so the port keeps the conventional one — but it is
+what identifies an effect's frustum in the recording, and `extract-projection.mjs`
+selects on it rather than on the value.
+
+Gated by `projection-vs-trace`, which picks the effect's entry by that structure, takes
+the chain position the recording names, and rebuilds the matrix from the script's own
+p3 — so it asserts p3 is the fov rather than assuming it.
 
 ### The draw model
 
@@ -648,7 +725,9 @@ after `createMesh` without an index buffer, and `clear()` with no depth-only mod
 3. ~~`[parameter]` is a file-level setting.~~ **RESOLVED 2026-08-27** — it is
    positional and sticky, and drives the per-layer viewport. See the frame
    section above and `shared/haujobb/README.md`.
-4. **`[addeffect]` p3** is stored and its use is unverified.
+4. ~~**`[addeffect]` p3** is stored and its use is unverified.~~ **RESOLVED
+   2026-08-28** — it is the field of view, in degrees, of whatever frustum the effect
+   sets up. See the frustum section above.
 5. Track `flag` and file `word0` have no observed non-zero value and no located
    consumer — likely dead, unproven. Do not silently drop them.
 6. **Reference capture unconfirmed.** `captures[0]` is a candidate from pouet,

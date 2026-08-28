@@ -1,7 +1,7 @@
 {
  "production": "genoaux",
  "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
- "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed.",
+ "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed. oracle-projection.json is from the SAME apitrace dump as oracle-camera.json (tools/winebox/extract-projection.mjs); it keeps every distinct frustum with the chain position and matrix mode it was emitted at, which is what separates the frame head's from each effect's.",
  "gates": [
   {
    "name": "geometry-vs-trace",
@@ -256,6 +256,24 @@
      "yup",
      "negup",
      "noortho"
+    ]
+   }
+  },
+  {
+   "name": "projection-vs-trace",
+   "note": "The frustum each effect builds for itself, against the one the original built. The port drew its tunnel at fovY 45 with far 10000 for the whole campaign — both real numbers, both read off the WRONG recorded matrix: that is the FRAME HEAD's frustum, which the dump prints a few calls after the tunnel's. The tunnel's own matrix says 85 degrees and far 80000. `WINEDEBUG=+opengl` prints a matrix as a POINTER so every gate on the cheap recorder is blind to it, and `camera-vs-trace` pairs a projection with the view matrix that follows it, so it only ever sees the five SCENE cameras; the head's frustum and each effect's have no view matrix and were dropped by both. This gate picks the effect's entry BY STRUCTURE (onto MODELVIEW, no view follows), takes the chain position the recording names, and rebuilds the matrix from the script's own p3 — so it asserts that p3 is the field of view rather than assuming it.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/projection-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-projection.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+   ],
+   "sabotage": {
+    "PROJECTION_TRACE_SABOTAGE": [
+     "headfov",
+     "headfar",
+     "flataspect",
+     "firstfrustum"
     ]
    }
   },

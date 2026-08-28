@@ -135,11 +135,31 @@ export const TUNNEL = Object.freeze({
   // phase's relationship to the clock. The pixel route is what exposed it: the port
   // drew stars across rows the original leaves untouched.
   timePhaseRate: -0.272474 / 20000 / 90,
-  // The drawer sets its OWN projection and leaves MODELVIEW identity — it draws in
-  // view space rather than through the scene camera. Read out of the recorded
-  // projection matrix: fovY exactly 45 (which is _DAT_0043c8f8, the same constant
-  // that steps the per-instance rotation), near 0.1, far 10000.
-  fov: 45, near: 0.1, far: 10000,
+  // The drawer sets its OWN projection and leaves the scene camera out of it. In the
+  // original the perspective actually lands on MODELVIEW — `FUN_00404650` makes
+  // PROJECTION identity, switches to MODELVIEW, and only then calls gluPerspective —
+  // and the trace shows exactly that. With lighting and fog off the two splits give
+  // the same clip coordinates, so the port keeps the conventional one.
+  //
+  // THE FIELD OF VIEW IS THE EFFECT'S OWN p3 AND IS NOT A CONSTANT — it is passed in;
+  // see drawTunnel. This said "fovY exactly 45" for most of the campaign, read off
+  // the WRONG MATRIX. 45 is the FRAME HEAD's projection (camera.c's literal
+  // 0x40468000_00000000), which the dump prints a few calls after the tunnel's. The
+  // tunnel's own matrix carries cot(fov/2) = 1.091308501069271 — 85.000000 degrees —
+  // and the script line is
+  //
+  //     [addeffect] tunnel / Star.jpg / 0 / 90 / 85
+  //
+  // Across the corpus p3 is 85 (Genoaux tunnel), 100 (Elements tunnel), 90 (Liquid)
+  // and 0 (every render2texture, which draws a fullscreen quad and needs no
+  // perspective) — angle-shaped values wherever a frustum is used at all.
+  //
+  // THE FAR PLANE WAS WRONG WITH IT, and only the same matrix could say so. Inverting
+  // the recorded pair m10 = -(f+n)/(f-n), m14 = -2fn/(f-n) gives near 0.1 and far
+  // 80000, reproducing both to 1e-8; the frame head's pair gives 0.1 and 10000, which
+  // is where the 10000 came from. At far 10000 only 16 of the 120 rings survive the
+  // frustum. At 80000, 60 do — so the port was drawing a quarter of the tunnel.
+  near: 0.1, far: 80000,
 });
 
 /** The world position of one instance, in the effect's own space. */
@@ -185,16 +205,20 @@ export const tunnelBase = (showMs, speed = 90) =>
 /** The tunnel's placement phase at a show time. See TUNNEL.timePhaseRate. */
 export const tunnelTimePhase = (showMs, speed = 90) => TUNNEL.timePhaseRate * speed * showMs;
 
-export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
+export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
   if (!mesh) return false;
   const T = TUNNEL;
+  // NO DEFAULT FOV. A default is how the wrong one survived: 45 read plausibly, drew
+  // a picture, and no gate could see the matrix it came from. An effect without a
+  // field of view is a caller bug, so it fails loudly here rather than looking fine.
+  if (!Number.isFinite(fov)) throw new TypeError('drawTunnel: fov is required (the effect\'s p3)');
   // Its own projection, identity modelview. With the base at z=+36000 and rings
   // stepping -600, only the slice that lands within [near, far] is visible — about
   // seventeen of the hundred and twenty. The rest are clipped, as they are in the
   // original.
   gl.matrixMode(gl.PROJECTION);
   gl.loadIdentity();
-  gl.multMatrix(perspective(T.fov, aspect, T.near, T.far));
+  gl.multMatrix(perspective(fov, aspect, T.near, T.far));
   gl.matrixMode(gl.MODELVIEW);
   gl.loadIdentity();
   if (texture != null) { gl.enableTexture(true); gl.bindTexture(texture); }
@@ -235,9 +259,14 @@ export function drawEffect(gl, effect, { textureOf = () => null, starMesh = null
   switch (EFFECTS[String(effect.name).toLowerCase()]) {
     case 4: return drawTunnel(gl, {
       mesh: starMesh, texture: textureOf(effect.texture), timePhase, rotationBase, aspect,
-      // [addeffect] tunnel / Star.jpg / 0 / 90 / 85 — p2 and p3 are the effect's own
-      // speed and a third parameter whose use is stored but unverified, so neither is
-      // wired in here rather than being guessed at.
+      // p3 IS THE FIELD OF VIEW — see TUNNEL's frustum note for the matrix it was read
+      // out of. p2 (the speed) still is not wired in.
+      fov: effect.fov,
+      // The star scale is left at 1 and that is KNOWN WRONG — the original's mean is
+      // 0.695. It is not shipped because it is not a function of the show clock: with
+      // both clocks pinned the scale still advances frame to frame, so the original's
+      // star size is frame-rate dependent and there is no rate to port. See
+      // work/re/NOTES.md.
       scale: 1,
     });
     case 6: return renderToTexture(gl, textureOf(effect.texture));
