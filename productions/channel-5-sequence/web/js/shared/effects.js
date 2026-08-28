@@ -121,6 +121,20 @@ export const TUNNEL = Object.freeze({
   // reading of a per-effect speed parameter, but a second tunnel at a different speed
   // would be the thing that confirms it, and Elements is the only other user.
   angleBaseRate: [0.017381975 / 90, 0, 0.76392002 / 90, 0.48531001 / 90],
+  // THE PLACEMENT PHASE, in phase units per millisecond per unit of `speed`. Measured
+  // the same way as the rotation bases and with the same evidence — both clocks pinned
+  // by bassstub at two independent instants, and an EXACT doubling at double the time:
+  //
+  //     showMs 20000 -> fitted phase -0.272474   (residual 4.5e-3 world units)
+  //     showMs 40000 -> fitted phase -0.544950   (residual 3.8e-3)
+  //
+  // The port previously used an invented `(showMs / 1000) * 0.1`, i.e. +1e-4 per ms:
+  // the WRONG SIGN and 7.3x too large. It went unnoticed because `tunnel-vs-trace`
+  // FITS the phase per recording — one unknown against 8 rings x 4 instances x 3
+  // components — so it verifies the placement FORMULA while saying nothing about the
+  // phase's relationship to the clock. The pixel route is what exposed it: the port
+  // drew stars across rows the original leaves untouched.
+  timePhaseRate: -0.272474 / 20000 / 90,
   // The drawer sets its OWN projection and leaves MODELVIEW identity — it draws in
   // view space rather than through the scene camera. Read out of the recorded
   // projection matrix: fovY exactly 45 (which is _DAT_0043c8f8, the same constant
@@ -167,6 +181,9 @@ export const tunnelAngle = (k, ring, i, base = [0, 90, 0, 0]) =>
  */
 export const tunnelBase = (showMs, speed = 90) =>
   TUNNEL.angleBaseRate.map((r, k) => (k === 1 ? 90 : r * speed * showMs));
+
+/** The tunnel's placement phase at a show time. See TUNNEL.timePhaseRate. */
+export const tunnelTimePhase = (showMs, speed = 90) => TUNNEL.timePhaseRate * speed * showMs;
 
 export function drawTunnel(gl, { mesh, texture, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
   if (!mesh) return false;

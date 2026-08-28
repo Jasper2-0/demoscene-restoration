@@ -290,12 +290,41 @@ two thirds of pixels agree to within 8 levels, which is what a correct camera, c
 lighting and a correct blend rule look like; the residual is real and is now worth
 chasing.
 
-**One structural lead, measured on the same pair:** the original's content occupies rows
-**61..434** of its 453-tall window, while the port's spans **0..452**. Whether the
-original's dark top band is a letterbox or simply dark scene content is not settled
-here — the threshold used is a row mean above 2/255, which a very dark scene would also
-fail — but the port filling rows the original leaves near-black is the first concrete
-difference the pixel route has produced.
+### The lead it produced, and what chasing it found
+
+The original's content occupies rows **61..434** of its 453-tall window while the port
+filled **0..452**. Per-row profiles settle what kind of edge that is: the original's rows
+0..60 have mean **1.00** and max **1..2** — nothing drawn at all, not dark content — and
+row 61 jumps abruptly to mean 38.49. In the content region the two track closely
+(row 61: 38.49 vs 39.37; row 80: 45.39 vs 46.20).
+
+It is not a scissor: the recording contains no `glScissor` and exactly two viewports,
+`632x453` and the render-texture's `512x256`. It is not `Layers.hjb` either — that layer
+draws nothing above 8 anywhere. It was the **tunnel**, whose stars the port scattered
+across the whole frame.
+
+**And chasing that found the last invented constant in the tunnel.** `drawEffect` was
+being handed `timePhase: (showMs / 1000) * 0.1` — a number nobody derived. Fitted from
+the two pinned recordings the same way the rotation bases were:
+
+    showMs 20000 -> phase -0.272474   (residual 4.5e-3 world units)
+    showMs 40000 -> phase -0.544950   (residual 3.8e-3)
+
+An exact doubling again, so `timePhaseRate = -1.51374e-7` per ms per unit of `speed`.
+The invented constant was **the wrong sign and 7.3x too large**.
+
+**Why no gate caught it.** `tunnel-vs-trace` FITS the phase per recording — one unknown
+against 8 rings x 4 instances x 3 components — which verifies the placement FORMULA and
+says nothing about how the phase relates to the clock. A fitted parameter is invisible
+to the fit. `tunnel-base-vs-trace` now fits it from the recording's own translations and
+compares with what the port computes; sabotage `phaseold` restores the invented value.
+
+**The structural gap is NARROWED, NOT CLOSED.** With the measured phase the port's first
+lit row moves from 0 to 14; the original's is 61. The overall metrics are unchanged
+within noise (within-8 61.9% -> 61.1%, ratio 0.870 -> 0.872), which is expected — the
+stars are a small fraction of the frame. Whatever confines the original's tunnel to
+rows 61..434 is still unidentified, and the scale parameter (`[addeffect] tunnel` p3=85,
+stored and unread) is the next thing to look at.
 
 **What IS sound**, and survives all three framings:
 

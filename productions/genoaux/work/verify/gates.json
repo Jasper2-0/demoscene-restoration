@@ -280,7 +280,7 @@
   },
   {
    "name": "tunnel-base-vs-trace",
-   "note": "The tunnel's rotation BASES advance linearly with the clock — the one thing tunnel-vs-trace explicitly did not check, and which the port held at rest for the whole campaign. A free-running recording cannot measure them: they advance continuously, so every frame samples an instant nothing records and fitting a rate means fitting the frame timing too. bassstub pins BOTH clocks (HJB_POS_MS for the BASS position, an IAT patch for GetTickCount), turning a recording into a reading AT A KNOWN SHOW TIME; two of them measure the rate. The evidence is the EXACT DOUBLING: at 20 s and 40 s the recorded bases are 347.6395/90/15278.4004/9706.2002 and 695.2790/90/30556.8008/19412.4004 — every one exactly twice the other at exactly twice the time, which is what establishes proportionality with a zero intercept where two arbitrary samples would fit any line. Rotation 1 is a constant 90 and the same pair confirms it does not advance. NOT CLAIMED: the rates are measured, not decomposed into the binary's constants — rotation 0's is its per-ring twist x 1e-5 exactly, rotations 2 and 3 do not reduce to that and no story is invented for them; and only Genoaux's speed of 90 has been observed, so dividing by speed is the natural reading of a per-effect parameter rather than a measured one.",
+   "note": "The tunnel's rotation BASES advance linearly with the clock — the one thing tunnel-vs-trace explicitly did not check, and which the port held at rest for the whole campaign. A free-running recording cannot measure them: they advance continuously, so every frame samples an instant nothing records and fitting a rate means fitting the frame timing too. bassstub pins BOTH clocks (HJB_POS_MS for the BASS position, an IAT patch for GetTickCount), turning a recording into a reading AT A KNOWN SHOW TIME; two of them measure the rate. The evidence is the EXACT DOUBLING: at 20 s and 40 s the recorded bases are 347.6395/90/15278.4004/9706.2002 and 695.2790/90/30556.8008/19412.4004 — every one exactly twice the other at exactly twice the time, which is what establishes proportionality with a zero intercept where two arbitrary samples would fit any line. Rotation 1 is a constant 90 and the same pair confirms it does not advance. NOT CLAIMED: the rates are measured, not decomposed into the binary's constants — rotation 0's is its per-ring twist x 1e-5 exactly, rotations 2 and 3 do not reduce to that and no story is invented for them; and only Genoaux's speed of 90 has been observed, so dividing by speed is the natural reading of a per-effect parameter rather than a measured one. ALSO gates the PLACEMENT phase, which the port had as an invented (showMs/1000)*0.1 — the wrong SIGN and 7.3x too large. That survived because tunnel-vs-trace FITS the phase per recording (one unknown against 8 rings x 4 instances x 3 components), so it verifies the placement FORMULA while saying nothing about the phase's relationship to the clock. The pixel route exposed it: the port drew stars across rows the original leaves untouched. Measured the same way as the bases — pinned at 20 s and 40 s, fitted phase -0.272474 and -0.544950, an exact doubling — giving -1.51374e-7 per ms per unit of speed. This gate FITS the phase from the recording's own translations rather than asserting it, then compares; sabotage phaseold restores the invented constant and phasesign flips it.",
    "cmd": [
     "node",
     "shared/haujobb/test/tunnel-base-vs-trace.mjs",
@@ -291,7 +291,9 @@
      "atrest",
      "nospeed",
      "swap",
-     "constant"
+     "constant",
+     "phasesign",
+     "phaseold"
     ]
    }
   }

@@ -26,7 +26,7 @@
 // recording stub and compare the ORDER of the structural calls with the original's.
 // A gate that tests a part cannot test where the part goes.
 
-import { RENDER_TEXTURE, drawEffect, drawOverlay, tunnelBase } from './effects.js';
+import { RENDER_TEXTURE, drawEffect, drawOverlay, tunnelBase, tunnelTimePhase } from './effects.js';
 import { drawScene, setCamera, sceneIsLit } from './scene.js';
 import { hasMorph, morphGeometry } from './mesh.js';
 import { msToFrame, partAt } from './clock.js';
@@ -151,7 +151,7 @@ export function drawFrame(gl, script, showMs, deps) {
       const did = drawEffect(gl, link, {
         textureOf: (n) => textures.get(textureKey(n)) ?? null,
         starMesh,
-        timePhase: (showMs / 1000) * 0.1,
+        timePhase: tunnelTimePhase(partMs, link.speed ?? 90),
         // The rotation bases advance linearly with the PART's running time. The
         // decompile passes the effect branch `fStack_30` — the same part clock the
         // scene branch gets, without a layer offset — and the measurement was taken

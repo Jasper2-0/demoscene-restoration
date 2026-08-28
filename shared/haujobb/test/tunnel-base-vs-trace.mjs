@@ -41,7 +41,7 @@
 //
 // Exit: 0 the bases match · 1 they do not · 77 no oracle artifact (absent)
 import { readFileSync, existsSync } from 'node:fs';
-import { TUNNEL, tunnelBase } from '../js/effects.js';
+import { TUNNEL, tunnelBase, tunnelTimePhase, tunnelPlacement } from '../js/effects.js';
 
 const oraclePath = process.argv[2];
 if (!oraclePath) { console.error('usage: tunnel-base-vs-trace.mjs <oracle-tunnel-base.json>'); process.exit(2); }
@@ -99,8 +99,41 @@ for (const s of o.samples) {
   if (Math.abs(a.bases[1] - 90) > TOL) fail.push(`rotation 1 is ${a.bases[1]}, expected a constant 90`);
 }
 
+// --- the PLACEMENT phase, fitted from the same recording rather than asserted.
+// One unknown against 8 rings x 4 instances x 3 components, so the fit cannot be
+// arranged; then the fitted value is compared with what the port computes.
+{
+  const phaseOf = (ms) => {
+    if (SABOTAGE === 'phasesign') return -tunnelTimePhase(ms, SPEED);
+    if (SABOTAGE === 'phaseold') return (ms / 1000) * 0.1;
+    return tunnelTimePhase(ms, SPEED);
+  };
+  for (const smp of o.samples) {
+    const tr = smp.translations ?? [];
+    if (tr.length < 32) { fail.push(`showMs ${smp.showMs}: ${tr.length} translations, need 32 to fit a phase`); continue; }
+    const resid = (t) => {
+      let e = 0;
+      for (let r = 0; r < 8; r++) for (let i = 0; i < 4; i++) {
+        const p = tunnelPlacement(r, i, t), q = tr[r * 4 + i];
+        if (!q) continue;
+        for (let k = 0; k < 3; k++) e = Math.max(e, Math.abs(p[k] - q[k]));
+      }
+      return e;
+    };
+    let best = { t: 0, e: Infinity };
+    for (let t = -16; t <= 16; t += 0.0005) { const e = resid(t); if (e < best.e) best = { t, e }; }
+    for (let t = best.t - 0.001; t <= best.t + 0.001; t += 0.000002) { const e = resid(t); if (e < best.e) best = { t, e }; }
+    if (best.e > 0.05) { fail.push(`showMs ${smp.showMs}: no phase reproduces the recorded placement (best residual ${best.e.toExponential(2)})`); continue; }
+    const got = phaseOf(smp.showMs);
+    if (Math.abs(got - best.t) > 2e-3) {
+      fail.push(`showMs ${smp.showMs}: the recording's placement phase is ${best.t.toFixed(6)}, this port computes ${got.toFixed(6)}`);
+    }
+  }
+}
+
 console.log(`tunnel-base-vs-trace: ${o.samples.length} pinned sample(s) at showMs ${o.samples.map((s) => s.showMs).join(', ')}`);
 console.log(`  rates (deg/ms per speed unit)  ${TUNNEL.angleBaseRate.map((r) => r.toExponential(4)).join(', ')}`);
+console.log(`  placement phase rate           ${TUNNEL.timePhaseRate.toExponential(5)} per ms per speed unit`);
 
 if (fail.length) {
   console.error(`\nFAIL: ${fail.length} mismatch(es)`);
