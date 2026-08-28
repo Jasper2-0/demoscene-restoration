@@ -171,18 +171,31 @@ async function boot() {
     raf = requestAnimationFrame(frame);
   }
 
+  // THE FIRST FRAME IS NOT THE FRAME A VIEWER SEES, and every `?t=` measurement taken
+  // before this was of a COLD one. The engine leaves GL state standing between frames
+  // on purpose — the `tunnel` effect ends with GL_BLEND enabled and the next frame's
+  // opaque layers inherit it (see the opaque-pass note in shared/haujobb/js/scene.js).
+  // So frame 1 differs from frame 2, and frame 2 onward is stable. Rendering twice
+  // makes a one-shot render show the settled frame, and makes `render()` repeatable,
+  // which tools/inspect/ADAPTER.md requires of it.
+  //
+  // ADAPTER.md already had the general form of this: "Effects inherit GL state from
+  // whatever drew before them", written about Wonder's petals leaving SRC_ALPHA/ONE in
+  // force. It is the same phenomenon one frame further out.
+  const primeFrame = (showMs) => { renderAt(showMs); renderAt(showMs); };
+
   // The inspect adapter: render() must be a PURE function of its arguments, so it
   // never touches the live clock (METHOD.md — a sampler that carries state between
   // samples produced a fully-formed false defect once).
   window.__demo = {
     id: 'channel-5-sequence',
     schedule: () => script.parts.map((p, i) => ({ name: `part${i}:${p.scene}`, endMs: p.endMs })),
-    render: ({ showMs }) => renderAt(showMs),
+    render: ({ showMs }) => primeFrame(showMs),
     state: () => ({ parts: script.parts.length, scenes: scenes.size, textures: textures.size, drawn: { ...drawn } }),
   };
   window.__demoReady = true;
 
-  if (params.has('t')) renderAt(Number(params.get('t')) * 1000);
+  if (params.has('t')) primeFrame(Number(params.get('t')) * 1000);
 
   // The launcher. THE BUTTON HAD NO HANDLER AND WAS NEVER ENABLED — the page could
   // not be started by a person, in either production, because every check drove it

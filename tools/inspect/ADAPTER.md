@@ -222,6 +222,20 @@ survivors differently than they were in the full frame. So the inspector's per-l
 delta is a *contribution to this frame's score*, not that layer's score — and a
 plausible-looking isolated frame is not evidence about how the layer behaves in situ.
 
+**And it does not stop at the frame boundary.** Genoaux's `tunnel` is the last link in
+its chain and, being immediate mode rather than a display list, ends with `GL_BLEND`
+still enabled — so the NEXT frame's first layer inherits it, and its "opaque" black
+meshes stop occluding. Frame 1 and frame 2 are different pictures, and frame 2 onward
+is the one a viewer sees. A one-shot `render()` from a cold context therefore returns a
+frame that never appears during playback.
+
+If a production's engine leaves state standing across frames, **`render()` must prime**
+— draw the frame, then draw it again — so that its result is the settled one and the
+call is repeatable, as required above. Genoaux and Channel 5 do this in `primeFrame`.
+A harness cannot do it for you: it cannot know how many frames the state takes to
+settle, and calling `render()` twice from outside would be indistinguishable from a
+caller that simply wanted two frames.
+
 Related: the sweep now sorts every sample by capture time before drawing.
 `plan()` is built part-by-part, and a layered production's parts are not in
 start order — Wonder's clip table begins at 0s, jumps to 9.862s, then back to
