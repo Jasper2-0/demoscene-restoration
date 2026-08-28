@@ -231,6 +231,33 @@ Gated by `projection-vs-trace`, which picks the effect's entry by that structure
 the chain position the recording names, and rebuilds the matrix from the script's own
 p3 — so it asserts p3 is the fov rather than assuming it.
 
+### The scene camera's aspect ratio is a constant in the binary
+
+**RESOLVED 2026-08-28**, and found by the same artifact one line further down. Every
+recorded scene camera has aspect **1.276923077**, and `FUN_00410e90` passes a literal
+double to `gluPerspective`: `0x3ff46e46e46e46e4` = 1.2769230769230768, which is 83/65.
+Ghidra prints it split across two words (`uVar7 = 0xe46e46e4`, `uVar8 = 0x3ff46e46`)
+and shows `gluPerspective` with three arguments, which is why it reads as noise.
+
+**It is not derived from anything.** The recording carries the same constant at TWO
+viewports — 512x256 for the render-to-texture layers and 632x453 for the window ones —
+while the frame head and the tunnel both use the viewport's own 632/453 = 1.395143. So
+the engine derives the aspect for those two and hardcodes it for scene cameras.
+
+The port passed `vp.w / vp.h`, rendering every scene 9.3% wide. Against the original at
+a pinned t = 20 s, matched 632x453:
+
+| | mean \|diff\| | within 8 levels | YAVG |
+|---|---|---|---|
+| viewport aspect | 13.84 | 63.6% | 52.387 |
+| **constant 1.276923** | **7.12** | **77.4%** | **56.244** |
+| original | — | — | 61.455 |
+
+`camera-vs-trace` reads the same dump and could not see it: it checks the view basis
+and the eye position, and the aspect is in the matrix beside them — the same
+neighbour blindness as everything else in this list. `setCamera` no longer takes an
+`aspect` parameter at all, since having one is how the viewport's got in.
+
 ### The draw model
 
 `FUN_00412e20` (opaque) and `FUN_00412eb0` (blended), per node, recursively:

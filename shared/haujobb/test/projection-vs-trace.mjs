@@ -40,6 +40,17 @@
 // the entry whose fov is already 85 would be asking the recording whether it agrees
 // with itself.
 //
+// IT ALSO CHECKS THE SCENE CAMERAS' ASPECT, which is a second frustum defect with the
+// same shape. `FUN_00410e90` passes a LITERAL double to gluPerspective —
+// 0x3ff46e46e46e46e4 = 1.2769230769230768 — so the scene camera's aspect is a constant
+// in the binary, not the viewport's. Every recorded scene camera carries it, at both
+// the 512x256 render-texture viewport and the 632x453 window, while the head and the
+// tunnel use the viewport's own 1.395143. The port passed `vp.w / vp.h` and rendered
+// every scene 9.3% wide; correcting it moved mean |diff| against the original from
+// 13.84 to 7.12 and pixels-within-8 from 63.6% to 77.4%. `camera-vs-trace` reads the
+// same dump and could not see it: it checks the view basis and the eye, and the aspect
+// is in the matrix beside them.
+//
 // VALIDATION: PROJECTION_TRACE_SABOTAGE=headfov takes the frame head's field of view
 //             instead of the script's p3 — the exact defect. =headfar takes the head's
 //             far plane. =flataspect builds at aspect 1. =firstfrustum drops the
@@ -48,7 +59,7 @@
 //
 // Exit: 0 the frustum is reproduced · 1 it is not · 77 no oracle artifact (absent)
 import { readFileSync, existsSync } from 'node:fs';
-import { perspective } from '../js/scene.js';
+import { perspective, CAMERA_ASPECT } from '../js/scene.js';
 import { parseScript } from '../js/script.js';
 import { TUNNEL } from '../js/effects.js';
 
@@ -106,6 +117,25 @@ if (built) {
   if (worst > TOL) fail.push(`the built frustum is not the recorded one — worst element differs by ${worst.toExponential(3)}`);
 }
 
+// THE SCENE CAMERAS. Every frustum with a view matrix after it is one, and each must
+// carry the binary's constant aspect rather than anything derived from its viewport —
+// which the recording makes checkable because the same constant appears at TWO
+// different viewports (512x256 and 632x453).
+const scenes = o.entries.filter((e) => e.view);
+let wantAspect = CAMERA_ASPECT;
+if (SABOTAGE === 'viewportaspect') wantAspect = head?.aspect;
+if (!scenes.length) fail.push('the recording has no scene cameras, so their aspect is unchecked');
+for (const e of scenes) {
+  if (Math.abs(e.aspect - wantAspect) > 1e-6) {
+    fail.push(`scene camera at layer ${e.layers.join('/')} has aspect ${e.aspect.toFixed(9)}, the port builds ${wantAspect?.toFixed(9)}`);
+  }
+}
+// Vacuous if the constant happens to equal the viewport's — say so rather than pass.
+const viewports = [...new Set(scenes.flatMap((e) => e.viewports))];
+if (head && Math.abs(head.aspect - CAMERA_ASPECT) < 1e-6) {
+  fail.push('the camera constant equals the viewport aspect in this recording, so this check is vacuous');
+}
+
 // The head's frustum must be a DIFFERENT one. If they ever coincide this gate cannot
 // tell a port that read the right matrix from one that read the head's, and it should
 // say so rather than pass.
@@ -118,11 +148,13 @@ console.log(`  frame head            fov ${head?.fov?.toFixed(4)}  near ${head?.
 console.log(`  effect at layer ${layerIndex}     fov ${recorded.fov.toFixed(4)}  near ${recorded.near}  far ${recorded.far}  (on ${recorded.modes.join('/')}, no view)`);
 console.log(`  script says           ${effect?.name} p3 = ${effect?.fov}`);
 console.log(`  worst element         ${worst.toExponential(3)}  (tolerance ${TOL.toExponential(0)})`);
+console.log(`  scene cameras         ${scenes.length}, aspect ${scenes[0]?.aspect.toFixed(9)} at viewport(s) ${viewports.join(', ')}  (head's is ${head?.aspect.toFixed(6)})`);
 
 if (fail.length) {
   console.error(`\nFAIL: ${fail.length} mismatch(es)`);
   for (const m of fail) console.error('  ' + m);
   process.exit(1);
 }
-console.log("  the script's own p3, at the chain position the recording names, rebuilds the recorded matrix");
+console.log("  the script's own p3, at the chain position the recording names, rebuilds the recorded matrix,");
+console.log("  and every scene camera carries the binary's constant aspect at two different viewports");
 process.exit(0);

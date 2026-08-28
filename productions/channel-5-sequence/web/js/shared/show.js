@@ -124,7 +124,9 @@ export function drawFrame(gl, script, showMs, deps) {
       const entry = sceneOf(link.scene);
       if (entry) {
         const frame = sceneFrame(script.parts, partIndex, link, showMs);
-        setCamera(gl, entry.scene, frame, vp.w / vp.h);
+        // No aspect argument: the scene camera's is a constant in the binary, not
+        // the viewport's. See CAMERA_ASPECT in scene.js.
+        setCamera(gl, entry.scene, frame);
         c.scenes = (c.scenes ?? 0) + 1;
         drawScene(gl, entry.scene, frame, {
           // A MORPHING MESH IS REBUILT EVERY FRAME. Its morph track is a list of baked

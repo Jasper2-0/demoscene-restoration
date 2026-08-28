@@ -64,12 +64,30 @@ export function targetOf(scene, camera) {
 }
 
 /**
+ * THE SCENE CAMERA'S ASPECT RATIO IS A CONSTANT IN THE BINARY, not the viewport's.
+ *
+ * `FUN_00410e90` passes a literal double to gluPerspective — 0x3ff46e46e46e46e4,
+ * which is 1.2769230769230768 (83/65). All five of Genoaux's recorded scene cameras
+ * carry it, at both the 512x256 render-texture viewport and the 632x453 window, while
+ * the frame head and the tunnel use the viewport's own 632/453 = 1.395143. So the
+ * engine does NOT derive this one, and a port that passes `vp.w / vp.h` here — as this
+ * did — renders every scene at the wrong horizontal field of view.
+ *
+ * It is 9.3% wide, and it cost more than it sounds. Against the original at a pinned
+ * t = 20 s, matched 632x453: mean |diff| 13.84 -> 7.12 and pixels within 8 levels
+ * 63.6% -> 77.4%, from this one number.
+ *
+ * NO `aspect` PARAMETER. It used to take one, and that is how the viewport's got in.
+ */
+export const CAMERA_ASPECT = 1.2769230769230768;
+
+/**
  * Set the camera. Both the projection AND the view land on GL_PROJECTION, and
  * MODELVIEW is left identity — that is not a simplification, it is what
  * `FUN_00410e90` does, and a port that puts the view in the modelview looks right
  * until something reads the modelview (lighting, sphere-map texgen).
  */
-export function setCamera(gl, scene, frame, aspect, { near = 0.1, far = 10000 } = {}) {
+export function setCamera(gl, scene, frame, { near = 0.1, far = 10000 } = {}) {
   const cam = flattenNodes(scene).find((n) => n.kind === 'camera');
   if (!cam) return null;
   const eye = evalValue(cam.pos, frame);
@@ -81,7 +99,7 @@ export function setCamera(gl, scene, frame, aspect, { near = 0.1, far = 10000 } 
 
   gl.matrixMode(gl.PROJECTION);
   gl.loadIdentity();
-  gl.multMatrix(perspective(fovDeg, aspect, near, far));
+  gl.multMatrix(perspective(fovDeg, CAMERA_ASPECT, near, far));
   // Roll turns the up vector about the view axis before the look-at is built.
   const up = rollUp(eye, center, roll);
   gl.multMatrix(lookAt(eye, center, up));
