@@ -38,9 +38,24 @@ if (!dumpPath || !args.includes('--out')) {
 const nums = (line) => (line.match(/\{([^}]*)\}/)?.[1] ?? '')
   .split(',').map((x) => Number(x.trim())).filter((x) => Number.isFinite(x));
 
+// THIS EXTRACTOR PAIRS, SO IT DROPS. A projection is kept only when a view matrix and
+// an eye translation follow it — which is what a scene camera looks like. The frame
+// head's frustum and every EFFECT's have no view matrix at all, so they fall out here
+// silently, and for the whole campaign the port drew its tunnel with the frame head's
+// field of view and far plane as a result. The drop is now COUNTED and reported: a
+// pairing selector the author never wrote down as one is invisible unless the raw
+// count is printed beside the kept count. Use extract-projection.mjs for the frusta
+// this tool is structurally unable to see.
+const allLines = readFileSync(dumpPath, 'utf8').split('\n');
+const frusta = allLines.filter((l) => {
+  if (!l.includes('glMultMatrixd')) return false;
+  const m = nums(l);
+  return m.length === 16 && m[11] === -1 && m[0] !== 0 && m[5] !== 0;
+}).length;
+
 const cameras = [];
 let pending = null;
-for (const line of readFileSync(dumpPath, 'utf8').split('\n')) {
+for (const line of allLines) {
   if (line.includes('glMatrixMode(mode = GL_PROJECTION)')) { pending = {}; continue; }
   if (!pending) continue;
   if (line.includes('glMultMatrixd')) { pending.projection = nums(line); continue; }
@@ -80,6 +95,11 @@ writeFileSync(out, JSON.stringify({
 }, null, 1) + '\n');
 
 console.log(`extract-camera: ${cameras.length} camera setup(s), ${entries.length} distinct`);
+if (frusta > cameras.length) {
+  console.log(`  NOTE ${frusta} frusta in the dump, ${cameras.length} kept — ${frusta - cameras.length} have no view`);
+  console.log('       matrix after them and are NOT in this artifact (the frame head\'s, and every');
+  console.log('       effect\'s). Run extract-projection.mjs for those.');
+}
 for (const e of entries.slice(0, 4)) {
   console.log(`  ${String(e.count).padStart(4)} x  up=(${[e.view[1], e.view[5], e.view[9]].map((v) => v.toFixed(4)).join(', ')})  eye=(${e.translate.map((v) => (-v).toFixed(1)).join(', ')})`);
 }
