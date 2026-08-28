@@ -635,6 +635,16 @@ is what the original does, and because the claim it replaces was false.
 
   So there is no "missing half" and no pair of cancelling errors. That framing came from
   a state I had read at the wrong instant.
+
+  **And the winding is now gated, which would have closed this in one command.** The
+  apitrace submits geometry with `glArrayElement`, so the corner ORDER is recoverable
+  even though the vertex arrays themselves are not: 71,676 indices across 28 lists.
+  `Box01`'s faces are `[0,1,3]` and `[3,2,0]` in the recording and `[0,1,3]`, `[3,2,0]`
+  in the port — identical. `corners-vs-trace` now checks all 14 meshes this way.
+
+  `geometry-vs-trace` could never have: it is an ACCOUNTING (every list claimed by a
+  mesh, every mesh by its lists, one constant ratio) and is blind to order, so a
+  reversed winding, a rotated triangle or two swapped faces all pass it.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.

@@ -1,7 +1,7 @@
 {
  "production": "genoaux",
  "note": "Both gates are HERMETIC: they read only files tracked in this repository — the six .HJB and Script.txt under work/unpacked/hjb_geno/, and the two blessed oracle artifacts beside this manifest. No Docker, no rehydrated originals, no network. That is deliberate. `npm run test:haujobb` (252 files, JS reader vs the independent Python oracle) is NOT listed here because it needs originals/haujobb/, which the repo does not ship; on a fresh clone it would exit 77, and run-gates.mjs counts a 77 under --sabotage as SURVIVAL, so listing it would launder both of its sabotage modes into blindness. It stays an npm script and is documented in shared/haujobb/README.md.",
- "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed. oracle-projection.json is from the SAME apitrace dump as oracle-camera.json (tools/winebox/extract-projection.mjs); it keeps every distinct frustum with the chain position and matrix mode it was emitted at, which is what separates the frame head's from each effect's. oracle-tunnel-shading.json is from the SAME +opengl recording as oracle-blend.json (tools/winebox/extract-tunnel-shading.mjs); the tunnel layer is found by its blend pair, which is unique in the log — glBlendFunc appears as (770,1) seven times and (770,770) exactly twice, both followed by glTranslatef z=36000. oracle-texture-params.json is from the same +opengl recording (tools/winebox/extract-texture-params.mjs): per texture object the level-0 size, the number of mip levels uploaded, and the MIN/MAG filters in force. oracle-blend-leak.json (tools/winebox/extract-blend-leak.mjs) records the state calls between the tunnel layer's last star and the next frame's first draw, and the fact that NONE of them touches GL_BLEND — an absence, recorded so it can be refuted.",
+ "oracle": "oracle-lists.json and oracle-layers.json are recorded output of the ORIGINAL running under Wine (tools/winebox/record-gl.sh), committed as blessed evidence the way baseline_golden.json is. Refreshing them needs the container; reading them does not. oracle-lists.json holds only the three accounting fields geometry-vs-trace.mjs reads (extract-lists.mjs --accounting-out); the full 7 MB artifact with every index and UV is regenerable and is not committed. oracle-overlay.json is the same kind of evidence, from the SEEKED recording (the overlay only runs in part 2); all 123 of its groups are identical, and the artifact keeps the first verbatim plus a count of how many differed. oracle-projection.json is from the SAME apitrace dump as oracle-camera.json (tools/winebox/extract-projection.mjs); it keeps every distinct frustum with the chain position and matrix mode it was emitted at, which is what separates the frame head's from each effect's. oracle-tunnel-shading.json is from the SAME +opengl recording as oracle-blend.json (tools/winebox/extract-tunnel-shading.mjs); the tunnel layer is found by its blend pair, which is unique in the log — glBlendFunc appears as (770,1) seven times and (770,770) exactly twice, both followed by glTranslatef z=36000. oracle-texture-params.json is from the same +opengl recording (tools/winebox/extract-texture-params.mjs): per texture object the level-0 size, the number of mip levels uploaded, and the MIN/MAG filters in force. oracle-blend-leak.json (tools/winebox/extract-blend-leak.mjs) records the state calls between the tunnel layer's last star and the next frame's first draw, and the fact that NONE of them touches GL_BLEND — an absence, recorded so it can be refuted. oracle-corners.json comes from the APITRACE, not the +opengl log: the geometry is submitted with glArrayElement, whose index the cheap recorder does log but which apitrace can be dumped as an ordered call range (tools/winebox/extract-corners.mjs).",
  "gates": [
   {
    "name": "geometry-vs-trace",
@@ -16,6 +16,25 @@
     "GEOMETRY_TRACE_SABOTAGE": [
      "dropface",
      "extralist"
+    ]
+   }
+  },
+  {
+   "name": "corners-vs-trace",
+   "note": "The ORDER every triangle corner is submitted in, which geometry-vs-trace cannot see. That gate is an accounting — every list claimed by a mesh and every mesh by its lists, 35,838 x 2 = 71,676 corners at one constant ratio — so it proves the reader takes the right NUMBER of corners from the right meshes and says nothing about their order: a reversed winding, a rotated triangle or two swapped faces all pass it. Winding decides facing and facing decides culling, and an afternoon went into a culling 'divergence' that a winding check would have closed in one command. PAIRED BY ORDER, NOT BY VALUE, and here that is not optional: Genoaux compiles two lists per mesh with identical geometry, and meshes of the same topology hash identically — the four twelve-face boxes all give 35393d55, the two-face planes all 0d9c63c6 — so matching a mesh to a list by digest would be pairing on a non-unique value. The lists are created in load order (the script's [scenes] order, then node order), so the Nth mesh takes the Nth pair. The sequence is digested rather than stored: 71,676 indices is a quarter-megabyte of JSON against a convention of committing small accounting artifacts, so a 32-bit FNV-1a covers the whole ordering in 8 kB, with each list's head and tail kept verbatim so a failure has somewhere to start.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/corners-vs-trace.mjs",
+    "productions/genoaux/work/verify/oracle-corners.json",
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
+   ],
+   "sabotage": {
+    "CORNERS_TRACE_SABOTAGE": [
+     "reverse",
+     "rotate",
+     "swapfaces",
+     "scenereorder"
     ]
    }
   },
