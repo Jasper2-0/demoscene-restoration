@@ -1,0 +1,42 @@
+{
+ "source": "geno-seek/gl.log",
+ "groups": 2,
+ "identical": true,
+ "blend": {
+  "sfactor": 770,
+  "dfactor": 770
+ },
+ "baseTranslateZ": 36000,
+ "colourCall": "glColor3f",
+ "alpha": 1,
+ "colour4fInLayer": 0,
+ "instances": 480,
+ "red": {
+  "count": 480,
+  "min": 0.847412,
+  "max": 0.999985,
+  "mean": 0.9241619645833334,
+  "distinct": 466
+ },
+ "green": {
+  "count": 480,
+  "min": 0.847412,
+  "max": 0.999985,
+  "mean": 0.9236982312500003,
+  "distinct": 471
+ },
+ "blue": {
+  "count": 480,
+  "min": 0.847412,
+  "max": 0.999985,
+  "mean": 0.9237616041666671,
+  "distinct": 475
+ },
+ "scale": {
+  "count": 480,
+  "min": 0.389694,
+  "max": 0.999985,
+  "mean": 0.6966713166666666,
+  "distinct": 476
+ }
+}

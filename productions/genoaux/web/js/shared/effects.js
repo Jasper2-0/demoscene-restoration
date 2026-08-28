@@ -160,6 +160,44 @@ export const TUNNEL = Object.freeze({
   // is where the 10000 came from. At far 10000 only 16 of the 120 rings survive the
   // frustum. At 80000, 60 do — so the port was drawing a quarter of the tunnel.
   near: 0.1, far: 80000,
+  // EVERY INSTANCE GETS ITS OWN glColor3f, AND THE PORT SET NO COLOUR AT ALL.
+  //
+  // That is the defect these two constants exist to close, and it was the largest
+  // single pixel error left in the frame. `glColor3f` sets alpha to 1 BY DEFINITION,
+  // so with glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA) the tunnel is PURELY ADDITIVE:
+  // dst*1 + src*1. Drawing without setting a colour inherits whatever MiniGL last
+  // held — and the layer before the tunnel is a scene whose additive materials set
+  // alpha 0.99, 0.34 or 0.11 (see isBlended in scene.js). At 0.11 the tunnel scales
+  // the DESTINATION by 0.11: the star field was eating the frame instead of lighting
+  // it. Measured against the original at a pinned t = 20 s: saturated-white pixels
+  // 0.399% against the original's 3.793%, and mean |diff| 6.67. With the colour set,
+  // 3.05% and 3.99.
+  //
+  // IT ALSO INVALIDATED A MEASUREMENT. A scale sweep run under the stale alpha said
+  // smaller stars were monotonically better (0.390 beating 0.695 beating 1.0),
+  // because a larger sprite attenuated more. Under the correct blend the order
+  // reverses and 0.695 is the best of the three. A sweep of one parameter is only
+  // meaningful if every other parameter in the same pipeline stage is right.
+  //
+  // BOTH OF THESE ARE MIDPOINTS OF A RANGE, NOT CONSTANTS IN THE BINARY. Over the 480
+  // recorded instances the colour spans 0.847412..0.999985 on each channel
+  // independently and the scale spans 0.389679..0.999985 — the SAME maximum, with the
+  // colour's amplitude exactly a quarter of the scale's, so the two come off one
+  // generator with a phase per channel. Neither is a function of the show clock:
+  // with both clocks pinned the values still advance frame to frame, so the original
+  // is frame-rate dependent here and there is no rate to port (see work/re/NOTES.md).
+  //
+  // The port therefore draws the EXPECTED VALUE rather than inventing a determinism
+  // the original does not have. What it must not do is ship 1.0, which is what it did
+  // for the scale — 0.999985 is the observed MAXIMUM, so "1" was not a neutral
+  // default but the brightest, largest star the original ever draws.
+  // The MEAN over the 480 recorded instances, not the midpoint of their range. Both
+  // estimate the same centre and they agree to 0.002, but the midpoint rests on two
+  // samples — the observed extremes, which move between recordings (one gives a scale
+  // minimum of 0.389679 and another 0.389694) — while the mean uses all 480.
+  //   red 0.924162  green 0.923698  blue 0.923762   -> one base, one phase per channel
+  color: 0.923874,
+  scale: 0.696671,
 });
 
 /** The world position of one instance, in the effect's own space. */
@@ -205,7 +243,7 @@ export const tunnelBase = (showMs, speed = 90) =>
 /** The tunnel's placement phase at a show time. See TUNNEL.timePhaseRate. */
 export const tunnelTimePhase = (showMs, speed = 90) => TUNNEL.timePhaseRate * speed * showMs;
 
-export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = 1 }) {
+export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase = 0, rotationBase = [0, 90, 0, 0], scale = TUNNEL.scale }) {
   if (!mesh) return false;
   const T = TUNNEL;
   // NO DEFAULT FOV. A default is how the wrong one survived: 45 read plausibly, drew
@@ -224,6 +262,10 @@ export function drawTunnel(gl, { mesh, texture, fov, aspect = 4 / 3, timePhase =
   if (texture != null) { gl.enableTexture(true); gl.bindTexture(texture); }
   gl.enableBlend(true);
   gl.blendFunc(770, 770);            // GL_SRC_ALPHA, GL_SRC_ALPHA — unusual, and what it asks for
+  // ALPHA 1 IS NOT A CHOICE — the original calls glColor3f, which sets it. With the
+  // blend above that makes the tunnel purely additive. Setting it here rather than
+  // leaving it is the whole point: see TUNNEL.color.
+  gl.color4(TUNNEL.color, TUNNEL.color, TUNNEL.color, 1);
   gl.enableDepthTest(false);
   gl.depthMask(false);
   gl.enableCullFace(false);
@@ -262,12 +304,8 @@ export function drawEffect(gl, effect, { textureOf = () => null, starMesh = null
       // p3 IS THE FIELD OF VIEW — see TUNNEL's frustum note for the matrix it was read
       // out of. p2 (the speed) still is not wired in.
       fov: effect.fov,
-      // The star scale is left at 1 and that is KNOWN WRONG — the original's mean is
-      // 0.695. It is not shipped because it is not a function of the show clock: with
-      // both clocks pinned the scale still advances frame to frame, so the original's
-      // star size is frame-rate dependent and there is no rate to port. See
-      // work/re/NOTES.md.
-      scale: 1,
+      // The midpoint of the recorded range, not 1 — 1 is its MAXIMUM. See TUNNEL.scale.
+      scale: TUNNEL.scale,
     });
     case 6: return renderToTexture(gl, textureOf(effect.texture));
     default: return false;             // droid3, griddistord2/3 — specified, not drawn

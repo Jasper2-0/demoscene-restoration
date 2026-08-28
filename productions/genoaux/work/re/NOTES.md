@@ -258,6 +258,63 @@ and the eye position, and the aspect is in the matrix beside them — the same
 neighbour blindness as everything else in this list. `setCamera` no longer takes an
 `aspect` parameter at all, since having one is how the viewport's got in.
 
+### The tunnel sets a colour per instance, and the port set none
+
+**RESOLVED 2026-08-28**, and it was the largest single pixel error left in the frame.
+
+The original issues **480 `glColor3f` calls** in the tunnel layer, one per instance,
+alongside 480 `glScalef`. `glColor3f` sets alpha to **1 by definition**, and the layer
+draws with `glBlendFunc(GL_SRC_ALPHA, GL_SRC_ALPHA)` — so the tunnel is **purely
+additive**: `dst*1 + src*1`.
+
+The port set no colour at all. GL colour is state, so the tunnel inherited whatever the
+previous layer left behind — and the layer before it is a scene whose additive
+materials set alpha 0.99, 0.34 or 0.11. At 0.11 the star field was scaling the frame
+*behind* it by 0.11. **It was eating light rather than adding it.**
+
+The tunnel layer is found in the log by its blend pair, which is unique: across the
+whole recording `glBlendFunc` is `(770, 1)` seven times and `(770, 770)` exactly twice,
+and both of the latter are followed by `glTranslatef z = 36000` = `TUNNEL.baseDepth`.
+
+**Both quantities are ranges, and share one generator.** Over the 480 instances:
+
+| | min | max | mean | distinct |
+|---|---|---|---|---|
+| red | 0.847412 | 0.999985 | 0.924162 | 466 |
+| green | 0.847412 | 0.999985 | 0.923698 | 471 |
+| blue | 0.847412 | 0.999985 | 0.923762 | 475 |
+| scale | 0.389694 | 0.999985 | 0.696671 | 476 |
+
+The **same maximum** for all four, and the colour's amplitude is exactly a quarter of
+the scale's — one generator with a phase per channel. Neither is a function of the show
+clock (see the star-scale finding), so the port draws the **mean** rather than
+inventing a determinism the original does not have. The mean, not the midpoint: both
+estimate the same centre and agree to 0.002, but the midpoint rests on the two observed
+extremes, which move between recordings, while the mean uses all 480.
+
+**1.0 is not a neutral default — it is the observed maximum**, and it is what the port
+shipped for the scale. `drawTunnel`'s `scale` default is now `TUNNEL.scale`; the gate
+caught the leftover `= 1` in the signature within a minute of being written, reporting
+that 1 is outside the recorded range at all.
+
+**IT INVALIDATED A MEASUREMENT**, which is the part worth carrying forward. A star-scale
+sweep run under the stale alpha reported smaller stars as monotonically better — 0.390
+beating 0.695 beating 1.0 — because a larger sprite attenuated more of the frame. Under
+the correct blend the ordering reverses. **A sweep of one parameter means nothing unless
+every other parameter in the same pipeline stage is already right.**
+
+Against the original at a pinned t = 20 s, matched 632x453:
+
+| | saturated white | mean \|diff\| | within 8 levels | YAVG |
+|---|---|---|---|---|
+| inherited alpha | 0.399% | 6.67 | 77.4% | 56.17 |
+| **colour set, alpha 1** | **3.050%** | **3.99** | **92.9%** | **58.61** |
+| original | 3.793% | — | — | 60.48 |
+
+Gated by `tunnel-shading-vs-trace`, which asserts the colour is emitted BEFORE the
+first draw — the shape of the bug, since a value check has nothing to compare when the
+call is missing entirely.
+
 ### The draw model
 
 `FUN_00412e20` (opaque) and `FUN_00412eb0` (blended), per node, recursively:
