@@ -653,11 +653,27 @@ faint glow: the original's tunnel touches 57% of the frame at levels 1–3 and t
 touches 3.8%.
 
 It is smooth, not dithered — 94.2% of adjacent faint pixels are identical, in clean
-curved contours. `Star.jpg` is 64x64 and exactly black outside a small core, so a sprite
-MAGNIFIED beyond 64 px spreads that core into a soft gradient; the sprites large enough
-to do that are the near rings, and the port does draw them (rings 55–65 alone give mean
-0.306 over 1.6% of the frame). Why the original's spread is fifteen times wider is the
-open question, and it is worth roughly half the culling compensation.
+curved contours.
+
+**The geometry is not the problem, and that is now measured.** Drawing the port's
+tunnel UNTEXTURED lights **50.1%** of the frame, against the original's 57.0% textured.
+The sprites do cover the screen; every one of the deficit's pixels is a place where the
+port draws a sprite and the texture contributes nothing.
+
+**`Star.jpg` is a SPARSE GLYPH: 3941 of its 4096 texels are exactly zero, 155 are not,
+and the maximum is 134.** 155/4096 is **3.78%** — and the port's textured tunnel lights
+**3.8%** of the frame. The port is reproducing the texture exactly: each sprite lights
+the texels that are lit and nothing else. The original lights 57%, fifteen times more,
+from the same file.
+
+Mipmapping is not the mechanism. Forcing mipmaps on (against the script's `nomipmap`)
+takes the port from 3.8% to 5.0% and the whole-frame mean from 0.73 to 0.75.
+
+So the question is sharp now: **the original's rasteriser spreads a sparse glyph across
+essentially the whole sprite and the port's does not**, with the same texture, the same
+filter (`GL_LINEAR`, one level — verified per texture object), the same sprite sizes
+(the per-instance scale matches the recording to 0.005), the same projection and the
+same blend. It is worth roughly half the culling compensation.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
