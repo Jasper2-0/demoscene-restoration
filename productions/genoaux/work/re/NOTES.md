@@ -612,112 +612,29 @@ is what the original does, and because the claim it replaces was false.
 
 ### Two more things the recording says and the port does not do
 
-- **Every scene mesh is drawn with `GL_CULL_FACE` enabled**, inside its own display
-  list, with `glCullFace(GL_BACK)` and the default winding. Checked per list, not just
-  once: all fourteen enable it, the three additive spheres included. The port never
-  enables culling at all.
-  **And the arithmetic is a coincidence worth staring at.** Over the rectangle the three
-  spheres dominate: the port WITHOUT culling gives 218.3, the port WITH culling 126.4,
-  and the original — which culls — gives **218.7**. So the port's double-sided draw lands
-  on the original's single-sided result, and correcting the culling on its own costs
-  2.77 → 5.46 of whole-frame agreement.
-  Two errors of opposite sign are cancelling: the port draws the back half of every
-  additive sphere, and it is short by about the same amount somewhere else. Culling
-  GL_FRONT instead removes nearly everything (whole-frame 5.85), so the port's winding
-  is not reversed — the faces are CCW and culling keeps the near half, as it should.
-  **What culling removes says it is a WINDING problem, not a missing-light one.** Cropped,
-  the port under back-culling has a black ELLIPSE where the bright centre was — not a
-  dimmer centre, an absent one. That is the signature of a single PLANE disappearing,
-  not of a sphere losing its far half (which would halve the light, not delete it), and
-  the plane in question is `Tunnel_Plane`'s `Box01`: two triangles carrying Tunnel.jpg
-  across the whole view. A plane wound away from the camera vanishes completely under
-  `GL_BACK`.
-  And it is not a global flip: culling `GL_FRONT` instead empties the frame (whole 5.85,
-  hot spot 3.1), so most triangles ARE front-facing. Different meshes are wound
-  differently in the port, and at least the plane is inverted.
-  **The evidence to settle it does not exist yet.** The .HJB meshes reach GL through
-  `glVertexPointer` — 28 calls — so `+opengl` logs a pointer and the vertex ORDER is
-  invisible; only `STAR.OB3`, which is immediate mode, can be checked, and it matches
-  exactly. Confirming the .HJB winding needs an apitrace with array contents
-  (`record-apitrace.sh`), which has never been run for this. Until then the port draws
-  double-sided, which is wrong in a way that happens to land on the right answer, and
-  the divergence stays recorded rather than half-fixed.
+- ~~Every scene mesh is drawn with `GL_CULL_FACE` enabled~~ **RETRACTED 2026-08-28 —
+  there is no culling divergence, and the port is right.** The apitrace shows the state
+  IN FORCE AT `glBegin`, which is what matters, and it is mixed per mesh:
 
-### Half of the missing half, quantified: the tunnel's faint wash
+  | display lists | cull state at the draw | what they are |
+  |---|---|---|
+  | 3–6, 17–21 | `GL_CULL_FACE` **enabled** | the opaque meshes |
+  | 7–16 | `GL_CULL_FACE` **disabled** | the blended/additive meshes |
 
-Re-measured after the per-instance scale landed, comparing the two tunnels in
-isolation (the original as `Black.hjb + [addeffect] tunnel`, the port as `?layer=6`):
+  A blended list enables culling early, sets its colour, and **disables it again
+  immediately before `glBegin`** — `Box01`'s list 9 does exactly that. So the engine
+  culls opaque geometry, where it is invisible because depth hides the back faces, and
+  draws additive geometry DOUBLE-SIDED, where it would be visible. The port draws
+  everything double-sided: equivalent for the first group, exactly right for the second.
 
-| | whole-frame mean | pixels non-zero |
-|---|---|---|
-| original | 2.28 | **57.0%** |
-| port | 0.73 | **3.8%** |
+  **My error was scanning for the `glEnable` rather than reading the state at the draw.**
+  That is the same trap this file already records for blending — "read the ENABLE inside
+  `glNewList`, not the state at `glEndList`" — one step over: a list can enable, disable,
+  and only then draw. It also explains why turning culling on in the port broke the
+  frame: it would cull the additive meshes, which the original does not.
 
-| original's band | pixels | orig total | port total | share of the gap |
-|---|---|---|---|---|
-| 1–3 | 113,212 | 195,631 | 3,233 | **43.5%** |
-| 4–15 | 46,581 | 236,432 | 52,495 | **41.5%** |
-| 16–63 | 2,292 | 74,295 | 54,111 | 4.6% |
-| ≥64 | 1,143 | 146,418 | 100,225 | 10.4% |
-
-**85% of the deficit is at levels 1–15**, and the whole-frame shortfall is **1.55 per
-pixel** — about half of the ~3.3 the double-sided spheres are compensating for. The
-bright cores match (the ≥64 band is within 30%, and 163 of 163 star peaks match within
-3 px at a median brightness ratio of 1.00). What the port does not have is the broad
-faint glow: the original's tunnel touches 57% of the frame at levels 1–3 and the port's
-touches 3.8%.
-
-It is smooth, not dithered — 94.2% of adjacent faint pixels are identical, in clean
-curved contours.
-
-**The geometry is not the problem, and that is now measured.** Drawing the port's
-tunnel UNTEXTURED lights **50.1%** of the frame, against the original's 57.0% textured.
-The sprites do cover the screen; every one of the deficit's pixels is a place where the
-port draws a sprite and the texture contributes nothing.
-
-**`Star.jpg` is a SPARSE GLYPH: 3941 of its 4096 texels are exactly zero, 155 are not,
-and the maximum is 134.** 155/4096 is **3.78%** — and the port's textured tunnel lights
-**3.8%** of the frame. The port is reproducing the texture exactly: each sprite lights
-the texels that are lit and nothing else. The original lights 57%, fifteen times more,
-from the same file.
-
-Mipmapping is not the mechanism. Forcing mipmaps on (against the script's `nomipmap`)
-takes the port from 3.8% to 5.0% and the whole-frame mean from 0.73 to 0.75.
-
-**Measured per star, which corrects an earlier claim here.** "163 of 163 peaks match at
-a median brightness ratio of 1.00" was uninformative: both sides SATURATE at 255, so
-matching peaks says nothing about the stars. Measuring each peak's r90 — the radius
-holding 90% of its local energy — instead:
-
-| | peaks ≥100 | r90 p25 | r90 median | energy per star (median) | whole-frame |
-|---|---|---|---|---|---|
-| original | **105** | 12 | 13 | 8921 | 2.28 |
-| port | **105** | **5** | 12 | 4000 | 0.73 |
-| port, mipmapped | 42 | 4 | 9 | 5175 | 0.75 |
-
-**The same 105 stars, in the same places.** The large ones agree (r90 14 in both). It is
-the SMALL ones — the distant rings, minified hardest — that differ: the port's lower
-quartile spreads r90 5 against the original's 12, and each star carries 45% of the
-energy.
-
-The arithmetic confirms it is filtering and not size. Star.jpg's glyph occupies a 16x16
-region of the 64x64 image with 90% of its energy within r=5 texels; a sprite ~28 px
-across shows that minified 2.3x, putting the glyph at r≈2.2 px — which is exactly what
-the port draws. The port is sampling correctly for its sprite; the original's rasteriser
-spreads the same glyph five times wider.
-
-**Mipmapping is not the fix, and the first test of it was measured wrongly.** Judged by
-lit-pixel coverage it looked neutral (3.8% → 5.0%); judged per star it is actively
-worse — averaging dims the small stars below the detection threshold and 63 of the 105
-disappear.
-
-So: same texture, same filter (`GL_LINEAR`, one level, verified per texture object),
-same geometry (all six triangles, verified against display list 2), same per-instance
-scale (0.005), same projection, same blend — and a five-fold difference in how a sparse
-glyph is spread under minification. That is a rasteriser difference between llvmpipe and
-ANGLE/Metal, not a port defect in the usual sense, and matching it would mean
-reproducing a filter WebGL does not expose. Worth roughly half the culling
-compensation.
+  So there is no "missing half" and no pair of cancelling errors. That framing came from
+  a state I had read at the wrong instant.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
