@@ -494,12 +494,45 @@ port. Measured at a pinned t = 20 s:
 |---|---|---|---|---|
 | upto=0 — Silhuets alone | 30.39 | 16.6 | 30.39 | 16.6 |
 | upto=2 — + render2texture + Tunnel_Plane | 77.49 | 161.3 | 79.03 | 162.0 |
-| full — + Circles_Plane, Twist, Layers, tunnel | 61.46 | 218.7 | 58.69 | 172.3 |
+| upto=3 — + Circles_Plane | 80.88 | 171.3 | 81.64 | 171.1 |
+| upto=4 — + Twist | 70.06 | 171.3 | 65.90 | 171.1 |
+| upto=5 — + Layers | 58.39 | 171.3 | 58.24 | 171.1 |
+| full — + the tunnel effect | 61.46 | **218.7** | 58.69 | **172.3** |
 
-**Silhuets alone is identical to two decimals**, and through `Tunnel_Plane` the two
-agree to 2%. The whole divergence is in **layers 3–6**, which add 57.5 to that
-rectangle in the original and only 10.3 in the port. Which of the four is being
-bisected the same way.
+**Silhuets alone is identical to two decimals**, every cut through `Layers` agrees to
+0.2, and then the last link diverges: the tunnel adds **+47.5** to that rectangle in
+the original and **+1.2** in the port. It is the only divergence in the frame.
+
+The difference image `full − cut5` shows why it reads as an occlusion difference: the
+original's tunnel light saturates the dark silhouette shapes to white, so the
+difference takes their outline. It is a brightness difference wearing a shape.
+
+**And everything about the tunnel checks out against the recording.** One instance's
+transform sequence, from the log:
+
+```
+  glTranslatef 0, 0, 36000        <- TUNNEL.baseDepth
+  glTranslatef 0, 0, 0            <- ring 0
+  glTranslatef 3750, 0, 0         <- = 1.5 x 2500, tunnelPlacement at phase 0
+  glRotatef 0 (0,0,1) · 90 (0,1,0) · 0 (0,0,1) · 0 (4,5,7)
+  glScalef 0.694824               <- the port ships 0.696671, the recorded mean
+  glColor3f 0.923706              <- the port ships 0.923874
+  glCallList 2
+```
+
+and list 2 itself is `GL_TRIANGLES`, 18 vertices spanning −857..873 — which the port's
+`ob3Geometry` reproduces exactly. Its texcoords are `t ∈ [0.003906, 1]`; the port's are
+`v ∈ [−1, 0]`, which maps to the same range under `GL_REPEAT`, so the V negation is a
+smell rather than a defect. The texture is id 16 = Star.jpg either way.
+
+**`Star.jpg` is essentially black** — mean 0.52, max 134, exactly one pixel above 128 —
+so a star only matters by ACCUMULATING with its neighbours. Computed from the port's
+own constants, 236 of the 480 instances survive the frustum (244 are behind the near
+plane, rings 0–59 at positive z) and about 172 of those land within 40 px of centre at
+11–17 px across. Counting blobs above level 24 in each side's tunnel-only image: the
+totals AWAY from the centre agree (1862 px original, 1505 port), and inside 90 px of
+centre they do not — 2860 px in 30 blobs against 256 px in 34. Same stars, same places,
+same sizes; twenty times less light where they pile up.
 
 The older observations below still hold; they simply were not about the layer that
 carries the difference. The **render-to-texture capture works**:
