@@ -68,10 +68,16 @@ export function sceneFrame(parts, index, layer, showMs) {
  * @param {Function} deps.sceneOf       (name) => {scene, meshes} | null
  * @param {*}      [deps.starMesh]      the tunnel's geometry, when the production has one
  * @param {number} [deps.only]          draw only this link of the chain, for isolating one
+ * @param {number} [deps.upto]          draw links 0..upto, for a CUMULATIVE comparison
+ *   against the original with its chain truncated to the same length. `only` isolates
+ *   a layer but cannot be compared against anything: cutting the original's script to
+ *   one link is not the same picture, because a render-to-texture link's output is only
+ *   visible through the layer that samples it. Truncating both sides at the same point
+ *   is comparable, and it is how a per-layer difference gets attributed.
  * @param {object} [deps.counters]      incremented in place: scenes, effects, effectsSkipped, overlays
  */
 export function drawFrame(gl, script, showMs, deps) {
-  const { width: w, height: h, textures, overlays, sceneOf, starMesh = null, only = null } = deps;
+  const { width: w, height: h, textures, overlays, sceneOf, starMesh = null, only = null, upto = null } = deps;
   const c = deps.counters ?? {};
   const partIndex = partAt(script.parts, showMs);
   const part = script.parts[partIndex] ?? script.parts[script.parts.length - 1];
@@ -115,6 +121,7 @@ export function drawFrame(gl, script, showMs, deps) {
 
   for (const [i, link] of part.layers.entries()) {
     if (only !== null && i !== only) continue;
+    if (upto !== null && i > upto) break;
     const vp = link.renderTexture ? { w: RENDER_TEXTURE.width, h: RENDER_TEXTURE.height } : { w, h };
     gl.viewport(0, 0, vp.w, vp.h);
     gl.pushMatrix();

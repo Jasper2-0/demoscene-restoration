@@ -17,6 +17,8 @@
 //   ?mute=1        no audio; the wall clock drives the show
 //   ?inspect=1     implement the tools/inspect adapter — no audio, no autoplay
 //   ?layer=<n>     draw only one link of the chain, for isolating a scene
+//   ?upto=<n>      draw links 0..n, to compare against the original's chain truncated
+//                  to the same length (tools/winebox/shot.sh with a cut Script.txt)
 
 import { MiniGL } from './shared/minigl.js';
 import { parseHjb } from './shared/hjb.js';
@@ -141,6 +143,7 @@ async function boot() {
   let clock = null;
   const drawn = { scenes: 0, effects: 0, effectsSkipped: 0, overlays: 0 };
   const only = params.has('layer') ? Number(params.get('layer')) : null;
+  const upto = params.has('upto') ? Number(params.get('upto')) : null;
 
   // One frame, in the engine's own order — head clear, THEN the overlay, THEN the
   // layer chain. That order lives in shared/haujobb/js/show.js because it was wrong
@@ -152,6 +155,7 @@ async function boot() {
     sceneOf: (name) => scenes.get(name.toLowerCase()) ?? null,
     starMesh: starMesh,
     only,
+    upto,
     counters: drawn,
   });
 

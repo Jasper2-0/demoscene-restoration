@@ -479,7 +479,30 @@ white there while the port shows the dark objects clearly — an **occlusion**
 difference, not a brightness one. In that rectangle the port is 10.2% below level 16
 and 40.9% above 240; the original is 0.7% and 67.4%.
 
-`Tunnel_Plane` (layer 2) is what draws there. The **render-to-texture capture works**:
+**IT IS NOT IN `Tunnel_Plane`, AND THE EARLIER ATTRIBUTION HERE WAS WRONG.** It came
+from rendering the port's layers in isolation with `?layer=`, which cannot be compared
+against anything: a render-to-texture link's output is only visible through the layer
+that samples it, so `?layer=2` draws `Box01` against a black feedback buffer and looks
+like the culprit.
+
+The way to attribute a layer is to truncate BOTH sides to the same length. `shot.sh`
+copies the exe's directory and runs from there, so a scratch copy with a cut
+`Script.txt` gives the original with a shortened chain; `?upto=N` does the same for the
+port. Measured at a pinned t = 20 s:
+
+| chain | original whole | hot | port whole | hot |
+|---|---|---|---|---|
+| upto=0 — Silhuets alone | 30.39 | 16.6 | 30.39 | 16.6 |
+| upto=2 — + render2texture + Tunnel_Plane | 77.49 | 161.3 | 79.03 | 162.0 |
+| full — + Circles_Plane, Twist, Layers, tunnel | 61.46 | 218.7 | 58.69 | 172.3 |
+
+**Silhuets alone is identical to two decimals**, and through `Tunnel_Plane` the two
+agree to 2%. The whole divergence is in **layers 3–6**, which add 57.5 to that
+rectangle in the original and only 10.3 in the port. Which of the four is being
+bisected the same way.
+
+The older observations below still hold; they simply were not about the layer that
+carries the difference. The **render-to-texture capture works**:
 disabling `copyTexSubImage2D` drops that rectangle from 172.3 to 126.2, so the three
 spheres really do receive it and contribute 46 levels. The original sits at 218.7 — it
 needs **92.5**, almost exactly twice what the port gets. The captured 512x256 region is
