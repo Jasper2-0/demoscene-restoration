@@ -240,3 +240,30 @@ docker run --rm --platform linux/386 \
 
 The image is ~1.6 GB and builds slowly (emulated i386 apt). Like `ppcbox.sh`,
 anything that cannot run should exit **77 — absent** rather than pass silently.
+
+## Attributing a pixel difference to a layer: `cut-chain.mjs`
+
+A port and an original can be compared frame to frame, but a DIFFERENCE says nothing
+about which layer caused it. Rendering the port's layers in isolation does not help
+either — a render-to-texture link's output is only visible through the layer that
+samples it, so an isolated layer is not "the composite minus the others".
+
+Truncate BOTH sides to the same length instead. `cut-chain.mjs` writes a runnable copy
+of the demo whose chain stops after link N; the port's half is `?upto=N`.
+
+```sh
+node tools/winebox/cut-chain.mjs <demo-dir> <out-dir> --all      # one dir per prefix
+node tools/winebox/cut-chain.mjs <demo-dir> <out-dir> --keep 0 --scene Black.hjb
+```
+
+`[parameter]` blocks are sticky state and are kept in every variant, so a truncated
+chain still gets the viewport it would have had. `--scene` swaps the part's own scene
+for something inert, which is how a single effect is given a chain of its own.
+
+**A CUT IS NOT A SUBTRACTION.** `full − cutN` is not link N's contribution: it is that
+link plus whatever its state does to the layers that follow, including on the NEXT
+frame. This is what found Genoaux's blend leak — appending the tunnel to different
+prefixes made it look as though the effect added +163.0, +47.5 or +6.4 to the same
+rectangle while its stars were identical in all three, which is only possible if the
+layers before it were drawing differently. Read the cumulative rows, and isolate a
+layer by giving it its own chain rather than by subtracting.
