@@ -142,7 +142,24 @@ if (INTERACTIVE) {
     playing = await page.evaluate(() => document.body.classList.contains('playing'));
     // Two samples a beat apart: a frame loop that never starts renders the same
     // instant forever, which is indistinguishable from a still frame in one sample.
-    const shot = () => page.evaluate(() => {
+    //
+    // COUNT DRAWS, DO NOT HASH PIXELS. This hashed a 64x64 corner of the framebuffer
+    // and reported `advanced: false` for two productions whose shows were running
+    // perfectly — 1455 scene draws in 2.5 s for one of them. Without `?keep=1` the
+    // page does not ask for preserveDrawingBuffer, so a readback outside the drawing
+    // task sees an empty buffer whatever happened; and even with it, a corner of a
+    // dark frame is static in a show that is advancing fine. A check that cries wolf
+    // gets ignored, and then is not believed when a launcher really is dead — which is
+    // the defect --interactive exists for.
+    //
+    // The adapter's own `drawn` counters say what the pixels cannot: they rise once
+    // per link per frame, so they separate "the loop is running" from "the picture
+    // happens to be still". Falls back to the pixel hash for a page with no adapter.
+    const counted = () => page.evaluate(() => {
+      const d = window.__demo?.state?.()?.drawn;
+      return d ? (d.scenes ?? 0) + (d.effects ?? 0) + (d.overlays ?? 0) : null;
+    });
+    const hashed = () => page.evaluate(() => {
       const c = document.getElementById('screen');
       const g = c.getContext('webgl2');
       const d = new Uint8Array(64 * 64 * 4);
@@ -150,12 +167,17 @@ if (INTERACTIVE) {
       let h = 0; for (const v of d) h = (h * 31 + v) | 0;
       return h;
     });
-    const a = await shot();
+    const useCounters = (await counted()) !== null;
+    const sample = useCounters ? counted : hashed;
+    const a = await sample();
     await new Promise((r) => setTimeout(r, 1200));
-    const b = await shot();
+    const b = await sample();
     advanced = a !== b;
+    interactive = { buttonEnabled: enabled, label, playing, advanced,
+      advanceMeasuredBy: useCounters ? 'adapter draw counters' : 'framebuffer corner hash',
+      draws: useCounters ? { before: a, after: b } : undefined };
   }
-  interactive = { buttonEnabled: enabled, label, playing, advanced };
+  interactive ??= { buttonEnabled: enabled, label, playing, advanced };
 }
 
 const info = await page.evaluate(() => ({
