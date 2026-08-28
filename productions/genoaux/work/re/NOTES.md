@@ -263,9 +263,39 @@ A number that changes sign when the crop changes is not a finding.
    so 76 of its 453 rows are black — while the port's fills 800x600. Comparing each
    frame's own bounding box therefore compares different fractions of different frames.
 
-**The honest next step** is `tools/inspect`'s own machinery, which already has a crop
-concept and a fixed comparison resolution (`compare.mjs`'s `grayOf(png, crop)`), rather
-than ad-hoc `ffmpeg -vf scale`. Until then nothing quantitative is claimed here.
+**A fourth framing, and this one holds.** Four things had to be true at once, and each
+was wrong at least once on the way:
+
+| requirement | how |
+|---|---|
+| the grab is AT the pinned instant | `HJB_TICK_STEP=0` |
+| the crop is the window, measured not inferred | `shot.sh` records `xdotool getwindowgeometry` |
+| both sides share a viewport and aspect | `boot-check --size=632x453` |
+| the port's pixels are not CSS-resampled | `boot-check --canvas` (the backing store) |
+
+The recorded geometry is `X=4 Y=23 WIDTH=632 HEIGHT=453`, window name `Haujobb`. The
+origin inferred from the non-black bounding box had been `(4, 46)` — **off by 23 rows**,
+which is why inferring it was the wrong move: the demo's own dark regions are
+indistinguishable from desktop, and one starfield pixel defeats a bounding box.
+
+**Genoaux at a pinned 20 s, matched 632x453:**
+
+    YAVG    original 61.455    port 53.443    ratio 0.8696
+    mean |difference|  14.83 / 255
+    pixels within 8 levels     61.9%
+
+So **the port is about 13% darker than the original** — the opposite sign to the
+withdrawn claim above, which is the point of having taken the framing apart. Nearly
+two thirds of pixels agree to within 8 levels, which is what a correct camera, correct
+lighting and a correct blend rule look like; the residual is real and is now worth
+chasing.
+
+**One structural lead, measured on the same pair:** the original's content occupies rows
+**61..434** of its 453-tall window, while the port's spans **0..452**. Whether the
+original's dark top band is a letterbox or simply dark scene content is not settled
+here — the threshold used is a row mean above 2/255, which a very dark scene would also
+fail — but the port filling rows the original leaves near-black is the first concrete
+difference the pixel route has produced.
 
 **What IS sound**, and survives all three framings:
 

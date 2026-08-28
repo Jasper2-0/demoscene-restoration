@@ -65,6 +65,17 @@ WP=$!
   done ) >"$OUT/dialog.log" 2>&1 &
 
 sleep "$GRAB"
+# RECORD THE WINDOW GEOMETRY, do not infer it later. The grab is the whole root, so a
+# consumer has to crop — and inferring the window rect from where the non-black pixels
+# are is wrong twice over: the demo letterboxes (its own black bands are indistinguish-
+# able from desktop) and a lone bright pixel from a starfield defeats a bounding box.
+# xdotool knows the answer; ask it.
+for w in $(xdotool search --onlyvisible --name '.' 2>/dev/null); do
+  g=$(xdotool getwindowgeometry --shell "$w" 2>/dev/null) || continue
+  n=$(xdotool getwindowname "$w" 2>/dev/null || echo '?')
+  printf '%s\tname=%s\n' "$(echo "$g" | tr '\n' ' ')" "$n"
+done > "$OUT/geometry.txt" 2>/dev/null || true
+
 # The root window, so this works whether the demo is windowed or fullscreen.
 xwd -root -display :0 2>/dev/null > "$OUT/shot.xwd" || true
 sleep 2
@@ -75,5 +86,9 @@ if [ -s "$OUT/shot.xwd" ]; then
   xwdtopnm < "$OUT/shot.xwd" 2>/dev/null | pnmtopng > "$OUT/shot.png" 2>/dev/null || true
   rm -f "$OUT/shot.xwd"
 fi
-[ -s "$OUT/shot.png" ] && echo "shot.sh: wrote $OUT/shot.png at pos=$POS ms" \
-  || { echo "shot.sh: no screenshot produced" >&2; exit 1; }
+if [ -s "$OUT/shot.png" ]; then
+  echo "shot.sh: wrote $OUT/shot.png at pos=$POS ms"
+  [ -s "$OUT/geometry.txt" ] && { echo "shot.sh: window geometry ->"; sed 's/^/  /' "$OUT/geometry.txt"; }
+else
+  echo "shot.sh: no screenshot produced" >&2; exit 1
+fi
