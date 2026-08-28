@@ -126,18 +126,22 @@
   },
   {
    "name": "texture-params-vs-trace",
-   "note": "The script's texture flags against the uploads they caused. Checkable because the engine never calls gluBuild2DMipmaps — zero occurrences in the recording — and uploads each mip level with its own glTexImage2D, so a chain is visible as level 0..N and a single-level texture is genuinely unmipmapped. Nine [textures] entries, five carrying nomipmap and one carrying fullscreen (which becomes overlay TILES, not a texture of its own), predict exactly three mip chains — and the recording uploads three, of 5, 8 and 9 levels. The stream comes from textures.js itself through a stub in place of MiniGL, not from the flags re-read in the gate. It deliberately does NOT assert the recorded MIN filters, which the port does not yet match: MiniGL emits GL_LINEAR where the original emits GL_NEAREST and GL_LINEAR_MIPMAP_LINEAR where it emits GL_LINEAR_MIPMAP_NEAREST. That divergence is recorded in oracle-texture-params.json and NOTES.md rather than gated, because a gate must not be written around a defect it is not fixing.",
+   "note": "The script's texture flags against the uploads they caused. Checkable because the engine never calls gluBuild2DMipmaps — zero occurrences in the recording — and uploads each mip level with its own glTexImage2D, so a chain is visible as level 0..N and a single-level texture is genuinely unmipmapped. Nine [textures] entries, five carrying nomipmap and one carrying fullscreen (which becomes overlay TILES, not a texture of its own), predict exactly three mip chains — and the recording uploads three, of 5, 8 and 9 levels. The stream comes from textures.js itself through a stub in place of MiniGL, not from the flags re-read in the gate. It deliberately does NOT assert the recorded MIN filters, which the port does not yet match: MiniGL emits GL_LINEAR where the original emits GL_NEAREST and GL_LINEAR_MIPMAP_LINEAR where it emits GL_LINEAR_MIPMAP_NEAREST. That divergence is recorded in oracle-texture-params.json and NOTES.md rather than gated, because a gate must not be written around a defect it is not fixing. It also pins TEXTURE IDENTITY, which nothing else can: GL hands out object names in creation order, so the recorded ids follow the script's [textures] list from 5, with a fullscreen entry consuming FOUR because it becomes four 512x256 tiles. Every recorded size matches the file's SOF marker, and the run lands Star on exactly 16 — only true if the fullscreen entry really consumes four, which turns the tiling rule into an assertion rather than a transcription. It also disambiguates what size alone cannot: Text_Layer.jpg and Circles.jpg are both 1024x512, and only the order separates them, which is how the display lists were matched to meshes (list 7 binds texture 7 = Layers.HJB's Box03, whose material names Text_Layer; list 25 binds 10 = Circles_Plane).",
    "cmd": [
     "node",
     "shared/haujobb/test/texture-params-vs-trace.mjs",
     "productions/genoaux/work/verify/oracle-texture-params.json",
-    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
    ],
    "sabotage": {
     "TEXTURE_PARAMS_SABOTAGE": [
      "mipall",
      "ignoreflag",
-     "mipfullscreen"
+     "mipfullscreen",
+     "shuffleorder",
+     "nofullscreenids",
+     "idbase"
     ]
    }
   },

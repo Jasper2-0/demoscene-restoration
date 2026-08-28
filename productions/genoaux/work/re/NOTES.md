@@ -347,6 +347,49 @@ yet, so it is recorded rather than guessed at. What IS gated
 nine `[textures]` entries, five `nomipmap` and one `fullscreen`, predict three chains,
 and the recording uploads three.
 
+### Texture identity: GL ids follow the script's order, and that maps every list
+
+**Established 2026-08-28.** GL hands out object names in creation order, so the
+recording's texture ids follow `[textures]` exactly from **5**, with the `fullscreen`
+entry consuming **four** because it becomes four 512x256 tiles:
+
+| script order | id | recorded | file |
+|---|---|---|---|
+| Black.jpg | 5 | 16x16 | 16x16 |
+| Tunnel.jpg | 6 | 1024x1024 | 1024x1024 |
+| Text_Layer.jpg | 7 | 1024x512 | 1024x512 |
+| 512256_1.jpg | 8 | 512x256 | 512x256 |
+| allwhite.jpg | 9 | 128x128 | 128x128 |
+| Circles.jpg | 10 | 1024x512 | 1024x512 |
+| Galaxies.jpg | 11 | 256x256 | 256x256 |
+| End_Titles.jpg | **12,13,14,15** | 512x256 x4 | 640x480 |
+| Star.jpg | 16 | 64x64 | 64x64 |
+
+Star landing on exactly **16** is only true if the fullscreen entry really consumes
+four, which turns the tiling rule into an assertion rather than a transcription. And it
+disambiguates what size alone cannot — Text_Layer.jpg and Circles.jpg are both
+1024x512, and only the order separates them.
+
+**That mapped every display list to its mesh.** Geometry is submitted through
+`glVertexPointer` (28 calls), so `+opengl` logs a pointer and the vertices are
+invisible; the binds are not. Only ODD lists are ever called — each mesh compiles a
+blended and an unblended variant and the engine calls the one its material asks for —
+and one part-0 frame is:
+
+```
+  viewport 512x256    17 Black · 19 AllWhite · 21 Black · 23 Black     <- Silhuets
+  [the render2texture effect: copy, then a second COLOUR clear]
+  viewport 632x453     9 Tunnel · 11,13,15 512256_1                    <- Tunnel_Plane
+  viewport 632x453    25 Circles                                       <- Circles_Plane
+  viewport 632x453    27 Galaxies                                      <- Twist
+  viewport 632x453     3 Black · 5 Black · 7 Text_Layer                <- Layers
+  viewport 632x453    480 x list 2                                     <- the tunnel
+```
+
+**The port matches this mesh for mesh, texture for texture, in order**, including the
+blend classification (`amount < 1` -> the 770/1 lists) and the 4/1/1/3/4 mesh counts.
+So the remaining pixel gap is not structural.
+
 ### The green cast: narrowed, and still open
 
 The original is **3.5% greener than the port** on lit content — `G/R = 1.0351` against
@@ -436,13 +479,28 @@ white there while the port shows the dark objects clearly — an **occlusion**
 difference, not a brightness one. In that rectangle the port is 10.2% below level 16
 and 40.9% above 240; the original is 0.7% and 67.4%.
 
-`Tunnel_Plane` (layer 2) is what draws there — 32.6% of the rectangle below level 16 on
-its own. Ruled out so far: its four materials are all `amount < 1` so there is no
+`Tunnel_Plane` (layer 2) is what draws there. The **render-to-texture capture works**:
+disabling `copyTexSubImage2D` drops that rectangle from 172.3 to 126.2, so the three
+spheres really do receive it and contribute 46 levels. The original sits at 218.7 — it
+needs **92.5**, almost exactly twice what the port gets. The captured 512x256 region is
+25.7% above level 240 and 74.3% below 16, and the three spheres take 0.99 + 0.34 + 0.11
+= 1.44 of it.
+
+Ruled out so far: its four materials are all `amount < 1` so there is no
 opaque pass to occlude anything; the port's additive pass already runs
 `depthMask(false)` with the depth test on, which is what the recording does; material
 selection is per mesh and correct (`Box01` -> Tunnel.jpg, three spheres -> the
 render-to-texture target, matching display lists 9 and 11/13/15 and their 770/1 blend);
 and the layer's camera fov, aspect, near and far are all now verified above.
+Also ruled out: the meshes are not drawn twice (only odd lists are called, once each
+per frame); lighting matches (one lit scene, Twist, enabled once per frame — the
+oracle's `litLayers: 2` is two OCCURRENCES over two frames); the `[mp3]` start offset
+is **0**, so `shot.sh`'s pinned audio position really is the show time and both sides
+are the same instant.
+
+Closing it needs the ORIGINAL's per-layer pixels — a capture that grabs the framebuffer
+after each link rather than at end of frame. Everything reachable from the existing
+recording now agrees.
 
 ### The draw model
 

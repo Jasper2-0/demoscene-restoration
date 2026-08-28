@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // texture-params-vs-trace.mjs — the script's texture flags against the uploads they caused.
 //
-//   node texture-params-vs-trace.mjs <oracle-texture-params.json> <script.txt>
+//   node texture-params-vs-trace.mjs <oracle-texture-params.json> <script.txt> <data-dir>
 //
 // MODE:       CHECK — exits 1 when the loader's mip decisions are not the original's.
 // OBSERVABLE: which textures the loader asks to be mipmapped, against how many mip
@@ -43,22 +43,42 @@
 // to measure against; it is recorded in oracle-texture-params.json and in
 // work/re/NOTES.md rather than guessed at.
 //
+// IT ALSO PINS TEXTURE IDENTITY, which nothing else can. GL object names are handed
+// out in creation order, so the recording's texture ids follow the script's
+// `[textures]` list exactly — starting at 5, with a `fullscreen` entry consuming FOUR
+// ids because it becomes four 512x256 tiles rather than one texture:
+//
+//   Black 5 (16x16) · Tunnel 6 (1024x1024) · Text_Layer 7 (1024x512) · 512256_1 8
+//   (512x256) · allwhite 9 (128x128) · Circles 10 (1024x512) · Galaxies 11 (256x256) ·
+//   End_Titles 12,13,14,15 (four 512x256 tiles cut from 640x480) · Star 16 (64x64)
+//
+// Every recorded size matches the file on disk, and the run lands Star on exactly 16 —
+// which is only true if the fullscreen entry really does consume four. That is what
+// makes the 4-tile rule an assertion rather than a transcription.
+//
+// It also DISAMBIGUATES WHAT SIZE ALONE CANNOT: Text_Layer.jpg and Circles.jpg are both
+// 1024x512, and only the order separates them. That is how the display lists were
+// matched to meshes — list 7 binds texture 7, so it is Layers.HJB's Box03, whose
+// material really does name Text_Layer; list 25 binds 10, so it is Circles_Plane.
+//
 // VALIDATION: TEXTURE_PARAMS_SABOTAGE=mipall asks for every texture to be mipmapped.
 //             =ignoreflag drops the nomipmap flag. =mipfullscreen counts the
 //             fullscreen entry as a mipmapped texture rather than as overlay tiles.
-//             All exit 1; a clean run exits 0.
+//             =shuffleorder walks the script's textures in reverse. =nofullscreenids
+//             lets the fullscreen entry consume one id instead of four. =idbase starts
+//             the ids at 4. All exit 1; a clean run exits 0.
 //
 // Exit: 0 the mip decisions match · 1 they do not · 77 no oracle artifact (absent)
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { loadTextures } from '../js/textures.js';
 import { parseScript } from '../js/script.js';
 
-const [oraclePath, scriptPath] = process.argv.slice(2);
-if (!oraclePath || !scriptPath) {
-  console.error('usage: texture-params-vs-trace.mjs <oracle-texture-params.json> <script.txt>');
+const [oraclePath, scriptPath, dataDir] = process.argv.slice(2);
+if (!oraclePath || !scriptPath || !dataDir) {
+  console.error('usage: texture-params-vs-trace.mjs <oracle-texture-params.json> <script.txt> <data-dir>');
   process.exit(2);
 }
-for (const p of [oraclePath, scriptPath]) {
+for (const p of [oraclePath, scriptPath, dataDir]) {
   if (!existsSync(p)) { console.error(`no ${p} (absent)`); process.exit(77); }
 }
 
@@ -67,6 +87,9 @@ const o = JSON.parse(readFileSync(oraclePath, 'utf8'));
 if (!o?.textures?.length) { console.error(`${oraclePath}: no textures (absent)`); process.exit(77); }
 
 const script = parseScript(readFileSync(scriptPath, 'utf8'), { source: scriptPath.split('/').pop() });
+// The archive's real casing — the script asks for `allwhite.jpg`, the file is AllWhite.jpg.
+const dirNames = readdirSync(dataDir);
+const resolveName = (n) => dirNames.find((f) => f.toLowerCase() === n.toLowerCase()) ?? n;
 if (SABOTAGE === 'ignoreflag') {
   for (const t of script.textures) t.flags = t.flags.filter((f) => f !== 'nomipmap');
 }
@@ -98,6 +121,46 @@ const { textures, overlays } = await loadTextures(gl, script, {
 
 const fail = [];
 
+// GL hands out object names in creation order, so the script's list order predicts the
+// recorded ids. A JPEG's size is read from its SOF marker rather than trusted from the
+// artifact, so the two sides of this check come from different files.
+function jpegSize(buf) {
+  let i = 2;
+  while (i < buf.length - 8) {
+    if (buf[i] !== 0xFF) { i += 1; continue; }
+    const m = buf[i + 1];
+    if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) {
+      return { width: buf.readUInt16BE(i + 7), height: buf.readUInt16BE(i + 5) };
+    }
+    i += 2 + buf.readUInt16BE(i + 2);
+  }
+  return null;
+}
+const TILE = { width: 512, height: 256 };
+const byId = new Map(o.textures.map((t) => [t.name, t]));
+const order = SABOTAGE === 'shuffleorder' ? [...script.textures].reverse() : script.textures;
+let id = SABOTAGE === 'idbase' ? 4 : 5;
+let idsChecked = 0, lastId = 0;
+for (const t of order) {
+  const full = t.flags.includes('fullscreen');
+  const step = full && SABOTAGE !== 'nofullscreenids' ? 4 : 1;
+  const file = `${dataDir}/${resolveName(t.name)}`;
+  let want = null;
+  if (full) want = TILE;
+  else if (existsSync(file)) want = jpegSize(readFileSync(file));
+  for (let k = 0; k < step; k++) {
+    const rec = byId.get(id + k);
+    if (!rec) { fail.push(`no recorded texture object ${id + k}, where the script's order puts ${t.name}`); continue; }
+    idsChecked += 1;
+    lastId = Math.max(lastId, id + k);
+    if (want && (rec.width !== want.width || rec.height !== want.height)) {
+      fail.push(`texture ${id + k} is ${rec.width}x${rec.height}; ${t.name} is ${want.width}x${want.height}`);
+    }
+  }
+  id += step;
+}
+if (!idsChecked) fail.push('no texture id could be checked against the script order');
+
 // The premise: no gluBuild2DMipmaps, so a level count is a real observable.
 if (o.buildMipmapsCalls !== 0) {
   fail.push(`the recording has ${o.buildMipmapsCalls} gluBuild2DMipmaps call(s) — level counts no longer show the loader's intent`);
@@ -128,6 +191,7 @@ console.log(`texture-params-vs-trace: ${o.count} recorded texture object(s) from
 console.log(`  gluBuild2DMipmaps    ${o.buildMipmapsCalls} (levels are uploaded one call each, so the chain is observable)`);
 console.log(`  mip chains recorded  ${o.mipmapped}  (levels ${chains.map((t) => t.levels).join(', ')})`);
 console.log(`  loader asks for      ${wantMip} mipmapped, ${asked.length - wantMip} flat, ${overlays.size} overlay set(s)`);
+console.log(`  texture ids          ${idsChecked} checked against the script's order, last id ${lastId}`);
 console.log(`  filter classes       ${o.classes.map((c) => `${c.count}x ${c.filters}`).join('  |  ')}`);
 
 if (fail.length) {
