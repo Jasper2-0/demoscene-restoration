@@ -375,8 +375,74 @@ Ruled out, each by measurement:
   `Silhuets`, whose textures are `black` and `allwhite`. So no green source feeds the
   bright regions where the original's cast is strongest.
 
+Also ruled out since, each from the recording itself:
+
+- **Anything green in the GL stream.** All 960 `glColor3f` calls in the log are the
+  tunnel's, and their channel means are neutral to 5e-4. `glMaterialfv` appears only
+  with `GL_DIFFUSE`, `glLightfv` only with `GL_DIFFUSE` and `GL_POSITION`; there is no
+  `GL_AMBIENT`, no `glLightModel`, no `glColorMaterial`, and **no `glTexEnv` at all**,
+  so the texture environment is the default `GL_MODULATE`.
+- **Fog.** Zero `glFog*` calls. The full enable/disable census is DEPTH_TEST, BLEND,
+  LIGHTING, CULL_FACE, TEXTURE_2D, NORMALIZE, LIGHT0 and TEXTURE_GEN_S/T — nothing
+  that carries a colour.
+- **The capture, again and properly.** In the raw 1024x768 `xwd` of the root window,
+  the desktop outside the demo is exactly `(0,0,0)`, mean over 30,000 pixels. The
+  bias is produced inside the demo window, not by the grab.
+- **A quantized framebuffer.** All 256 values are present in every channel of the
+  original with more than 50 pixels each — smooth 24-bit histograms, no gaps.
+
+And the transfer was measured directly, over pixels the port renders NEUTRAL
+(R = G = B), asking what the original holds at the same coordinates:
+
+| port v | n | orig R | orig G | orig B |
+|---|---|---|---|---|
+| 50 | 703 | 51.08 | 55.01 | 51.12 |
+| 70 | 426 | 70.55 | 74.55 | 69.87 |
+| 90 | 314 | 91.46 | 96.63 | 90.69 |
+
+**Red and blue track the port to within a level; green sits about four higher, at
+every level.** It is an additive green offset, not a gain, and it is flat from v = 2
+to v = 90 before clipping takes it back at 255.
+
 Tunnel.jpg's dark edges do explain the original's `0,1,0` background. Nothing yet
-explains the cast on lit content.
+explains the +4 on lit content.
+
+### The scene camera's field of view was ungated, and is correct
+
+**Verified 2026-08-28.** `camera-vs-trace` states outright that it checks the
+projection "only for its shape" — it verifies the view basis and the eye position, and
+the fov sits in the matrix beside them, so nothing checked it. The engine samples the
+camera node's fov TRACK and converts it as `fov * 360 / PI`, which is an odd factor and
+wrong by exactly 2x if written as the obvious `180 / PI`.
+
+Genoaux's five scene cameras hold **one constant key each**, so the recording pins five
+independent values at once:
+
+| scene | recorded | port | diff |
+|---|---|---|---|
+| Silhuets | 83.97444 | 83.97442 | −0.00002 |
+| Tunnel_Plane | 54.43217 | 54.43222 | +0.00005 |
+| Circles_Plane | 73.73979 | 73.73979 | 0.00000 |
+| Twist | 100.38893 | 100.38886 | −0.00007 |
+| Layers | 73.73979 | 73.73979 | 0.00000 |
+
+Now asserted by `projection-vs-trace`, with `fovdegrees` and `fovradians` as sabotage.
+
+### What the central hot spot is not
+
+The largest remaining localized error is a cell around x 265..375, y 195..275 where the
+port is up to 117 levels darker. Cropped, the original is almost entirely blown-out
+white there while the port shows the dark objects clearly — an **occlusion**
+difference, not a brightness one. In that rectangle the port is 10.2% below level 16
+and 40.9% above 240; the original is 0.7% and 67.4%.
+
+`Tunnel_Plane` (layer 2) is what draws there — 32.6% of the rectangle below level 16 on
+its own. Ruled out so far: its four materials are all `amount < 1` so there is no
+opaque pass to occlude anything; the port's additive pass already runs
+`depthMask(false)` with the depth test on, which is what the recording does; material
+selection is per mesh and correct (`Box01` -> Tunnel.jpg, three spheres -> the
+render-to-texture target, matching display lists 9 and 11/13/15 and their 770/1 blend);
+and the layer's camera fov, aspect, near and far are all now verified above.
 
 ### The draw model
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // projection-vs-trace.mjs — the frustum an effect builds, against the one it built.
 //
-//   node projection-vs-trace.mjs <oracle-projection.json> <script.txt>
+//   node projection-vs-trace.mjs <oracle-projection.json> <script.txt> <scene-dir>
 //
 // MODE:       CHECK — exits 1 when the port's frustum is not the recorded one.
 // OBSERVABLE: the sixteen elements of the effect layer's projection matrix, and which
@@ -59,15 +59,18 @@
 //
 // Exit: 0 the frustum is reproduced · 1 it is not · 77 no oracle artifact (absent)
 import { readFileSync, existsSync } from 'node:fs';
+import { parseHjb } from '../js/hjb.js';
+import { evalValue } from '../js/track.js';
 import { perspective, CAMERA_ASPECT } from '../js/scene.js';
 import { parseScript } from '../js/script.js';
 import { TUNNEL } from '../js/effects.js';
 
-const [oraclePath, scriptPath] = process.argv.slice(2);
-if (!oraclePath || !scriptPath) {
-  console.error('usage: projection-vs-trace.mjs <oracle-projection.json> <script.txt>');
+const [oraclePath, scriptPath, sceneDir] = process.argv.slice(2);
+if (!oraclePath || !scriptPath || !sceneDir) {
+  console.error('usage: projection-vs-trace.mjs <oracle-projection.json> <script.txt> <scene-dir>');
   process.exit(2);
 }
+if (!existsSync(sceneDir)) { console.error(`no ${sceneDir} (absent)`); process.exit(77); }
 if (!existsSync(oraclePath)) { console.error(`no ${oraclePath} (absent)`); process.exit(77); }
 if (!existsSync(scriptPath)) { console.error(`no ${scriptPath} (absent)`); process.exit(77); }
 
@@ -136,6 +139,45 @@ if (head && Math.abs(head.aspect - CAMERA_ASPECT) < 1e-6) {
   fail.push('the camera constant equals the viewport aspect in this recording, so this check is vacuous');
 }
 
+// AND THEIR FIELD OF VIEW, which nothing checked. `camera-vs-trace` says outright that
+// it checks the projection "only for its shape"; it verifies the view basis and the
+// eye, and the fov sits in the matrix beside them. The engine samples the camera
+// node's fov TRACK and converts it as `fov * 360 / PI` — an odd factor, easy to write
+// as 180/PI, and wrong by exactly 2x if you do. Genoaux's five scene cameras hold one
+// constant key each, so the recording pins five independent values at once and the
+// conversion has nowhere to hide.
+const FOV_TOL = 1e-3;
+const sceneFovAt = (file, frame) => {
+  const path = `${sceneDir}/${file}`;
+  if (!existsSync(path)) return null;
+  const sc = parseHjb(new Uint8Array(readFileSync(path)), { source: file });
+  const nodes = []; (function walk(ns) { for (const n of ns) { nodes.push(n); walk(n.children); } })(sc.nodes);
+  const cam = nodes.find((n) => n.kind === 'camera');
+  if (!cam) return null;
+  const raw = evalValue(cam.fov, frame)?.[0] ?? 0.8;
+  if (SABOTAGE === 'fovdegrees') return raw;
+  if (SABOTAGE === 'fovradians') return raw * 180 / Math.PI;
+  return raw * 360 / Math.PI;
+};
+// The scene files named at the chain positions the recording puts each camera at.
+const chain = chains.find((ls) => ls.length > Math.max(...scenes.flatMap((e) => e.layers))) ?? chains[0];
+let fovChecked = 0;
+for (const e of scenes) {
+  for (const li of e.layers) {
+    const link = chain?.[li];
+    if (!link || link.kind !== 'scene') { fail.push(`chain position ${li} is not a scene, but the recording has a scene camera there`); continue; }
+    const real = script.textures ? link.scene : link.scene;
+    // The archive's real casing; the script asks for .hjb and the files are .HJB.
+    const got = sceneFovAt(real.replace(/\.hjb$/i, '.HJB'), 0);
+    if (got == null) { fail.push(`${real}: no camera to take a field of view from`); continue; }
+    fovChecked += 1;
+    if (Math.abs(got - e.fov) > FOV_TOL) {
+      fail.push(`${real} at layer ${li}: the camera's fov track gives ${got.toFixed(5)}, the recording ${e.fov.toFixed(5)}`);
+    }
+  }
+}
+if (!fovChecked) fail.push('no scene camera fov could be checked');
+
 // The head's frustum must be a DIFFERENT one. If they ever coincide this gate cannot
 // tell a port that read the right matrix from one that read the head's, and it should
 // say so rather than pass.
@@ -148,6 +190,7 @@ console.log(`  frame head            fov ${head?.fov?.toFixed(4)}  near ${head?.
 console.log(`  effect at layer ${layerIndex}     fov ${recorded.fov.toFixed(4)}  near ${recorded.near}  far ${recorded.far}  (on ${recorded.modes.join('/')}, no view)`);
 console.log(`  script says           ${effect?.name} p3 = ${effect?.fov}`);
 console.log(`  worst element         ${worst.toExponential(3)}  (tolerance ${TOL.toExponential(0)})`);
+console.log(`  scene fovs            ${fovChecked} checked against the .HJB camera tracks, tolerance ${FOV_TOL}`);
 console.log(`  scene cameras         ${scenes.length}, aspect ${scenes[0]?.aspect.toFixed(9)} at viewport(s) ${viewports.join(', ')}  (head's is ${head?.aspect.toFixed(6)})`);
 
 if (fail.length) {

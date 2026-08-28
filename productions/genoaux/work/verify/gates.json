@@ -296,12 +296,13 @@
   },
   {
    "name": "projection-vs-trace",
-   "note": "The frustum each effect builds for itself, against the one the original built. The port drew its tunnel at fovY 45 with far 10000 for the whole campaign — both real numbers, both read off the WRONG recorded matrix: that is the FRAME HEAD's frustum, which the dump prints a few calls after the tunnel's. The tunnel's own matrix says 85 degrees and far 80000. `WINEDEBUG=+opengl` prints a matrix as a POINTER so every gate on the cheap recorder is blind to it, and `camera-vs-trace` pairs a projection with the view matrix that follows it, so it only ever sees the five SCENE cameras; the head's frustum and each effect's have no view matrix and were dropped by both. This gate picks the effect's entry BY STRUCTURE (onto MODELVIEW, no view follows), takes the chain position the recording names, and rebuilds the matrix from the script's own p3 — so it asserts that p3 is the field of view rather than assuming it. It also checks the SCENE cameras' aspect, a second frustum defect with the same shape: FUN_00410e90 passes a LITERAL double to gluPerspective (0x3ff46e46e46e46e4 = 1.2769230769230768), so the scene camera's aspect is a constant in the binary and not the viewport's. The recording carries it at TWO different viewports (512x256 and 632x453), which is what makes it checkable. The port passed vp.w/vp.h and rendered every scene 9.3% wide; correcting it moved mean |diff| against the original from 13.84 to 7.12 and pixels-within-8 from 63.6% to 77.4%. camera-vs-trace reads the same dump and could not see it — it checks the view basis and the eye, and the aspect is in the matrix beside them.",
+   "note": "The frustum each effect builds for itself, against the one the original built. The port drew its tunnel at fovY 45 with far 10000 for the whole campaign — both real numbers, both read off the WRONG recorded matrix: that is the FRAME HEAD's frustum, which the dump prints a few calls after the tunnel's. The tunnel's own matrix says 85 degrees and far 80000. `WINEDEBUG=+opengl` prints a matrix as a POINTER so every gate on the cheap recorder is blind to it, and `camera-vs-trace` pairs a projection with the view matrix that follows it, so it only ever sees the five SCENE cameras; the head's frustum and each effect's have no view matrix and were dropped by both. This gate picks the effect's entry BY STRUCTURE (onto MODELVIEW, no view follows), takes the chain position the recording names, and rebuilds the matrix from the script's own p3 — so it asserts that p3 is the field of view rather than assuming it. It also checks the SCENE cameras' aspect, a second frustum defect with the same shape: FUN_00410e90 passes a LITERAL double to gluPerspective (0x3ff46e46e46e46e4 = 1.2769230769230768), so the scene camera's aspect is a constant in the binary and not the viewport's. The recording carries it at TWO different viewports (512x256 and 632x453), which is what makes it checkable. The port passed vp.w/vp.h and rendered every scene 9.3% wide; correcting it moved mean |diff| against the original from 13.84 to 7.12 and pixels-within-8 from 63.6% to 77.4%. camera-vs-trace reads the same dump and could not see it — it checks the view basis and the eye, and the aspect is in the matrix beside them. It also checks each scene camera's FIELD OF VIEW against the .HJB camera track, which nothing did — camera-vs-trace states outright that it checks the projection only for its shape. The engine converts the track sample as fov*360/PI, an odd factor that is wrong by exactly 2x if written as the obvious 180/PI; Genoaux's five scene cameras hold one constant key each, so the recording pins five independent values at once and the conversion has nowhere to hide. The port reproduces all five to 7e-5 degrees.",
    "cmd": [
     "node",
     "shared/haujobb/test/projection-vs-trace.mjs",
     "productions/genoaux/work/verify/oracle-projection.json",
-    "productions/genoaux/work/unpacked/hjb_geno/Script.txt"
+    "productions/genoaux/work/unpacked/hjb_geno/Script.txt",
+    "productions/genoaux/work/unpacked/hjb_geno/Data"
    ],
    "sabotage": {
     "PROJECTION_TRACE_SABOTAGE": [
@@ -309,7 +310,9 @@
      "headfar",
      "flataspect",
      "firstfrustum",
-     "viewportaspect"
+     "viewportaspect",
+     "fovdegrees",
+     "fovradians"
     ]
    }
   },
