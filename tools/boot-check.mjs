@@ -87,6 +87,14 @@ const server = http.createServer((req, res) => {
   }
   fs.readFile(hit.file, (err, buf) => {
     if (err) { missing.push(rel); res.writeHead(404); res.end('no'); return; }
+    // --size rewrites the canvas attributes in the SERVED html, which is the only
+    // point that is reliably before the page's own scripts. Patching the element
+    // afterwards races main.js, which reads canvas.width during boot.
+    if (SIZE && hit.file.endsWith('.html')) {
+      buf = Buffer.from(String(buf).replace(
+        /(<canvas[^>]*\bid="screen"[^>]*)\bwidth="\d+"([^>]*)\bheight="\d+"/,
+        `$1width="${SIZE[0]}"$2height="${SIZE[1]}"`));
+    }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(hit.file).toLowerCase()] ?? 'application/octet-stream' });
     res.end(buf);
   });
@@ -100,6 +108,18 @@ const browser = await puppeteer.launch({
   protocolTimeout: 300000,
 });
 const INTERACTIVE = process.argv.includes('--interactive');
+
+// --size WxH forces the canvas backing store before any script runs, so the page
+// renders at exactly that viewport and aspect.
+//
+// WHY IT MATTERS FOR COMPARISON. The page ships a 640x480 canvas (4:3), and the
+// original under Xvfb runs in a 632x453 client area (1.395). Comparing those two
+// pixel-for-pixel compares two different FRAMINGS, not two renderers — the engine
+// takes its aspect from the viewport, so the camera sees a different amount of the
+// scene in each. Matching the viewport is a precondition for any pixel metric, and
+// getting it wrong is how a comparison produces a number that changes with the crop.
+const sizeArg = process.argv.find((a) => a.startsWith('--size='));
+const SIZE = sizeArg ? sizeArg.slice(7).split('x').map(Number) : null;
 const page = await browser.newPage();
 const errors = [], logs = [];
 page.on('pageerror', (e) => errors.push(String(e)));
@@ -159,5 +179,15 @@ if (missing.length) { if (miscased.length) console.log('MISCASED (404 on a case-
 console.log('404s:', [...new Set(missing)].slice(0,8)); }
 const interesting = logs.filter(l => !/^log: $/.test(l)).slice(0,6);
 if (interesting.length) { console.log('CONSOLE:'); for (const l of interesting) console.log('  ' + l); }
-await page.screenshot({ path: process.argv[3] });
+// --canvas writes the drawing buffer itself rather than a screenshot of the page.
+// A viewport screenshot is the canvas SCALED by CSS plus whatever chrome surrounds
+// it, which is fine to look at and useless to measure: it resamples every pixel and
+// bakes in the element's layout size. For any comparison against the original, the
+// backing store is the thing.
+if (process.argv.includes('--canvas')) {
+  const dataUrl = await page.evaluate(() => document.getElementById('screen').toDataURL('image/png'));
+  fs.writeFileSync(process.argv[3], Buffer.from(dataUrl.split(',')[1], 'base64'));
+} else {
+  await page.screenshot({ path: process.argv[3] });
+}
 await browser.close(); server.close();
