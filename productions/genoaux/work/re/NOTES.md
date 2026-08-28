@@ -625,8 +625,23 @@ is what the original does, and because the claim it replaces was false.
   additive sphere, and it is short by about the same amount somewhere else. Culling
   GL_FRONT instead removes nearly everything (whole-frame 5.85), so the port's winding
   is not reversed — the faces are CCW and culling keeps the near half, as it should.
-  Fixing the culling alone would make the port less like the original, so it stays
-  recorded; the thing to find is the missing half, and then both go in together.
+  **What culling removes says it is a WINDING problem, not a missing-light one.** Cropped,
+  the port under back-culling has a black ELLIPSE where the bright centre was — not a
+  dimmer centre, an absent one. That is the signature of a single PLANE disappearing,
+  not of a sphere losing its far half (which would halve the light, not delete it), and
+  the plane in question is `Tunnel_Plane`'s `Box01`: two triangles carrying Tunnel.jpg
+  across the whole view. A plane wound away from the camera vanishes completely under
+  `GL_BACK`.
+  And it is not a global flip: culling `GL_FRONT` instead empties the frame (whole 5.85,
+  hot spot 3.1), so most triangles ARE front-facing. Different meshes are wound
+  differently in the port, and at least the plane is inverted.
+  **The evidence to settle it does not exist yet.** The .HJB meshes reach GL through
+  `glVertexPointer` — 28 calls — so `+opengl` logs a pointer and the vertex ORDER is
+  invisible; only `STAR.OB3`, which is immediate mode, can be checked, and it matches
+  exactly. Confirming the .HJB winding needs an apitrace with array contents
+  (`record-apitrace.sh`), which has never been run for this. Until then the port draws
+  double-sided, which is wrong in a way that happens to land on the right answer, and
+  the divergence stays recorded rather than half-fixed.
 
 ### Half of the missing half, quantified: the tunnel's faint wash
 
