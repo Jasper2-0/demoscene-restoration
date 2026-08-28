@@ -669,11 +669,40 @@ from the same file.
 Mipmapping is not the mechanism. Forcing mipmaps on (against the script's `nomipmap`)
 takes the port from 3.8% to 5.0% and the whole-frame mean from 0.73 to 0.75.
 
-So the question is sharp now: **the original's rasteriser spreads a sparse glyph across
-essentially the whole sprite and the port's does not**, with the same texture, the same
-filter (`GL_LINEAR`, one level — verified per texture object), the same sprite sizes
-(the per-instance scale matches the recording to 0.005), the same projection and the
-same blend. It is worth roughly half the culling compensation.
+**Measured per star, which corrects an earlier claim here.** "163 of 163 peaks match at
+a median brightness ratio of 1.00" was uninformative: both sides SATURATE at 255, so
+matching peaks says nothing about the stars. Measuring each peak's r90 — the radius
+holding 90% of its local energy — instead:
+
+| | peaks ≥100 | r90 p25 | r90 median | energy per star (median) | whole-frame |
+|---|---|---|---|---|---|
+| original | **105** | 12 | 13 | 8921 | 2.28 |
+| port | **105** | **5** | 12 | 4000 | 0.73 |
+| port, mipmapped | 42 | 4 | 9 | 5175 | 0.75 |
+
+**The same 105 stars, in the same places.** The large ones agree (r90 14 in both). It is
+the SMALL ones — the distant rings, minified hardest — that differ: the port's lower
+quartile spreads r90 5 against the original's 12, and each star carries 45% of the
+energy.
+
+The arithmetic confirms it is filtering and not size. Star.jpg's glyph occupies a 16x16
+region of the 64x64 image with 90% of its energy within r=5 texels; a sprite ~28 px
+across shows that minified 2.3x, putting the glyph at r≈2.2 px — which is exactly what
+the port draws. The port is sampling correctly for its sprite; the original's rasteriser
+spreads the same glyph five times wider.
+
+**Mipmapping is not the fix, and the first test of it was measured wrongly.** Judged by
+lit-pixel coverage it looked neutral (3.8% → 5.0%); judged per star it is actively
+worse — averaging dims the small stars below the detection threshold and 63 of the 105
+disappear.
+
+So: same texture, same filter (`GL_LINEAR`, one level, verified per texture object),
+same geometry (all six triangles, verified against display list 2), same per-instance
+scale (0.005), same projection, same blend — and a five-fold difference in how a sparse
+glyph is spread under minification. That is a rasteriser difference between llvmpipe and
+ANGLE/Metal, not a port defect in the usual sense, and matching it would mean
+reproducing a filter WebGL does not expose. Worth roughly half the culling
+compensation.
 - The original's captured frame is **byte-identical across runs and across grab times**
   (45 s and 210 s, mean |diff| 0.00), so the reference is sound and nothing here is a
   timing artifact.
