@@ -315,6 +315,69 @@ Gated by `tunnel-shading-vs-trace`, which asserts the colour is emitted BEFORE t
 first draw — the shape of the bug, since a value check has nothing to compare when the
 call is missing entirely.
 
+### Texture filters: what the recording says, and what the port still does
+
+**Measured 2026-08-28, and deliberately NOT fixed yet.** The engine never calls
+`gluBuild2DMipmaps` — zero occurrences — and uploads each mip level with its own
+`glTexImage2D`, so a chain is visible as `level 0..N`. Across 16 texture objects:
+
+| count | MIN filter | MAG | levels | sizes |
+|---|---|---|---|---|
+| 8 | `GL_NEAREST` | `GL_LINEAR` | 1 | 512x256 |
+| 5 | `GL_LINEAR` | `GL_LINEAR` | 1 | 1024x1024, 1024x512, 512x256, 64x64 |
+| 3 | `GL_LINEAR_MIPMAP_NEAREST` | `GL_LINEAR` | 5, 8, 9 | 16x16, 128x128, 256x256 |
+
+**`nomipmap` does not mean `GL_NEAREST`.** Tunnel.jpg carries the flag at 1024x1024 and
+gets `GL_LINEAR`. Every `GL_NEAREST` texture is **512x256** — the size the engine
+allocates for its own overlay tiles and render-to-texture targets. So the filter
+follows *who created the texture*, not what the script said about it.
+
+MiniGL emits `GL_LINEAR` where the original emits `GL_NEAREST`, and
+`GL_LINEAR_MIPMAP_LINEAR` where it emits `GL_LINEAR_MIPMAP_NEAREST`. Both measured at a
+pinned t = 20 s: the mip filter is a **no-op** (mean |diff| 3.987 against 3.988 — the
+mipmapped textures are never minified far enough for level selection to differ), and
+the `GL_NEAREST` class is **not drawn at all in part 0**, since the overlay only runs in
+part 2. Applying `GL_NEAREST` to everything makes it worse (4.37), which is the
+expected result of also changing Tunnel.jpg.
+
+Fixing it needs a filter argument through MiniGL — shared by thirteen vendored sites —
+and an original capture of an overlay-bearing frame to measure against. Neither exists
+yet, so it is recorded rather than guessed at. What IS gated
+(`texture-params-vs-trace`) is the mip DECISION, which the port does match exactly:
+nine `[textures]` entries, five `nomipmap` and one `fullscreen`, predict three chains,
+and the recording uploads three.
+
+### The green cast: narrowed, and still open
+
+The original is **3.5% greener than the port** on lit content — `G/R = 1.0351` against
+`1.0024` over the 98,700 pixels above luma 64 — and its single most common colour is
+`0,1,0` at **17% of all pixels**, green-only with red and blue at exactly zero. The
+port's is `1,1,1`. The luminance distributions match closely bin for bin; only hue
+differs, and the cast scales with brightness (G−R 2.0 in the darkest bin rising to 7.1
+at luma 192–223, then falling to 2.6 where it clips).
+
+Ruled out, each by measurement:
+
+- **Lights and materials.** `GL_DIFFUSE` is `(1,1,1,1)` and the material diffuse
+  `(0.8,0.8,0.8,1)` — neutral, in every recorded layer.
+- **A missing texture.** All 11 material maps across the six scenes resolve to a
+  loaded texture; none silently falls back to untextured white.
+- **A 16-bit framebuffer.** The capture has 256 distinct values in every channel, and
+  simulating RGB565 on the port moves G−R only 0.34 → 0.58, not 3.44.
+- **The capture pipeline.** `shot.sh` is `xwd -root | xwdtopnm | pnmtopng` — lossless
+  RGB throughout, with no YCbCr stage that could bias green.
+- **Cross-frame feedback.** Rendering the same `showMs` 1, 2, 3, 5, 10, 30 and 90 times
+  gives a byte-identical frame: `render2texture` copies and `Tunnel_Plane` samples
+  within one frame, so there is no accumulation for the port to be missing.
+- **Texture tint reaching the bright areas.** The only green texture is Tunnel.jpg
+  (mean G−R 2.53), and its green lives in its dark EDGES (G−R 5–10) while its bright
+  centre is neutral (0.2–0.9). The layer that gets captured and resampled is
+  `Silhuets`, whose textures are `black` and `allwhite`. So no green source feeds the
+  bright regions where the original's cast is strongest.
+
+Tunnel.jpg's dark edges do explain the original's `0,1,0` background. Nothing yet
+explains the cast on lit content.
+
 ### The draw model
 
 `FUN_00412e20` (opaque) and `FUN_00412eb0` (blended), per node, recursively:

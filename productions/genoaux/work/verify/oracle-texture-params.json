@@ -1,0 +1,196 @@
+{
+ "source": "geno-seek/gl.log",
+ "count": 16,
+ "mipmapped": 3,
+ "buildMipmapsCalls": 0,
+ "classes": [
+  {
+   "filters": "GL_NEAREST / GL_LINEAR",
+   "count": 8,
+   "sizes": [
+    "512x256"
+   ]
+  },
+  {
+   "filters": "GL_LINEAR_MIPMAP_NEAREST / GL_LINEAR (mipmapped)",
+   "count": 3,
+   "sizes": [
+    "16x16",
+    "128x128",
+    "256x256"
+   ]
+  },
+  {
+   "filters": "GL_LINEAR / GL_LINEAR",
+   "count": 5,
+   "sizes": [
+    "1024x1024",
+    "1024x512",
+    "512x256",
+    "64x64"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "name": 1,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 2,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 3,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 4,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 5,
+   "levels": 5,
+   "width": 16,
+   "height": 16,
+   "min": 9985,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR_MIPMAP_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 6,
+   "levels": 1,
+   "width": 1024,
+   "height": 1024,
+   "min": 9729,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 7,
+   "levels": 1,
+   "width": 1024,
+   "height": 512,
+   "min": 9729,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 8,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9729,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 9,
+   "levels": 8,
+   "width": 128,
+   "height": 128,
+   "min": 9985,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR_MIPMAP_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 10,
+   "levels": 1,
+   "width": 1024,
+   "height": 512,
+   "min": 9729,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 11,
+   "levels": 9,
+   "width": 256,
+   "height": 256,
+   "min": 9985,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR_MIPMAP_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 12,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 13,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 14,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 15,
+   "levels": 1,
+   "width": 512,
+   "height": 256,
+   "min": 9728,
+   "mag": 9729,
+   "minFilter": "GL_NEAREST",
+   "magFilter": "GL_LINEAR"
+  },
+  {
+   "name": 16,
+   "levels": 1,
+   "width": 64,
+   "height": 64,
+   "min": 9729,
+   "mag": 9729,
+   "minFilter": "GL_LINEAR",
+   "magFilter": "GL_LINEAR"
+  }
+ ]
+}
