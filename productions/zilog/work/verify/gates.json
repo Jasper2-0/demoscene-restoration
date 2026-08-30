@@ -131,6 +131,23 @@
       "timeoutMs": 30000
     },
     {
+      "name": "clock-sites",
+      "note": "zilog's clock chain. Two load-bearing facts: (1) there is exactly ONE live clock \u2014 waveOutGetPosition \u2014 and GetTickCount is dead (one call site, and its result global has one reference, that store, zero reads), so pinning one clock is sufficient and the bassstub two-clock failure cannot recur here; (2) showRows is REBASED at nine section transitions (FSUB [0x0041f1f8] at 0x0040112e), so the continuous clock restarts near zero every section while effectRow keeps counting. The dead-clock claim is an ABSENCE, so references are counted rather than sampled.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/oracle/extract-clock-sites.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_CLOCK_SITES_SABOTAGE": [
+          "rebase",
+          "deadclock",
+          "index"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "oracle-injection",
       "note": "Can our code run inside zilog before main()? Asserts three independent facts: Wine loads the app-directory WINMM.dll NATIVE (it prefers builtin by default and says so in +loaddll while dropping no marker), its DllMain runs, and waveOutGetPosition is reached. The whole framebuffer-oracle design rests on all three.",
       "cmd": [

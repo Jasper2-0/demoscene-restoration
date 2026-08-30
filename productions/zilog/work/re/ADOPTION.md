@@ -59,6 +59,30 @@ a secondary review signal, not proof of the implementation formulas.
 
 Consequently, no complete Section 02 frame is adopted or reference-correct.
 
+## The section rebase is not implemented anywhere in the port
+
+`FORMULAS.md` G-02 and G-05 separate two continuous clocks: `G = seconds *
+18.551218804410908` is **absolute**, and `T = G - sectionBase` is
+**section-local**. `extract-clock-sites.mjs` now gates that: the sampler ends
+`FLD [0x0041e000] ; FMUL ST1 ; FSUB [0x0041f1f8] ; FSTP [0x0041f190]` at
+`0x0040112e`, and `[0x0041f1f8]` is written at **nine** section transitions,
+each time as the current `G`.
+
+**The port has no `sectionBase` at all.** `audio.js` exposes one value,
+`animationRow = currentTime * 18.551218804410908` — that is `G` — and
+`main.js` passes it as *both* arguments: `showOpening(cue.effectRow,
+{ animationRow, globalRow: animationRow, … })`, and `showSimulcra` derives a
+single `animationRow` that feeds both the G-role thresholds (S2-01…S2-07) and
+the T-role particle time (S2-P's `130*T`, `0.013*T`).
+
+This is invisible in Section 01, where the base is still zero, and wrong from
+Section 02 onward by the whole accumulated show time. It must be fixed before
+S2-P or S2-PC are adopted, because both consume `T`.
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| Section-local clock `T = G - sectionBase` | G-05, gated by `clock-sites` | **not implemented**; the port passes `G` for both roles |
+
 ## Sections 03–11
 
 Their root call order, branches, assets and presentation points are mapped in
@@ -74,6 +98,13 @@ no Canvas effect implementation.
 - `extract-section02-warp-evidence.mjs --check` verifies the executable-derived
   41×26×3 layout, fixed-point recurrences, inversion branches, lookup formula
   and Section 02 A/B routing used by the adopted warp helper.
+- `extract-clock-sites.mjs --check` verifies the clock chain: one live clock
+  (`waveOutGetPosition`), `GetTickCount` dead by reference count, and the
+  section rebase with its nine transition writers.
+- `extract-ddraw-callsites.mjs --check` verifies every DirectDraw vtable slot
+  the demo dispatches and the argument width measured at each call site.
+- `injection-check.sh` (slow) verifies that our own code can run inside the
+  process before `main`.
 - `extract-section02-sprite-clip-evidence.mjs --check` verifies the clipped
   point-sprite contract: the four asymmetric rejection tests, the four
   clipped-edge recurrences and their point-table biases, the post-clip column

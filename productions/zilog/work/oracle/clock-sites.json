@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "assertedSites": 31,
+  "facts": {
+    "image": {
+      "base": "0x400000",
+      "relocsStripped": true,
+      "relocSection": false,
+      "note": "RELOCS_STRIPPED with no .reloc: the image is always at 0x400000, so absolute-address reads from an injected DLL are deterministic."
+    },
+    "clocks": {
+      "moduleSeconds": {
+        "formula": "FMUSIC_GetTime(ms) * 0.001",
+        "scale": 0.001,
+        "global": "0x0041f1e8",
+        "scope": "absolute",
+        "sites": [
+          "0x004010a9",
+          "0x004010b4",
+          "0x004010ba",
+          "0x004010c5",
+          "0x004010cb",
+          "0x004010e7",
+          "0x004010f3",
+          "0x0040110f"
+        ]
+      },
+      "showRows": {
+        "formula": "moduleSeconds * 18.551218804410908 - sectionBase[0x0041f1f8]",
+        "rowsPerSecond": 18.551218804410908,
+        "global": "0x0041f190",
+        "scope": "SECTION-LOCAL",
+        "sectionBase": {
+          "global": "0x0041f1f8",
+          "initialisedTo": 0,
+          "initSite": "0x00401870",
+          "writtenAtSectionTransitions": 9,
+          "writeSites": [
+            "0x00401902",
+            "0x00401bc4",
+            "0x0040214c",
+            "0x00402648",
+            "0x00402bc5",
+            "0x00402ee9",
+            "0x00403460",
+            "0x004037a2",
+            "0x00404694"
+          ],
+          "writeFormula": "sectionBase = moduleSeconds * 18.551218804410908 at the transition"
+        },
+        "sites": [
+          "0x00401115",
+          "0x00401124",
+          "0x0040112e",
+          "0x00401134"
+        ],
+        "note": "NOT 1/rowSeconds. At bpm 139 speed 3 the tracker row clock is 18.5333 rows/s; this constant is 18.5512, 0.096% faster. Two different clocks — always name which."
+      },
+      "effectRow": {
+        "formula": "order*64 + row",
+        "global": "0x0041f1d0",
+        "scope": "absolute",
+        "sites": [
+          "0x004010f0",
+          "0x004010f9",
+          "0x004010fe",
+          "0x004010ed",
+          "0x004010fb",
+          "0x0040110a"
+        ]
+      },
+      "syncIndex": {
+        "formula": "order*100 + row",
+        "tables": {
+          "synchros": "0x0041f214",
+          "nbvbls": "0x0041f218"
+        },
+        "scope": "absolute"
+      }
+    },
+    "liveClock": {
+      "api": "waveOutGetPosition",
+      "iat": "0x0041d0ec",
+      "callSites": 1,
+      "site": "0x004077c5",
+      "note": "the whole address bus: everything the show does is a function of this"
+    },
+    "deadClock": {
+      "api": "GetTickCount",
+      "iat": "0x0041d020",
+      "callSites": 1,
+      "site": "0x00401846",
+      "resultGlobal": "0x0041f198",
+      "resultStore": "0x004018ac",
+      "referencesToResult": 1,
+      "reads": 0,
+      "note": "one reference to the result global and it is the store, so the value is never read: dead for the show. Pinning one clock is sufficient."
+    }
+  }
+}
