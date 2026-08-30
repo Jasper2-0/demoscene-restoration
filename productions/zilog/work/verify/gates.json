@@ -103,6 +103,23 @@
       "timeoutMs": 30000
     },
     {
+      "name": "line-primitive",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-line-primitive-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_LINE_SABOTAGE": [
+          "entry",
+          "rect",
+          "gradient",
+          "args"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "pack-and-gfx-formats",
       "cmd": [
         "node",

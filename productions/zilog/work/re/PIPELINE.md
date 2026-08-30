@@ -222,7 +222,9 @@ is adopted yet.
 1. Sample clock; update the exit state; copy `circles.gfx` to primary.
 2. Transform/project `cones3.mob`; dispatch mode 9; call `FUN_0040d0f3`.
 3. Execute eight `FUN_00413d11` calls with root-computed endpoints and the two
-   byte forms of one intensity (`0x4030e6–0x403397`).
+   byte forms of one intensity (`0x4030e6–0x403397`). **B** — see the line
+   primitive below; the "two byte forms" are the two ENDPOINT intensities of a
+   gradient, not two encodings of one colour.
 4. Present (`0x4033a2`).
 
 ### Section 07 — orders 31–35
@@ -327,3 +329,48 @@ Modes 5 and 9 are already byte-confirmed and gated at 99.68% by
 `section01-fidelity`, so any reconstruction of the dispatcher can be validated
 against two known-good paths before an unrecovered body is attempted. No other
 unrecovered routine here offers that.
+
+## The line primitive (`FUN_00413d11` / `FUN_00413fdb`)
+
+Pinned by `extract-line-primitive-evidence.mjs`, gated as `line-primitive`.
+Twelve call sites, and the most shared unrecovered primitive in the production:
+section 06 draws with eight of them, sections 10/11 use two, and **two are inside
+`FUN_0040b44b` itself** — at `0x0040b610` in mode 6's body and `0x0040b7a3` in
+mode 8's. Recovering it therefore serves sections 06 and 10 and two of the six
+unrecovered dispatch bodies.
+
+**They are one routine with two entry points.** `FUN_00413d11` does not call
+`FUN_00413fdb`. It `ENTER`s, clips, and at `0x00413fd6` `JMP`s to `0x00413fef` —
+sixteen bytes past `FUN_00413fdb`'s entry, skipping that function's `ENTER`,
+`PUSHAD` and five argument loads, because the clipped values are already in
+`EBX`/`ECX`/`ESI`/`EDI`/`AX`. Only the callee runs `POPAD`/`LEAVE`/`RET`, which
+unwinds the caller's frame. `FUN_00413fdb` is on Section 03's list, so Section 03
+inherits it once Section 06 lands.
+
+Shared signature, both entries:
+
+| offset | register | role |
+|---|---|---|
+| `EBP+0x8` | `EBX` | x1 |
+| `EBP+0xc` | `ECX` | y1 |
+| `EBP+0x10` | `ESI` | x2 |
+| `EBP+0x14` | `EDI` | y2 |
+| `EBP+0x18` | `EAX` | **intensity pair** |
+
+**Argument 5 is a pair, not a colour.** `AL` is the intensity at endpoint 1 and
+`AH` the intensity at endpoint 2; each is promoted to 16.16 (`<<16`) into
+`0x0041e9f4` and `0x0041ea08`, and the line is drawn as a gradient between them.
+`OR AX,AX` returns immediately when both are zero. Callers place one value in
+`AL` or in `AH` (`SHL 8`) to choose which end is lit — that is what "the two byte
+forms of one intensity" means.
+
+Clipping is parametric against the rectangle `0x0041e9c8` (x min), `0x0041e9cc`
+(x max), `0x0041e9d0` (y min), `0x0041e9d4` (y max). Four stages, each: sort the
+endpoints on the axis (swapping the two intensities with them), compute
+`t = ((bound - a) << 16) / (b - a)` into `0x0041e9d8`, then lerp the surviving
+coordinate **and** the intensity. A min-bound clip rewrites endpoint 1's
+intensity, a max-bound clip endpoint 2's. After clipping, both endpoints are
+re-tested against all four bounds and the line is rejected outright if either
+fails.
+
+The rasteriser's inner stepping loop past `0x00414005` is still **U**.

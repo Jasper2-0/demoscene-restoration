@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "functions": {
+    "clipped": {
+      "name": "FUN_00413d11",
+      "range": [
+        "0x00413d11",
+        "0x00413fda"
+      ],
+      "bytes": 714
+    },
+    "raster": {
+      "name": "FUN_00413fdb",
+      "entry": "0x00413fdb",
+      "alternateEntry": "0x00413fef",
+      "bytes": 636
+    }
+  },
+  "signature": [
+    {
+      "offset": "0x8",
+      "register": "EBX",
+      "role": "x1"
+    },
+    {
+      "offset": "0xc",
+      "register": "ECX",
+      "role": "y1"
+    },
+    {
+      "offset": "0x10",
+      "register": "ESI",
+      "role": "x2"
+    },
+    {
+      "offset": "0x14",
+      "register": "EDI",
+      "role": "y2"
+    },
+    {
+      "offset": "0x18",
+      "register": "EAX",
+      "role": "intensity pair"
+    }
+  ],
+  "clipRect": {
+    "xMin": "0x0041e9c8",
+    "xMax": "0x0041e9cc",
+    "yMin": "0x0041e9d0",
+    "yMax": "0x0041e9d4"
+  },
+  "interpolationParameter": "0x0041e9d8",
+  "intensity": {
+    "endpoint1": "0x0041e9f4",
+    "endpoint2": "0x0041ea08",
+    "format": "16.16 fixed"
+  },
+  "frame": [
+    {
+      "site": "0x00413d11",
+      "instruction": "ENTER 0x0,0x0",
+      "why": "FUN_00413d11 frame"
+    },
+    {
+      "site": "0x00413d15",
+      "instruction": "PUSHAD",
+      "why": "FUN_00413d11 saves all registers"
+    },
+    {
+      "site": "0x00413d16",
+      "instruction": "MOV EBX,dword ptr [EBP + 0x8]",
+      "why": "FUN_00413d11 arg x1"
+    },
+    {
+      "site": "0x00413d19",
+      "instruction": "MOV ECX,dword ptr [EBP + 0xc]",
+      "why": "FUN_00413d11 arg y1"
+    },
+    {
+      "site": "0x00413d1c",
+      "instruction": "MOV ESI,dword ptr [EBP + 0x10]",
+      "why": "FUN_00413d11 arg x2"
+    },
+    {
+      "site": "0x00413d1f",
+      "instruction": "MOV EDI,dword ptr [EBP + 0x14]",
+      "why": "FUN_00413d11 arg y2"
+    },
+    {
+      "site": "0x00413d22",
+      "instruction": "MOV EAX,dword ptr [EBP + 0x18]",
+      "why": "FUN_00413d11 arg intensity pair"
+    },
+    {
+      "site": "0x00413fdb",
+      "instruction": "ENTER 0x0,0x0",
+      "why": "FUN_00413fdb frame"
+    },
+    {
+      "site": "0x00413fdf",
+      "instruction": "PUSHAD",
+      "why": "FUN_00413fdb saves all registers"
+    },
+    {
+      "site": "0x00413fe0",
+      "instruction": "MOV EBX,dword ptr [EBP + 0x8]",
+      "why": "FUN_00413fdb arg x1"
+    },
+    {
+      "site": "0x00413fe3",
+      "instruction": "MOV ECX,dword ptr [EBP + 0xc]",
+      "why": "FUN_00413fdb arg y1"
+    },
+    {
+      "site": "0x00413fe6",
+      "instruction": "MOV ESI,dword ptr [EBP + 0x10]",
+      "why": "FUN_00413fdb arg x2"
+    },
+    {
+      "site": "0x00413fe9",
+      "instruction": "MOV EDI,dword ptr [EBP + 0x14]",
+      "why": "FUN_00413fdb arg y2"
+    },
+    {
+      "site": "0x00413fec",
+      "instruction": "MOV EAX,dword ptr [EBP + 0x18]",
+      "why": "FUN_00413fdb arg intensity pair"
+    }
+  ],
+  "gradient": [
+    {
+      "site": "0x00413d25",
+      "instruction": "OR AX,AX",
+      "why": "both endpoint intensities zero draws nothing"
+    },
+    {
+      "site": "0x00413d28",
+      "instruction": "JZ 0x00413fd8",
+      "why": "early-out to the shared epilogue"
+    },
+    {
+      "site": "0x00413d2e",
+      "instruction": "MOVZX EDX,AH",
+      "why": "AH is the SECOND endpoint intensity"
+    },
+    {
+      "site": "0x00413d31",
+      "instruction": "SHL EDX,0x10",
+      "why": "promote to 16.16"
+    },
+    {
+      "site": "0x00413d34",
+      "instruction": "MOV dword ptr [0x0041ea08],EDX",
+      "why": "endpoint 2 intensity"
+    },
+    {
+      "site": "0x00413d3a",
+      "instruction": "MOVZX EAX,AL",
+      "why": "AL is the FIRST endpoint intensity"
+    },
+    {
+      "site": "0x00413d40",
+      "instruction": "MOV [0x0041e9f4],EAX",
+      "why": "endpoint 1 intensity"
+    },
+    {
+      "site": "0x00413fef",
+      "instruction": "MOVZX EDX,AH",
+      "why": "the same split at the second entry"
+    }
+  ],
+  "join": [
+    {
+      "site": "0x00413fcb",
+      "instruction": "MOV AL,[0x0041e9f6]",
+      "why": "integer part of endpoint 1 intensity"
+    },
+    {
+      "site": "0x00413fd0",
+      "instruction": "MOV AH,byte ptr [0x0041ea0a]",
+      "why": "integer part of endpoint 2 intensity"
+    },
+    {
+      "site": "0x00413fd6",
+      "instruction": "JMP 0x00413fef",
+      "why": "tail-jump into FUN_00413fdb PAST its prologue, not a CALL"
+    },
+    {
+      "site": "0x00413fd8",
+      "instruction": "POPAD",
+      "why": "shared epilogue"
+    },
+    {
+      "site": "0x00413fda",
+      "instruction": "RET",
+      "why": "the callee unwinds the caller frame"
+    }
+  ],
+  "clipStages": [
+    {
+      "axis": "x",
+      "end": 1,
+      "bound": "0x0041e9c8",
+      "t": "0x413d84",
+      "lerp": "0x413d96",
+      "intensity": "0x413ddf",
+      "intensitySlot": "0x0041e9f4"
+    },
+    {
+      "axis": "x",
+      "end": 2,
+      "bound": "0x0041e9cc",
+      "t": "0x413e0c",
+      "lerp": "0x413e1e",
+      "intensity": "0x413e67",
+      "intensitySlot": "0x0041ea08"
+    },
+    {
+      "axis": "y",
+      "end": 1,
+      "bound": "0x0041e9d0",
+      "t": "0x413ea8",
+      "lerp": "0x413eba",
+      "intensity": "0x413f02",
+      "intensitySlot": "0x0041e9f4"
+    },
+    {
+      "axis": "y",
+      "end": 2,
+      "bound": "0x0041e9d4",
+      "t": "0x413f2b",
+      "lerp": "0x413f3d",
+      "intensity": "0x413f85",
+      "intensitySlot": "0x0041ea08"
+    }
+  ],
+  "callSiteCount": 12,
+  "callSites": [
+    "0x004030e6",
+    "0x00403143",
+    "0x004031a1",
+    "0x004031fc",
+    "0x00403262",
+    "0x004032c8",
+    "0x00403331",
+    "0x00403397",
+    "0x00404325",
+    "0x00404450",
+    "0x0040b610",
+    "0x0040b7a3"
+  ],
+  "callSitesInsideDispatch": [
+    "0x0040b610",
+    "0x0040b7a3"
+  ],
+  "note": "FUN_00413d11 tail-JMPs into FUN_00413fdb at an alternate entry; they are one routine with a clipping front end. Two of the twelve call sites are inside FUN_0040b44b (mode 6 and mode 8 bodies), so this primitive is required by sections 06 and 10 AND by two unrecovered dispatch bodies."
+}
