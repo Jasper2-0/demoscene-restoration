@@ -53,11 +53,26 @@ a secondary review signal, not proof of the implementation formulas.
 | Particle root driver | S2-P | **not adopted**; current code has an erroneous extra time factor and uses a different sprite rasterizer |
 | Point-sprite fully-contained core | S2-P | recovered; the RASTERIZER is now the native one (S2-PC row below), but the DRIVER that computes its coordinates is still provisional |
 | Point-sprite clipped path | S2-PC | **adopted** as `drawNativePointSprite` (`FUN_00414ec2`), with micro-oracle tests for the three edge behaviours a clamped-rectangle port lacks. Frame-neutral by construction: for a CONTAINED sprite it agrees with the routine it replaced, so only clipped sprites differ |
-| 41×26×3 inversion grid | S2-G2 | recovered; unimplemented |
-| Order > 9 warped framebuffer inversion | S2-05, S2-06, S2-08–S2-11 | recovered; completely absent from the Canvas diagnostic |
+| 41×26×3 inversion grid | S2-G2 | **adopted** as `createSimulcraInversionGrid`, including the first-column `D` selector and the mixed C0/C1 fields |
+| Order > 9 warped framebuffer inversion | S2-05, S2-06, S2-08–S2-11 | **adopted**. Orders 10+ went from r **−0.5027** (anti-correlated: the port showed uninverted the frame the original inverts) to **+0.8523** |
 | `mask5.gfx` exit threshold | S2-07, S2-12 | adopted |
 
-Consequently, no complete Section 02 frame is adopted or reference-correct.
+**Section 02 measured, split at order 10** (`section02-probe.mjs`, 44 lit frames
+against the original's own framebuffer):
+
+| | orders 5–9 | orders 10+ |
+|---|---:|---:|
+| identical | 64.84 % | 7.18 % |
+| r | 0.9685 | 0.8523 |
+| r before the inversion pass | — | **−0.5027** |
+
+The order-10 half was *anti-correlated* until the inversion pass landed. Its r
+is now 0.85, while the identical fraction stays low because the reveal grid
+S2-G1 feeding the warp is still provisional and the whole frame's base content
+depends on it.
+
+Consequently, no complete Section 02 frame is adopted or reference-correct —
+**S2-G1 is the remaining blocker, and it is now the only one.**
 
 ## Section 01 measured against the original's own pixels — 2026-08-30
 
