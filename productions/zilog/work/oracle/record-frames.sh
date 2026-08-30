@@ -7,10 +7,13 @@
 #             checks that consume it do.
 # OBSERVABLE  the 320x200 buffer the demo hands to IDirectDrawSurface::Unlock,
 #             verbatim, plus the module position it had latched at that moment.
-# UNITS       MODULE MILLISECONDS throughout -- MiniFMOD's own clock, the one
-#             FMUSIC_GetTime returns. NOT capture seconds and NOT show rows:
-#             showRows is moduleSeconds * 18.551218804410908 MINUS a per-section
-#             base (clock-sites.json), so the two differ by a whole section.
+# UNITS       fromMs/toMs and the step are REAL MILLISECONDS -- wall time, the
+#             quantity this tool addresses instants by. frames.idx additionally
+#             reports fmodMs, MiniFMOD's OWN counter, which is ticks *
+#             trunc(2500/bpm) and runs 5.3% SLOW; the two are NOT
+#             interchangeable and the index header says so. Neither is show
+#             rows: showRows is moduleSeconds * 18.551218804410908 MINUS a
+#             per-section base, so it differs from both by a whole section.
 #
 # OUTPUT      <outdir>/f<NNNNNN>.bgra  256,000 bytes, 320x200, little-endian
 #                                      0x00RRGGBB. THE HIGH BYTE IS PADDING,

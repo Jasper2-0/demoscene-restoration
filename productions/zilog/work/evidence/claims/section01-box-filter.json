@@ -46,7 +46,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "f4835f558efaceac41cde347ae474e4a5a241a42631063c330113d0b10b57ab1",
+      "sha256": "db8694580abff7a5a44850e95f640dfc5170921985a869845b3cfba671c347f8",
       "anchors": [
         "S1-12 exact box-filter kernel"
       ]

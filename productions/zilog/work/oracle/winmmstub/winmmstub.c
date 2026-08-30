@@ -221,7 +221,13 @@ static void zdump_frame(const BYTE *bits) {
   unsigned idx = g_frames - 1;
 
   zfm_now(&order, &row, &ms);
-  if (g_dump && bits && ms >= g_from_ms && ms <= g_to_ms) {
+  /* THE WINDOW IS IN REAL MILLISECONDS, the quantity the caller addresses by,
+     and NOT in MiniFMOD's counter. They differ by 5.3% (fmodMs is ticks *
+     trunc(2500/bpm)), so a window given in one and tested in the other silently
+     selects a different span — asking for 34300..35200 real selected nothing at
+     all, because that range in fmod units lies past the end of the run. */
+  const unsigned realMs = zv_target_ms(idx);
+  if (g_dump && bits && realMs >= g_from_ms && realMs <= g_to_ms) {
     sprintf(path, "%s/f%06u.bgra", g_dump_dir, idx);
     f = fopen(path, "wb");
     if (f) { fwrite(bits, 1, ZFB_BYTES, f); fclose(f); }

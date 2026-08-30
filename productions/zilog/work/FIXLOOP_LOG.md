@@ -416,3 +416,54 @@ capture.
 * **Surfaced**: S2-P's coordinate expressions and their x87 float-store
   boundaries are the next adoption, and #1 established the driver has to move as
   one unit with the clock separation that has since landed.
+
+## #12 — 2026-08-30 — the z member is 16.16, and the ledger did not say so
+
+* **Target**: the sweep's own issue — section-02 r ranging −0.68 … 1.00, worst
+  at local 17.611667 s (capture 34.916667 s).
+
+* **Evidence chain**, in order, each step ruling out the previous suspect:
+  1. the order-10 boundary is NOT the cause: the original crosses into order 10
+     between realMs 34500 and 34600, the port between 34493 and 34513 —
+     agreement to the sampling resolution;
+  2. the capture and the oracle show the SAME picture at that instant, which
+     also settles that this capture is of the version we port;
+  3. the port's frame there is r **−0.6683** against the original and
+     **+0.6683** when inverted — an exact colour negative;
+  4. `zControl` matches on both sides (238.60 against 238.3), so S2-05 and the
+     clock are right;
+  5. so the fault is the z the grid receives. `0x0040203d` does
+     `FMUL double ptr [0x0041d258]` before the `_ftol` and the store, and that
+     constant is exactly **65536.0**.
+
+* **The recorded formula was incomplete.** S2-06 said "write `trunc32(zControl)`
+  to the z member". The z is in the same 16.16 scale as u and v, because S2-W
+  samples every component as `(value >>> 16) & 255`. Writing the raw integer
+  makes the sampled z byte 0 for any plausible `zControl` — the all-zero branch,
+  full inversion on every cell, where the original wants almost none. The port
+  followed the ledger faithfully and inherited the error.
+
+* **Landed**: `trunc(zControl * 65536)` in the port, and S2-06 corrected in
+  `FORMULAS.md` with the constant, the sites, and a note that an earlier
+  revision omitted the multiply.
+
+* **Verdict**: the machine's, against the blessed baseline —
+
+  ```
+  improved
+    ✓ global medianR    0.9203 -> 0.9332 (+0.0129)
+    ✓ global medianRmse  21.35 -> 19.93  (-1.42)
+    ✓ part section-02   0.9438 -> 0.9491 (+0.0053)
+  ```
+
+  The sample that started this went from **r −0.680 to +0.9610**. Orders 10+
+  against the oracle went 7.18 % → 9.65 % identical, r 0.8523 → 0.8950. Section
+  01 unmoved at 99.68 %. Reblessed, and the baseline is committed with the change
+  that earned it.
+
+* **Surfaced**: two samples remain — local 19.645 s improved to r 0.468 and
+  local 23.745 s is unchanged at −0.173. Both sit where `zControl` has gone
+  negative (it crosses zero at G ≈ 676.8), so the z is 0 and every cell takes
+  the all-zero branch. That the original is not fully inverted there either
+  means the all-zero branch is not the whole story, and S2-09's four-corner
+  classification is the next thing to read.

@@ -455,7 +455,14 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
     zControl = simulcraZControl(globalRow);                       // S2-05
     const grid = createSimulcraInversionGrid(animationRow);       // S2-G2
     if (zControl > 0) {                                           // S2-06
-      const z = Math.trunc(zControl);
+      // TIMES 65536. The z member is written in the SAME 16.16 scale as u and
+      // v, because the warp samples every component as (value >>> 16) & 255.
+      // 0x0040203d does `FMUL double [0x0041d258]` — that constant is exactly
+      // 65536.0 — before the _ftol at 0x00407036 and the store at 0x00402048.
+      // Writing the raw integer instead makes the sampled z byte 0 for any
+      // plausible zControl, which is the ALL-ZERO branch: full inversion on
+      // every cell, every frame, where the original wants almost none.
+      const z = Math.trunc(zControl * 65536);
       for (let i = 2; i < grid.length; i += 3) grid[i] = z;
     }
     applyWarpedInversionNative(rgba, warpSimulcraMaskNative(grid), width, height);  // S2-10
@@ -478,6 +485,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
     stats: Object.freeze({
       cueTextDrawn,
       inversionApplied,
+      zControl,
       revealWarpApplied: revealMaskThreshold !== null,
       particleSprites,
     }),
