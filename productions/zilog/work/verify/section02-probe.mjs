@@ -96,8 +96,14 @@ const CLOCKS = [
   ['both collapsed to G (previous behaviour)', (g) => ({ animationRow: g.moduleSeconds * RPS })],
   ['G for thresholds, T for the driver + grid',
     (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS })],
-  ['separated, PROVISIONAL reveal grid',
-    (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS, grid: 'provisional' })],
+  // Bisecting the orders-10+ residual: the grid and the texture are ruled out
+  // (FIXLOOP #5), so disable each remaining suspect in turn.
+  ['no particles', (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS,
+    particles: false })],
+  ['no inversion', (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS,
+    inversion: false })],
+  ['neither', (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS,
+    particles: false, inversion: false })],
 ];
 const results = new Map(CLOCKS.map(([name]) => [name, []]));
 try {

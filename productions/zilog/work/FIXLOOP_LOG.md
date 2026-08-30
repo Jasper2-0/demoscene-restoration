@@ -182,3 +182,37 @@ capture.
   provisional particle driver's coordinates, S2-G2's own accuracy, and the
   rounding in the inversion blend. The next iteration should bisect those by
   rendering with each disabled, the way the inversion pass was isolated in #4.
+
+## #6 — 2026-08-30 — section 02: bisect the orders-10+ residual
+
+* **Target**: orders 10+ at 7.18 % identical / r 0.8523 — structurally right,
+  almost every pixel slightly off. #5 ruled out the reveal grid, the warp
+  texture and the base picture; this bisects what is left.
+
+* **Method**: render the same 20 lit frames with each remaining suspect
+  disabled, the way #4 isolated the inversion pass.
+
+  | configuration | identical | r |
+  |---|---:|---:|
+  | all on | 7.18 % | 0.8523 |
+  | **no particles** | **7.18 %** | **0.8524** |
+  | no inversion | 0.00 % | −0.5027 |
+  | neither | 0.00 % | −0.5020 |
+
+* **Verdict**: **the particle driver is not the cause.** Disabling it moves the
+  score by 0.0001 in r and not at all in identical pixels — at orders 10+ the
+  particle amount has ramped down (S2-03) and the sprites barely contribute. The
+  residual lives entirely inside the inversion path.
+
+* **Landed**: nothing in the port. This is a measurement.
+
+* **Surfaced**: the suspects are now three, all inside that path — S2-G2's grid
+  accuracy, the S2-06 z handling (at these instants `zControl` is negative, so
+  every vertex keeps z = 0 and every cell takes the all-zero-z branch,
+  `mask = ~sourceByte`), and the rounding in the S2-10 blend. The blend was
+  re-derived from G-07 and matches: `mulInv[m,255-p] + mulInv[255-m,p]` expands
+  to `floor((255-m)*p/256) + floor(m*(255-p)/256)`, and `m == 0` leaves the
+  channel untouched. The next iteration should compare the port's warped MASK
+  against the original's directly rather than comparing finished frames — the
+  mask is the last unmeasured intermediate, and whole-frame diffing tells you a
+  stage is wrong, never which one (state-of-mind's oracle README).
