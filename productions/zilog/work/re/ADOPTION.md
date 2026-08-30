@@ -48,7 +48,7 @@ a secondary review signal, not proof of the implementation formulas.
 |---|---|---|
 | Reveal/particle/z/exit transitions | S2-01–S2-07 | threshold helpers adopted; complete root state sequencing remains diagnostic |
 | Reveal threshold blend | S2-12 | adopted and formula-tested |
-| 41×26×3 reveal grid | S2-G1 | **not adopted**; the diagnostic now emits triples with generator-owned zero z, but its u/v translation still lacks an original-output oracle for the x87/f32 boundaries |
+| 41×26×3 reveal grid | S2-G1 | **adopted** as `createSimulcraRevealGrid`, with the asymmetric f32/x87 boundaries (`sx` rounded while `sy` stays extended; `rowSin` rounded while `rowCos` stays extended) and the 64-bit truncation. Measured against the provisional generator it replaced: **≤3 units out of 2²⁴, and no pixel changes** |
 | 40×25-cell fixed-point warp | S2-W | adopted as an isolated helper, including int32 wrap, z interpolation and all three inversion branches; the diagnostic still feeds provisional G1 u/v values, so this does not adopt the reveal frame |
 | Particle root driver | S2-P | **not adopted**; current code has an erroneous extra time factor and uses a different sprite rasterizer |
 | Point-sprite fully-contained core | S2-P | recovered; the RASTERIZER is now the native one (S2-PC row below), but the DRIVER that computes its coordinates is still provisional |

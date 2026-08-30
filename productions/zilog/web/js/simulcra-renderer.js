@@ -187,6 +187,61 @@ export function warpSimulcraMaskNative(grid, texture = SIMULCRA_WARP_TEXTURE) {
   return mask;
 }
 
+// S2-G1: the 41x26x3 REVEAL grid, FUN_004161ab — the native generator.
+//
+// The provisional version this replaces had the right shape and the right
+// trigonometry; what it lacked is the part ADOPTION.md called "the x87/f32
+// boundaries", and those are not decoration. The routine rounds some
+// intermediates to float32 and leaves others live in the x87 stack, and it does
+// so ASYMMETRICALLY in two places that no tidy rewrite would guess:
+//
+//   * `sx` is stored to f32 while `sy` stays extended;
+//   * `rowSin` is stored to f32 while `rowCos` stays extended.
+//
+// The reciprocal is FDIVR at 0x004162c0, which is what proves `1.0f / denom`
+// rather than the other ordering — the trap shared/fp/x87.mjs exists for.
+// The two outputs are a 64-bit truncation whose LOW 32 BITS are then masked to
+// 24: `Math.trunc(x) & 0xffffff` is only the same thing while the value fits in
+// int32, so the wider form is used here.
+// EVIDENCE: work/re/FORMULAS.md S2-G1, ranges 0x4161b1-0x4162fb
+export function createSimulcraRevealGrid(animationRow) {
+  const t = Number(animationRow) || 0;
+  const f32 = Math.fround;
+  const K = 524288;
+  const MILLI = 0.0010000000474974513;      // the f32 0.001 the routine loads
+
+  const a = 3 * Math.sin(0.012 * t + Math.sin(0.013 * t));
+  const ca = f32(Math.cos(a));
+  const sa = f32(Math.sin(a));
+  const center = f32(0.09 + 0.01 * Math.sin(0.12 * t));
+  const ox = f32(6 * Math.sin(0.05 * t - Math.sin(0.02 * t)));
+  const oy = f32(6 * Math.cos(0.063 * t - Math.sin(0.026 * t)));
+  const sx = f32(1 + 0.9 * Math.sin(0.09 * t));
+  const sy = 1 + 0.9 * Math.sin(0.07 * t);          // x87, deliberately NOT f32
+  const low24 = (x) => {
+    if (!Number.isFinite(x)) return 0;
+    return Number(BigInt.asUintN(32, BigInt(Math.trunc(x))) & 0xffffffn);
+  };
+
+  const grid = new Int32Array(41 * 26 * 3);
+  let at = 0;
+  for (let r = -13; r <= 12; r += 1) {
+    const R = r * 1.2 + oy;
+    const rowSq = f32(R * R * sy);
+    const rowSin = f32(R * sa);
+    const rowCos = R * ca;                          // x87, deliberately NOT f32
+    for (let c = -20; c <= 20; c += 1) {
+      const C = c + ox;
+      const q = 1.0 / (MILLI * (C * C * sx + rowSq) + center);
+      grid[at] = low24(K * q * (C * ca - rowSin));
+      grid[at + 1] = low24(K * q * (C * sa + rowCos));
+      grid[at + 2] = 0;
+      at += 3;
+    }
+  }
+  return grid;
+}
+
 // S2-05. Orders > 9 only.
 export function simulcraZControl(globalRow) {
   return mapClamped(Number(globalRow) || 0, 606, 848, 255, -616);
@@ -363,7 +418,12 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
   if (options.warp !== false) {
       const threshold = simulcraRevealThreshold(globalRow);
     if (threshold < 260) {
-      const grid = createSimulcraWarpGridProvisional(animationRow);
+      // S2-G1, the native generator. `grid: 'provisional'` keeps the old one
+      // reachable so section02-probe.mjs can measure the difference rather than
+      // assert it.
+      const grid = options.grid === 'provisional'
+        ? createSimulcraWarpGridProvisional(animationRow)
+        : createSimulcraRevealGrid(animationRow);
       const revealMask = warpSimulcraMaskNative(grid);
       applyByteMaskThresholdNative(rgba, revealMask, threshold);
       revealMaskThreshold = threshold;

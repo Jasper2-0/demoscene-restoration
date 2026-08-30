@@ -146,3 +146,39 @@ capture.
   S2-G1 is still provisional and the whole frame's base content depends on it.
   **S2-G1 is now the only remaining Section 02 blocker**, and it is the one that
   needs `FUN_004161ab`'s x87 recovered rather than approximated.
+
+## #5 — 2026-08-30 — section 02: adopt S2-G1, and rule it out as the blocker
+
+* **Target**: `ADOPTION.md` had called S2-G1 the remaining Section 02 blocker —
+  "its u/v translation still lacks an original-output oracle for the x87/f32
+  boundaries" — with orders 10+ sitting at 7.18 % identical.
+
+* **Evidence chain**: S2-G1 is byte-confirmed (`FUN_004161ab`, ranges
+  `0x4161b1`–`0x4162fb`), including the two asymmetries a tidy rewrite would
+  never guess: `sx` is stored to f32 while `sy` stays extended, and `rowSin` is
+  stored to f32 while `rowCos` stays extended. `FDIVR` at `0x004162c0` fixes the
+  reciprocal direction.
+
+* **Landed**: `createSimulcraRevealGrid`, faithful to those boundaries and to the
+  64-bit truncation (`Math.trunc(x) & 0xffffff` is only equivalent while the
+  value fits in int32). The provisional generator stays reachable behind
+  `grid: 'provisional'` so the difference can be measured rather than asserted.
+
+* **Verdict**: **no pixel changed.** Against the provisional generator the native
+  one differs by **at most 3 units out of 2²⁴** — 562/3198 components at T=12,
+  1450 at T=50, 933 at T=120, max |Δ| 3 — which the warp raster's 8-bit output
+  quantises away entirely. Frame scores are identical to four decimals.
+
+* **So S2-G1 was NOT the blocker**, and the entry that named it was wrong. The
+  x87/f32 boundaries are real and now correctly implemented; they were simply
+  never worth a pixel. Adopting it is still right — the port now executes the
+  recovered routine instead of an approximation — but it buys correctness of
+  form, not of output.
+
+* **Surfaced — what the orders-10+ residual is NOT.** Ruled out this iteration:
+  the reveal grid (≤3 units, no pixel), the warp texture (the built-in table is
+  *exactly* P-02, `trunc32((cos(y·2π/256+π)+1)(cos(x·2π/256+π)+1)·56+16)`), and
+  the base picture (its decoded RGBA is hash-gated). What remains: the
+  provisional particle driver's coordinates, S2-G2's own accuracy, and the
+  rounding in the inversion blend. The next iteration should bisect those by
+  rendering with each disabled, the way the inversion pass was isolated in #4.

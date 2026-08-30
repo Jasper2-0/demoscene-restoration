@@ -96,8 +96,8 @@ const CLOCKS = [
   ['both collapsed to G (previous behaviour)', (g) => ({ animationRow: g.moduleSeconds * RPS })],
   ['G for thresholds, T for the driver + grid',
     (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS })],
-  ['separated, WITHOUT the order-10 inversion',
-    (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS, inversion: false })],
+  ['separated, PROVISIONAL reveal grid',
+    (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS, grid: 'provisional' })],
 ];
 const results = new Map(CLOCKS.map(([name]) => [name, []]));
 try {
