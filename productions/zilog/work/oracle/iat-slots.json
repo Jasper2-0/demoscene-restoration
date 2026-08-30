@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "image": {
+    "base": "0x400000",
+    "relocsStripped": true
+  },
+  "importTable": {
+    "descriptors": [
+      {
+        "dll": "KERNEL32.DLL",
+        "originalFirstThunk": "0x0",
+        "firstThunk": "0x1d000"
+      },
+      {
+        "dll": "MSVCRT.dll",
+        "originalFirstThunk": "0x0",
+        "firstThunk": "0x1d028"
+      },
+      {
+        "dll": "USER32.dll",
+        "originalFirstThunk": "0x0",
+        "firstThunk": "0x1d078"
+      },
+      {
+        "dll": "WINMM.dll",
+        "originalFirstThunk": "0x0",
+        "firstThunk": "0x1d0d8"
+      }
+    ],
+    "originalFirstThunkAllZero": true,
+    "note": "OriginalFirstThunk is 0 for every DLL — a UPX-rebuilt table. The loader overwrites FirstThunk in place with resolved addresses, so at DllMain time no name array survives and a BY-NAME import patch cannot find anything. That is why the stub patches by address."
+  },
+  "slots": [
+    {
+      "dll": "USER32.dll",
+      "fn": "DialogBoxParamA",
+      "role": "patched: forced to 1 so main() proceeds without the setup dialog",
+      "slot": "0x0041d0b8",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x00401183"
+      ]
+    },
+    {
+      "dll": "KERNEL32.DLL",
+      "fn": "LoadLibraryA",
+      "role": "patched: returns a sentinel for \"ddraw.dll\"",
+      "slot": "0x0041d014",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x004053d9"
+      ]
+    },
+    {
+      "dll": "KERNEL32.DLL",
+      "fn": "GetProcAddress",
+      "role": "patched: returns the synthetic DirectDrawCreate for that sentinel",
+      "slot": "0x0041d018",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x004053fd"
+      ]
+    },
+    {
+      "dll": "KERNEL32.DLL",
+      "fn": "FreeLibrary",
+      "role": "patched: swallows the sentinel",
+      "slot": "0x0041d00c",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x00405e10"
+      ]
+    },
+    {
+      "dll": "KERNEL32.DLL",
+      "fn": "GetTickCount",
+      "role": "observed only: dead for the show (clock-sites.json)",
+      "slot": "0x0041d020",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x00401846"
+      ]
+    },
+    {
+      "dll": "WINMM.dll",
+      "fn": "waveOutGetPosition",
+      "role": "served by the stub itself, not patched",
+      "slot": "0x0041d0ec",
+      "callSiteCount": 1,
+      "callSites": [
+        "0x004077c5"
+      ]
+    }
+  ]
+}

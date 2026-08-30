@@ -148,6 +148,23 @@
       "timeoutMs": 30000
     },
     {
+      "name": "iat-slots",
+      "note": "The IAT slots the stub patches, derived TWICE \u2014 from the PE import descriptors and from the disassembly CALL operands \u2014 with the run failing if they disagree. Patching by address rather than by name is forced, not preferred: the UPX-rebuilt import table has OriginalFirstThunk 0 for all four DLLs, so the loader overwrites FirstThunk in place and no name array survives to DllMain. Safe because the image is RELOCS_STRIPPED with no .reloc and is therefore always at 0x400000, which this gate asserts.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/oracle/extract-iat-slots.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_IAT_SLOTS_SABOTAGE": [
+          "slot",
+          "missing",
+          "callsites"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "oracle-injection",
       "note": "Can our code run inside zilog before main()? Asserts three independent facts: Wine loads the app-directory WINMM.dll NATIVE (it prefers builtin by default and says so in +loaddll while dropping no marker), its DllMain runs, and waveOutGetPosition is reached. The whole framebuffer-oracle design rests on all three.",
       "cmd": [

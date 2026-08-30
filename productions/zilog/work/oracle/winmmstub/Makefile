@@ -14,7 +14,7 @@ LDFLAGS = -shared -Wl,--kill-at -Wl,--enable-stdcall-fixup -lkernel32
 
 all: winmm.dll
 
-winmm.dll: winmmmark.c
+winmm.dll: winmmstub.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDFLAGS)
 
 clean:
