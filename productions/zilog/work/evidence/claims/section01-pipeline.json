@@ -126,13 +126,13 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showOpening",
       "mode": "authentic",
-      "sha256": "9c738e2a282852845b44ee423ff41c1fb0f899c84258e51461f2a3574977d1e2"
+      "sha256": "cac933f8d1d1b7b5117e1d5ce0a9d2ed19eed2b6e2f57dde148f63eaa2819540"
     },
     {
       "path": "productions/zilog/web/js/main.js",
       "symbol": "animateStatus",
       "mode": "authentic",
-      "sha256": "9c738e2a282852845b44ee423ff41c1fb0f899c84258e51461f2a3574977d1e2"
+      "sha256": "cac933f8d1d1b7b5117e1d5ce0a9d2ed19eed2b6e2f57dde148f63eaa2819540"
     }
   ],
   "tests": [

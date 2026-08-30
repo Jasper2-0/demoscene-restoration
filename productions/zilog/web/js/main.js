@@ -28,7 +28,10 @@ const headless = params.has('frame') || params.get('inspect') === '1';
 // COMPARISON ONLY. Nothing but the adapter's captureStart reads this, so
 // playback cannot be affected by getting it wrong. Zero until the capture is
 // aligned -- prod.json captures[0].alignmentOffsetMs is still null.
-const CAPTURE_OFFSET_SECONDS = Number(params.get('capoff') ?? 0) / 1000;
+// COMPARISON ONLY. Nothing but the adapter's captureStart reads this, so
+// playback cannot be affected by getting it wrong. 60 ms is the MEASURED median
+// (prod.json captures[0]); ?capoff= overrides it for re-measuring without an edit.
+const CAPTURE_OFFSET_SECONDS = Number(params.get('capoff') ?? 60) / 1000;
 
 if (headless) document.documentElement.classList.add('headless');
 

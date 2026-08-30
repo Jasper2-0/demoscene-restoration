@@ -333,3 +333,45 @@ capture.
   only while `speed` is constant. There is no effect-F in orders 0-13, the
   ported range, so it holds; extending past section 02 needs the count
   accumulated during playback instead. Recorded in the function's own comment.
+
+## #10 — 2026-08-30 — align, sweep, measure noise, bless
+
+* **Target**: close Phase 3 — the capture had never been aligned, zilog had
+  never been swept, and there was no baseline to rule against.
+
+* **Alignment**: `work/tools/align-capture.mjs` correlates 100 Hz energy
+  envelopes of the capture against our own rendered `ana.xm`. **6/6 windows
+  correlate 0.84–0.97**, which also settles that this capture is of the module
+  we port. It is a LINE, not a constant: lag rises monotonically 30 ms at 20 s
+  to 70 ms at 170 s, drift 0.2571 ms/s, R² 0.961 — a 0.026 % rate difference.
+  `alignmentOffsetMs = 60` is the median, recorded for coarse seeking, with the
+  fit in the capture note.
+
+* **First sweep**: 23 samples over 2 parts, median r 0.9203, median RMSE 21.35.
+
+  | part | samples | median r | ceiling | headroom |
+  |---|--:|--:|--:|--:|
+  | section-02 | 15 | 0.944 | 0.997 | −0.053 |
+  | section-01 | 8 | 0.920 | 0.928 | **−0.007** |
+
+  **Section 01 is AT its ceiling.** The 576×360@30 capture cannot resolve a
+  finer difference, and the same section measures 99.68 % bit-identical against
+  the executable's own framebuffer. That is the ceiling doctrine in one line:
+  rank by headroom, never by raw score.
+
+* **Noise**: two full step-2 sweeps of the same tree differed by **exactly
+  0.00000** in every per-part and global metric — the adapter's `render()` is a
+  pure function and Canvas 2D has no GL nondeterminism. `verify.noise` records
+  0.002/0.002/0.2/0.5, which is that zero plus margin for a different host, and
+  says so.
+
+* **Landed**: the baseline, blessed after a green gate run, plus three gates —
+  `verdict` (sabotage `regress` seen to exit 1), `disagree --strict`, and
+  `plan-identity`. 13 fast gates, all green.
+
+* **Surfaced**: the sweep raised one issue on its own —
+  **section-02 r ranges −0.68 … 1.00**, worst at local 17.6 s. A NEGATIVE
+  correlation at one instant inside a part that medians 0.944 is a timing
+  boundary, and the obvious candidate is the order-10 inversion switching on at
+  a different instant than the original. That is the next fix-loop target, and
+  it is the first defect the capture found that the oracle had not.

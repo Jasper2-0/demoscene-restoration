@@ -165,6 +165,42 @@
       "timeoutMs": 30000
     },
     {
+      "name": "verdict",
+      "note": "The sweep against the blessed baseline. Thresholds are prod.json verify.noise, MEASURED for zilog: two full step-2 sweeps of the same tree differed by exactly 0.00000 everywhere, which follows from the adapter's render() being a pure function and from Canvas 2D having no GL nondeterminism.",
+      "cmd": [
+        "node",
+        "tools/inspect/verdict.mjs",
+        "zilog"
+      ],
+      "sabotage": {
+        "VERDICT_SABOTAGE": [
+          "regress"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "disagree",
+      "note": "The metric-conflict shapes (COLOR / INSTRUMENT / LEVEL-SPLIT), strict. r and RMSE answer different questions and disagreeing usefully is the point; disagreeing in these particular shapes is a defect.",
+      "cmd": [
+        "node",
+        "tools/inspect/disagree.mjs",
+        "zilog",
+        "--strict"
+      ],
+      "timeoutMs": 120000
+    },
+    {
+      "name": "plan-identity",
+      "note": "The sweep's sample plan must be the one the baseline was blessed against; a reordered or resized plan is a different instrument, not a better score.",
+      "cmd": [
+        "node",
+        "tools/inspect/plan-identity.mjs",
+        "zilog"
+      ],
+      "timeoutMs": 120000
+    },
+    {
       "name": "section01-fidelity",
       "note": "Section 01 against the ORIGINAL's own framebuffer, exact RGB bytes. The floor (0.995) is MEASURED, not chosen: the first full comparison gave a cue-0 lit median of 0.9968 over 40 frames. Scoped to LIT, CUE-0 frames because a blank frame matches a blank frame perfectly, and because cue 2/3 are frame-rate dependent (S1-11's horizontal span decrements per RENDERED frame and the original had no frame limiter). Exits 77 without a golden set, which is not committed.",
       "cmd": [

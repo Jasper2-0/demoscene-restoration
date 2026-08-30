@@ -83,8 +83,9 @@
       "path": "productions/zilog/work/reference/zilog_ref.mkv",
       "format": "bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio",
       "sha256": "1c08645c7228a19d10df4f63e278302ea15a564a98e29cd2f650ab3e8e7c2ac7",
-      "alignmentOffsetMs": null,
-      "note": "pinned capture candidate linked by Demozoo; audio alignment pending"
+      "alignmentOffsetMs": 60,
+      "note": "Pinned capture, audio-aligned 2026-08-30 with work/tools/align-capture.mjs. ALIGNMENT IS ESTABLISHED: 6/6 windows correlate 0.84-0.97 against our own rendered ana.xm, which also settles that this capture is of the module we port. IT IS A LINE, NOT A CONSTANT: lag rises monotonically 30 ms at 20 s to 70 ms at 170 s, drift 0.2571 ms/s, R2 0.961 \u2014 a 0.026% rate difference. alignmentOffsetMs = 60 is the MEDIAN and is for coarse seeking only; anything needing better than ~20 ms should use the line. captureFps 30 matters because tools/inspect/plan.mjs skips frame-grid snapping when it is absent, and an unsnapped sample compares a render against a frame up to a whole period away. NOTE this upload tops out at 576x360@30, verified as the maximum YouTube holds for it; a 1440x1080@60 capture of the same production exists at youtube 9sB5JUU1u8Q and has NOT been adopted because its title dates it 1999 (the DOS release) while this one says win32, and the port is built from the Win32 binary.",
+      "captureFps": 30
     }
   ],
   "status": {
@@ -111,5 +112,14 @@
     "frames": "work/verify/oracle/",
     "framesNote": "not committed; reproducible from record-frames.sh, which is determinism-gated. Same policy as state-of-mind's golden set.",
     "format": "320x200 little-endian 0x00RRGGBB. THE HIGH BYTE IS PADDING, NOT ALPHA, and is left zero -- decode bgr0 or every pixel reads as transparent."
+  },
+  "verify": {
+    "noise": {
+      "globalR": 0.002,
+      "partR": 0.002,
+      "globalRmse": 0.2,
+      "partRmse": 0.5,
+      "note": "MEASURED 2026-08-30 across two full step-2 sweeps of the same tree: every per-part and global delta was EXACTLY 0.00000, in r and in RMSE. That follows from the adapter's render() being a pure function \u2014 it rebuilds the player per call \u2014 and from there being no GL nondeterminism in a Canvas 2D port. The thresholds above are NOT the measurement: they are that zero plus margin for a different host, Chrome build or capture decode, and they are already an order tighter than the tool's conservative defaults (0.005/0.02/0.5/1.5). Tighten them if a second machine also measures zero; never loosen them to make a red run green."
+    }
   }
 }
