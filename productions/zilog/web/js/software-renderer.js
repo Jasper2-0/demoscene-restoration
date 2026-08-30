@@ -11,7 +11,7 @@ const SUBPIXEL_ONE = 0x100;
 
 // FUN_00404b80 builds this table once at startup. The point routines sample it
 // as a 256×256 texture, with a 1.17 vertical correction for the 320×200 mode.
-const POINT_FALLOFF = (() => {
+export const POINT_FALLOFF = (() => {
   const table = new Uint8Array(256 * 256);
   let at = 0;
   for (let y = -128; y < 128; y += 1) {
@@ -180,6 +180,85 @@ export function drawNativeColourSprite(
       xSample += step;
     }
     ySample += step;
+  }
+  return true;
+}
+
+// FUN_00414ec2: the SECTION 02 point sprite, contained and clipped paths.
+//
+// Not the same routine as drawNativeColourSprite above (FUN_00415702, section
+// 01 mode 9). This one takes a single `inverse` byte rather than a packed
+// colour, samples a caller-supplied 256x256 point table, and has a real
+// two-path structure: a fast fully-contained loop, and a clipped path whose
+// four edge recurrences are recorded as S2-PC in work/re/FORMULAS.md and gated
+// by work/re/extract-section02-sprite-clip-evidence.mjs (106 pinned sites).
+//
+// THREE THINGS HERE ARE NOT WHAT A CLAMPED-RECTANGLE PORT WOULD DO, and each is
+// in the executable rather than inferred:
+//   1. the rejection tests are asymmetric -- the left edge rejects on `< 0`
+//      (JL, 0x41508d) but the bottom edge on `<= 0` (JLE, 0x4150a8), so a
+//      sprite whose bottom edge lands exactly on y=0 is dropped while one whose
+//      right edge lands on x=0 is drawn;
+//   2. both far-edge clamps GAIN a pixel -- tested `>= 319`/`>= 199` but
+//      clamped to `320-x0`/`200-y0`;
+//   3. the column floor of 2 is applied AFTER clipping, so a sprite clipped to
+//      a single column still draws two.
+// EVIDENCE: see work/re/section02-sprite-clip-evidence.json
+export function drawNativePointSprite(
+  rgba, width, height, xFixed, yFixed, rFixed, inverse, pointTable,
+) {
+  if ((inverse & 0xff) === 255) return false;      // 0x00414eda: CMP AL,0xff
+  if (rFixed <= 0) return false;
+  const step = Math.trunc(0x01000000 / (2 * rFixed));
+  const xi = xFixed >> 8, yi = yFixed >> 8, ri = rFixed >> 8;
+  const gain = 255 - (inverse & 0xff);
+
+  let x0, y0, columns, rows, uBias = 0, vBias = 0;
+  const contained = (xi - ri) >= 0 && (xi + ri) < 319
+                 && (yi - ri) >= 0 && (yi + ri) < 199;
+  if (contained) {
+    x0 = xi - ri; y0 = yi - ri; columns = 2 * ri; rows = 2 * ri;
+  } else {
+    // S2-PC-01. Note offTop uses <= 0 where offLeft uses < 0.
+    if ((xi - ri) >= 319) return false;
+    if ((xi + ri) < 0) return false;
+    if ((yi - ri) >= 199) return false;
+    if ((yi + ri) <= 0) return false;
+    x0 = xi - ri; y0 = yi - ri; columns = 2 * ri; rows = 2 * ri;
+    if (x0 < 0) { columns += x0; uBias = Math.trunc(-x0 * step); x0 = 0; }   // S2-PC-03
+    if (x0 + columns >= 319) columns = 320 - x0;                             // S2-PC-04
+    if (y0 < 0) { rows += y0; vBias = Math.trunc(-y0 * step); y0 = 0; }      // S2-PC-05
+    if (y0 + rows >= 199) rows = 200 - y0;                                   // S2-PC-06
+    columns = Math.max(columns, 2);                                          // S2-PC-07
+    rows = Math.min(Math.max(rows, 2), 250);
+  }
+  if (columns <= 0 || rows <= 0) return false;
+
+  // S2-PC-08. The +0x6400 the executable adds here is inert (100*256, masked
+  // immediately by 0xff), so it is not reproduced.
+  const u0 = uBias + ((((127 - (xFixed & 0xff)) + (rFixed & 0xff)) * step) >>> 8);
+  const v0 = vBias + ((((127 - (yFixed & 0xff)) + (rFixed & 0xff)) * step) >>> 8);
+
+  let v = v0;
+  for (let row = 0; row < rows; row += 1) {
+    const py = y0 + row;
+    let u = u0;
+    for (let column = 0; column < columns; column += 1) {
+      const px = x0 + column;
+      if (px >= 0 && px < width && py >= 0 && py < height) {
+        const q = pointTable[((v >>> 8) & 0xff) * 256 + ((u >>> 8) & 0xff)];
+        if (q !== 0) {
+          // mulInv[inverse, 255-q] = floor((255-inverse)*q/256), saturating.
+          const add = Math.trunc(gain * q / 256);
+          const at = (py * width + px) * 4;
+          rgba[at] = Math.min(255, rgba[at] + add);
+          rgba[at + 1] = Math.min(255, rgba[at + 1] + add);
+          rgba[at + 2] = Math.min(255, rgba[at + 2] + add);
+        }
+      }
+      u += step;
+    }
+    v += step;
   }
   return true;
 }

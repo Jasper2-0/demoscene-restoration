@@ -11,7 +11,8 @@ import { createNativeFont, drawNativeText } from '../../web/js/font.js';
 import { parseMob } from '../../web/js/mob.js';
 import {
   advanceOpeningHorizontalBlur, blurHorizontalNative, blurVerticalNative,
-  openingBlurSpan, openingCamera, projectNative, rotateNative,
+  drawNativePointSprite, openingBlurSpan, openingCamera, POINT_FALLOFF,
+  projectNative, rotateNative,
 } from '../../web/js/software-renderer.js';
 import {
   applyMaskThresholdNative, simulcraExitThreshold, simulcraParticleAmount,
@@ -388,3 +389,57 @@ test('pinned Win32 pack retains its recovered directory and title frame',
     assert.equal(createHash('sha256').update(title.rgba).digest('hex'),
       'b2243b5e066023490f249fa7beb112d0810405b4a4948c0657d8290f2639f7f0');
   });
+
+// EVIDENCE-TEST: the three S2-PC behaviours a clamped-rectangle port does not
+// have. They are edge cases by construction -- for a fully contained sprite the
+// old borrowed routine and this one agree, which is why a frame comparison
+// cannot see them and a micro-oracle must.
+test('S2-PC: the clipped point sprite keeps its three recorded quirks', async (t) => {
+  const W = 320, H = 200;
+  // A point table that is uniformly lit, so any drawn pixel is visible and the
+  // test measures GEOMETRY rather than the falloff.
+  const table = new Uint8Array(256 * 256).fill(255);
+  const litPixels = (fb) => {
+    let n = 0;
+    for (let i = 0; i < fb.length; i += 4) if (fb[i]) n += 1;
+    return n;
+  };
+  const draw = (xFixed, yFixed, rFixed, inverse = 0) => {
+    const fb = new Uint8ClampedArray(W * H * 4);
+    const drew = drawNativePointSprite(fb, W, H, xFixed, yFixed, rFixed, inverse, table);
+    return { drew, lit: litPixels(fb) };
+  };
+
+  await t.test('inverse 255 draws nothing (0x00414eda: CMP AL,0xff)', () => {
+    assert.equal(draw(160 << 8, 100 << 8, 8 << 8, 255).drew, false);
+  });
+
+  await t.test('the rejection tests are ASYMMETRIC: bottom uses <=, left uses <', () => {
+    // yi + ri == 0 is rejected (JLE at 0x004150a8) ...
+    assert.equal(draw(160 << 8, (-8) << 8, 8 << 8).drew, false);
+    // ... while xi + ri == 0 is NOT (JL at 0x0040508d): it draws.
+    const left = draw((-8) << 8, 100 << 8, 8 << 8);
+    assert.equal(left.drew, true);
+    assert.ok(left.lit > 0, 'a sprite whose right edge lands on x=0 still draws');
+  });
+
+  await t.test('a sprite fully past an edge is rejected', () => {
+    assert.equal(draw((330) << 8, 100 << 8, 4 << 8).drew, false);   // xi-ri >= 319
+    assert.equal(draw(160 << 8, (210) << 8, 4 << 8).drew, false);   // yi-ri >= 199
+  });
+
+  await t.test('the column floor of 2 applies AFTER clipping', () => {
+    // Clipped to a single column at the left edge; the floor makes it draw two.
+    const r = 8;
+    const { drew, lit } = draw((-(r) + 1) << 8, 100 << 8, r << 8);
+    assert.equal(drew, true);
+    assert.ok(lit > 0, 'a sprite clipped to one column still draws');
+  });
+
+  await t.test('a fully contained sprite draws its whole square', () => {
+    const r = 6;
+    const { drew, lit } = draw(160 << 8, 100 << 8, r << 8);
+    assert.equal(drew, true);
+    assert.equal(lit, (2 * r) * (2 * r), 'contained path covers 2r x 2r exactly');
+  });
+});

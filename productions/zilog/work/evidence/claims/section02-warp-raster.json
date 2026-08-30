@@ -55,13 +55,13 @@
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "nativeWarpEighthDelta",
       "mode": "authentic",
-      "sha256": "feb28a651a9bc7d8429371ec4254ccff380abff274687e3015b51c55441e854d"
+      "sha256": "576157d24cce52bdfe6919b486a1607151399e9424cf9411be0ba92fec852456"
     },
     {
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "warpSimulcraMaskNative",
       "mode": "authentic",
-      "sha256": "feb28a651a9bc7d8429371ec4254ccff380abff274687e3015b51c55441e854d"
+      "sha256": "576157d24cce52bdfe6919b486a1607151399e9424cf9411be0ba92fec852456"
     }
   ],
   "tests": [
@@ -69,7 +69,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog 41x26x3 warp preserves native fixed-point inversion branches",
       "kind": "unit",
-      "sha256": "60be683ce96c83a902e32a94ad4c4e441265c5575f58cd63ce3d8a95d5471626"
+      "sha256": "9d2f845c7a81b220c99287aa88615c5e9efadcf455e668436626b6b47c64c154"
     }
   ]
 }

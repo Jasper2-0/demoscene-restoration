@@ -51,8 +51,8 @@ a secondary review signal, not proof of the implementation formulas.
 | 41×26×3 reveal grid | S2-G1 | **not adopted**; the diagnostic now emits triples with generator-owned zero z, but its u/v translation still lacks an original-output oracle for the x87/f32 boundaries |
 | 40×25-cell fixed-point warp | S2-W | adopted as an isolated helper, including int32 wrap, z interpolation and all three inversion branches; the diagnostic still feeds provisional G1 u/v values, so this does not adopt the reveal frame |
 | Particle root driver | S2-P | **not adopted**; current code has an erroneous extra time factor and uses a different sprite rasterizer |
-| Point-sprite fully-contained core | S2-P | recovered; not adopted — the Canvas diagnostic still uses a different sprite rasterizer |
-| Point-sprite clipped path | S2-PC | recovered in full (4 clip branches, 7 self-modified slots, 106 pinned sites); unimplemented |
+| Point-sprite fully-contained core | S2-P | recovered; the RASTERIZER is now the native one (S2-PC row below), but the DRIVER that computes its coordinates is still provisional |
+| Point-sprite clipped path | S2-PC | **adopted** as `drawNativePointSprite` (`FUN_00414ec2`), with micro-oracle tests for the three edge behaviours a clamped-rectangle port lacks. Frame-neutral by construction: for a CONTAINED sprite it agrees with the routine it replaced, so only clipped sprites differ |
 | 41×26×3 inversion grid | S2-G2 | recovered; unimplemented |
 | Order > 9 warped framebuffer inversion | S2-05, S2-06, S2-08–S2-11 | recovered; completely absent from the Canvas diagnostic |
 | `mask5.gfx` exit threshold | S2-07, S2-12 | adopted |

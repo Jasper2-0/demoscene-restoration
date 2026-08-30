@@ -79,3 +79,37 @@ capture.
   record which one `FUN_004161ab` reads, so T was chosen here to match the
   driver; that is a placement, not a finding, and it should be settled from the
   instruction stream when S2-G1 is recovered.
+
+## #3 — 2026-08-30 — section 02: adopt S2-PC, and find out why frames cannot see it
+
+* **Target**: `ADOPTION.md` listed S2-PC as "recovered in full … unimplemented".
+  Section 02 baseline 64.69 % identical / r 0.9731.
+
+* **Evidence chain**: S2-PC is byte-confirmed across 106 pinned instruction
+  sites (`section02-sprite-clip-evidence.json`), gated by `ddraw`-independent
+  static extraction. The particle driver was calling `drawNativeColourSprite`,
+  which is `FUN_00415702` — **section 01's mode-9 sprite, a different routine**.
+  S2-P calls `FUN_00414ec2`, which takes 24.8 fixed coordinates, a single
+  `inverse` byte and the point table.
+
+* **Landed**: `drawNativePointSprite` in `software-renderer.js`, implementing
+  `FUN_00414ec2` with both paths, and the particle driver now calls it.
+
+* **Verdict**: **frame-neutral, and that is a prediction confirmed rather than a
+  disappointment.** Identical 64.69 %, r 0.9731 — unchanged to four decimals.
+  The S2-PC recovery said the interior was probably already equivalent and that
+  the differences are the three edge behaviours; the measurement agrees, because
+  in these frames almost every particle is fully contained. A frame comparison
+  structurally cannot see this change.
+
+* **So it is gated by micro-oracles instead**, which is what METHOD.md asks for
+  when the observable is finer than a picture: five assertions in
+  `formats.test.mjs` covering the asymmetric rejection (`yi+ri <= 0` rejected
+  while `xi+ri == 0` draws), full-past-edge rejection, the post-clip column
+  floor of 2, `inverse == 255` drawing nothing, and the contained path covering
+  exactly 2r x 2r. Gate `pack-and-gfx-formats`, sabotage re-verified.
+
+* **Surfaced**: the DRIVER is still provisional — S2-P's coordinate expressions
+  and their x87 float-store boundaries are unadopted, so the rasterizer is now
+  native while its inputs are not. That is the next unit, and #1 established it
+  has to move as one.

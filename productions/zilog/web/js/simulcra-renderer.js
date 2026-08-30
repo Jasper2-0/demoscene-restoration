@@ -1,5 +1,5 @@
 import { drawNativeText } from './font.js';
-import { drawNativeColourSprite } from './software-renderer.js';
+import { drawNativePointSprite, POINT_FALLOFF } from './software-renderer.js';
 
 // PROVISIONAL DIAGNOSTIC. work/re/PIPELINE.md records the byte-confirmed native
 // section. The code below predates that audit and is known not to be native:
@@ -234,18 +234,15 @@ export function drawSimulcraParticlesProvisional(rgba, animationRow, amount) {
       const x = Math.sin((time * 0.02 + horizontalPhase)
           - Math.cos(theta - time * 0.01)) * 60
         + Math.cos(theta) * radial * radial * time * 0.01 + 160;
-      // drawNativeColourSprite takes a PACKED one's-complement 0x00RRGGBB and
-      // computes `255 - byte` per channel, so the byte to pass is `inverse`
-      // itself: that reproduces the native contribution scale (255 - inverse),
-      // which is what S2-P's mulInv row selector means. An ARRAY was passed here
-      // before, and `[a,b,c] >>> 16` is 0 -- so every particle rendered full
-      // white regardless of its intensity. This is still NOT the native
-      // rasterizer (S2-PC is recovered and unadopted, ADOPTION.md); it is only
-      // no longer a silently wrong picture.
-      const packedComplement = (inverseIntensity << 16)
-        | (inverseIntensity << 8) | inverseIntensity;
-      if (inverseIntensity !== 255 && drawNativeColourSprite(
-        rgba, DEFAULT_WIDTH, DEFAULT_HEIGHT, x, y, radius, packedComplement,
+      // S2-P calls FUN_00414ec2, NOT the section-01 colour sprite
+      // (FUN_00415702) this used to borrow. That routine takes 24.8 fixed
+      // coordinates, a single `inverse` byte and the point table, and it has a
+      // real clipped path -- the four edge recurrences recorded as S2-PC.
+      // drawNativePointSprite implements it.
+      if (drawNativePointSprite(
+        rgba, DEFAULT_WIDTH, DEFAULT_HEIGHT,
+        Math.trunc(x * 256), Math.trunc(y * 256), Math.trunc(radius * 256),
+        inverseIntensity, POINT_FALLOFF,
       )) sprites += 1;
       theta = Math.fround(theta + 0.06);
     }
