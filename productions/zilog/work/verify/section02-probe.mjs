@@ -126,6 +126,12 @@ for (const [name, rows] of results) {
   // runs above it, so mixing the two halves hides whether that pass is right.
   const below = lit.filter((r) => r.order <= 9);
   const above = lit.filter((r) => r.order > 9);
+  // Above order 10, zControl selects entirely different z branches: positive
+  // writes trunc(zControl*65536) so the sampled z byte is nonzero (the MIXED
+  // branch), while negative leaves z at 0 and every cell takes the ALL-ZERO
+  // branch, mask = ~sourceByte. Splitting them says which branch is wrong.
+  const zPos = above.filter((r) => (r.moduleSeconds * RPS) < 676.8);
+  const zNeg = above.filter((r) => (r.moduleSeconds * RPS) >= 676.8);
   const line = (label, xs) => xs.length
     ? `    ${label.padEnd(22)} ${String(xs.length).padStart(2)} frames   identical `
       + `${(med(xs.map((r) => r.identical)) * 100).toFixed(2)}%   r ${med(xs.map((r) => r.r)).toFixed(4)}`
@@ -134,6 +140,8 @@ for (const [name, rows] of results) {
   console.log(line('all lit', lit));
   console.log(line('orders 5-9', below));
   console.log(line('orders 10+ (inversion)', above));
+  console.log(line('  10+, zControl > 0', zPos));
+  console.log(line('  10+, zControl <= 0', zNeg));
 }
 console.log('\n  (the Section 02 renderer is still partly provisional — low is expected.');
 console.log('   Split at order 10 because the inversion pass only runs above it, and');

@@ -509,3 +509,46 @@ capture.
   structure, wrong values, which is the signature of the inversion path rather
   than of geometry. S2-G2's grid and the S2-09 four-corner classification are
   the two things in it not yet measured against the original in isolation.
+
+## #14 — 2026-08-30 — narrow the orders-10+ residual to S2-G2's grid VALUES
+
+* **Target**: after #13, Section 02 below order 10 is 99.15 % identical and
+  everything left is above it — 14.70 % at r 0.9283. High structure, wrong
+  values.
+
+* **Split by z branch**, since `zControl`'s sign selects entirely different
+  paths (positive writes `trunc(zControl*65536)` so the sampled z byte is
+  nonzero, the MIXED branch; negative leaves z at 0 and every cell takes the
+  ALL-ZERO branch, `mask = ~sourceByte`):
+
+  | | frames | identical | r |
+  |---|--:|--:|--:|
+  | 10+, zControl > 0 | 6 | 13.56 % | 0.8761 |
+  | 10+, zControl ≤ 0 | 14 | 17.26 % | 0.9825 |
+
+  **Neither branch is clean**, so the fault is not in the branch selection.
+
+* **Ruled out this iteration, each read from the bytes rather than the ledger**
+  (S2-06 having already proved a row can be incomplete):
+  - the root guard is `CMP [0x0041f1d4],0x9 / JLE` — plain `order > 9`;
+  - the `clampMap` arguments pushed at `0x00401fe4`–`0x00401ff3` decode as
+    floats to exactly −616, 255, 848, 606, matching S2-05;
+  - S2-G2's four constants are as implemented: `[0x41d2d0]` = 0.1,
+    `[0x41d630]` = 524288.0, `[0x41d348]` = 0.0010000000474974513,
+    `[0x41d1c8]` = 1.0;
+  - the S2-10 blend re-derives correctly from G-07;
+  - the warp and the texture are exonerated by orders 5–9 scoring 99.15 % using
+    the same code with the reveal grid.
+
+* **Verdict**: no change landed; this is a measurement.
+
+* **Surfaced — and the next step needs a new instrument.** What is left is
+  S2-G2's grid VALUES: its x87/f32 boundaries, implemented from the ledger row
+  and never compared against the original's output. That is exactly the shape of
+  the S2-06 error. Comparing frames cannot separate it, so the grid itself has
+  to be dumped — and its pointer is a STACK LOCAL in `main` (`[ESP+0x80]` at
+  `0x00402001`), not a global, so the stub cannot read it the way it reads the
+  clock. Hooking `FUN_00416322`'s return, or capturing ESI at the call, is the
+  work required. state-of-mind's oracle README records the same conclusion
+  reached the same way: whole-frame diffing tells you a stage is wrong, never
+  which one.
