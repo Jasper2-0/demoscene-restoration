@@ -11,8 +11,9 @@ import { createNativeFont, drawNativeText } from '../../web/js/font.js';
 import { parseMob } from '../../web/js/mob.js';
 import {
   advanceOpeningHorizontalBlur, blurHorizontalNative, blurVerticalNative,
-  drawNativePointSprite, openingBlurSpan, openingCamera, POINT_FALLOFF,
-  projectNative, rotateNative,
+  drawNativeClippedGradientLine, drawNativeGradientLine, drawNativePointSprite,
+  NATIVE_LINE_CLIP, openingBlurSpan, openingCamera, POINT_FALLOFF,
+  projectedBounds, projectNative, rotateNative,
 } from '../../web/js/software-renderer.js';
 import {
   applyMaskThresholdNative, simulcraExitThreshold, simulcraParticleAmount,
@@ -442,4 +443,93 @@ test('S2-PC: the clipped point sprite keeps its three recorded quirks', async (t
     assert.equal(drew, true);
     assert.equal(lit, (2 * r) * (2 * r), 'contained path covers 2r x 2r exactly');
   });
+});
+
+// The line pair FUN_00413d11 / FUN_00413fdb. These assert the three properties
+// that a plausible-but-wrong port gets wrong: the intensity is a per-endpoint
+// GRADIENT and not a colour, each step writes TWO pixels, and the clip rectangle
+// is inset one pixel so the companion pixel never needs a bounds test.
+// EVIDENCE-TEST: zilog.line-primitive [PROVEN]
+test('S6-L: the gradient line fades between endpoints, antialiases, and clips', () => {
+  const F = 65536;
+  const at = (rgba, x, y) => rgba[(y * 320 + x) * 4];
+  const fresh = () => new Uint8ClampedArray(320 * 200 * 4);
+
+  // Argument 5 is a pair: AL lights endpoint 1, AH lights endpoint 2.
+  const leftLit = fresh();
+  drawNativeGradientLine(leftLit, 10 * F, 40 * F, 300 * F, 40 * F, 0x00ff);
+  const rightLit = fresh();
+  drawNativeGradientLine(rightLit, 10 * F, 40 * F, 300 * F, 40 * F, 0xff00);
+  assert.ok(at(leftLit, 20, 40) > at(leftLit, 290, 40),
+    'AL lights endpoint 1, so the line must fade towards the far end');
+  assert.ok(at(rightLit, 290, 40) > at(rightLit, 20, 40),
+    'AH lights endpoint 2, so the gradient must run the other way');
+  assert.equal(at(leftLit, 20, 40), at(rightLit, 290, 40),
+    'the two directions must be mirror images of one another');
+
+  // A line on an exact pixel row has zero sub-pixel fraction, so the companion
+  // pixel takes weight 0 and the row below is untouched. Off-row, it is not.
+  const onRow = fresh();
+  drawNativeGradientLine(onRow, 10 * F, 40 * F, 300 * F, 40 * F, 0xffff);
+  assert.ok(at(onRow, 150, 40) > 200, 'the line itself must be drawn');
+  // NOT zero. The blend table divides by 256, not 255, so screen(0,0) is
+  // 255 - ((255*255) >> 8) = 1. The original lifts the zero-weight companion
+  // pixel one unit off black, and the port must reproduce that floor.
+  assert.equal(at(onRow, 150, 41), 1,
+    'a zero-weight companion pixel takes the blend floor of 1, not 0');
+  const offRow = fresh();
+  drawNativeGradientLine(offRow, 10 * F, 40 * F + 0x8000, 300 * F, 40 * F + 0x8000, 0xffff);
+  assert.ok(at(offRow, 150, 41) > 0, 'a half-pixel offset must light the companion row');
+
+  // A zero intensity pair draws nothing at all, and so does a degenerate line.
+  const blank = fresh();
+  drawNativeGradientLine(blank, 10 * F, 40 * F, 300 * F, 40 * F, 0x0000);
+  drawNativeGradientLine(blank, 50 * F, 50 * F, 50 * F, 50 * F, 0xffff);
+  // The early-out is BEFORE any write, so unlike the companion pixel above
+  // these leave true zero rather than the blend floor.
+  assert.ok(blank.every((v) => v === 0),
+    'zero intensity and zero length return before writing, so no blend floor');
+
+  // Clipping is inset one pixel from the screen on every side.
+  assert.deepEqual(
+    { x0: NATIVE_LINE_CLIP.xMin / F, x1: NATIVE_LINE_CLIP.xMax / F,
+      y0: NATIVE_LINE_CLIP.yMin / F, y1: NATIVE_LINE_CLIP.yMax / F },
+    { x0: 1, x1: 318, y0: 1, y1: 198 },
+    'the clip rectangle is [1,318]x[1,198], one pixel in from 320x200',
+  );
+  const clipped = fresh();
+  drawNativeClippedGradientLine(clipped, -400 * F, 40 * F, 700 * F, 40 * F, 0xffff);
+  assert.equal(at(clipped, 0, 40), 0, 'column 0 is outside the clip rectangle');
+  assert.ok(at(clipped, 1, 40) > 0, 'column 1 is the first drawable column');
+  assert.equal(at(clipped, 319, 40), 0, 'column 319 is outside the clip rectangle');
+
+  // Screen blending saturates towards white rather than wrapping.
+  const twice = fresh();
+  for (let n = 0; n < 12; n += 1) {
+    drawNativeGradientLine(twice, 10 * F, 60 * F, 300 * F, 60 * F, 0xffff);
+  }
+  assert.ok(at(twice, 150, 60) >= at(onRow, 150, 60),
+    'repeated screen blending must never darken a pixel');
+  assert.ok(twice.every((v) => v <= 255), 'screen blending cannot exceed 255');
+});
+
+// FUN_0040d0f3. Section 06 frames the projected mesh, so a wrong box is a
+// plausible-looking rectangle rather than an obvious failure.
+// EVIDENCE-TEST: zilog.section06.bounds [PROVEN]
+test('S6-B: projected bounds clamp to the 320x200 viewport', () => {
+  const inside = Float32Array.from([
+    30, 40, 1, 120, 25, 1, 75, 160, 1,
+  ]);
+  assert.deepEqual(projectedBounds(inside), { minX: 30, maxX: 120, minY: 25, maxY: 160 });
+
+  // Points off every edge clamp to the inclusive viewport, not to the point.
+  const outside = Float32Array.from([
+    -50, -30, 1, 400, 260, 1, 160, 100, 1,
+  ]);
+  assert.deepEqual(projectedBounds(outside), { minX: 0, maxX: 319, minY: 0, maxY: 199 },
+    'clamps are 0/319 and 0/199, the inclusive pixel indices');
+
+  // A single point is a degenerate but valid box.
+  assert.deepEqual(projectedBounds(Float32Array.from([12, 34, 1])),
+    { minX: 12, maxX: 12, minY: 34, maxY: 34 });
 });

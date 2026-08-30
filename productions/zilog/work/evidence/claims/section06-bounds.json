@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section06.bounds",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040d0f3 computes the projected mesh's screen-space bounding box, clamps it to [0,319]x[0,199], and publishes it to 0x0041f1d8/dc/e0/e4 for Section 06's eight line calls.",
+    "details": "Walks the projected 2D points at [mesh+0x44] ([mesh+0x0] of them, stride 8). Min y is a loop-carried x87 register: the FST at 0x0040d10e does not pop, so the FCOMP at 0x0040d13a compares against ST1 rather than memory, unlike the other three bounds. Excludes the projection that fills the array."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section06-evidence.json",
+      "sha256": "d98632903d6396e7b6d93636ad50406703553e29946602a708518771419c45ba",
+      "anchors": [
+        "mesh stride 8 projected point array",
+        "compare min y against the loop-carried register",
+        "clamps 0.0 / 319.0 / 199.0",
+        "bounds published to four globals",
+        "consumers read back in section 06"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section06-evidence.mjs",
+        "sha256": "2ebeb34c633cf8086f8aeff0e19b7eefad2253a0a337234840950231b5358afe",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section06-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "2ab99c5146a5f86f6c78c83a7464be4bd4466c7ea779d598319fa1db9a4e2253",
+      "anchors": [
+        "Section 06 \u2014 orders 27\u201331"
+      ]
+    }
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "projectedBounds",
+      "mode": "authentic",
+      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+    }
+  ],
+  "dependsOn": [
+    "zilog.line-primitive"
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "S6-B: projected bounds clamp to the 320x200 viewport",
+      "kind": "unit",
+      "sha256": "0ddbab0929c59daedd9fb854a91ca2e47d64368d8a98df1b3dc9be58fa1d598a"
+    }
+  ]
+}

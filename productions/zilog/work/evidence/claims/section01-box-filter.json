@@ -58,13 +58,13 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "blurVerticalNative",
       "mode": "authentic",
-      "sha256": "b48eee2c322d810e1eb044c22d1281dc1a5d0a8c01c02a5b716aaa62b7e1453a"
+      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "blurHorizontalNative",
       "mode": "authentic",
-      "sha256": "b48eee2c322d810e1eb044c22d1281dc1a5d0a8c01c02a5b716aaa62b7e1453a"
+      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
     }
   ],
   "tests": [
@@ -72,7 +72,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog box filters preserve the native zero-padded integer kernel",
       "kind": "unit",
-      "sha256": "9d2f845c7a81b220c99287aa88615c5e9efadcf455e668436626b6b47c64c154"
+      "sha256": "0ddbab0929c59daedd9fb854a91ca2e47d64368d8a98df1b3dc9be58fa1d598a"
     }
   ]
 }
