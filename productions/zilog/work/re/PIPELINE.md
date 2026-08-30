@@ -250,6 +250,22 @@ is adopted yet.
    instead of fading.
 4. Present (`0x4033a2`).
 
+**Section 06 renders but is NOT right: median r 0.435 against the reference
+capture** (6 samples, 2026-08-30, ceiling 0.957 — so the capture is not the
+limit). Every instruction-level gate covering it is green. The background
+(`circles.gfx`) matches; the mesh does not: the port blows the cones out into a
+large saturated wedge where the original shows small delicate forms, which is a
+transform or depth error rather than a shading one.
+
+The prime suspect is the one thing deliberately left unapplied: `0x00402fd1`
+computes `100.0 - v*v` ([`0x0041d2e0`] = 100.0) into the block that
+`FUN_0040ab71` receives as argument 1. That argument is not a bare vertex list —
+`FUN_0040ab71` reads `[arg1+0x1c]`, the same mode field `FUN_0040b44b` reads —
+and with the two intervening pushes `LEA EDX,[ESP+0x2c]` at `0x00403043`
+resolves to the same mesh base the dispatch uses at `ESP+0x34`. So the transform
+and the dispatch share one object and that float lands inside it. Which field it
+lands in needs exact stack accounting and is **U**.
+
 ### Section 07 — orders 31–35
 
 1. Sample clock; update opacity and vertical entrance; copy `circles.gfx`.

@@ -63,10 +63,17 @@ IMAGE_ID=$(docker image inspect -f '{{.Id}}' haujobb-winebox:latest)
 # for a 604 s walk and the run was killed with no frames written at all -- the
 # same failure the fixed-180s version had, surviving in the scaled formula
 # because sections 01 and 02 both start at zero and never exposed it.
+#
+# THE 0.2x FIGURE IS OPTIMISTIC FOR LONG WALKS. A window ending at 108.9 s was
+# budgeted 604 s and still ran out with nothing written; the observed rate over
+# that distance is nearer 0.13x. The divisor is 130 rather than 200, and
+# BACKSTOP can be overridden outright for a run that is worth waiting on. A run
+# that ends early leaves no marker and an EMPTY index -- silence here means
+# killed, not finished, which is why the caller checks the frame count.
 SPAN_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
 END_MS=$(( FROM_MS + SPAN_MS ))
 if [ "$TO_MS" -lt "$END_MS" ]; then END_MS=$TO_MS; fi
-BACKSTOP=$(( 60 + END_MS / 200 ))
+BACKSTOP=${BACKSTOP:-$(( 90 + END_MS / 130 ))}
 docker run --rm --platform linux/386 --cpus="$CPUS" \
   -e ZILOG_SKIP_DIALOG=1 -e ZILOG_DDRAW=1 -e ZILOG_NO_MMX=1 \
   ${ZILOG_DUMP_GRID:+-e ZILOG_DUMP_GRID="$ZILOG_DUMP_GRID"} \
