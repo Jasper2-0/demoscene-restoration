@@ -84,6 +84,63 @@ the clock is ours to drive.
 and `fsoundstub` commit built DLLs with no committed build environment; this one
 does not repeat that.
 
+## The synthetic DirectDraw works — frames, 2026-08-30
+
+The stub now serves DirectDraw itself and dumps the framebuffer. It does NOT
+ship a file called `ddraw.dll` and does NOT forward: the demo resolves
+DirectDraw through `LoadLibraryA("ddraw.dll")` / `GetProcAddress`, so those two
+IAT slots are patched and an implementation of our own is handed back. That
+removes Wine's DLL search order, the builtin/native negotiation, and the
+COM-forwarding problem (a proxy cannot forward through an export — after
+`DirectDrawCreate` every call dispatches on an object the proxy never sees).
+
+Run it with `ZILOG_DDRAW=1 ZILOG_DUMP=<dir>`:
+
+```
+frame=1   w=320 h=200 conv=00405e30 order=0 row=1  ms=76
+frame=100 w=320 h=200 conv=00405e30 order=1 row=7  ms=3657
+frame=120 w=320 h=200 conv=00405e30 order=1 row=47 ms=5685
+```
+
+**No unimplemented slot was ever reached.** Every vtable entry the demo does not
+dispatch is an aborting thunk that names its slot, and no `MARK-ABORT.txt`
+appeared across the runs — which independently confirms `ddraw-callsites.json`
+is complete rather than merely plausible.
+
+### The frame format, and a trap in it
+
+Raw `320*200*4 = 256,000` bytes, little-endian `0x00RRGGBB` (B, G, R, pad), one
+file per presented frame. **The high byte is padding, not alpha, and the demo
+leaves it zero.** Decoding a dump as `bgra` therefore makes every pixel fully
+transparent and a viewer composites it onto white — the frames look blank while
+being perfectly correct. Decode as `bgr0`:
+
+```sh
+ffmpeg -f rawvideo -pix_fmt bgr0 -s 320x200 -i f000111.bgra out.png
+```
+
+A second trap, from the same session: the show opens dark, so spot-checking a
+few early frames finds black and proves nothing. Take `max()` over the set.
+
+### Facts established while building it
+
+* `[0x0041e010]` defaults to **1 = windowed**, so the present call is `Blt`, not
+  `Flip`. The Phase 0 spike saw `Flip` because its `xdotool` Return keypress
+  changed the mode. With the dialog patched out the `.data` defaults stand.
+  Either way the recorder hooks `Lock`/`Unlock`, which is mode-independent.
+* `[0x0041e014]` defaults to **1 = the MMX block copy** at `FUN_00406270`.
+  `ZILOG_NO_MMX=1` forces the `rep movsd` path. The two are the SAME memcpy —
+  the selector at `0x00405e30` swaps its arguments so each receives them in its
+  own order — so this changes which instructions run and no pixel. It was
+  suspected of causing black frames and did not.
+* The `DDSURFACEDESC` offsets the stub fills are confirmed by the demo's own
+  reads in `ptc_update`: pitch at `ddsd+0x10`, surface pointer at `ddsd+0x24`
+  (`0x00405ceb`–`0x00405d33`).
+* **`work/re/disasm.asm` has a gap.** `0x00405e30` — the converter the demo
+  actually calls, named at runtime by `[0x0041f238]` — is not in the listing at
+  all. It was disassembled from the PE for this work. Anything reasoning only
+  from the committed listing should not assume it is complete.
+
 ## What is missing before a frame is evidence
 
 - **Addressability.** The grab lands wherever wall-clock puts it. There is
