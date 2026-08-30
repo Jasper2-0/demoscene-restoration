@@ -356,10 +356,20 @@ function controlledCueText(text, intensity) {
   return String.fromCharCode(0x08, intensity & 0xff, 0x20, 0x07, 0x34, 0x0b) + text;
 }
 
-// Outdated translation of the sixteen-ring driver. S2-P now records the root
-// x87 expressions and proves that this diagnostic's extra `* time` in the
-// horizontal radial-squared term is wrong.
-export function drawSimulcraParticlesProvisional(rgba, animationRow, amount) {
+// S2-P: the sixteen-ring particle driver, root evidence 0x401d24-0x401f20.
+//
+// Adopted as a UNIT, which fix-loop #1 established was necessary: correcting one
+// sub-expression while the driver was still fed the wrong clock made the frame
+// WORSE (64.90% -> 42.39% identical), because two errors were partly cancelling.
+// The clock separation landed first (#2), then the native sprite (#3).
+//
+// TWO defects were in the horizontal coordinate, not one:
+//   * the cosine took `theta - 0.01*T` where the instruction stream takes
+//     `P - 0.01*T` -- the RING SEED, not the angle;
+//   * the radial-squared term carried an extra `* T`. The stream loads the same
+//     stored `radial` twice at 0x401ebf/0x401ec3 and there is no T in it.
+// EVIDENCE: work/re/FORMULAS.md S2-P
+export function drawSimulcraParticles(rgba, animationRow, amount) {
   const time = Number(animationRow) || 0;
   const strength = Math.fround(amount);
   if (!(strength > 0)) return 0;
@@ -376,8 +386,8 @@ export function drawSimulcraParticlesProvisional(rgba, animationRow, amount) {
       const y = Math.sin(time * 0.013 + verticalPhase) * 60
         + Math.sin(theta) * radial + 100;
       const x = Math.sin((time * 0.02 + horizontalPhase)
-          - Math.cos(theta - time * 0.01)) * 60
-        + Math.cos(theta) * radial * radial * time * 0.01 + 160;
+          - Math.cos(phaseSeed - time * 0.01)) * 60
+        + 0.01 * radial * radial * Math.cos(theta) + 160;
       // S2-P calls FUN_00414ec2, NOT the section-01 colour sprite
       // (FUN_00415702) this used to borrow. That routine takes 24.8 fixed
       // coordinates, a single `inverse` byte and the point table, and it has a
@@ -432,7 +442,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
 
   const particleAmount = options.particles === false
     ? 0 : simulcraParticleAmount(globalRow, effectRow);   // S2-02/S2-03 use G
-  const particleSprites = drawSimulcraParticlesProvisional(rgba, animationRow, particleAmount);
+  const particleSprites = drawSimulcraParticles(rgba, animationRow, particleAmount);
 
   let inversionApplied = false;
   let cueTextDrawn = false;

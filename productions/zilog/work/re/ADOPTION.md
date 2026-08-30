@@ -50,8 +50,8 @@ a secondary review signal, not proof of the implementation formulas.
 | Reveal threshold blend | S2-12 | adopted and formula-tested |
 | 41×26×3 reveal grid | S2-G1 | **adopted** as `createSimulcraRevealGrid`, with the asymmetric f32/x87 boundaries (`sx` rounded while `sy` stays extended; `rowSin` rounded while `rowCos` stays extended) and the 64-bit truncation. Measured against the provisional generator it replaced: **≤3 units out of 2²⁴, and no pixel changes** |
 | 40×25-cell fixed-point warp | S2-W | adopted as an isolated helper, including int32 wrap, z interpolation and all three inversion branches; the diagnostic still feeds provisional G1 u/v values, so this does not adopt the reveal frame |
-| Particle root driver | S2-P | **not adopted**; current code has an erroneous extra time factor and uses a different sprite rasterizer |
-| Point-sprite fully-contained core | S2-P | recovered; the RASTERIZER is now the native one (S2-PC row below), but the DRIVER that computes its coordinates is still provisional |
+| Particle root driver | S2-P | **adopted**. Two defects were in the horizontal coordinate: the cosine took `theta - 0.01*T` where the stream takes `P - 0.01*T` (the ring seed, not the angle), and the radial-squared term carried an extra `*T`. Orders 5–9 went 64.84 % → **99.15 %** identical, r 0.9685 → **1.0000** |
+| Point-sprite fully-contained core | S2-P | **adopted** — the rasterizer is `drawNativePointSprite` (S2-PC row) and the driver feeding it is now native too |
 | Point-sprite clipped path | S2-PC | **adopted** as `drawNativePointSprite` (`FUN_00414ec2`), with micro-oracle tests for the three edge behaviours a clamped-rectangle port lacks. Frame-neutral by construction: for a CONTAINED sprite it agrees with the routine it replaced, so only clipped sprites differ |
 | 41×26×3 inversion grid | S2-G2 | **adopted** as `createSimulcraInversionGrid`, including the first-column `D` selector and the mixed C0/C1 fields |
 | Order > 9 warped framebuffer inversion | S2-05, S2-06, S2-08–S2-11 | **adopted**. Orders 10+ went from r **−0.5027** (anti-correlated: the port showed uninverted the frame the original inverts) to **+0.8523** |

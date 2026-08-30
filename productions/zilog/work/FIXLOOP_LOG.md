@@ -467,3 +467,45 @@ capture.
   the all-zero branch. That the original is not fully inverted there either
   means the all-zero branch is not the whole story, and S2-09's four-corner
   classification is the next thing to read.
+
+## #13 — 2026-08-30 — adopt S2-P; orders 5–9 reach r 1.0000
+
+* **Target**: the last unadopted Section 02 unit, and the live suspect after #12
+  left two samples at r 0.468 and −0.173. #11 had measured the provisional
+  driver costing 3.5 points where it is active.
+
+* **Evidence chain**: comparing the driver line by line against S2-P showed
+  **two** defects in the horizontal coordinate, not the one #1 attacked:
+
+  | | provisional | S2-P |
+  |---|---|---|
+  | cosine argument | `cos(theta - 0.01*T)` | `cos(P - 0.01*T)` |
+  | radial² term | `radial*radial*T*0.01` | `0.01*radial*radial` |
+
+  The first takes the ANGLE where the instruction stream takes the RING SEED.
+  That is why #1's attempt — removing only the `*T` — made things worse: two
+  errors were partly cancelling, and removing one unbalanced the pair.
+
+* **Landed**: both corrections, and the function renamed from
+  `drawSimulcraParticlesProvisional` to `drawSimulcraParticles`. It was only
+  possible to move it now because #2 separated the clocks and #3 gave it the
+  native rasterizer — the unit #1 said it had to be.
+
+* **Verdict**: against the oracle —
+
+  | | before | after |
+  |---|---:|---:|
+  | orders 5–9 identical | 64.84 % | **99.15 %** |
+  | orders 5–9 r | 0.9685 | **1.0000** |
+  | orders 10+ identical | 9.65 % | 14.70 % |
+  | orders 10+ r | 0.8950 | 0.9283 |
+
+  and against the capture, the machine's: `improved` — global medianRmse
+  19.93 → 15.21 (−4.72), part section-02 medianR 0.9491 → **0.9819** (+0.0328).
+  Section 01 unmoved at 99.68 %. Reblessed.
+
+* **Surfaced**: orders 5–9 are now essentially exact, so what remains in Section
+  02 is entirely above order 10, at 14.70 % identical with r 0.9283 — high
+  structure, wrong values, which is the signature of the inversion path rather
+  than of geometry. S2-G2's grid and the S2-09 four-corner classification are
+  the two things in it not yet measured against the original in isolation.
