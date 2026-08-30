@@ -225,10 +225,29 @@ is adopted yet.
    viewport and published to `0x0041f1d8`/`dc`/`e0`/`e4`. The eight line calls
    in step 3 read those four globals back, so the section draws a frame around
    the mesh's screen extent.
-3. Execute eight `FUN_00413d11` calls with root-computed endpoints and the two
-   byte forms of one intensity (`0x4030e6–0x403397`). **B** — see the line
-   primitive below; the "two byte forms" are the two ENDPOINT intensities of a
-   gradient, not two encodings of one colour.
+3. Execute eight `FUN_00413d11` calls (`0x4030e6-0x403397`) — **B**. They draw
+   **two nested rectangles** around the projected bounds: the raw box and a
+   5.0-pixel inset, each as top/bottom/left/right. The gradient direction
+   alternates edge to edge and the two boxes run in opposite phase, so the light
+   chases around the frame. The "two byte forms of one intensity" are the two
+   ENDPOINT intensities of that gradient, not two encodings of one colour.
+
+   | box | line | from | to | lit end |
+   |---|---|---|---|---|
+   | inset 5 | top | `minX+5, minY+5` | `maxX-5, minY+5` | 2 |
+   | inset 5 | bottom | `minX+5, maxY-5` | `maxX-5, maxY-5` | 1 |
+   | inset 5 | left | `minX+5, minY+5` | `minX+5, maxY-5` | 2 |
+   | inset 5 | right | `maxX-5, minY+5` | `maxX-5, maxY-5` | 1 |
+   | bounds | top | `minX, minY` | `maxX, minY` | 1 |
+   | bounds | bottom | `minX, maxY` | `maxX, maxY` | 2 |
+   | bounds | left | `minX, minY` | `minX, maxY` | 1 |
+   | bounds | right | `maxX, minY` | `maxX, maxY` | 2 |
+
+   The frame intensity at `0x0041f204` starts at 255.0 on section entry and,
+   **only past effect row 1968**, decays by `FSUBR` at `0x00402f9b`:
+   `intensity = max(0, intensity - framestep * 4.0)`. That `FSUBR` computes
+   `mem - ST(0)`; reading it as `FSUB` inverts the sign and the frame brightens
+   instead of fading.
 4. Present (`0x4033a2`).
 
 ### Section 07 — orders 31–35

@@ -157,5 +157,121 @@
       "readsInSection06": 7
     }
   ],
+  "intensity": [
+    {
+      "site": "0x00402f41",
+      "instruction": "MOV dword ptr [0x0041f204],0x437f0000",
+      "why": "the frame starts at 255.0"
+    },
+    {
+      "site": "0x00402f56",
+      "instruction": "CMP dword ptr [0x0041f1d0],0x7b0",
+      "why": "the fade only begins past effect row 1968"
+    },
+    {
+      "site": "0x00402f8c",
+      "instruction": "FLD float ptr [0x0041e00c]",
+      "why": "the per-frame step"
+    },
+    {
+      "site": "0x00402f92",
+      "instruction": "FMUL float ptr [0x0041d294]",
+      "why": "times 4.0"
+    },
+    {
+      "site": "0x00402f9b",
+      "instruction": "FSUBR float ptr [0x0041f204]",
+      "why": "REVERSED: ST(0) = intensity - step*4, not step*4 - intensity"
+    },
+    {
+      "site": "0x00402fa1",
+      "instruction": "FST float ptr [0x0041f204]",
+      "why": "stored back without popping"
+    },
+    {
+      "site": "0x00402fb4",
+      "instruction": "MOV dword ptr [0x0041f204],0x0",
+      "why": "clamped at zero once negative"
+    }
+  ],
+  "frame": {
+    "lines": [
+      {
+        "site": "0x004030e6",
+        "x1": "minX+5",
+        "y1": "minY+5",
+        "x2": "maxX-5",
+        "y2": "minY+5",
+        "lit": "endpoint2",
+        "box": "inset5"
+      },
+      {
+        "site": "0x00403143",
+        "x1": "minX+5",
+        "y1": "maxY-5",
+        "x2": "maxX-5",
+        "y2": "maxY-5",
+        "lit": "endpoint1",
+        "box": "inset5"
+      },
+      {
+        "site": "0x004031a1",
+        "x1": "minX+5",
+        "y1": "minY+5",
+        "x2": "minX+5",
+        "y2": "maxY-5",
+        "lit": "endpoint2",
+        "box": "inset5"
+      },
+      {
+        "site": "0x004031fc",
+        "x1": "maxX-5",
+        "y1": "minY+5",
+        "x2": "maxX-5",
+        "y2": "maxY-5",
+        "lit": "endpoint1",
+        "box": "inset5"
+      },
+      {
+        "site": "0x00403262",
+        "x1": "minX",
+        "y1": "minY",
+        "x2": "maxX",
+        "y2": "minY",
+        "lit": "endpoint1",
+        "box": "bounds"
+      },
+      {
+        "site": "0x004032c8",
+        "x1": "minX",
+        "y1": "maxY",
+        "x2": "maxX",
+        "y2": "maxY",
+        "lit": "endpoint2",
+        "box": "bounds"
+      },
+      {
+        "site": "0x00403331",
+        "x1": "minX",
+        "y1": "minY",
+        "x2": "minX",
+        "y2": "maxY",
+        "lit": "endpoint1",
+        "box": "bounds"
+      },
+      {
+        "site": "0x00403397",
+        "x1": "maxX",
+        "y1": "minY",
+        "x2": "maxX",
+        "y2": "maxY",
+        "lit": "endpoint2",
+        "box": "bounds"
+      }
+    ],
+    "structure": "two nested rectangles: the raw bounding box and a 5.0px inset, each drawn top/bottom/left/right with alternating gradient direction",
+    "intensitySource": "0x0041f204",
+    "decay": "intensity = max(0, intensity - framestep * 4.0), only past effect row 1968"
+  },
   "note": "Section 06 draws a frame around the projected mesh extent: this routine computes the box, and the eight FUN_00413d11 calls at 0x004030e6-0x00403397 read the four globals back."
 }

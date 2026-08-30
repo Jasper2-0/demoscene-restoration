@@ -5,8 +5,8 @@
   "production": "zilog",
   "status": "PROVEN",
   "claim": {
-    "summary": "FUN_0040d0f3 computes the projected mesh's screen-space bounding box, clamps it to [0,319]x[0,199], and publishes it to 0x0041f1d8/dc/e0/e4 for Section 06's eight line calls.",
-    "details": "Walks the projected 2D points at [mesh+0x44] ([mesh+0x0] of them, stride 8). Min y is a loop-carried x87 register: the FST at 0x0040d10e does not pop, so the FCOMP at 0x0040d13a compares against ST1 rather than memory, unlike the other three bounds. Excludes the projection that fills the array."
+    "summary": "FUN_0040d0f3 computes the projected mesh's screen-space bounding box, clamped to [0,319]x[0,199], and Section 06 draws two nested rectangles from it \u2014 the raw box and a 5.0-pixel inset \u2014 with an alternating per-edge intensity gradient that fades by FSUBR past effect row 1968.",
+    "details": "Walks the projected 2D points at [mesh+0x44] ([mesh+0x0] of them, stride 8). Min y is a loop-carried x87 register: the FST at 0x0040d10e does not pop, so the FCOMP at 0x0040d13a compares against ST1 rather than memory, unlike the other three bounds. The eight FUN_00413d11 calls are derived by abstract interpretation of 0x00402fa0-0x004033a2, resolving arguments that arrive through ESP spill slots. The decay at 0x00402f9b is FSUBR (mem - ST0), so intensity falls from 255.0 by framestep*4.0 and clamps at zero. Excludes the projection that fills the array and the per-frame step at [0x0041e00c]."
   },
   "artifact": {
     "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
@@ -17,17 +17,19 @@
     {
       "kind": "extractor-output",
       "path": "productions/zilog/work/re/section06-evidence.json",
-      "sha256": "d98632903d6396e7b6d93636ad50406703553e29946602a708518771419c45ba",
+      "sha256": "5d37e8597e495b35d6ad10ddc6b3253b28de26268f8f0b1c64df043507e96ff1",
       "anchors": [
         "mesh stride 8 projected point array",
         "compare min y against the loop-carried register",
         "clamps 0.0 / 319.0 / 199.0",
         "bounds published to four globals",
-        "consumers read back in section 06"
+        "frame.lines eight calls derived by abstract interpretation",
+        "frame.structure two nested rectangles, alternating gradient",
+        "intensity FSUBR decay from 255.0 gated past row 1968"
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-section06-evidence.mjs",
-        "sha256": "2ebeb34c633cf8086f8aeff0e19b7eefad2253a0a337234840950231b5358afe",
+        "sha256": "60a8a3861b0f1c09a48d1837909262df4f2d145c9a9c87a788aa4bfe38c1d8be",
         "command": [
           "node",
           "productions/zilog/work/re/extract-section06-evidence.mjs",
@@ -38,9 +40,10 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "2ab99c5146a5f86f6c78c83a7464be4bd4466c7ea779d598319fa1db9a4e2253",
+      "sha256": "391280ef9ec0354b2b583b434ec61fc49aeb4007f46247807762cb7429d2d3cf",
       "anchors": [
-        "Section 06 \u2014 orders 27\u201331"
+        "Section 06 \u2014 orders 27\u201331",
+        "The line primitive (FUN_00413d11 / FUN_00413fdb)"
       ]
     }
   ],
