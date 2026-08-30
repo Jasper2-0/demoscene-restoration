@@ -116,7 +116,9 @@
           "gradient",
           "args",
           "stride",
-          "step"
+          "step",
+          "table",
+          "identity"
         ]
       },
       "timeoutMs": 30000

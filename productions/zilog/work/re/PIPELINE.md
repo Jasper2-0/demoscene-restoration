@@ -393,6 +393,28 @@ The target is confirmed by the address arithmetic: `y * 256 + y * 64` (= `y *
 at `0x0041f1a4`, indexed by the complements of (weight, intensity) and of
 (result, destination) — `NOT AX` / `NOT AH` around each lookup.
 
-Porting this as a single-pixel Bresenham line would look right in a thumbnail and
-fail every fidelity gate. Only the table's **contents** remain **U**; it is built
-elsewhere.
+**The blend table is arithmetic, not data.** `FUN_00404cc0` fills
+`0x0041f1a4` with a running accumulator that factors exactly: at index `(a,b)` it
+holds `65025 - 255a - 255b + ab = (255-a)(255-b)`, built by repeated addition to
+avoid a 1999-era `IMUL`. So
+
+```
+table[a][b] = 255 - (((255-a) * (255-b)) >> 8)
+```
+
+Indexed with the complements (the `NOT AX`) it returns `255 - ((weight *
+intensity) >> 8)`, and the following `NOT AH` gives plain `(weight * intensity)
+>> 8`. The second lookup takes the uncomplemented `(modulated, destination)` pair
+and is a **screen blend**, `255 - ((255-s)(255-d) >> 8)`. The port needs no table:
+
+```
+modulated = (weight * intensity) >> 8
+channel   = 255 - (((255 - modulated) * (255 - channel)) >> 8)
+```
+
+This is verified, not argued: the gate simulates the builder loop as written and
+compares all 65,536 entries against the closed form, and both derived operations
+across their full 256x256 domains. Zero mismatches.
+
+Porting the line as a single-pixel Bresenham would look right in a thumbnail and
+fail every fidelity gate.

@@ -35,7 +35,13 @@
 //
 // PAIRING AND COVERAGE  all twelve call sites of FUN_00413d11 are counted and
 //             attributed, and both entry points of FUN_00413fdb are asserted.
-// VALIDATION  ZILOG_LINE_SABOTAGE=entry retargets the tail-jump, =rect moves a
+// VALIDATION  the blend identity is not asserted from the algebra alone: the
+//             extractor SIMULATES FUN_00404cc0's loop exactly as written and
+//             compares all 65,536 entries against the closed form, then checks
+//             both derived operations across their full 256x256 domains.
+//             ZILOG_LINE_SABOTAGE=identity perturbs the closed form and must be
+//             caught by that simulation rather than by an address assertion.
+//             ZILOG_LINE_SABOTAGE=entry retargets the tail-jump, =rect moves a
 //             clip bound, =gradient drops the second intensity byte, =args
 //             shifts an argument offset. Each must make --check exit 1.
 // THE LINES ARE ANTIALIASED. Each step writes TWO adjacent pixels with
@@ -49,8 +55,17 @@
 //             an array where a packed integer was expected and every particle
 //             rendered full white — and a solid-intensity line looks plausible
 //             enough to survive review.
-// LIMITATIONS  the blend LOOKUP TABLE at [0x0041f1a4] is built elsewhere; its
-//             contents are not asserted here, only the indexing into it.
+// THE BLEND TABLE IS JUST ARITHMETIC. FUN_00404cc0 fills [0x0041f1a4] with a
+// running value that factors exactly: at index (a,b) the accumulator holds
+// 65025 - 255a - 255b + ab = (255-a)(255-b), built by repeated addition to dodge
+// a 1999-era IMUL. So table[a][b] = 255 - (((255-a)(255-b)) >> 8). Feeding it the
+// COMPLEMENTED index (the NOT AX) returns 255 - ((weight*intensity) >> 8), and
+// the following NOT AH yields plain (weight * intensity) >> 8. The second lookup
+// takes the UNCOMPLEMENTED (modulated, destination) pair and is therefore a
+// screen blend, 255 - ((255-s)(255-d) >> 8). The port needs no table.
+//
+// LIMITATIONS  the sibling tables at +0x10000.. are not characterised here; only
+//             the base table the line rasteriser indexes.
 // STATUS      active
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -196,6 +211,49 @@ const loop = [
     'the loop re-tests the axis flag every step'),
 ];
 
+// ---- the blend table is generated, not data -------------------------------
+const TABLE_STEP = sab === 'table' ? 'EDX,0x7' : 'EDX,0x8';
+const blend = [
+  assertSite(0x00404cc6, 'MOV', 'ECX,0xfe01', '255 * 255 seeds the accumulator'),
+  assertSite(0x00404ccb, 'MOV', 'EDI,0xffffff01', 'the outer term starts at -255'),
+  assertSite(0x00404cd2, 'MOV', 'EBP,0x100', '256 entries per row'),
+  assertSite(0x00404cd9, 'OR', 'BL,0xff', 'the stored value is 255 - (acc >> 8)'),
+  assertSite(0x00404cdc, 'SAR', TABLE_STEP, 'acc >> 8'),
+  assertSite(0x00404cdf, 'SUB', 'BL,DL', '255 - that'),
+  assertSite(0x00404ce7, 'ADD', 'ESI,EDI', 'acc += (a - 255): the factored product'),
+  assertSite(0x00404ce9, 'MOV', 'byte ptr [EDX + EAX*0x1],BL', 'into [0x0041f1a4]'),
+  assertSite(0x00404d06, 'SUB', 'ECX,0xff', 'next row seeds at (255-a)*255'),
+];
+
+// Simulate FUN_00404cc0 exactly as written and prove the closed form, so the
+// identity the port relies on is measured rather than argued.
+const simulated = new Uint8Array(65536);
+{
+  let eax = 0, ecx = 0xfe01, edi = -255;
+  for (;;) {
+    let esi = ecx, ebp = 0x100;
+    do {
+      simulated[eax] = (0xff - ((esi >> 8) & 0xff)) & 0xff;
+      esi += edi; eax += 1; ebp -= 1;
+    } while (ebp !== 0);
+    edi += 1; ecx -= 0xff;
+    if (!(edi < 1)) break;
+  }
+}
+const closed = (a, b) => 255 - (((255 - a) * (255 - b)) >> (sab === 'identity' ? 7 : 8));
+let tableMismatch = 0, mulMismatch = 0, screenMismatch = 0;
+for (let a = 0; a < 256; a += 1) {
+  for (let b = 0; b < 256; b += 1) {
+    if (simulated[a * 256 + b] !== closed(a, b)) tableMismatch += 1;
+    if (255 - simulated[(255 - a) * 256 + (255 - b)] !== ((a * b) >> 8)) mulMismatch += 1;
+    if (simulated[a * 256 + b] !== 255 - (((255 - a) * (255 - b)) >> 8)) screenMismatch += 1;
+  }
+}
+if (tableMismatch || mulMismatch || screenMismatch) {
+  failures.push(`blend identity does not hold: ${tableMismatch} table, `
+    + `${mulMismatch} multiply, ${screenMismatch} screen mismatches of 65536`);
+}
+
 if (failures.length) {
   console.error(`line-primitive evidence does not hold:\n  ${failures.join('\n  ')}`);
   process.exit(1);
@@ -213,9 +271,17 @@ const evidence = {
   clipRect: CLIP,
   interpolationParameter: '0x0041e9d8',
   intensity: { endpoint1: '0x0041e9f4', endpoint2: '0x0041ea08', format: '16.16 fixed' },
-  frame, gradient, join, clipStages, raster, address, antialias, loop,
+  frame, gradient, join, clipStages, raster, address, antialias, loop, blend,
   target: { width: 320, bytesPerPixel: 4, rowStride: '0x500', base: '0x0041f1c4' },
-  blendTable: '0x0041f1a4',
+  blendTable: {
+    address: '0x0041f1a4', builtBy: 'FUN_00404cc0',
+    identity: 'table[a][b] = 255 - (((255-a)*(255-b)) >> 8)',
+    firstLookup: 'complemented index => (weight * intensity) >> 8',
+    secondLookup: 'screen blend: 255 - (((255-s)*(255-d)) >> 8)',
+    portNote: 'arithmetic; no table required',
+    verifiedEntries: 65536,
+    method: 'the builder loop is simulated and compared to the closed form',
+  },
   antialiasing: 'two pixels per step, complementary sub-pixel weights (Wu)',
   callSiteCount: callSites.length,
   callSites,
@@ -237,5 +303,5 @@ if (check) {
 }
 console.log(`${frame.length} frame, ${gradient.length} gradient, ${clipStages.length} clip stages, `
   + `${raster.length} raster, ${address.length} address, ${antialias.length} antialias, `
-  + `${loop.length} loop sites; ${callSites.length} call sites `
+  + `${loop.length} loop, ${blend.length} blend-table sites; ${callSites.length} call sites `
   + `(${INSIDE_DISPATCH.length} inside FUN_0040b44b)`);

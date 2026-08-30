@@ -425,13 +425,69 @@
       "why": "the loop re-tests the axis flag every step"
     }
   ],
+  "blend": [
+    {
+      "site": "0x00404cc6",
+      "instruction": "MOV ECX,0xfe01",
+      "why": "255 * 255 seeds the accumulator"
+    },
+    {
+      "site": "0x00404ccb",
+      "instruction": "MOV EDI,0xffffff01",
+      "why": "the outer term starts at -255"
+    },
+    {
+      "site": "0x00404cd2",
+      "instruction": "MOV EBP,0x100",
+      "why": "256 entries per row"
+    },
+    {
+      "site": "0x00404cd9",
+      "instruction": "OR BL,0xff",
+      "why": "the stored value is 255 - (acc >> 8)"
+    },
+    {
+      "site": "0x00404cdc",
+      "instruction": "SAR EDX,0x8",
+      "why": "acc >> 8"
+    },
+    {
+      "site": "0x00404cdf",
+      "instruction": "SUB BL,DL",
+      "why": "255 - that"
+    },
+    {
+      "site": "0x00404ce7",
+      "instruction": "ADD ESI,EDI",
+      "why": "acc += (a - 255): the factored product"
+    },
+    {
+      "site": "0x00404ce9",
+      "instruction": "MOV byte ptr [EDX + EAX*0x1],BL",
+      "why": "into [0x0041f1a4]"
+    },
+    {
+      "site": "0x00404d06",
+      "instruction": "SUB ECX,0xff",
+      "why": "next row seeds at (255-a)*255"
+    }
+  ],
   "target": {
     "width": 320,
     "bytesPerPixel": 4,
     "rowStride": "0x500",
     "base": "0x0041f1c4"
   },
-  "blendTable": "0x0041f1a4",
+  "blendTable": {
+    "address": "0x0041f1a4",
+    "builtBy": "FUN_00404cc0",
+    "identity": "table[a][b] = 255 - (((255-a)*(255-b)) >> 8)",
+    "firstLookup": "complemented index => (weight * intensity) >> 8",
+    "secondLookup": "screen blend: 255 - (((255-s)*(255-d)) >> 8)",
+    "portNote": "arithmetic; no table required",
+    "verifiedEntries": 65536,
+    "method": "the builder loop is simulated and compared to the closed form"
+  },
   "antialiasing": "two pixels per step, complementary sub-pixel weights (Wu)",
   "callSiteCount": 12,
   "callSites": [
