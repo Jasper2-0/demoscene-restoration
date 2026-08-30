@@ -594,3 +594,44 @@ capture.
 
 * **Surfaced**: two concrete targets, both now measurable frame-by-frame with
   the grid dump — the first-column `D` path, and the whole `v` numerator.
+
+## #16 — 2026-08-30 — S2-G2 recovered against its own output; section 02 reaches 99.15 %
+
+* **Target**: the orders-10+ residual, 14.70 % identical at r 0.9283, isolated
+  by #14 to S2-G2's grid values and made measurable by #15's grid dump.
+
+* **Method**: compare OUR grid against the ORIGINAL's at the same `showRows`,
+  then read the disassembly wherever they disagree. Two structural errors, both
+  in the ledger and both inherited by the port:
+
+  1. **`rowCos1` multiplies R0, not R1.** `0x416496` stores `rowSq1` and pops,
+     `0x416499` pops R1, and `0x41649b` multiplies what remains — R0 — by `ca`.
+     Differing components fell from ~1,200 to 26–318.
+  2. **`D` is T for every column**, not R0 on the first. What remained after
+     fix 1 was exactly **26 components per frame, one per row, all in column 0**
+     — the shape named the culprit before the bytes did. `FLD ST3` at `0x4164da`
+     reaches past the two C0x copies to whatever the row/column entry left, and
+     both loops push T.
+
+* **Verdict**: the grid now reproduces the original to **|Δ| ≤ 2 out of 2²⁴** on
+  every frame measured — x87-versus-double rounding, nothing structural. Frames:
+
+  | | before | after |
+  |---|---:|---:|
+  | orders 10+ identical | 14.70 % | **99.15 %** |
+  | orders 10+ r | 0.9283 | 0.9916 |
+  | whole section identical | 81.10 % | **99.15 %** |
+
+  And the machine's, against the blessed baseline: `improved` — global medianR
+  0.9332 → **0.9819**, medianRmse 15.21 → 11.99, section-02 0.9819 → 0.9916.
+  **The sweep now reports 0 issues.** Section 01 unmoved at 99.68 %. Reblessed.
+
+* **A correction to #15.** That entry claimed `0x0041651b` loads T rather than
+  the rounded C0, from a partial dump that started mid-instruction-stream. The
+  fuller disassembly shows `0x004164ac fsts -0x8` storing `f32(c)` and
+  `0x004164b2 fsts -0x48` storing `f32(C0x)`, so the ledger's "loads rounded C0"
+  was right and my reading of it was not. The two REAL errors were elsewhere.
+
+* **Surfaced**: nothing structural remains in Section 02 that this instrument
+  can see. What is left is ±2 grid rounding and the 0.85 % of pixels still not
+  bit-identical, which is where x87 80-bit intermediates would show up.

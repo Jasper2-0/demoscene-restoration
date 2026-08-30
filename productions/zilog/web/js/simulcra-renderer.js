@@ -293,12 +293,21 @@ export function createSimulcraInversionGrid(animationRow) {
     const rowSin0 = f32(r0 * sa);
     const r1 = rb + oy1;
     const rowSq1 = f32(r1 * r1 * sy1);
-    const rowCos1 = f32(r1 * ca);
+    // R0, NOT R1 — and this is the mix the ledger gestures at without locating.
+    // 0x00416496 stores rowSq1 and pops, 0x00416499 pops R1, and 0x0041649b
+    // multiplies what is left — R0 — by ca. rowSq1 uses R1; rowCos1 uses R0.
+    const rowCos1 = f32(r0 * ca);
     for (let c = -20; c <= 20; c += 1) {
       const c0x = c + ox0;
       const c0 = f32(c0x);
       const q0 = 1.0 / (MILLI * (c0x * c0x * sx0 + rowSq0) + center);
-      const d = (c === -20) ? r0 : t;                 // the first-column path
+      // T FOR EVERY COLUMN. `fld %st(3)` at 0x004164da reaches past the two
+      // C0x copies to whatever the row/column entry left on the stack, and both
+      // loops push T (0x00416457, 0x004164a3). FORMULAS.md said this selected R0
+      // on the first column; measured against the original's own grid that was
+      // wrong, and it was the last structural difference — 26 components per
+      // frame, exactly one per row, all in column 0.
+      const d = t;
       const u = Math.trunc(K * (q0 * (c0x * ca - rowSin0) + 0.1 * d)) & 0x00ffffff;
       const c1 = f32(c) + ox1;
       const q1 = 1.0 / (MILLI * (c1 * c1 * sx1 + rowSq1) + center);

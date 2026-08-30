@@ -309,13 +309,13 @@ rowSq0  = f32(R0*R0*sy0)
 rowSin0 = f32(R0*sa)
 R1      = x87(RB + oy1)
 rowSq1  = f32(R1*R1*sy1)
-rowCos1 = f32(R1*ca)
+rowCos1 = f32(R0*ca)          <- R0, NOT R1: 0x416499 pops R1 first
 
 C0x     = x87(c + ox0)
 C0      = f32(C0x)
 q0      = x87(1.0f / x87(0.0010000000474974513f
                          * x87(C0x*C0x*sx0 + rowSq0) + center))
-D       = R0, when c == -20; T, when c > -20
+D       = T, always           <- see the correction note below
 u       = low32(trunc64(x87(K * x87(q0*x87(C0x*ca - rowSin0)
                                       + 0.1*D)))) & 0x00ffffff
 
@@ -330,7 +330,25 @@ Evidence ranges: setup `0x416328–0x41644a`, row state
 `0x41645d–0x41649e`, column state `0x4164a3–0x416548`. The first column jumps
 directly to `0x4164a9`; later columns pass through `FLD [0x41f190]` at
 `0x4164a3`. At `0x4164da`, `FLD ST3` therefore selects `R0` once and `T`
-thereafter. `FDIVR` at `0x4164ca` and `0x416515` fixes both reciprocal operand
+thereafter.
+
+**TWO CORRECTIONS, both from comparing this generator's output against the
+original's OWN grid** — dumped by hooking `operator new` for the unique `0x31f8`
+allocation (`work/oracle/`). Both were recorded here wrongly, and a port built
+faithfully from the earlier text inherited them:
+
+* `rowCos1` multiplies **R0**, not R1. `0x416496` stores `rowSq1` and pops,
+  `0x416499` pops R1, and `0x41649b` multiplies what remains — R0 — by `ca`.
+  This is the field mix this section gestures at, in a place the old text did
+  not locate. It accounted for ~1,100 of the ~1,200 differing components.
+* `D` is **T for every column**, not R0 on the first. `FLD ST3` at `0x4164da`
+  reaches past the two C0x copies to whatever the row/column entry left on the
+  stack, and both loops push T. This was the last structural difference: exactly
+  26 components per frame, one per row, all in column 0.
+
+With both corrected the generator reproduces the original's grid to **|Δ| ≤ 2
+out of 2²⁴** — x87-versus-double rounding — on every frame measured, and Section
+02 above order 10 went from 14.70 % to 99.15 % identical. `FDIVR` at `0x4164ca` and `0x416515` fixes both reciprocal operand
 directions. The second numerator loads rounded `C0` at `0x41651b`, while its
 denominator uses `C1`; that mixed-field behavior is byte-confirmed.
 

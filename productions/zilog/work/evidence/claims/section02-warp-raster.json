@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "db8694580abff7a5a44850e95f640dfc5170921985a869845b3cfba671c347f8",
+      "sha256": "abe6ec100324bc59394c160665626a139adaf81d9414f7575debce5ae7e796e3",
       "anchors": [
         "G-07 mulInv lookup",
         "S2-08 warp topology",
@@ -55,13 +55,13 @@
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "nativeWarpEighthDelta",
       "mode": "authentic",
-      "sha256": "349a7ca7c3d1edd6394dcf4dfd9b1680aa98e5a088d0cbac1f404d0932c99c27"
+      "sha256": "1c0f3fcc007c4824f983b0c626dcb897248258f0795c675956ad08943ac1e948"
     },
     {
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "warpSimulcraMaskNative",
       "mode": "authentic",
-      "sha256": "349a7ca7c3d1edd6394dcf4dfd9b1680aa98e5a088d0cbac1f404d0932c99c27"
+      "sha256": "1c0f3fcc007c4824f983b0c626dcb897248258f0795c675956ad08943ac1e948"
     }
   ],
   "tests": [
