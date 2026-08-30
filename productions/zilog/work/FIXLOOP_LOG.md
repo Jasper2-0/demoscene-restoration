@@ -663,3 +663,44 @@ capture.
 * **Surfaced**: both fidelity gates depend on golden sets that are NOT committed
   (correctly — they are reproducible and large). Both exit 77 without them, so a
   fresh clone sees `skip`, not a false pass. The commands are in each header.
+
+## #18 — 2026-08-30 — is 99.15 % a ceiling or a plateau?
+
+* **Target**: not a defect — a question. Section 02 sits at 99.15 % identical
+  and Section 01 at 99.68 %. Is the remainder an irreducible precision floor, or
+  another structural error like the four found today?
+
+* **Characterised** across all 44 lit Section 02 frames:
+  - **12 of 44 are BIT-IDENTICAL** — zero differing pixels;
+  - the worst have ~20 % of pixels differing but **max |Δ| of only 9–12**, in
+    runs of 40–74;
+  - the worst are orders 7–8, exactly where S2-03 holds `particleAmount` at its
+    maximum 9.66.
+
+  Low amplitude, spatially clustered, and scaling with particle density. A
+  structural error gives large deltas; this does not.
+
+* **Two candidates eliminated, both by reading the binary**:
+  - the **falloff table** is correct. `FUN_00404b80` multiplies y by
+    `[0x0041d368]`, and that constant is **1.17** — what the port uses. I first
+    sampled `[0x0041d35c]` (1.198), a neighbouring value, and would have
+    "corrected" a correct table had I not checked which address the `FMUL`
+    actually names.
+  - the **amount constant** is stored f32 (`9.65999984741211`, two occurrences
+    at `0x00401c58`/`0x00401c92`) where the port uses the double `9.66`. The
+    relative difference is 1.5e-7, and through `12*m + radius*m` that is ~1e-6 —
+    orders of magnitude too small to move a channel by 9.
+
+* **Verdict**: **a plateau, not a ceiling with a defect in it.** The evidence is
+  consistent with x87 80-bit intermediates in the particle coordinate chain:
+  sub-subpixel shifts change which texel each sprite samples, and in dense
+  regions those accumulate through the saturating additive blend into exactly
+  this signature. That is consistent with, not proof of — the distinguishing
+  probe would be an 80-bit evaluation of S2-P's trigonometry.
+
+* **Surfaced**: `shared/fp/x87.mjs` exists but covers only the asymmetric
+  operations (FDIVR/FSUBR/FPATAN), not extended-precision arithmetic. Closing
+  the last 0.85 % would mean 80-bit emulation of the whole coordinate chain,
+  which is a much larger undertaking than anything today and should be weighed
+  against porting sections 03–11, which are 76.9 % of the show and currently
+  render nothing.
