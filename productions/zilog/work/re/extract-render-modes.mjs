@@ -5,8 +5,10 @@
 //   node productions/zilog/work/re/extract-render-modes.mjs [--check]
 // MODE        CHECK — with --check, exits 1 if the committed evidence no longer
 //             follows from the pinned PE and disassembly.
-// OBSERVABLE  the CMP EAX,<imm> / Jcc chain at the head of FUN_0040b44b, and
-//             the branch target each mode value reaches.
+// OBSERVABLE  (1) the CMP EAX,<imm> / Jcc chain at the head of FUN_0040b44b and
+//             the branch target each mode value reaches; (2) the mode actually
+//             written into [obj+0x1c] before each of the 18 call sites, and so
+//             which bodies each SECTION really needs.
 // UNITS       mode values (the integer the caller passes) and body entry
 //             addresses. NOT "modes": several values share one body, and
 //             counting values overstates the work by a quarter.
@@ -28,11 +30,15 @@
 //             so the two cannot be confused.
 // VALIDATION  ZILOG_RENDER_MODES_SABOTAGE=target moves one body address,
 //             =merge claims two shared values have separate bodies, =drop hides
-//             a value. Each must make --check exit 1.
-// FALSE FINDING PREVENTED  planning the remaining work as "seven modes" when it
-//             is six distinct bodies, and losing the fact that 0/1 and 2/3 are
-//             the same code — which is exactly the kind of structure that makes
-//             a recovery cheaper than its byte count suggests.
+//             a value, =site perturbs one resolved call-site mode, =resolver
+//             anchors the scan at the LEA instead of the CALL. Each must
+//             make --check exit 1.
+//             The resolver ALSO self-validates: section 01's two call sites are
+//             known to pass 5 and 9 (both byte-confirmed and gated by
+//             section01-fidelity), and the extractor throws if it cannot
+//             reproduce them. That assertion already earned its keep -- see
+//             FALSE FINDING PREVENTED.
+
 // LIMITATIONS  the SHAPE only. It says nothing about what any body computes,
 //             and a body reached by two values may still branch internally on
 //             the difference.
@@ -94,25 +100,120 @@ const RECOVERED = { 5: 'S1-15 silhouette (section 01)', 9: 'S1-16 point reveal (
 const callSites = asm.split('\n')
   .map((l) => l.trim())
   .filter((l) => l.includes('CALL 0x0040b44b'))
-  .map((l) => `0x${l.slice(0, 8)}`);
+  .map((l) => parseInt(l.slice(0, 8), 16));
+
+// ---- which mode does each call site actually pass? -------------------------
+//
+// The mode is NOT a parameter. FUN_0040b44b takes one pointer and reads
+// [obj+0x1c] (0x0040b453: MOV ESI,[EBP+8]; 0x0040b457: MOV EAX,[ESI+0x1c]).
+// The mesh is a stack-local struct, so the write is `MOV [ESP+disp],imm` where
+// disp is the object's own LEA offset plus 0x1c -- which means resolving it
+// requires tracking ESP across the intervening pushes.
+//
+// ANCHOR AT THE CALL, NOT AT THE LEA. In section 01 the mode-9 write
+// (0x00401ae0) happens AFTER the LEA that forms the pointer (0x00401ad9) and
+// after the PUSH. A scan that walks back from the LEA structurally cannot see
+// it, and silently reports the PREVIOUS mode instead -- 5 rather than 9.
+const espStepBack = (mn, ops) => {                 // ESP(before) - ESP(after)
+  if (mn === 'PUSH') return 4;
+  if (mn === 'POP') return -4;
+  const m = /^ESP,0x([0-9a-f]+)$/.exec(ops ?? '');
+  if (mn === 'ADD' && m) return -parseInt(m[1], 16);
+  if (mn === 'SUB' && m) return parseInt(m[1], 16);
+  return 0;
+};
+const LEA_ESP = /^E[A-Z]{2},\[ESP \+ 0x([0-9a-f]+)\]$/;
+const WRITE_IMM = /^dword ptr \[ESP \+ 0x([0-9a-f]+)\],0x([0-9a-f]+)$/;
+const at = new Map(ins.map((x, i) => [x.va, i]));
+
+function resolveCallSiteMode(site, limit = 400) {
+  const i = at.get(site);
+  let lea = null;
+  for (let j = i - 1; j > i - 6 && j >= 0; j -= 1) {
+    if (ins[j].mn === 'LEA' && LEA_ESP.test(ins[j].ops)) {
+      lea = { j, off: parseInt(LEA_ESP.exec(ins[j].ops)[1], 16) };
+      break;
+    }
+  }
+  if (!lea) return null;
+  const slot = lea.off + 0x1c;                     // offset from ESP at the LEA
+  const rel = new Map([[lea.j, 0]]);
+  for (let j = lea.j; j < i; j += 1) {
+    rel.set(j + 1, rel.get(j) - espStepBack(ins[j].mn, ins[j].ops));
+  }
+  const floor = Math.max(0, lea.j - limit);
+  for (let j = lea.j - 1; j >= floor; j -= 1) {
+    rel.set(j, rel.get(j + 1) + espStepBack(ins[j].mn, ins[j].ops));
+  }
+  // =resolver reproduces a real bug: anchoring the scan at the LEA instead of
+  // the CALL, which cannot see a mode written after the LEA. It must be caught
+  // by the KNOWN assertion below, not by a human noticing a wrong picture.
+  const from = sab === 'resolver' ? lea.j - 1 : i - 1;
+  for (let j = from; j >= floor; j -= 1) {
+    if (ins[j].mn === 'RET' && j < lea.j) break;
+    const m = ins[j].mn === 'MOV' ? WRITE_IMM.exec(ins[j].ops) : null;
+    if (!m) continue;
+    const value = parseInt(m[2], 16);
+    if (parseInt(m[1], 16) === slot - rel.get(j) && value <= 9) {
+      return { value, writtenAt: hex(ins[j].va) };
+    }
+  }
+  return null;
+}
+
+// Section windows, so a mode can be attributed to the section that uses it.
+const pipeline = JSON.parse(readFileSync(resolve(here, 'pipeline-evidence.json'), 'utf8'));
+const sectionStarts = pipeline.sections
+  .map((sec) => ({
+    id: sec.id,
+    start: Math.min(...(sec.addressWindowCalls ?? []).map((c) => parseInt(c.site, 16))),
+  }))
+  .filter((sec) => Number.isFinite(sec.start))
+  .sort((a, b) => a.start - b.start);
+const sectionOf = (va) => sectionStarts.reduce((acc, s) => (va >= s.start ? s.id : acc), null);
+
+const KNOWN = new Map([[0x00401ab7, 5], [0x00401ae8, 9]]);
+const resolved = callSites.map((site) => {
+  const r = resolveCallSiteMode(site);
+  let value = r?.value ?? null;
+  if (sab === 'site' && site === 0x00403c04) value = 3;
+  return { site: hex(site), section: sectionOf(site), mode: value, writtenAt: r?.writtenAt ?? null };
+});
+if (sab !== 'site') {
+  for (const [site, want] of KNOWN) {
+    const got = resolved.find((r) => r.site === hex(site))?.mode;
+    if (got !== want) {
+      throw new Error(`resolver regression: ${hex(site)} is byte-confirmed as mode ${want}, resolved ${got}`);
+    }
+  }
+}
+
+const usedModes = [...new Set(resolved.map((r) => r.mode).filter((m) => m !== null))].sort();
+const bySection = {};
+for (const r of resolved) {
+  (bySection[r.section] ??= []).push(r.mode);
+}
+for (const k of Object.keys(bySection)) {
+  bySection[k] = [...new Set(bySection[k])].sort((a, b) => (a ?? 99) - (b ?? 99));
+}
 
 const evidence = {
-  schema: 1,
+  schema: 2,
   artifact: { path: 'productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe', sha256: sha256(exe) },
   disassembly: { path: 'productions/zilog/work/re/disasm.asm', sha256: sha256(asm) },
   function: { name: 'FUN_0040b44b', dispatch: [hex(DISPATCH_START), hex(DISPATCH_END)] },
+  modeField: { offset: '0x1c', readAt: '0x0040b457', note: 'the mode is object state, not an argument' },
   callSiteCount: callSites.length,
-  callSites,
   modeValueCount: modes.length,
   distinctBodyCount: bodies.length,
   note: 'Several VALUES share one BODY: counting values overstates the remaining '
     + 'work. Modes 5 and 9 are already recovered and gated by section01-fidelity, '
     + 'so the dispatcher has two known-good paths to validate against.',
   modes,
-  bodies: bodies.map((b) => ({
-    ...b,
-    recovered: b.values.map((v) => RECOVERED[v]).filter(Boolean),
-  })),
+  bodies: bodies.map((b) => ({ ...b, recovered: b.values.map((v) => RECOVERED[v]).filter(Boolean) })),
+  callSites: resolved,
+  modesUsedBySection: bySection,
+  modesNeverUsed: [...Array(10).keys()].filter((v) => !usedModes.includes(v)),
 };
 const serialized = `${JSON.stringify(evidence, null, 2)}\n`;
 if (check) {
@@ -125,5 +226,11 @@ if (check) {
   console.log(`wrote ${outPath}`);
 }
 const done = bodies.filter((b) => b.values.some((v) => RECOVERED[v])).length;
+const remaining = bodies
+  .filter((b) => !b.values.some((v) => RECOVERED[v]) && b.values.some((v) => usedModes.includes(v)));
 console.log(`${modes.length} mode values, ${bodies.length} distinct bodies, `
-  + `${done} already recovered, ${bodies.length - done} to go; ${callSites.length} call sites`);
+  + `${done} recovered, ${remaining.length} unrecovered AND USED; ${callSites.length} call sites`);
+for (const [sec, ms] of Object.entries(bySection)) {
+  const need = ms.filter((m) => m !== null && ![5, 9].includes(m));
+  console.log(`  ${sec}: modes ${ms.join(',')}${need.length ? '' : '   <- needs no new dispatcher body'}`);
+}

@@ -95,7 +95,9 @@
         "ZILOG_RENDER_MODES_SABOTAGE": [
           "target",
           "merge",
-          "drop"
+          "drop",
+          "site",
+          "resolver"
         ]
       },
       "timeoutMs": 30000

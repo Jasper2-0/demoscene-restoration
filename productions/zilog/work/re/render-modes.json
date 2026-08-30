@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "artifact": {
     "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
     "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
@@ -15,27 +15,12 @@
       "0x0040b8f5"
     ]
   },
+  "modeField": {
+    "offset": "0x1c",
+    "readAt": "0x0040b457",
+    "note": "the mode is object state, not an argument"
+  },
   "callSiteCount": 18,
-  "callSites": [
-    "0x00401ab7",
-    "0x00401ae8",
-    "0x0040244e",
-    "0x0040292d",
-    "0x00402956",
-    "0x00402ccb",
-    "0x00402ce9",
-    "0x0040306d",
-    "0x004036ec",
-    "0x00403710",
-    "0x004038fc",
-    "0x00403c04",
-    "0x00403e2d",
-    "0x004040cf",
-    "0x00404760",
-    "0x00404790",
-    "0x00404850",
-    "0x004048a0"
-  ],
   "modeValueCount": 9,
   "distinctBodyCount": 8,
   "note": "Several VALUES share one BODY: counting values overstates the remaining work. Modes 5 and 9 are already recovered and gated by section01-fidelity, so the dispatcher has two known-good paths to validate against.",
@@ -157,5 +142,159 @@
       ],
       "recovered": []
     }
+  ],
+  "callSites": [
+    {
+      "site": "0x00401ab7",
+      "section": "section-01",
+      "mode": 5,
+      "writtenAt": "0x00401aae"
+    },
+    {
+      "site": "0x00401ae8",
+      "section": "section-01",
+      "mode": 9,
+      "writtenAt": "0x00401ae0"
+    },
+    {
+      "site": "0x0040244e",
+      "section": "section-03",
+      "mode": 7,
+      "writtenAt": "0x004021f5"
+    },
+    {
+      "site": "0x0040292d",
+      "section": "section-04",
+      "mode": null,
+      "writtenAt": null
+    },
+    {
+      "site": "0x00402956",
+      "section": "section-04",
+      "mode": 6,
+      "writtenAt": "0x00402945"
+    },
+    {
+      "site": "0x00402ccb",
+      "section": "section-05",
+      "mode": 1,
+      "writtenAt": "0x00402c12"
+    },
+    {
+      "site": "0x00402ce9",
+      "section": "section-05",
+      "mode": 5,
+      "writtenAt": "0x00402ce1"
+    },
+    {
+      "site": "0x0040306d",
+      "section": "section-06",
+      "mode": 9,
+      "writtenAt": "0x0040305a"
+    },
+    {
+      "site": "0x004036ec",
+      "section": "section-07",
+      "mode": 2,
+      "writtenAt": "0x0040342a"
+    },
+    {
+      "site": "0x00403710",
+      "section": "section-07",
+      "mode": 5,
+      "writtenAt": "0x004036f5"
+    },
+    {
+      "site": "0x004038fc",
+      "section": "section-08",
+      "mode": 8,
+      "writtenAt": "0x004038e9"
+    },
+    {
+      "site": "0x00403c04",
+      "section": "section-09",
+      "mode": 6,
+      "writtenAt": "0x00403bca"
+    },
+    {
+      "site": "0x00403e2d",
+      "section": "section-09",
+      "mode": 9,
+      "writtenAt": "0x00403dfe"
+    },
+    {
+      "site": "0x004040cf",
+      "section": "section-10",
+      "mode": 6,
+      "writtenAt": "0x004040b2"
+    },
+    {
+      "site": "0x00404760",
+      "section": "section-11",
+      "mode": 4,
+      "writtenAt": "0x00404748"
+    },
+    {
+      "site": "0x00404790",
+      "section": "section-11",
+      "mode": 5,
+      "writtenAt": "0x00404778"
+    },
+    {
+      "site": "0x00404850",
+      "section": "section-11",
+      "mode": 6,
+      "writtenAt": "0x0040482b"
+    },
+    {
+      "site": "0x004048a0",
+      "section": "section-11",
+      "mode": 8,
+      "writtenAt": "0x00404884"
+    }
+  ],
+  "modesUsedBySection": {
+    "section-01": [
+      5,
+      9
+    ],
+    "section-03": [
+      7
+    ],
+    "section-04": [
+      6,
+      null
+    ],
+    "section-05": [
+      1,
+      5
+    ],
+    "section-06": [
+      9
+    ],
+    "section-07": [
+      2,
+      5
+    ],
+    "section-08": [
+      8
+    ],
+    "section-09": [
+      6,
+      9
+    ],
+    "section-10": [
+      6
+    ],
+    "section-11": [
+      4,
+      5,
+      6,
+      8
+    ]
+  },
+  "modesNeverUsed": [
+    0,
+    3
   ]
 }
