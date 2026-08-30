@@ -1,6 +1,6 @@
 {
   "name": "demoscene-restoration",
-  "private": true,
+  "private": false,
   "description": "Demoscene restoration monorepo — reverse-engineered browser reconstructions of classic productions. Dependencies here are authoring/verification toolchain only; every shipped site is dependency-free at runtime.",
   "workspaces": [
     "tools",
@@ -29,6 +29,7 @@
     "test:haujobb-lighting": "node shared/haujobb/test/lighting-vs-trace.mjs productions/genoaux/work/verify/oracle-lighting.json productions/genoaux/work/unpacked/hjb_geno/Data productions/genoaux/work/unpacked/hjb_geno/Script.txt",
     "test:haujobb-scene-clock": "node shared/haujobb/test/scene-clock.mjs productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt productions/channel-5-sequence/work/unpacked/hjb_ch5/Data",
     "lint:tools": "node tools/lint-investigation-tools.mjs",
+    "check:evidence": "node tools/evidence-check.mjs",
     "check:shared-runtime": "node tools/sync-shared-runtime.mjs --check",
     "verify:nowhere": "node tools/run-gates.mjs nowhere && node tools/inspect/claim.mjs nowhere",
     "build:genoaux": "./scripts/build-genoaux.sh",
@@ -38,9 +39,13 @@
     "test:gates-bite": "node tools/run-gates.mjs --all --sabotage",
     "test:shims": "node tools/run-html-test.mjs shared/sunflower/test/minigl.html && node tools/run-html-test.mjs productions/lost-vegas/web/test/minid3d7_test.html",
     "test:fp": "node --test \"shared/fp/test/*.test.mjs\"",
-    "verify:repo": "npm run lint:tools && npm run test:tools && npm run check:shared-runtime && npm run test:fp && npm run test:shims && npm run test:gates-bite",
+    "verify:repo": "npm run check:evidence && npm run lint:tools && npm run test:tools && npm run check:shared-runtime && npm run test:fp && npm run test:shims && npm run test:gates-bite",
     "verify:all": "npm run verify:repo && npm run test:shared",
     "test:tools": "node --test \"tools/test/*.test.mjs\"",
-    "test:gpu-page": "node tools/run-html-test.mjs productions/state-of-mind/web-gpu/test/gpu.html --timeout=180000"
+    "test:gpu-page": "node tools/run-html-test.mjs productions/state-of-mind/web-gpu/test/gpu.html --timeout=180000",
+    "verify:tribes": "node tools/run-gates.mjs tribes",
+    "verify:zilog": "node tools/run-gates.mjs zilog && node tools/inspect/claim.mjs zilog",
+    "test:haujobb-camera-select": "node shared/haujobb/test/camera-select.mjs productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt productions/channel-5-sequence/work/unpacked/hjb_ch5/Data",
+    "test:haujobb-camera-select-trace": "node shared/haujobb/test/camera-select-vs-trace.mjs productions/channel-5-sequence/work/verify/oracle-camera-select.json productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt productions/channel-5-sequence/work/unpacked/hjb_ch5/Data"
   }
 }
