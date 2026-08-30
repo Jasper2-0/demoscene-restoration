@@ -96,6 +96,8 @@ const CLOCKS = [
   ['both collapsed to G (previous behaviour)', (g) => ({ animationRow: g.moduleSeconds * RPS })],
   ['G for thresholds, T for the driver + grid',
     (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS })],
+  ['separated, WITHOUT the order-10 inversion',
+    (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS, inversion: false })],
 ];
 const results = new Map(CLOCKS.map(([name]) => [name, []]));
 try {
@@ -119,10 +121,18 @@ const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ?
 console.log(`${golden.length} section-02 frame(s), each rendered under both clocks\n`);
 for (const [name, rows] of results) {
   const lit = rows.filter((r) => r.lit >= 0.01);
+  // Split at order 10: the warped framebuffer inversion (S2-05..S2-11) only
+  // runs above it, so mixing the two halves hides whether that pass is right.
+  const below = lit.filter((r) => r.order <= 9);
+  const above = lit.filter((r) => r.order > 9);
+  const line = (label, xs) => xs.length
+    ? `    ${label.padEnd(22)} ${String(xs.length).padStart(2)} frames   identical `
+      + `${(med(xs.map((r) => r.identical)) * 100).toFixed(2)}%   r ${med(xs.map((r) => r.r)).toFixed(4)}`
+    : `    ${label.padEnd(22)}  0 frames`;
   console.log(`  ${name}`);
-  console.log(`    lit frames ${lit.length}/${rows.length}   median identical `
-    + `${(med(lit.map((r) => r.identical)) * 100).toFixed(2)}%   median r `
-    + `${med(lit.map((r) => r.r)).toFixed(4)}`);
+  console.log(line('all lit', lit));
+  console.log(line('orders 5-9', below));
+  console.log(line('orders 10+ (inversion)', above));
 }
 console.log('\n  (the Section 02 renderer is a provisional diagnostic — low is expected;');
 console.log('   what this settles is WHICH CLOCK the port should be fed, by measurement)');

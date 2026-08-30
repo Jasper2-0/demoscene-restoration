@@ -187,6 +187,95 @@ export function warpSimulcraMaskNative(grid, texture = SIMULCRA_WARP_TEXTURE) {
   return mask;
 }
 
+// S2-05. Orders > 9 only.
+export function simulcraZControl(globalRow) {
+  return mapClamped(Number(globalRow) || 0, 606, 848, 255, -616);
+}
+
+// S2-G2: the 41x26x3 INVERSION grid, FUN_00416322.
+//
+// Same output shape as the reveal grid and a different generator. Two quirks are
+// byte-confirmed and are reproduced rather than normalised away:
+//
+//   * THE FIRST COLUMN TAKES A DIFFERENT x87 STACK PATH. Later columns pass
+//     through FLD [0x0041f190] at 0x004164a3; the first jumps straight to
+//     0x004164a9, so FLD ST3 at 0x004164da selects R0 once and T thereafter.
+//     That is the `d` selector below.
+//   * THE SECOND OUTPUT MIXES THE TWO COORDINATE FIELDS. Its numerator loads
+//     the rounded C0 at 0x0041651b while its denominator uses C1.
+//
+// Both reciprocals are FDIVR (0x004164ca, 0x00416515), which is what fixes the
+// operand direction; the expressions below are already in resolved form.
+// EVIDENCE: work/re/FORMULAS.md S2-G2, ranges 0x416328-0x416548
+export function createSimulcraInversionGrid(animationRow) {
+  const t = Number(animationRow) || 0;
+  const f32 = Math.fround;
+  const K = 524288;
+
+  const a = 3 * Math.sin(0.012 * t + Math.sin(0.013 * t));
+  const ca = f32(Math.cos(a));
+  const sa = f32(Math.sin(a));
+  const center = f32(0.3 + 0.01 * Math.sin(0.12 * t));
+
+  const ox0 = f32(16 * Math.sin(0.02 * t - Math.sin(0.02 * t)));
+  const oy0 = f32(16 * Math.cos(0.033 * t - Math.sin(0.026 * t)));
+  const sx0 = f32(1 + 0.9 * Math.sin(0.09 * t));
+  const sy0 = f32(0.5 + 0.1 * Math.sin(0.07 * t));
+
+  const ox1 = f32(16 * Math.sin(0.03 * t - Math.sin(0.04 * t)));
+  const oy1 = f32(16 * Math.cos(0.023 * t - Math.sin(0.016 * t)));
+  const sx1 = f32(1 + 0.9 * Math.sin(0.04 * t));
+  const sy1 = f32(0.5 + 0.1 * Math.sin(0.05 * t));
+
+  const MILLI = 0.0010000000474974513;   // the f32 0.001 the routine loads
+  const grid = new Int32Array(41 * 26 * 3);
+  let at = 0;
+  for (let r = -13; r <= 12; r += 1) {
+    const rbx = r * 1.2;
+    const rb = f32(rbx);
+    const r0 = rbx + oy0;
+    const rowSq0 = f32(r0 * r0 * sy0);
+    const rowSin0 = f32(r0 * sa);
+    const r1 = rb + oy1;
+    const rowSq1 = f32(r1 * r1 * sy1);
+    const rowCos1 = f32(r1 * ca);
+    for (let c = -20; c <= 20; c += 1) {
+      const c0x = c + ox0;
+      const c0 = f32(c0x);
+      const q0 = 1.0 / (MILLI * (c0x * c0x * sx0 + rowSq0) + center);
+      const d = (c === -20) ? r0 : t;                 // the first-column path
+      const u = Math.trunc(K * (q0 * (c0x * ca - rowSin0) + 0.1 * d)) & 0x00ffffff;
+      const c1 = f32(c) + ox1;
+      const q1 = 1.0 / (MILLI * (c1 * c1 * sx1 + rowSq1) + center);
+      const v = Math.trunc(K * q1 * (c0 * sa + rowCos1)) & 0x00ffffff;
+      grid[at] = u; grid[at + 1] = v; grid[at + 2] = 0;
+      at += 3;
+    }
+  }
+  return grid;
+}
+
+// S2-10: FUN_00411392, the warped framebuffer inversion. For mask m and channel
+// p it emits p at m == 0, 255-p at m == 255, and otherwise
+// floor((255-m)*p/256) + floor(m*(255-p)/256) -- a cross-fade between the
+// channel and its complement, driven by the warped byte mask. It mutates the
+// destination IN PLACE and does not replace it with the mask (S2-11).
+// EVIDENCE: work/re/FORMULAS.md S2-10, 0x411392-0x411410
+export function applyWarpedInversionNative(rgba, mask, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT) {
+  const count = width * height;
+  if (mask.length < count) throw new Error('inversion: mask does not cover the framebuffer');
+  for (let i = 0; i < count; i += 1) {
+    const m = mask[i];
+    const at = i * 4;
+    for (let ch = 0; ch < 3; ch += 1) {
+      const p = rgba[at + ch];
+      if (m === 0) continue;
+      else if (m === 255) rgba[at + ch] = 255 - p;
+      else rgba[at + ch] = Math.trunc((255 - m) * p / 256) + Math.trunc(m * (255 - p) / 256);
+    }
+  }
+}
+
 function applyByteMaskThresholdNative(rgba, mask, threshold) {
   const cutoff = Math.trunc(threshold);
   for (let pixel = 0; pixel < mask.length; pixel += 1) {
@@ -285,6 +374,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
     ? 0 : simulcraParticleAmount(globalRow, effectRow);   // S2-02/S2-03 use G
   const particleSprites = drawSimulcraParticlesProvisional(rgba, animationRow, particleAmount);
 
+  let inversionApplied = false;
   let cueTextDrawn = false;
   if (options.cueText && options.cueTextIntensity > 0 && options.cueTextFont) {
     drawNativeText(
@@ -292,6 +382,24 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
       controlledCueText(options.cueText, options.cueTextIntensity), 2, 10,
     );
     cueTextDrawn = true;
+  }
+
+  // PIPELINE.md section 02 step 5: for orders greater than 9, generate the
+  // SECOND grid, optionally write one z into all 1,066 vertices, warp the byte
+  // texture into B, then invert A in place through it. This runs after the
+  // particles and the cue text and before the mask5 exit threshold, and it is a
+  // whole PASS that was previously absent -- not a sprite blend.
+  let zControl = null;
+  const order = Math.floor((Number(effectRow) || 0) / 64);
+  if (options.inversion !== false && order > 9) {
+    zControl = simulcraZControl(globalRow);                       // S2-05
+    const grid = createSimulcraInversionGrid(animationRow);       // S2-G2
+    if (zControl > 0) {                                           // S2-06
+      const z = Math.trunc(zControl);
+      for (let i = 2; i < grid.length; i += 3) grid[i] = z;
+    }
+    applyWarpedInversionNative(rgba, warpSimulcraMaskNative(grid), width, height);  // S2-10
+    inversionApplied = true;
   }
 
   let exitMaskThreshold = null;
@@ -309,6 +417,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
     exitMaskThreshold,
     stats: Object.freeze({
       cueTextDrawn,
+      inversionApplied,
       revealWarpApplied: revealMaskThreshold !== null,
       particleSprites,
     }),

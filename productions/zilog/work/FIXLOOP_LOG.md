@@ -113,3 +113,36 @@ capture.
   and their x87 float-store boundaries are unadopted, so the rasterizer is now
   native while its inputs are not. That is the next unit, and #1 established it
   has to move as one.
+
+## #4 — 2026-08-30 — section 02: the order-10 inversion, and a NEGATIVE correlation
+
+* **Target**: `ADOPTION.md` listed the order > 9 warped framebuffer inversion as
+  "recovered; **completely absent** from the Canvas" — a whole pass missing.
+
+* **Evidence chain**: `PIPELINE.md` section 02 step 5 gives the order: generate
+  the second grid (S2-G2, `FUN_00416322`), optionally write one z into all 1,066
+  vertices (S2-06), warp the byte texture into B, then invert A in place through
+  it (S2-10, `FUN_00411392`) — after the particles and cue text, before the
+  `mask5` exit threshold. S2-05 supplies `zControl`. All byte-confirmed.
+
+* **Landed**: `createSimulcraInversionGrid` (S2-G2, including the first-column
+  `D` selector at `0x004164da` and the mixed C0/C1 fields at `0x0041651b`),
+  `simulcraZControl` (S2-05), `applyWarpedInversionNative` (S2-10), and the pass
+  itself at its recorded position.
+
+* **Verdict**: orders 10+, 20 lit frames —
+
+  | | identical | r |
+  |---|---:|---:|
+  | without the pass | 0.00 % | **−0.5027** |
+  | with it | 7.18 % | **+0.8523** |
+
+  The correlation was NEGATIVE. The port was showing, uninverted, the frame the
+  original inverts — which is exactly what a missing inversion pass looks like,
+  and is the single clearest signal this instrument has produced. Orders 5–9 are
+  untouched at 64.84 % / 0.9685, and section 01 is unmoved at 99.68 %.
+
+* **Surfaced**: the identical fraction stays at 7 % because the REVEAL grid
+  S2-G1 is still provisional and the whole frame's base content depends on it.
+  **S2-G1 is now the only remaining Section 02 blocker**, and it is the one that
+  needs `FUN_004161ab`'s x87 recovered rather than approximated.
