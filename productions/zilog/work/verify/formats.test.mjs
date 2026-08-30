@@ -19,6 +19,10 @@ import {
   applyMaskThresholdNative, simulcraExitThreshold, simulcraParticleAmount,
   simulcraRevealThreshold, warpSimulcraMaskNative,
 } from '../../web/js/simulcra-renderer.js';
+import {
+  advanceSection06Intensity, renderSection06Frame, SECTION06_FRAME,
+  SECTION06_INTENSITY_START,
+} from '../../web/js/section06-renderer.js';
 import { createZilogSync, ZILOG_SECTIONS } from '../../web/js/sync.js';
 import { XmPlayer } from '../../web/js/shared/xm.js';
 
@@ -532,4 +536,58 @@ test('S6-B: projected bounds clamp to the 320x200 viewport', () => {
   // A single point is a degenerate but valid box.
   assert.deepEqual(projectedBounds(Float32Array.from([12, 34, 1])),
     { minX: 12, maxX: 12, minY: 34, maxY: 34 });
+});
+
+// Section 06's frame: two nested rectangles round the projected bounds.
+// EVIDENCE-TEST: zilog.section06.bounds [PROVEN]
+test('S6-F: the frame is two nested rectangles with an alternating gradient', () => {
+  const at = (rgba, x, y) => rgba[(y * 320 + x) * 4];
+  const points = Float32Array.from([80, 60, 1, 240, 60, 1, 240, 140, 1, 80, 140, 1]);
+
+  const rgba = new Uint8ClampedArray(320 * 200 * 4);
+  const result = renderSection06Frame(rgba, points, SECTION06_INTENSITY_START);
+  assert.equal(result.drawn, 8, 'the section issues exactly eight line calls');
+  assert.deepEqual(result.bounds, { minX: 80, maxX: 240, minY: 60, maxY: 140 });
+
+  // Four lines sit on the bounds and four are inset five pixels inward.
+  assert.equal(SECTION06_FRAME.filter((l) => l.box === 'bounds').length, 4);
+  assert.equal(SECTION06_FRAME.filter((l) => l.box === 'inset5').length, 4);
+  assert.ok(at(rgba, 150, 60) > 1, 'the outer top edge is drawn on minY');
+  assert.ok(at(rgba, 150, 65) > 1, 'the inner top edge is drawn five pixels in');
+  // Untouched rows stay at true zero. The blend floor of 1 appears only where
+  // the rasteriser actually writes -- on each line's companion pixel -- so the
+  // gap between the two edges distinguishes "not drawn" from "drawn dark".
+  assert.equal(at(rgba, 150, 63), 0, 'no third line between the two edges');
+  assert.equal(at(rgba, 150, 61), 1,
+    "the outer edge's companion pixel takes the blend floor");
+
+  // The two boxes run in opposite phase: the outer top edge lights endpoint 1
+  // and the inner top edge endpoint 2, so they brighten towards opposite ends.
+  const outerTop = SECTION06_FRAME.find((l) => l.box === 'bounds' && l.to[1] === 'minY');
+  const innerTop = SECTION06_FRAME.find((l) => l.box === 'inset5' && l.to[1] === 'minY');
+  assert.notEqual(outerTop.lit, innerTop.lit, 'the nested boxes are in opposite phase');
+  assert.ok(at(rgba, 95, 60) > at(rgba, 225, 60), 'the outer top edge lights endpoint 1');
+  assert.ok(at(rgba, 225, 65) > at(rgba, 95, 65), 'the inner top edge lights endpoint 2');
+
+  // A fully faded frame writes nothing at all, including no blend floor.
+  const dark = new Uint8ClampedArray(320 * 200 * 4);
+  const none = renderSection06Frame(dark, points, 0);
+  assert.equal(none.drawn, 0, 'a zero intensity issues no line calls');
+  assert.ok(dark.every((v) => v === 0), 'and therefore leaves the buffer untouched');
+});
+
+// EVIDENCE-TEST: zilog.section06.bounds [PROVEN]
+test('S6-I: the frame intensity decays by FSUBR past effect row 1968', () => {
+  assert.equal(SECTION06_INTENSITY_START, 255, 'the section enters at 255.0');
+  // Gated: nothing fades before the threshold, however large the step.
+  assert.equal(advanceSection06Intensity(255, 100, 1968), 255,
+    'row 1968 itself is still inside the hold (the compare is JLE)');
+  assert.equal(advanceSection06Intensity(255, 3, 1969), 243,
+    'past the gate it falls by framestep * 4');
+  // FSUBR is mem - ST(0). The reversed reading would give step*4 - intensity,
+  // which is negative here and would clamp to 0 instead of decaying smoothly.
+  assert.ok(advanceSection06Intensity(255, 3, 2000) < 255,
+    'the frame must fade, not brighten');
+  assert.equal(advanceSection06Intensity(2, 3, 2000), 0, 'and clamps at zero');
+  assert.equal(advanceSection06Intensity(0, 3, 2000), 0, 'staying there');
 });

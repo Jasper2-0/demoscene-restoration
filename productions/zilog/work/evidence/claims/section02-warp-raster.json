@@ -69,7 +69,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog 41x26x3 warp preserves native fixed-point inversion branches",
       "kind": "unit",
-      "sha256": "0ddbab0929c59daedd9fb854a91ca2e47d64368d8a98df1b3dc9be58fa1d598a"
+      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
     }
   ]
 }

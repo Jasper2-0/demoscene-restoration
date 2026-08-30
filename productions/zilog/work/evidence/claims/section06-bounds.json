@@ -53,6 +53,24 @@
       "symbol": "projectedBounds",
       "mode": "authentic",
       "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "SECTION06_FRAME",
+      "mode": "authentic",
+      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "renderSection06Frame",
+      "mode": "authentic",
+      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "advanceSection06Intensity",
+      "mode": "authentic",
+      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
     }
   ],
   "dependsOn": [
@@ -63,7 +81,19 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-B: projected bounds clamp to the 320x200 viewport",
       "kind": "unit",
-      "sha256": "0ddbab0929c59daedd9fb854a91ca2e47d64368d8a98df1b3dc9be58fa1d598a"
+      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+    },
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "S6-F: the frame is two nested rectangles with an alternating gradient",
+      "kind": "unit",
+      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+    },
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "S6-I: the frame intensity decays by FSUBR past effect row 1968",
+      "kind": "unit",
+      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
     }
   ]
 }
