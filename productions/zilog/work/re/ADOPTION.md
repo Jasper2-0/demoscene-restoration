@@ -107,6 +107,26 @@ has been MEASURED yet. It becomes a CHECK when one has been.
 `0x0040112e`, and `[0x0041f1f8]` is written at **nine** section transitions,
 each time as the current `G`.
 
+**The base is now MEASURED, not inferred.** The stub records all three time
+bases into `frames.idx`, straight out of the demo:
+
+| frame | ms | order | showRows | sectionBase | moduleSeconds x 18.5512 |
+|---:|---:|---:|---:|---:|---:|
+| 12 | 17017 | 5 | 315.686090 | 0.000000 | 315.686 |
+| 13 | 18439 | 5 | 26.379833 | **315.686090** | 342.066 |
+| 29 | 41142 | 12 | 447.548154 | 315.686090 | 763.234 |
+
+Through section 01 the base is exactly zero, so `showRows` and
+`moduleSeconds * 18.551218804410908` agree to the digit — which is precisely why
+the port's absolute value scores 99.68 % there. At the section 01 -> 02
+transition the base becomes the `showRows` of the frame that crossed it, and
+everything after is offset by ~316 rows, about 17 seconds of show.
+
+One caveat the measurement makes visible: the base is captured on the FIRST
+FRAME of the new section, so its exact value is frame-rate dependent to within
+one frame. That bounds how exactly any port can reproduce it, and it is a much
+smaller error than the whole-section one being fixed.
+
 **The port has no `sectionBase` at all.** `audio.js` exposes one value,
 `animationRow = currentTime * 18.551218804410908` — that is `G` — and
 `main.js` passes it as *both* arguments: `showOpening(cue.effectRow,

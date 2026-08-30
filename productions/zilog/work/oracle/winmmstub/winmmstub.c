@@ -141,6 +141,15 @@ static unsigned g_frame_limit = 0;
 #define ZFM_RINGTOTAL  (*(unsigned *)0x004272e8u)
 #define ZFM_BLOCKSAMP  ((*(unsigned *)0x004272e4u) & 0x3fffffffu)
 
+/* The three time bases FUN_004010a0 computes, read straight out of the demo.
+   moduleSeconds is absolute; showRows is SECTION-LOCAL (it ends
+   `FSUB [0x0041f1f8]`); sectionBase is the value subtracted, rewritten at each
+   of the nine section transitions. Recording all three turns the rebase from a
+   disassembly reading into a measured quantity. */
+#define ZTB_MODULESECONDS (*(double *)0x0041f1e8u)
+#define ZTB_SHOWROWS      (*(double *)0x0041f190u)
+#define ZTB_SECTIONBASE   (*(double *)0x0041f1f8u)
+
 /* The block the mixer will stop at for a given module-millisecond position.
    This is the demo's OWN expression (FUN_0040778b): samples = cb >> 2, then
    playBlock = (samples % total) / blockSamples. Barrier on the condition its
@@ -219,8 +228,9 @@ static void zdump_frame(const BYTE *bits) {
        for. A frame that claims an instant it did not reach is the failure this
        whole design is built to make impossible. */
     if (g_index) {
-      fprintf(g_index, "%u %u %d %d %d %d\n", idx, ms, order, row,
-              order * 64 + row, order * 100 + row);
+      fprintf(g_index, "%u %u %d %d %d %d %.6f %.6f %.6f\n", idx, ms, order, row,
+              order * 64 + row, order * 100 + row,
+              ZTB_MODULESECONDS, ZTB_SHOWROWS, ZTB_SECTIONBASE);
       fflush(g_index);
     }
   }
@@ -569,7 +579,8 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
       char ip[MAX_PATH + 32];
       sprintf(ip, "%s/frames.idx", g_dump_dir);
       g_index = fopen(ip, "w");
-      if (g_index) fprintf(g_index, "# frame ms order row effectRow syncIndex\n");
+      if (g_index) fprintf(g_index,
+        "# frame ms order row effectRow syncIndex moduleSeconds showRows sectionBase\n");
     }
   }
   return TRUE;

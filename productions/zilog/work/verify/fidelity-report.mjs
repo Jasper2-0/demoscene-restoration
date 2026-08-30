@@ -56,9 +56,10 @@ const nbvbls = readFileSync(fromRepo('productions/zilog/work/unpacked/data/other
 
 const golden = idx.split('\n')
   .filter((l) => l && !l.startsWith('#'))
-  .map((l) => { const [frame, ms, order, row, effectRow] = l.trim().split(/\s+/).map(Number);
+    .map((l) => { const [frame, ms, order, row, effectRow, , moduleSeconds, showRows,
+                         sectionBase] = l.trim().split(/\s+/).map(Number);
     const syncIndex = order * 100 + row;
-    return { frame, ms, order, row, effectRow,
+    return { frame, ms, order, row, effectRow, moduleSeconds, showRows, sectionBase,
              cue: synchros[syncIndex], frameStep: nbvbls[syncIndex] }; })
   .filter((g) => g.order < 5)              // section 01 only
   .slice(0, LIMIT);
