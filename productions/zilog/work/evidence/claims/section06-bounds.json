@@ -83,6 +83,12 @@
       "symbol": "renderSection06Native",
       "mode": "authentic",
       "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "showSection06",
+      "mode": "authentic",
+      "sha256": "a72a11d6677caaf24da0ac18119a3013115acecb0864168c1e1c473352ba385e"
     }
   ],
   "dependsOn": [

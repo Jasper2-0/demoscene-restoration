@@ -12,6 +12,7 @@ import {
   advanceOpeningHorizontalBlur, renderOpeningNative,
 } from './software-renderer.js';
 import { renderSimulcraDiagnostic } from './simulcra-renderer.js';
+import { renderSection06Native } from './section06-renderer.js';
 import { createZilogSync, ZILOG_SECTIONS } from './sync.js';
 import { XmPlayer } from './shared/xm.js';
 
@@ -260,12 +261,47 @@ try {
     tracker: () => transport?.state() ?? null,
   };
 
+  // Section 06 (orders 27-31): circles.gfx behind cones3.mob through render
+  // mode 9, framed by the eight gradient lines around its projected bounds.
+  // cone_kol.gfx supplies the per-point colours the mode complements.
+  // EVIDENCE: zilog.section06.bounds [PROVEN]
+  let section06Assets = null;
+  async function showSection06(localRow = 0, renderOptions = {}) {
+    const row = Number(localRow);
+    if (!Number.isFinite(row)) throw new Error('section 06 row must be finite');
+    if (!section06Assets) {
+      section06Assets = Promise.all([
+        pack.get('3d/cones3.mob').then(parseMob),
+        pack.get('fullpics/circles.gfx').then(decodeGfxRgba),
+        pack.get('textures/cone_kol.gfx').then(decodeGfxRgba),
+      ]);
+    }
+    const [mesh, background, colours] = await section06Assets;
+    const frame = renderSection06Native(mesh, colours.rgba, row, {
+      background: background.rgba, ...renderOptions,
+    });
+    context.putImageData(new ImageData(frame.rgba, frame.width, frame.height), 0, 0);
+    current = {
+      name: 'section-06 native pipeline',
+      width: frame.width,
+      height: frame.height,
+      animationRow: row,
+      pointSprites: frame.pointSprites,
+      frameLines: frame.frameLines,
+      bounds: frame.bounds,
+      intensity: frame.intensity,
+    };
+    return current;
+  }
+
   // ---- the inspector adapter (tools/inspect/ADAPTER.md) ----------------------
   //
   // Installed only under ?inspect=1, and only for the sections that are really
   // ported: an unported section is not a part, and publishing one would turn
-  // scaffolding into apparent evidence. Sections 03-11 render nothing, so the
-  // schedule stops at order 14.
+  // scaffolding into apparent evidence. Sections 01, 02 and 06 render; 03-05 and
+  // 07-11 do not, so the schedule is DELIBERATELY NON-CONTIGUOUS. Section 06 was
+  // taken before 03 because its mesh pass (render mode 9) was already recovered
+  // with section 01 -- see work/re/render-modes.json.
   //
   // SECONDS COME FROM THE MODULE, NOT FROM ITS HEADER. The header says speed 3 /
   // bpm 139, and the show does not run at that: the oracle reports order 5 at
@@ -274,6 +310,10 @@ try {
   // so boundaries are found by stepping a player rather than by arithmetic.
   if (params.get('inspect') === '1') {
     const RATE = 48000;
+    // The sections with a real renderer, by id. Adding one here without a
+    // renderer publishes a part that reads black to every instrument.
+    const RENDERED = new Set(['section-01', 'section-02', 'section-06']);
+    const RENDERED_END_ORDER = 31;
     const ROWS_PER_SECOND = ZILOG_ANIMATION_ROWS_PER_SECOND;
 
     // Walk once, recording the sample index at which each order first appears.
@@ -285,17 +325,17 @@ try {
       for (let n = 0; n < RATE * 240; n += CHUNK) {
         probe.skip(CHUNK);
         if (!starts.has(probe.position)) starts.set(probe.position, n + CHUNK);
-        if (probe.position >= 14 && starts.has(14)) break;
+        if (probe.position >= RENDERED_END_ORDER && starts.has(RENDERED_END_ORDER)) break;
       }
       return starts;
     })();
     const secondsAtOrder = (order) => (orderStartSamples.get(order) ?? 0) / RATE;
 
     const rows = ZILOG_SECTIONS
-      .filter((section) => section.startOrder < 14)
+      .filter((section) => RENDERED.has(section.id))
       .map((section, index) => {
         const start = secondsAtOrder(section.startOrder);
-        const end = secondsAtOrder(Math.min(section.endOrder, 14));
+        const end = secondsAtOrder(Math.min(section.endOrder, RENDERED_END_ORDER));
         return {
           name: section.id,
           phase: index,
@@ -336,9 +376,20 @@ try {
         // frame-rate dependent (ADOPTION.md); the section start is the
         // deterministic choice and is within one frame of it.
         const animationRow = globalRow - positionAt(row.start).globalRow;
-        const info = order < 5
-          ? await showOpening(cue.effectRow, { animationRow, globalRow, cue: cue.cue })
-          : await showSimulcra(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
+        // Dispatch on the PART, not on the order: the schedule is
+        // non-contiguous, so an order-derived branch would send section 06's
+        // orders through section 02's renderer and score it against the wrong
+        // reference without erroring anywhere.
+        let info;
+        if (part === 'section-06') {
+          // The frame fades only past effect row 1968, which is beyond this
+          // section, so it renders at the entry intensity throughout.
+          info = await showSection06(animationRow, { cue: cue.cue });
+        } else if (part === 'section-01') {
+          info = await showOpening(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
+        } else {
+          info = await showSimulcra(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
+        }
         lastInfo = Object.freeze({
           ...info, part, showSeconds, order, trackerRow, cue: cue.cue,
         });
