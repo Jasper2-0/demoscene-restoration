@@ -140,6 +140,7 @@ static unsigned g_frame_limit = 0;
 #define ZFM_WRITEIDX   (*(int *)0x0041f2e8u)
 #define ZFM_RINGTOTAL  (*(unsigned *)0x004272e8u)
 #define ZFM_BLOCKSAMP  ((*(unsigned *)0x004272e4u) & 0x3fffffffu)
+#define ZFM_MIXRATE    (*(unsigned *)0x004272ecu)
 
 /* The three time bases FUN_004010a0 computes, read straight out of the demo.
    moduleSeconds is absolute; showRows is SECTION-LOCAL (it ends
@@ -228,9 +229,11 @@ static void zdump_frame(const BYTE *bits) {
        for. A frame that claims an instant it did not reach is the failure this
        whole design is built to make impossible. */
     if (g_index) {
-      fprintf(g_index, "%u %u %d %d %d %d %.6f %.6f %.6f\n", idx, ms, order, row,
+      fprintf(g_index, "%u %u %u %d %d %d %d %.6f %.6f %.6f %u %u %u\n",
+              idx, zv_target_ms(idx), ms, order, row,
               order * 64 + row, order * 100 + row,
-              ZTB_MODULESECONDS, ZTB_SHOWROWS, ZTB_SECTIONBASE);
+              ZTB_MODULESECONDS, ZTB_SHOWROWS, ZTB_SECTIONBASE,
+              ZFM_MIXRATE, ZFM_BLOCKSAMP, ZFM_RINGTOTAL);
       fflush(g_index);
     }
   }
@@ -580,7 +583,12 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
       sprintf(ip, "%s/frames.idx", g_dump_dir);
       g_index = fopen(ip, "w");
       if (g_index) fprintf(g_index,
-        "# frame ms order row effectRow syncIndex moduleSeconds showRows sectionBase\n");
+        "# frame realMs fmodMs order row effectRow syncIndex moduleSeconds "
+        "showRows sectionBase mixrate blockSamples ringTotal\n"
+        "# realMs  = WALL TIME, the instant this frame was commanded at\n"
+        "# fmodMs  = MiniFMOD's OWN counter, ticks * trunc(2500/bpm) = 5.3%% SLOW\n"
+        "# THESE ARE DIFFERENT UNITS. Three successive wrong findings came from\n"
+        "# reading one as the other; moduleSeconds and showRows derive from fmodMs.\n");
     }
   }
   return TRUE;

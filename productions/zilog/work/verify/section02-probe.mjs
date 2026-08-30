@@ -51,7 +51,7 @@ const synchros = readFileSync(fromRepo('productions/zilog/work/unpacked/data/oth
 const golden = readFileSync(join(dir, 'frames.idx'), 'utf8').split('\n')
   .filter((l) => l && !l.startsWith('#'))
   .map((l) => {
-    const [frame, ms, order, row, effectRow, , moduleSeconds, showRows, sectionBase]
+    const [frame, realMs, ms, order, row, effectRow, , moduleSeconds, showRows, sectionBase]
       = l.trim().split(/\s+/).map(Number);
     return { frame, ms, order, row, effectRow, moduleSeconds, showRows, sectionBase,
              cue: synchros[order * 100 + row] };

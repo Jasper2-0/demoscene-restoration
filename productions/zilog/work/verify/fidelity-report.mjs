@@ -56,7 +56,7 @@ const nbvbls = readFileSync(fromRepo('productions/zilog/work/unpacked/data/other
 
 const golden = idx.split('\n')
   .filter((l) => l && !l.startsWith('#'))
-    .map((l) => { const [frame, ms, order, row, effectRow, , moduleSeconds, showRows,
+    .map((l) => { const [frame, realMs, ms, order, row, effectRow, , moduleSeconds, showRows,
                          sectionBase] = l.trim().split(/\s+/).map(Number);
     const syncIndex = order * 100 + row;
     return { frame, ms, order, row, effectRow, moduleSeconds, showRows, sectionBase,

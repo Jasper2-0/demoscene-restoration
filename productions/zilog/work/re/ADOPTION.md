@@ -142,17 +142,21 @@ FRAME of the new section, so its exact value is frame-rate dependent to within
 one frame. That bounds how exactly any port can reproduce it, and it is a much
 smaller error than the whole-section one being fixed.
 
-**The base cannot be computed from the header — but not for the reason first
-recorded here.** An earlier revision said the module changes tempo to bpm 141.
-It does not. Measured against the port's own `XmPlayer` at the same module
-millisecond, the two REPLAYERS disagree: at ms 17870 the original is at order 5
-row 30 and the port at order 5 row 11, ~19 rows behind and widening. The
-original covers 350 rows in 17.870 s (bpm ≈ 147 at speed 3); the port covers 331
-(bpm ≈ 139, the header default). See `NOTES.md`.
+**The base cannot be computed from the header, and the reason is a truncation.**
+Two earlier revisions of this file got this wrong — first "the module changes
+tempo to bpm 141", then "the port replays 5.7 % slow". Neither is true. The
+module never changes tempo (no effect-F in orders 0-13) and the port's position
+replay matches real time to 21 ms at the section boundary.
 
-That makes the replay discrepancy an open defect in its own right, and a much
-larger one than the section base — the show clock drives everything downstream
-of it.
+What is true: **MiniFMOD's millisecond counter advances by `trunc(2500/bpm)` =
+17 ms per tick** where a true tick is 17.9856 ms, so it runs 5.3 % slow against
+wall time — verified exactly, 39 ticks reported as 663 ms and 78 as 1326.
+`FUN_004010a0` builds `moduleSeconds` and hence `showRows` from that counter, so
+the original's animation clock inherits the truncation. See `NOTES.md`.
+
+**The port's animation clock is therefore 5.3 % fast**, because `audio.js`
+derives it from `AudioContext.currentTime`. That is an open defect and it is
+separate from the section base.
 
 **And the base is not a constant of the artifact either.** Two oracle runs of
 the same executable, differing only in rendering cadence:

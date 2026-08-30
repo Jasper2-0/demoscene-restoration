@@ -119,43 +119,39 @@ recovered-versus-implemented matrix.
 ## XM clock and synchronization — recovered
 
 The original module is `73 millions seconds`, 28 channels, 60 orders, default
-speed 3 and BPM 139. **The PORT and the ORIGINAL do not agree on how fast
-that module plays**, which is a defect and not a header detail.
+speed 3 and BPM 139. **MiniFMOD's OWN millisecond counter is not real
+time, and that is what the animation clock is built on.**
 
-Measured at the same module millisecond, oracle against the port's own
-`XmPlayer`:
+The module never changes tempo — there is not a single effect-F command in
+orders 0-13 — and the position advances at exactly speed 3 / bpm 139. What runs
+slow is the millisecond count `FMUSIC_GetTime` returns:
 
-| module ms | original | port |
-|---:|---|---|
-| 16563 | order 5 row 4 | order 4 row 51 |
-| 17207 | order 5 row 17 | order 4 row 63 |
-| 17870 | order 5 row 30 | order 5 row 11 |
+| rows | ticks | ticks x 17 | MiniFMOD reported |
+|---:|---:|---:|---:|
+| 13 | 39 | 663 | **663** |
+| 26 | 78 | 1326 | **1326** |
 
-The port is ~19 rows behind by 18 seconds and the gap grows. By its own clock
-the original covers 350 rows in 17.870 s (51.06 ms/row, bpm ≈ 147 at speed 3)
-while the port covers 331 (53.99 ms/row, bpm ≈ 139 — the header default). So the
-port replays at the header tempo and MiniFMOD does not.
+It advances by `trunc(2500 / bpm)` = **17 ms per tick** where a true tick is
+17.9856 ms. An integer truncation, and it makes the counter **5.3 % slow**
+against real time — exactly the ratio measured (0.9471 against a predicted
+0.9452).
 
-An earlier revision of this note read the same discrepancy off a single
-oracle sample and called it "bpm 141", as though the MODULE changed tempo. That
-was wrong: it is a disagreement between the two replayers, and it matters far
-more, because the show clock drives everything. Anything converting orders/rows
-to seconds must say WHICH replayer it means until this is resolved. Every visited pattern has 64 rows except order 18, whose
-pattern has 96. The shared FT2-compatible JavaScript player now replays it
-directly from `data.dat`.
+This matters because `FUN_004010a0` builds the continuous animation clock from
+that counter: `moduleSeconds = ms * 0.001`, then
+`showRows = moduleSeconds * 18.551218804410908 - sectionBase`. So the original's
+animation clock is 5.3 % slower than wall time by construction, while
+`audio.js` derives `animationRow` from `AudioContext.currentTime`, which is wall
+time. **The port's animation clock therefore runs 5.3 % fast**, and that is an
+open defect.
 
-`FUN_004010a0` at `0x004010a0` samples the player's order, row and time. Both
-6,400-byte tables use `order * 100 + row`: `other/synchros` supplies the cue
-byte and `other/nbvbls` the frame-step value. Effect thresholds separately use
-`order * 64 + row`, including its overlap during the 96-row pattern. The main
-animation clock is continuous: MiniFMOD milliseconds become seconds and are
-multiplied by the executable constant `18.551218804410908`, then rebased at
-each section boundary. `web/js/audio.js` exposes the same clock beside the
-integer tracker position. The main
-routine contains eleven consecutive renderer sections with order ranges
-`0–5, 5–14, 14–19, 19–23, 23–27, 27–31, 31–35, 35–41, 41–49, 49–51, 51–60`.
-`web/js/sync.js` exposes the exact lookup and these still-neutrally-named
-boundaries.
+The module POSITION is not affected — order and row come from the tracker, not
+from this counter, and the port's replay of them matches real time to 21 ms at
+the section 01/02 boundary.
+
+An earlier revision of this note read this as "the module changes tempo to bpm
+141" and a later one as "the port replays 5.7 % slow". Both were wrong, and both
+came from the same mistake: comparing the port's real seconds against
+MiniFMOD's ms as though they were the same unit.
 
 ## Next evidence legs
 

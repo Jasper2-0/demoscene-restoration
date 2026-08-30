@@ -257,3 +257,43 @@ capture.
   port's clock. The next iteration should find where MiniFMOD's row advance
   differs — `FUN_004075e6` mixes one block per tick and writes the time record,
   so the tick length is the thing to compare, not the row.
+
+## #8 — 2026-08-30 — RETRACTION: the port's clock is not slow; MiniFMOD's is truncated
+
+* **Target**: #7 claimed "the port and the original disagree about how fast the
+  module plays" and called it the largest open defect. That claim is wrong and
+  this entry withdraws it.
+
+* **What #7 actually compared**: the port's REAL seconds against the `ms` column
+  of `frames.idx`, which is MiniFMOD's own counter — two different units. The
+  index invited it by naming the column `ms` with nothing to distinguish it from
+  wall time.
+
+* **Evidence chain**:
+  - the module never changes tempo: **zero** effect-F commands in orders 0-13;
+  - the mixrate really is 44100 and a block really is 884 samples, read out of
+    the running process, so the virtual clock's assumption was right;
+  - at the COMMANDED real time the position is exact at bpm 139 — 700 ms
+    commanded against 13 rows (701.4 ms), 1400 against 26 rows (1402.9);
+  - and MiniFMOD's counter is `ticks * trunc(2500/bpm)` = `ticks * 17`:
+    39 ticks reported as **663**, 78 as **1326**, both exact.
+
+  A true tick is 17.9856 ms, so the truncation makes that counter 5.3 % slow —
+  measured 0.9471 against a predicted 0.9452.
+
+* **Verdict**: no defect in the port's position replay. The adapter's section
+  01/02 boundary at 17.245 s agrees with the real boundary (320 rows =
+  17.266 s) to 21 ms.
+
+* **But a real defect survives, correctly characterised this time.**
+  `FUN_004010a0` builds `moduleSeconds`, and hence `showRows`, from that
+  truncated counter; `audio.js` builds `animationRow` from
+  `AudioContext.currentTime`, which is wall time. **The port's animation clock
+  runs 5.3 % fast.** It is invisible to every fidelity measurement so far
+  because those feed the port the ORACLE's own `showRows` rather than letting
+  the port derive it.
+
+* **Surfaced**: three successive readings of one discrepancy, each wrong in a
+  different way, and the common cause is comparing quantities in different units
+  without saying which. METHOD.md's rule — name the unit once a value crosses
+  between tools — exists for exactly this, and `frames.idx` broke it.
