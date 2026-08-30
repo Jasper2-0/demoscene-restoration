@@ -179,6 +179,23 @@
       },
       "slow": true,
       "timeoutMs": 900000
+    },
+    {
+      "name": "oracle-determinism",
+      "note": "Two recordings of the same instants must be the same bytes, ORDERED frame by frame, with frames.idx identical. The two runs get DIFFERENT CPU budgets (2 vs 0.5) on purpose: running the same command twice on an idle machine mostly proves the machine was idle, while unequal scheduling is what exposes a surviving wall-clock or thread-interleaving dependency \u2014 and the mixer here IS a second thread whose index the main loop reads unsynchronised. tribes/work/re/NOTES.md records that its own oracle never established this; zilog does not inherit the omission.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/oracle/determinism-check.mjs",
+        "16"
+      ],
+      "sabotage": {
+        "ZILOG_DETERMINISM_SABOTAGE": [
+          "clock",
+          "truncate"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 1800000
     }
   ]
 }

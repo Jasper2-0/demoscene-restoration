@@ -27,6 +27,18 @@
  *   ZILOG_FRAMES=<n>      stop the process after n presented frames
  *   ZILOG_NO_MMX=1        force [0x0041e014]=0, selecting the rep-movsd copy
  *                         instead of the MMX one at FUN_00406270
+ *   ZILOG_STEP_NUM/DEN    virtual milliseconds per PRESENTED FRAME, as a
+ *                         rational. Enables the virtual clock: the module
+ *                         position becomes a pure function of the frame
+ *                         counter, so a run is reproducible and addressable.
+ *                         Rational because useful rates are not whole ms --
+ *                         60Hz is 50/3, not 16 (state-of-mind's lesson).
+ *   ZILOG_FROM_MS/TO_MS   write frames only inside this module-ms window; the
+ *                         clock still ramps from 0, because the mixer fills
+ *                         its time record only for blocks it actually mixes.
+ *   ZILOG_BARRIER_MS      how long to wait for the mixer thread to catch up
+ *                         before giving up. Exceeded is a FAILURE, not a
+ *                         slower run: see the boundary-frame note below.
  */
 /* _WINMM_ makes mmsystem.h declare these as EXPORTS rather than dllimports,
    which is what we are: without it every definition below warns that it
@@ -100,18 +112,149 @@ static void *patch_slot(UINT_PTR slot_va, void *replacement) {
  * --------------------------------------------------------------------- */
 static unsigned g_frames = 0;
 static char g_dump_dir[MAX_PATH];
+static void zabort(const char *what);
 static int  g_dump = 0;
 static unsigned g_frame_limit = 0;
+
+/* TinyPTC state globals, so the stub can report what the demo itself believes
+   rather than what we assume. Legitimate absolute reads: the image is
+   RELOCS_STRIPPED (iat-slots.json). */
+#define ZTP_CONVERTER  (*(void **)0x0041f238u)
+#define ZTP_WIDTH      (*(int *)0x0041f23cu)
+#define ZTP_HEIGHT     (*(int *)0x0041f240u)
+#define ZTP_TARGET     (*(void **)0x0041f274u)
+/* The converter selector at 0x00405e30 reads this: nonzero takes the MMX block
+   copy at FUN_00406270, zero takes rep movsd. Both are the SAME memcpy -- the
+   selector swaps its arguments so each receives (dst, src) in its own order --
+   so forcing the scalar path changes no pixel, only which instructions run. */
+#define ZTP_USE_MMX    (*(int *)0x0041e014u)
+
+/* MiniFMOD's own time record, from clock-sites.json: a ring of 7-byte entries
+   at *(void**)0x004289f4, indexed by readIdx at 0x0041f2ec, with order at +0,
+   row at +1 and the millisecond count at +2. Reading the demo's OWN latched
+   values is the closed loop the oracle needs: no sample-rate arithmetic of ours
+   to argue about, and a frame that claims an instant can be checked against
+   what the module actually reached. */
+#define ZFM_TIMEINFO   (*(BYTE **)0x004289f4u)
+#define ZFM_READIDX    (*(int *)0x0041f2ecu)
+#define ZFM_WRITEIDX   (*(int *)0x0041f2e8u)
+#define ZFM_RINGTOTAL  (*(unsigned *)0x004272e8u)
+#define ZFM_BLOCKSAMP  ((*(unsigned *)0x004272e4u) & 0x3fffffffu)
+
+/* The block the mixer will stop at for a given module-millisecond position.
+   This is the demo's OWN expression (FUN_0040778b): samples = cb >> 2, then
+   playBlock = (samples % total) / blockSamples. Barrier on the condition its
+   catch-up loop exits on -- `writeIdx == playBlock` -- and not on the latched
+   millisecond count. The module clock advances in ~17.986 ms ticks, so waiting
+   for `ms >= target` deadlocks for every target that is not a tick boundary:
+   at 40 ms the position implies block 2, the module reaches 36 ms, and 36 is
+   never >= 40. That deadlock is what this comment is paid for. */
+static int zfm_play_block(unsigned ms) {
+  unsigned total = ZFM_RINGTOTAL, blk = ZFM_BLOCKSAMP;
+  unsigned samples = (unsigned)(((unsigned long long)ms * 44100ull) / 1000ull);
+  if (!total || !blk) return -1;
+  return (int)((samples % total) / blk);
+}
+static void zfm_now(int *order, int *row, unsigned *ms) {
+  BYTE *t = ZFM_TIMEINFO;
+  *order = *row = -1; *ms = 0;
+  if (!t) return;
+  t += (size_t)ZFM_READIDX * 7;
+  *order = t[0]; *row = t[1];
+  *ms = (unsigned)(t[2] | (t[3] << 8) | (t[4] << 16) | ((unsigned)t[5] << 24));
+}
+
+/* ------------------------------------------------------------------------
+ * THE VIRTUAL CLOCK
+ *
+ * waveOutGetPosition is the whole address bus: clock-sites.json proves it is
+ * the only live clock (GetTickCount's single call site stores to a global that
+ * is never read). Replacing it with a function of the PRESENTED FRAME COUNTER
+ * rather than of wall time makes a run reproducible and addressable in one
+ * move -- sdlhook.c's ORACLE_VCLOCK, and state-of-mind's rational timestep,
+ * applied here.
+ *
+ * IT MUST RAMP, NOT JUMP. FUN_004075e6 fills the module's time record only for
+ * blocks it actually mixes, and FUN_0040778b mixes strictly one block per
+ * iteration of its catch-up loop. Skipping the position straight to a target
+ * would leave every intervening block unmixed and the record stale. So the
+ * position walks from zero at the requested rate and ZILOG_FROM_MS only gates
+ * which frames are WRITTEN.
+ *
+ * THE BARRIER IS THE POINT. The mixer runs on its own thread (CreateThread at
+ * 0x0041d004) and the main loop reads its index unsynchronised, so without a
+ * barrier the frame a render sees depends on thread scheduling -- the exact
+ * thing determinism requires us to remove. After advancing the counter, Unlock
+ * spins until the module's OWN latched millisecond count reaches the new
+ * target. That is a closed loop on the demo's value, not on arithmetic of ours.
+ *
+ * A BARRIER THAT GIVES UP QUIETLY IS THE BOUNDARY-FRAME BUG. tools/winebox
+ * records it twice: a clock that never leaves block 0 reproduces one plausible
+ * picture for every instant requested. So a timeout aborts loudly with the last
+ * position seen, rather than returning a frame that claims an instant it never
+ * reached.
+ * --------------------------------------------------------------------- */
+static int      g_vclock = 0;
+static unsigned g_step_num = 0, g_step_den = 1;
+static unsigned g_from_ms = 0, g_to_ms = 0xffffffffu;
+static unsigned g_barrier_ms = 10000;
+static FILE    *g_index = NULL;
+
+static unsigned zv_target_ms(unsigned frame) {
+  return (unsigned)(((unsigned long long)frame * g_step_num) / g_step_den);
+}
 
 static void zdump_frame(const BYTE *bits) {
   char path[MAX_PATH + 64];
   FILE *f;
-  if (g_dump && bits) {
-    sprintf(path, "%s/f%06u.bgra", g_dump_dir, g_frames - 1);
+  int order, row; unsigned ms;
+  unsigned idx = g_frames - 1;
+
+  zfm_now(&order, &row, &ms);
+  if (g_dump && bits && ms >= g_from_ms && ms <= g_to_ms) {
+    sprintf(path, "%s/f%06u.bgra", g_dump_dir, idx);
     f = fopen(path, "wb");
     if (f) { fwrite(bits, 1, ZFB_BYTES, f); fclose(f); }
+    /* The index carries what the module ACTUALLY reached, never what we asked
+       for. A frame that claims an instant it did not reach is the failure this
+       whole design is built to make impossible. */
+    if (g_index) {
+      fprintf(g_index, "%u %u %d %d %d %d\n", idx, ms, order, row,
+              order * 64 + row, order * 100 + row);
+      fflush(g_index);
+    }
   }
-  if (g_frame_limit && g_frames >= g_frame_limit) ExitProcess(0);
+  if (g_frame_limit && g_frames >= g_frame_limit) {
+    if (g_index) fclose(g_index);
+    ExitProcess(0);
+  }
+  if (g_vclock) {
+    /* Advance to the next instant, then wait for the mixer to settle there. */
+    unsigned target = zv_target_ms(g_frames);
+    int want = zfm_play_block(target);
+    DWORD deadline = GetTickCount() + g_barrier_ms;
+    if (want >= 0) {
+      for (;;) {
+        if (ZFM_WRITEIDX == want) break;
+        if (GetTickCount() > deadline) {
+          int o2, r2; unsigned now;
+          zfm_now(&o2, &r2, &now);
+          {
+            FILE *e = fopen("MARK-BARRIER-TIMEOUT.txt", "a");
+            if (e) {
+              fprintf(e, "frame=%u target_ms=%u want_block=%d writeIdx=%d "
+                         "readIdx=%d last_ms=%u order=%d row=%d total=%u blk=%u\n",
+                      g_frames, target, want, ZFM_WRITEIDX, ZFM_READIDX,
+                      now, o2, r2, ZFM_RINGTOTAL, ZFM_BLOCKSAMP);
+              fclose(e);
+            }
+          }
+          zabort("barrier timeout: the mixer never settled at the requested block");
+        }
+        Sleep(1);   /* Sleep(0) does not reliably yield to the mixer thread here */
+      }
+    }
+  }
 }
 
 /* ------------------------------------------------------------------------
@@ -254,36 +397,6 @@ static HRESULT WINAPI zz_Lock(void *self, void *rect, void *desc, DWORD flags, H
   *(void **)(d + DDSD_OFF_SURFACE) = s->bits;
   return DD_OK;
 }
-/* TinyPTC state globals, so the stub can report what the demo itself believes
-   rather than what we assume. Legitimate absolute reads: the image is
-   RELOCS_STRIPPED (iat-slots.json). */
-#define ZTP_CONVERTER  (*(void **)0x0041f238u)
-#define ZTP_WIDTH      (*(int *)0x0041f23cu)
-#define ZTP_HEIGHT     (*(int *)0x0041f240u)
-#define ZTP_TARGET     (*(void **)0x0041f274u)
-/* The converter selector at 0x00405e30 reads this: nonzero takes the MMX block
-   copy at FUN_00406270, zero takes rep movsd. Both are the SAME memcpy -- the
-   selector swaps its arguments so each receives (dst, src) in its own order --
-   so forcing the scalar path changes no pixel, only which instructions run. */
-#define ZTP_USE_MMX    (*(int *)0x0041e014u)
-
-/* MiniFMOD's own time record, from clock-sites.json: a ring of 7-byte entries
-   at *(void**)0x004289f4, indexed by readIdx at 0x0041f2ec, with order at +0,
-   row at +1 and the millisecond count at +2. Reading the demo's OWN latched
-   values is the closed loop the oracle needs: no sample-rate arithmetic of ours
-   to argue about, and a frame that claims an instant can be checked against
-   what the module actually reached. */
-#define ZFM_TIMEINFO   (*(BYTE **)0x004289f4u)
-#define ZFM_READIDX    (*(int *)0x0041f2ecu)
-static void zfm_now(int *order, int *row, unsigned *ms) {
-  BYTE *t = ZFM_TIMEINFO;
-  *order = *row = -1; *ms = 0;
-  if (!t) return;
-  t += (size_t)ZFM_READIDX * 7;
-  *order = t[0]; *row = t[1];
-  *ms = (unsigned)(t[2] | (t[3] << 8) | (t[4] << 16) | ((unsigned)t[5] << 24));
-}
-
 static HRESULT WINAPI zz_Unlock(void *self, void *p) {
   zsurface *s = (zsurface *)self;
   (void)p;
@@ -442,8 +555,22 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
   {
     const char *d = getenv("ZILOG_DUMP");
     const char *n = getenv("ZILOG_FRAMES");
+    const char *sn = getenv("ZILOG_STEP_NUM"), *sd = getenv("ZILOG_STEP_DEN");
+    const char *fm = getenv("ZILOG_FROM_MS"), *tm = getenv("ZILOG_TO_MS");
+    const char *bm = getenv("ZILOG_BARRIER_MS");
     if (d) { strncpy(g_dump_dir, d, sizeof(g_dump_dir) - 1); g_dump = 1; }
     if (n) g_frame_limit = (unsigned)atoi(n);
+    if (sn) { g_step_num = (unsigned)atoi(sn); g_step_den = sd ? (unsigned)atoi(sd) : 1; }
+    if (g_step_num && g_step_den) { g_vclock = 1; mark("MARK-vclock.txt"); }
+    if (fm) g_from_ms = (unsigned)atoi(fm);
+    if (tm) g_to_ms = (unsigned)atoi(tm);
+    if (bm) g_barrier_ms = (unsigned)atoi(bm);
+    if (g_dump) {
+      char ip[MAX_PATH + 32];
+      sprintf(ip, "%s/frames.idx", g_dump_dir);
+      g_index = fopen(ip, "w");
+      if (g_index) fprintf(g_index, "# frame ms order row effectRow syncIndex\n");
+    }
   }
   return TRUE;
 }
@@ -472,6 +599,16 @@ MMRESULT WINAPI waveOutGetPosition(HWAVEOUT h, LPMMTIME mmt, UINT n) {
   static DWORD pos = 0;
   (void)h; (void)n;
   mark("MARK-waveOutGetPosition.txt");
-  if (mmt) { mmt->wType = TIME_BYTES; mmt->u.cb = (pos += 44100 * 4 / 60); }
+  if (!mmt) return MMSYSERR_NOERROR;
+  mmt->wType = TIME_BYTES;
+  if (g_vclock) {
+    /* 16-bit stereo at 44100: 176.4 bytes per millisecond. Computed in 64-bit
+       and from the FRAME COUNTER, so the value is a pure function of how many
+       frames have been presented and not of when this thread happened to ask. */
+    unsigned long long ms = zv_target_ms(g_frames);
+    mmt->u.cb = (DWORD)((ms * 44100ull * 4ull) / 1000ull);
+  } else {
+    mmt->u.cb = (pos += 44100 * 4 / 60);
+  }
   return MMSYSERR_NOERROR;
 }
