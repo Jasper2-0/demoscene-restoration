@@ -201,6 +201,23 @@
       "timeoutMs": 120000
     },
     {
+      "name": "section02-fidelity",
+      "note": "Section 02 against the ORIGINAL's own framebuffer, exact RGB bytes. Floor 0.985 is MEASURED: 0.9915 over 44 lit frames on 2026-08-30, after S2-G2 was recovered against the original's own grid. NOT cue-split unlike section 01 \u2014 section 02 has no frame-rate-dependent state, every consumer is a pure function of (effectRow, T, G), so all lit frames count. This section spent most of 2026-08-30 between 0.02 and 0.65 while every instruction-level gate stayed green; this is the gate that would have noticed.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/verify/section02-fidelity-check.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S2_FIDELITY_SABOTAGE": [
+          "shift",
+          "floor",
+          "clock"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 600000
+    },
+    {
       "name": "section01-fidelity",
       "note": "Section 01 against the ORIGINAL's own framebuffer, exact RGB bytes. The floor (0.995) is MEASURED, not chosen: the first full comparison gave a cue-0 lit median of 0.9968 over 40 frames. Scoped to LIT, CUE-0 frames because a blank frame matches a blank frame perfectly, and because cue 2/3 are frame-rate dependent (S1-11's horizontal span decrements per RENDERED frame and the original had no frame limiter). Exits 77 without a golden set, which is not committed.",
       "cmd": [

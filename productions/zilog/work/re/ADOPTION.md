@@ -71,7 +71,12 @@ is now 0.85, while the identical fraction stays low because the reveal grid
 S2-G1 feeding the warp is still provisional and the whole frame's base content
 depends on it.
 
-Consequently, no complete Section 02 frame is adopted or reference-correct —
+**Section 02 is now measured at 99.15 % identical against the executable's own
+framebuffer**, above and below order 10 alike, and gated at a measured floor of
+0.985 by `work/verify/section02-fidelity-check.mjs`. The sweep against the
+reference capture reports **0 issues** at median r 0.9819.
+
+Consequently, what remains is not structural —
 **S2-G1 is the remaining blocker, and it is now the only one.**
 
 ## Section 01 measured against the original's own pixels — 2026-08-30

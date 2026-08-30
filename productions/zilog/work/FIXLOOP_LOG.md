@@ -635,3 +635,31 @@ capture.
 * **Surfaced**: nothing structural remains in Section 02 that this instrument
   can see. What is left is ±2 grid rounding and the 0.85 % of pixels still not
   bit-identical, which is where x87 80-bit intermediates would show up.
+
+## #17 — 2026-08-30 — gate Section 02 at the level it now holds
+
+* **Target**: nothing was guarding Section 02. It reached 99.15 % identical in
+  #16 and could have regressed silently — which is exactly what it did all day
+  in the other direction, sitting between 0.02 and 0.65 while thirteen
+  instruction-level gates stayed green.
+
+* **Landed**: `section02-fidelity-check.mjs`, floor **0.985**, measured 0.9915
+  over 44 lit frames. Registered as a slow gate. Sabotage `shift`, `floor` and
+  `clock` all seen to exit 1.
+
+* **`clock` is the interesting mode**: it feeds G where T belongs, which is the
+  specific error that collapsed this section to 0.04 % identical earlier today
+  (#2). A gate that cannot detect the failure the production actually had is
+  decoration, so that failure is one of its sabotage modes.
+
+* **Not cue-split, unlike Section 01**, and the reason is worth stating: Section
+  01 must exclude cue 2/3 because S1-11's horizontal blur span is frame-rate
+  dependent and a sampled comparison cannot reconstruct it. Section 02 has no
+  such state — every consumer is a pure function of `(effectRow, T, G)` — so all
+  lit frames count and none are excluded.
+
+* **Verdict**: 17 gates now (13 fast, 4 slow), all green.
+
+* **Surfaced**: both fidelity gates depend on golden sets that are NOT committed
+  (correctly — they are reproducible and large). Both exit 77 without them, so a
+  fresh clone sees `skip`, not a false pass. The commands are in each header.
