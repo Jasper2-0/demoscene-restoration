@@ -34,6 +34,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'n
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFramesIndex } from './frames-index.mjs';
 import { withPage, fromRepo } from '../../../../tools/harness/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -54,13 +55,9 @@ catch { console.log(`skip: no golden frames in ${dir} — run work/oracle/record
 const synchros = readFileSync(fromRepo('productions/zilog/work/unpacked/data/other/synchros'));
 const nbvbls = readFileSync(fromRepo('productions/zilog/work/unpacked/data/other/nbvbls'));
 
-const golden = idx.split('\n')
-  .filter((l) => l && !l.startsWith('#'))
-    .map((l) => { const [frame, realMs, ms, order, row, effectRow, , moduleSeconds, showRows,
-                         sectionBase] = l.trim().split(/\s+/).map(Number);
-    const syncIndex = order * 100 + row;
-    return { frame, ms, order, row, effectRow, moduleSeconds, showRows, sectionBase,
-             cue: synchros[syncIndex], frameStep: nbvbls[syncIndex] }; })
+const golden = readFramesIndex(join(dir, 'frames.idx')).rows
+  .map((r) => ({ ...r, cue: synchros[r.order * 100 + r.row],
+                 frameStep: nbvbls[r.order * 100 + r.row] }))
   .filter((g) => g.order < 5)              // section 01 only
   .slice(0, LIMIT);
 if (!golden.length) { console.log('skip: no section-01 frames in the golden set'); process.exit(77); }
@@ -105,11 +102,16 @@ try {
     width: W, height: H }, async ({ page }) => {
     await page.waitForFunction('window.__zilogReady === true', { timeout: 60_000 });
     for (const g of golden) {
-      const animationRow = (g.ms / 1000) * ROWS_PER_SECOND;
-      const png = await page.evaluate(async (effectRow, ar, cue) => {
-        await window.__zilog.opening(effectRow, { animationRow: ar, globalRow: ar, cue });
+      // Feed the ORIGINAL's own recorded clocks, not a value re-derived from a
+      // millisecond column: showRows IS T and moduleSeconds*18.5512 IS G, both
+      // read straight out of the demo at that frame. Re-deriving them from `ms`
+      // is what broke when the index gained a second millisecond column.
+      const animationRow = g.showRows;
+      const globalRow = g.moduleSeconds * ROWS_PER_SECOND;
+      const png = await page.evaluate(async (effectRow, ar, gr, cue) => {
+        await window.__zilog.opening(effectRow, { animationRow: ar, globalRow: gr, cue });
         return document.querySelector('#screen').toDataURL('image/png');
-      }, g.effectRow, animationRow, g.cue);
+      }, g.effectRow, animationRow, globalRow, g.cue);
       const ours = pngToRgb(Buffer.from(png.split(',')[1], 'base64'));
       /* --sabotage-shift pairs each port frame with the NEXT golden one, which
          is the check's proof that the pairing is load-bearing. */

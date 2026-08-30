@@ -375,3 +375,44 @@ capture.
   boundary, and the obvious candidate is the order-10 inversion switching on at
   a different instant than the original. That is the next fix-loop target, and
   it is the first defect the capture found that the oracle had not.
+
+## #11 — 2026-08-30 — read the index by NAME, and refine #6
+
+* **Target**: chasing the sweep's section-02 issue, the order-10 boundary needed
+  comparing between port and original.
+
+* **What went wrong first**: the comparison printed tracker rows of 649 and 713.
+  A tracker row cannot exceed 63. The index gained a `realMs` column partway
+  through this session, so the two older golden sets have one fewer field and a
+  POSITIONAL reader shifts every column by one against them — `order` reads as
+  `row`, `row` reads as `effectRow`, and the numbers stay plausible. Both
+  consumers had just been rewired positionally and would have silently misread
+  every old set.
+
+* **Landed**: `work/verify/frames-index.mjs`, which parses the `# frame …`
+  header and indexes BY NAME, returning null for a column a given set does not
+  have. Both consumers use it. `fidelity-report` now feeds the ORIGINAL's own
+  recorded `showRows` and `moduleSeconds` rather than re-deriving them from a
+  millisecond column — which is what broke when a second such column appeared.
+
+* **Verdict**: section 01 back to **99.68 %** and the full section-02 probe
+  reproduces its earlier numbers exactly (orders 5-9 64.84 % / r 0.9685; orders
+  10+ 7.18 % / r 0.8523), so the prior measurements stand.
+
+* **AND IT REFINES #6.** That entry concluded "the particle driver is not the
+  cause" from a bisection run only at orders 10+, where the particle amount has
+  ramped down. Over the full set the driver costs **3.5 points where it is
+  actually active**:
+
+  | | orders 5-9 identical |
+  |---|---:|
+  | with particles | 64.84 % |
+  | **without** | **68.35 %** |
+
+  So the provisional driver IS a defect, in the half of the section #6 did not
+  look at. #6's claim was true of its sample and false as stated — the same
+  shape of error as reading a rate from one point.
+
+* **Surfaced**: S2-P's coordinate expressions and their x87 float-store
+  boundaries are the next adoption, and #1 established the driver has to move as
+  one unit with the clock separation that has since landed.

@@ -35,6 +35,7 @@ import { readFileSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'no
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFramesIndex } from './frames-index.mjs';
 import { withPage, fromRepo } from '../../../../tools/harness/index.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -48,14 +49,8 @@ if (!existsSync(join(dir, 'frames.idx'))) {
   console.log(`skip: no golden frames in ${dir}`); process.exit(77);
 }
 const synchros = readFileSync(fromRepo('productions/zilog/work/unpacked/data/other/synchros'));
-const golden = readFileSync(join(dir, 'frames.idx'), 'utf8').split('\n')
-  .filter((l) => l && !l.startsWith('#'))
-  .map((l) => {
-    const [frame, realMs, ms, order, row, effectRow, , moduleSeconds, showRows, sectionBase]
-      = l.trim().split(/\s+/).map(Number);
-    return { frame, ms, order, row, effectRow, moduleSeconds, showRows, sectionBase,
-             cue: synchros[order * 100 + row] };
-  })
+const golden = readFramesIndex(join(dir, 'frames.idx')).rows
+  .map((r) => ({ ...r, cue: synchros[r.order * 100 + r.row] }))
   .filter((g) => g.order >= 5 && g.order < 14 && g.sectionBase > 0)
   .slice(0, LIMIT);
 if (!golden.length) { console.log('skip: no section-02 frames'); process.exit(77); }
@@ -140,5 +135,6 @@ for (const [name, rows] of results) {
   console.log(line('orders 5-9', below));
   console.log(line('orders 10+ (inversion)', above));
 }
-console.log('\n  (the Section 02 renderer is a provisional diagnostic — low is expected;');
-console.log('   what this settles is WHICH CLOCK the port should be fed, by measurement)');
+console.log('\n  (the Section 02 renderer is still partly provisional — low is expected.');
+console.log('   Split at order 10 because the inversion pass only runs above it, and');
+console.log('   compare configurations rather than reading any single row as a verdict.)');
