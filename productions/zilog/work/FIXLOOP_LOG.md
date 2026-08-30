@@ -297,3 +297,39 @@ capture.
   different way, and the common cause is comparing quantities in different units
   without saying which. METHOD.md's rule — name the unit once a value crosses
   between tools — exists for exactly this, and `frames.idx` broke it.
+
+## #9 — 2026-08-30 — fix the animation clock: derive it from the truncated counter
+
+* **Target**: the real defect #8 isolated. `FUN_004010a0` builds `moduleSeconds`
+  — and hence `showRows` — from MiniFMOD's counter, which advances by
+  `trunc(2500/bpm)` per tick. `audio.js` built `animationRow` from
+  `AudioContext.currentTime`, so the port's animation clock ran **5.3 % fast**
+  and every effect driven by it drifted progressively out of position.
+
+* **Evidence chain**: the counter relation is exact — 39 ticks reported as
+  663 ms, 78 as 1326 (#8). A true tick is 17.9856 ms; `trunc(2500/139)` is 17.
+
+* **Landed**: `zilogFmodMs(player)` and `zilogAnimationRow(player)` in
+  `audio.js`, accumulating `rows * speed + tick` and multiplying by
+  `trunc(2500/bpm)`. `state()` and the inspector adapter both take the animation
+  clock from there instead of from wall time.
+
+* **Verdict**: measured against the original at the same REAL instants, over the
+  first eight section-01 golden frames —
+
+  | realMs | original showRows | port animationRow | Δ |
+  |---:|---:|---:|---:|
+  | 250 | 4.563600 | 4.415190 | −0.148 |
+  | 750 | 13.356878 | 13.245570 | −0.111 |
+  | 1250 | 22.150155 | 22.075950 | −0.074 |
+  | 1750 | 30.924882 | 30.906331 | −0.019 |
+
+  Worst |Δ| 0.352 rows, and it **oscillates around zero rather than growing** —
+  the signature of quantisation, not drift. One tick is 17 ms = 0.315 rows, so
+  the residual is the tick grid itself. Before the fix the same instants were
+  5.3 % high and diverging without bound (at 1750 ms, 32.46 against 30.92).
+
+* **Surfaced**: `zilogFmodMs` accumulates ticks as `rows * speed + tick`, exact
+  only while `speed` is constant. There is no effect-F in orders 0-13, the
+  ported range, so it holds; extending past section 02 needs the count
+  accumulated during playback instead. Recorded in the function's own comment.

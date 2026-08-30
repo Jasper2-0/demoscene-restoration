@@ -3,7 +3,7 @@
 // adopted. Section 02 remains diagnostic; frame hashes are review signals,
 // not substitutes for executable evidence.
 
-import { ZilogAudioTransport, ZILOG_ANIMATION_ROWS_PER_SECOND } from './audio.js';
+import { ZilogAudioTransport, ZILOG_ANIMATION_ROWS_PER_SECOND, zilogAnimationRow } from './audio.js';
 import { createZilogPack } from './pack.js';
 import { decodeGfxRgba } from './gfx.js';
 import { createNativeFont } from './font.js';
@@ -314,7 +314,9 @@ try {
       const probe = new XmPlayer(moduleBytes, RATE);
       probe.reset();
       probe.skip(Math.max(0, Math.round(showSeconds * RATE)));
-      return { order: probe.position, row: probe.row };
+      // The animation clock comes from MiniFMOD's TRUNCATED counter, not from
+      // showSeconds: the two differ by 5.3% and the original uses the former.
+      return { order: probe.position, row: probe.row, globalRow: zilogAnimationRow(probe) };
     };
 
     window.__demo = {
@@ -324,14 +326,13 @@ try {
         const row = rows.find((r) => r.name === part);
         if (!row) return null;
         const showSeconds = row.start + local;
-        const { order, row: trackerRow } = positionAt(showSeconds);
+        const { order, row: trackerRow, globalRow } = positionAt(showSeconds);
         const cue = sync.lookup(order, trackerRow);
-        const globalRow = showSeconds * ROWS_PER_SECOND;
         // T is section-local. The base is captured on whichever frame first
         // crosses the boundary in the original, which makes its exact value
         // frame-rate dependent (ADOPTION.md); the section start is the
         // deterministic choice and is within one frame of it.
-        const animationRow = globalRow - row.start * ROWS_PER_SECOND;
+        const animationRow = globalRow - positionAt(row.start).globalRow;
         const info = order < 5
           ? await showOpening(cue.effectRow, { animationRow, globalRow, cue: cue.cue })
           : await showSimulcra(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
