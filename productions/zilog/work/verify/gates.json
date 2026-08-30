@@ -114,6 +114,23 @@
       "timeoutMs": 120000
     },
     {
+      "name": "ddraw-callsites",
+      "note": "zilog's entire DirectDraw surface: every vtable slot it dispatches, with the argument width MEASURED from the caller by counting pushes in the basic block. The synthetic DirectDraw's vtables are generated from this, so a hand-transcribed COM offset never enters the stub. All 18 resolved slots agree with the published IDirectDraw/IDirectDrawSurface v1 layout, and that agreement is the cross-check rather than the source.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/oracle/extract-ddraw-callsites.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_DDRAW_CALLSITES_SABOTAGE": [
+          "offset",
+          "args",
+          "drop"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "oracle-injection",
       "note": "Can our code run inside zilog before main()? Asserts three independent facts: Wine loads the app-directory WINMM.dll NATIVE (it prefers builtin by default and says so in +loaddll while dropping no marker), its DllMain runs, and waveOutGetPosition is reached. The whole framebuffer-oracle design rests on all three.",
       "cmd": [

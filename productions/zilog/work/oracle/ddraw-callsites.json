@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "scannedRange": [
+    "0x4053b0",
+    "0x405e30"
+  ],
+  "callSiteCount": 26,
+  "slotCount": 19,
+  "widthDisagreements": 0,
+  "note": "argBytes includes `this` and is pushes*4, measured from the caller. lpDestRect is NULL at the Lock site (0x00405cd8), so Lock is always full-surface and one Lock/Unlock pair is exactly one frame.",
+  "sites": [
+    {
+      "callSite": "0x004054c1",
+      "vtableOffset": "0x50",
+      "thisGlobal": null,
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x004054e1",
+      "vtableOffset": "0x54",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x004054f4",
+      "vtableOffset": "0x54",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x00405507",
+      "vtableOffset": "0x54",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x00405551",
+      "vtableOffset": "0x18",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x00405574",
+      "vtableOffset": "0x18",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x0040559d",
+      "vtableOffset": "0x18",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x004055cb",
+      "vtableOffset": "0x30",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x00405748",
+      "vtableOffset": "0x50",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x0040578a",
+      "vtableOffset": "0x18",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x004057da",
+      "vtableOffset": "0x18",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x004057fd",
+      "vtableOffset": "0x10",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 4,
+      "argBytes": 16
+    },
+    {
+      "callSite": "0x00405821",
+      "vtableOffset": "0x20",
+      "thisGlobal": "0x0041f28c",
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x00405844",
+      "vtableOffset": "0x70",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 2,
+      "argBytes": 8
+    },
+    {
+      "callSite": "0x00405879",
+      "vtableOffset": "0x54",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 2,
+      "argBytes": 8
+    },
+    {
+      "callSite": "0x00405c28",
+      "vtableOffset": "0x14",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 6,
+      "argBytes": 24
+    },
+    {
+      "callSite": "0x00405ca6",
+      "vtableOffset": "0x6c",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    },
+    {
+      "callSite": "0x00405cba",
+      "vtableOffset": "0x6c",
+      "thisGlobal": "0x0041f290",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    },
+    {
+      "callSite": "0x00405cd8",
+      "vtableOffset": "0x64",
+      "thisGlobal": "0x0041f274",
+      "vtableLoadSeen": true,
+      "pushes": 5,
+      "argBytes": 20
+    },
+    {
+      "callSite": "0x00405d47",
+      "vtableOffset": "0x80",
+      "thisGlobal": "0x0041f274",
+      "vtableLoadSeen": true,
+      "pushes": 2,
+      "argBytes": 8
+    },
+    {
+      "callSite": "0x00405d63",
+      "vtableOffset": "0x2c",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x00405da8",
+      "vtableOffset": "0x8",
+      "thisGlobal": "0x0041f290",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    },
+    {
+      "callSite": "0x00405dbd",
+      "vtableOffset": "0x8",
+      "thisGlobal": "0x0041f288",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    },
+    {
+      "callSite": "0x00405dd2",
+      "vtableOffset": "0x4c",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    },
+    {
+      "callSite": "0x00405de6",
+      "vtableOffset": "0x50",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 3,
+      "argBytes": 12
+    },
+    {
+      "callSite": "0x00405df1",
+      "vtableOffset": "0x8",
+      "thisGlobal": "0x0041f284",
+      "vtableLoadSeen": true,
+      "pushes": 1,
+      "argBytes": 4
+    }
+  ],
+  "slots": [
+    {
+      "thisGlobal": null,
+      "vtableOffset": "0x50",
+      "argBytes": 12,
+      "callSites": [
+        "0x004054c1"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x54",
+      "argBytes": 16,
+      "callSites": [
+        "0x004054e1",
+        "0x004054f4",
+        "0x00405507"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x18",
+      "argBytes": 16,
+      "callSites": [
+        "0x00405551",
+        "0x00405574",
+        "0x0040559d",
+        "0x0040578a",
+        "0x004057da"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x30",
+      "argBytes": 12,
+      "callSites": [
+        "0x004055cb"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x50",
+      "argBytes": 12,
+      "callSites": [
+        "0x00405748",
+        "0x00405de6"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x10",
+      "argBytes": 16,
+      "callSites": [
+        "0x004057fd"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f28c",
+      "vtableOffset": "0x20",
+      "argBytes": 12,
+      "callSites": [
+        "0x00405821"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x70",
+      "argBytes": 8,
+      "callSites": [
+        "0x00405844"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x54",
+      "argBytes": 8,
+      "callSites": [
+        "0x00405879"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x14",
+      "argBytes": 24,
+      "callSites": [
+        "0x00405c28"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x6c",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405ca6"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f290",
+      "vtableOffset": "0x6c",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405cba"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f274",
+      "vtableOffset": "0x64",
+      "argBytes": 20,
+      "callSites": [
+        "0x00405cd8"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f274",
+      "vtableOffset": "0x80",
+      "argBytes": 8,
+      "callSites": [
+        "0x00405d47"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x2c",
+      "argBytes": 12,
+      "callSites": [
+        "0x00405d63"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f290",
+      "vtableOffset": "0x8",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405da8"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f288",
+      "vtableOffset": "0x8",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405dbd"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x4c",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405dd2"
+      ]
+    },
+    {
+      "thisGlobal": "0x0041f284",
+      "vtableOffset": "0x8",
+      "argBytes": 4,
+      "callSites": [
+        "0x00405df1"
+      ]
+    }
+  ]
+}
