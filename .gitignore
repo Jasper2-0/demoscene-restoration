@@ -200,6 +200,13 @@ productions/state-of-mind/work/verify/golden/
 # work/MANIFEST.sha256).
 productions/state-of-mind/work/unpacked/
 
+# zilog: the extracted Win32/DOS releases and the decompressed data.dat
+# records contain the original executable, meshes, artwork and soundtrack.
+# Both trees are rebuilt from the checksum-pinned archives in prod.json:
+#   node tools/fetch/originals.mjs zilog
+#   node productions/zilog/work/unpack.mjs
+productions/zilog/work/unpacked/
+
 # tribes: the container extraction. ENGINE.ARC / TRIBES.TP7 hold the release's
 # own artwork, scenes and music, so a public repo must not carry them, and the
 # whole tree is regenerable from the pinned originals:
@@ -231,3 +238,4 @@ productions/tribes/work/oracle/*/
 !productions/tribes/work/oracle/*.sh
 !productions/tribes/work/oracle/*.c
 !productions/tribes/work/oracle/*.conf
+productions/zilog/work/verify/oracle/

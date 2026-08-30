@@ -59,6 +59,45 @@ a secondary review signal, not proof of the implementation formulas.
 
 Consequently, no complete Section 02 frame is adopted or reference-correct.
 
+## Section 01 measured against the original's own pixels — 2026-08-30
+
+The first pixel-level evidence this production has ever had.
+`work/verify/fidelity-report.mjs` drives the port to each instant in a 60-frame
+golden set recorded by `work/oracle/record-frames.sh` and compares exact RGB
+bytes. Frames are paired by the module position the ORACLE recorded, never by a
+nominal step.
+
+| set | frames | median identical | median r |
+|---|---:|---:|---:|
+| all sampled | 60 | 99.69 % | 0.9998 |
+| at least 1 % lit | 48 | 99.66 % | 0.9998 |
+| **lit, cue 0** | **40** | **99.68 %** | **0.9998** |
+| lit, cue 1/2/3 | 8 | 64.42 % | 0.8367 |
+
+Section 01 is very close to bit-exact against the executable's own framebuffer.
+A blank frame matches a blank frame perfectly and means nothing, so the report
+prints how much of each oracle frame is lit and the `lit` rows are the ones that
+count.
+
+**The cue 1/2/3 split is not a port defect, and finding that out is what the
+instrument is for.** Every low-scoring frame carries a nonzero cue from
+`other/synchros`; every `cue = 0` frame scores ~99.7 %.
+
+* **Cue 1 was a missing argument in the REPORT.** It draws the Cupertino string
+  (S1-18) and the port needs `cue` passed. Supplying it moved that frame from
+  96.85 % to 99.83 %.
+* **Cue 2 and 3 are frame-rate dependent and cannot be settled by a sampled
+  comparison.** S1-11 makes the horizontal span persistent — cue 2 sets 50, cue
+  3 subtracts `3*frameStep` per RENDERED FRAME, and S1-13 records that the saved
+  span survives other cue values. Reconstructing it needs every frame the
+  original drew, not the ones we sampled, and the original had no frame limiter
+  (`ptc_update` ends in `Sleep(0)`), so there is no authentic rate to reproduce.
+  These belong in `oracle.frameRateDependentWindows`, declared rather than
+  quietly averaged into a median.
+
+This is a REPORT, not a gate: it exits 0 whatever it finds, because no threshold
+has been MEASURED yet. It becomes a CHECK when one has been.
+
 ## The section rebase is not implemented anywhere in the port
 
 `FORMULAS.md` G-02 and G-05 separate two continuous clocks: `G = seconds *
