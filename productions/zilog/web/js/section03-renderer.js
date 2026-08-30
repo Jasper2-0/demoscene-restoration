@@ -9,6 +9,12 @@
 // Every constant here is byte-confirmed; see work/re/section03-mesh-evidence.json
 // (gate `section03-mesh-evidence`) and PIPELINE.md's Section 03 table.
 
+import { applyMaskThresholdNative } from './simulcra-renderer.js';
+import { deformNativeMesh, drawMeshMode7, projectNative } from './software-renderer.js';
+
+const DEFAULT_WIDTH = 320;
+const DEFAULT_HEIGHT = 200;
+
 // FUN_0040cc9c's Section 03 call, 0x0040210c: PUSH 0x1a / PUSH 0x5 /
 // PUSH 0x44480000. There is exactly one call site in the image.
 export const SECTION03_MESH_STEPS = 26;
@@ -71,5 +77,109 @@ export function createSection03RingMesh({
     projectedXY: new Float32Array(pointCount * 2),
     reciprocalDepth: new Float32Array(pointCount),
     faceCount: 0,
+  };
+}
+
+
+// FUN_00401040 with everything clamped at both ends. Section 03 uses it once.
+function mapClamped(value, start, end, from, to) {
+  if (value < start) return from;
+  if (value > end) return to;
+  return from + (to - from) * ((value - start) / (end - start));
+}
+
+// S3-R02. The threshold state starts at -32.0f (0x0040220a) and is replaced
+// every frame by this map of the ABSOLUTE clock G, not the section-local T.
+// The mask2.gfx pass runs only while the result is below 260, so it fades out
+// about sixty rows into the section.
+// EVIDENCE: zilog.section03.root [PROVEN]
+export function section03MaskThreshold(globalRow) {
+  return mapClamped(Number(globalRow) || 0, 848, 1181, 32, 1298);
+}
+export const SECTION03_MASK_LIMIT = 260;  // 0x0041d2c4
+
+// S3-R03 and S3-R04, both on T. All five are stored as float32 before use.
+// The three angles go to FUN_0040ab71 for meshes A and B; the centre is copied
+// into all THREE renderer states, including the generated mesh's, so the ring
+// figure swims around the frame with the other two.
+// EVIDENCE: zilog.section03.root [PROVEN]
+export function section03Camera(sectionRow) {
+  const t = Number(sectionRow) || 0;
+  return {
+    angleA: Math.fround(Math.sin(0.009 * t + Math.cos(0.008 * t)) * 3),
+    angleB: Math.fround(Math.sin(0.018 * t + Math.cos(0.007 * t)) * 3),
+    angleC: Math.fround(Math.sin(0.017 * t + Math.cos(0.006 * t)) * 3),
+    centerX: Math.fround(Math.sin(0.0151 * t - Math.sin(0.05 * t)) * 50 + 160),
+    centerY: Math.fround(Math.cos(0.0123 * t - Math.sin(0.043 * t)) * 50 + 100),
+  };
+}
+
+// The generated mesh's own projection constants, written once at section entry
+// (0x004021c9-0x004021f5). The centre pair here is the ENTRY value: the root
+// overwrites both every frame from the camera above, at 0x004023ba/0x004023c1.
+// EVIDENCE: zilog.section03.root [PROVEN]
+export const SECTION03_GENERATED_STATE = Object.freeze({
+  centerX: 220, centerY: 100, zOffset: 6, focalLength: 100, mode: 7,
+});
+
+// Packs projectNative's (x, y, 1/z) triples down to the mesh+0x44 layout mode 7
+// actually reads: float32 x and y at an 8-byte stride, with the reciprocal
+// depth living in a separate array at mesh+0x50.
+// EVIDENCE: zilog.section03.root [PROVEN]
+export function packProjectedXY(projected) {
+  const count = projected.length / 3;
+  const xy = new Float32Array(count * 2);
+  for (let point = 0; point < count; point += 1) {
+    xy[point * 2] = projected[point * 3];
+    xy[point * 2 + 1] = projected[point * 3 + 1];
+  }
+  return xy;
+}
+
+// The part of Section 03 that has evidence, and only that part.
+//
+// Ported: spot.gfx into A, the generated mesh through the deformer, the
+// projection and render mode 7, the mask2.gfx threshold while it is below 260,
+// and presentation of A.
+//
+// NOT ported, and therefore missing from every frame this returns: mesh A
+// (b2.mob) and mesh B (sph1024.mob) with their four unrecovered passes
+// FUN_0040bec7 / FUN_0040c2a6 / FUN_0040c40c / FUN_0040c14f, the direct
+// FUN_0041479c sprite, the four axis lines whose endpoint producers are
+// unresolved, and the cue-1 jp09.gfx overlay. Those are named in PIPELINE.md's
+// Section 03 table as U, and nothing here invents them.
+// EVIDENCE: zilog.section03.mesh [PROVEN]
+export function renderSection03Native(mesh, options = {}) {
+  const width = options.width ?? DEFAULT_WIDTH;
+  const height = options.height ?? DEFAULT_HEIGHT;
+  const expected = width * height * 4;
+  const sectionRow = Number(options.sectionRow) || 0;
+  const globalRow = Number(options.globalRow ?? sectionRow) || 0;
+
+  const rgba = new Uint8ClampedArray(expected);
+  if (options.background && options.background.length >= expected) {
+    rgba.set(options.background.subarray(0, expected));
+  } else {
+    for (let at = 3; at < rgba.length; at += 4) rgba[at] = 255;
+  }
+
+  const camera = section03Camera(sectionRow);
+  const deformed = deformNativeMesh(mesh.points, sectionRow);
+  const projected = projectNative(deformed, {
+    centerX: camera.centerX,
+    centerY: camera.centerY,
+    zOffset: SECTION03_GENERATED_STATE.zOffset,
+    focalLength: SECTION03_GENERATED_STATE.focalLength,
+  });
+  const projectedXY = packProjectedXY(projected);
+  drawMeshMode7(rgba, width, height, projectedXY, mesh.edges, mesh.edgeCount);
+
+  const maskThreshold = section03MaskThreshold(globalRow);
+  const maskApplied = maskThreshold < SECTION03_MASK_LIMIT && Boolean(options.mask);
+  if (maskApplied) applyMaskThresholdNative(rgba, options.mask, maskThreshold);
+
+  return {
+    rgba, width, height, camera, maskThreshold, maskApplied,
+    edgesDrawn: mesh.edgeCount,
   };
 }

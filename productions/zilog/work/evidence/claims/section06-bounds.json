@@ -88,7 +88,7 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showSection06",
       "mode": "authentic",
-      "sha256": "148fc567f0d6f848aa2af8d973a48bad71bc900c92ed219b4b8b9c5b9bfcd7e8"
+      "sha256": "68d77f39285b0775b115d11c905795f44d93c22b88a36745db0806a8e105dcd2"
     }
   ],
   "dependsOn": [

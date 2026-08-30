@@ -1,5 +1,5 @@
 // Zilog — Canvas recovery harness for the Win32 software renderer.
-// Pack, asset, XM and sync decoding are adopted, as are Sections 01, 02 and 06.
+// Pack, asset, XM and sync decoding are adopted, as are Sections 01, 02, 03 and 06.
 // Sections 01 and 02 are pixel-verified against the executable's own
 // framebuffers (99.68% and 99.15% byte-identical); section 06 renders but is not
 // yet pixel-verified. Frame hashes are review signals, not substitutes for
@@ -15,6 +15,7 @@ import {
 } from './software-renderer.js';
 import { renderSimulcraDiagnostic } from './simulcra-renderer.js';
 import { renderSection06Native } from './section06-renderer.js';
+import { createSection03RingMesh, renderSection03Native } from './section03-renderer.js';
 import { createZilogSync, ZILOG_SECTIONS } from './sync.js';
 import { XmPlayer } from './shared/xm.js';
 
@@ -248,6 +249,7 @@ try {
     show: showPicture,
     opening: showOpening,
     simulcra: showSimulcra,
+    section03: showSection03,
     section06: showSection06,
     mesh: async (name) => {
       const mesh = parseMob(await pack.get(name));
@@ -297,14 +299,57 @@ try {
     return current;
   }
 
+  // Section 03 (orders 14-19): spot.gfx behind the GENERATED ring mesh, drawn
+  // through the deformer, the projection and render mode 7, then thresholded by
+  // mask2.gfx while the animated threshold is below 260.
+  //
+  // Deliberately partial. b2.mob and sph1024.mob are loaded by the original and
+  // pass through FUN_0040bec7 / FUN_0040c2a6 / FUN_0040c40c / FUN_0040c14f,
+  // none of which is recovered, so neither mesh is drawn here at all. The four
+  // axis lines and the cue-1 jp09.gfx overlay are likewise absent. What this
+  // renders is the part that has evidence.
+  // EVIDENCE: zilog.section03.mesh [PROVEN]
+  let section03Assets = null;
+  const section03Mesh = createSection03RingMesh();
+  async function showSection03(localRow = 0, renderOptions = {}) {
+    const row = Number(localRow);
+    if (!Number.isFinite(row)) throw new Error('section 03 row must be finite');
+    if (!section03Assets) {
+      section03Assets = Promise.all([
+        pack.get('fullpics/spot.gfx').then(decodeGfxRgba),
+        pack.get('fullpics/mask2.gfx').then(decodeGfxRgba),
+      ]);
+    }
+    const [background, mask] = await section03Assets;
+    const frame = renderSection03Native(section03Mesh, {
+      background: background.rgba,
+      mask: mask.rgba,
+      sectionRow: row,
+      ...renderOptions,
+    });
+    context.putImageData(new ImageData(frame.rgba, frame.width, frame.height), 0, 0);
+    current = {
+      name: 'section-03 native pipeline',
+      width: frame.width,
+      height: frame.height,
+      animationRow: row,
+      camera: frame.camera,
+      maskThreshold: frame.maskThreshold,
+      maskApplied: frame.maskApplied,
+      edgesDrawn: frame.edgesDrawn,
+    };
+    updateStatus();
+    return { ...current };
+  }
+
   // ---- the inspector adapter (tools/inspect/ADAPTER.md) ----------------------
   //
   // Installed only under ?inspect=1, and only for the sections that are really
   // ported: an unported section is not a part, and publishing one would turn
-  // scaffolding into apparent evidence. Sections 01, 02 and 06 render; 03-05 and
-  // 07-11 do not, so the schedule is DELIBERATELY NON-CONTIGUOUS. Section 06 was
-  // taken before 03 because its mesh pass (render mode 9) was already recovered
-  // with section 01 -- see work/re/render-modes.json.
+  // scaffolding into apparent evidence. Sections 01, 02, 03 and 06 render;
+  // 04-05 and 07-11 do not, so the schedule is DELIBERATELY NON-CONTIGUOUS.
+  // Section 06 was taken before 03 because its mesh pass (render mode 9) was
+  // already recovered with section 01 -- see work/re/render-modes.json.
   //
   // SECONDS COME FROM THE MODULE, NOT FROM ITS HEADER. The header says speed 3 /
   // bpm 139, and the show does not run at that: the oracle reports order 5 at
@@ -315,7 +360,7 @@ try {
     const RATE = 48000;
     // The sections with a real renderer, by id. Adding one here without a
     // renderer publishes a part that reads black to every instrument.
-    const RENDERED = new Set(['section-01', 'section-02', 'section-06']);
+    const RENDERED = new Set(['section-01', 'section-02', 'section-03', 'section-06']);
     const RENDERED_END_ORDER = 31;
     const ROWS_PER_SECOND = ZILOG_ANIMATION_ROWS_PER_SECOND;
 
@@ -384,7 +429,13 @@ try {
         // orders through section 02's renderer and score it against the wrong
         // reference without erroring anywhere.
         let info;
-        if (part === 'section-06') {
+        if (part === 'section-03') {
+          // T for the drivers, G for the mask threshold: S3-R02 maps the
+          // ABSOLUTE clock 848..1181 while S3-R03/R04 read the section-local
+          // one. Feeding one value to both is the mistake section 02 already
+          // paid for.
+          info = await showSection03(animationRow, { globalRow, cue: cue.cue });
+        } else if (part === 'section-06') {
           // The frame fades only past effect row 1968, which is beyond this
           // section, so it renders at the entry intensity throughout.
           info = await showSection06(animationRow, { cue: cue.cue });

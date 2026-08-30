@@ -57,6 +57,44 @@
     }
   ],
   "dependsOn": [],
-  "implementation": [],
-  "tests": []
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "section03MaskThreshold",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_MASK_LIMIT",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "section03Camera",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_GENERATED_STATE",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "packProjectedXY",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/section03-root.test.mjs",
+      "name": "Zilog Section 03 camera matches the extracted scalar-driver oracles",
+      "kind": "state-oracle",
+      "sha256": "fee768976a1e8b6b17e086d1caae9d7d8f61a985bfd785c7571cba23f0776af2"
+    }
+  ]
 }

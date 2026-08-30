@@ -105,6 +105,25 @@
       "timeoutMs": 30000
     },
     {
+      "name": "asset-slots-evidence",
+      "note": "Which loaded asset each of FUN_00401170 stack slots holds. The load-bearing pass is ESP NORMALISATION: the root holds loader arguments pushed across its prologue, so a raw [ESP + 0x170] appears to hold both kph2.mob and q1_.mob. The gate asserts the absence of collisions rather than assuming it, so a normalisation that drifts fails here rather than handing section 03 the wrong picture while every instruction anchor still matches. It also pins the renderer-state field layout off FUN_0040b148, the one routine that reads all of it.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-asset-slots-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_ASSET_SLOTS_SABOTAGE": [
+          "normalise",
+          "pairing",
+          "consumer",
+          "state",
+          "maskbranch"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "mesh-deformer-evidence",
       "note": "FUN_0040a298, called by section 03 three times and by section 11. The Section 03 root ledger labelled it a reset from the call graph; the body is a spherical radial-wave deformer on the section-local clock. The load-bearing facts are WHICH values are rounded to float32 (a, b, c, phi, theta, y*y and the three outputs) and which are not (d, x*x, r, R). The FSUB operand order at 0x0040a347 is pinned but recorded as UNOBSERVABLE -- it feeds an even function -- and there is deliberately no sabotage mode pretending to catch it.",
       "cmd": [
@@ -131,6 +150,16 @@
         "node",
         "--test",
         "productions/zilog/work/verify/mesh-deformer.test.mjs"
+      ],
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section03-root-state",
+      "note": "The Section 03 root scalar drivers against the extractor oracles, exactly rather than within an epsilon: all five are float32 stores in the original, so a port that keeps them in double fails. Also pins the two facts a driver oracle cannot state -- that the mask threshold reads the ABSOLUTE clock while the camera reads the section-local one, and that this section projects with zOffset 6, not section 01 6.5.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/section03-root.test.mjs"
       ],
       "timeoutMs": 30000
     },
@@ -389,6 +418,23 @@
       ],
       "sabotage": {
         "ZILOG_S2_FIDELITY_SABOTAGE": [
+          "shift",
+          "floor",
+          "clock"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 600000
+    },
+    {
+      "name": "section03-fidelity",
+      "note": "Section 03 against the ORIGINAL own framebuffer, exact RGB bytes. THE FLOOR GUARDS A PARTIAL SECTION AND IS NOT AN ADOPTION: measured median 0.5432 over 26 lit frames on 2026-08-31, where spot.gfx alone already scores a mean of 0.5104 on the same frames. What the number is really reporting is the +1.68 points the generated ring mesh adds, positive on EVERY frame -- a misplaced wireframe would subtract, because it would overwrite correct background with white. b2.mob, sph1024.mob and their four unrecovered passes are absent by design, so a PASS means no worse, never right. Both clocks come from the golden set: T from showRows for the deformer and camera, G as showRows + sectionBase for the mask window. Exits 77 without a golden set, which is not committed.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/verify/section03-fidelity-check.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S3_FIDELITY_SABOTAGE": [
           "shift",
           "floor",
           "clock"

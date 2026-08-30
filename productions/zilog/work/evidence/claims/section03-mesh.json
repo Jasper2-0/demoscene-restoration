@@ -92,7 +92,19 @@
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "createSection03RingMesh",
       "mode": "authentic",
-      "sha256": "c31b36517f4d95fd325aa7cbe2435a14703d32242843bca1f2af3c66b0d8e5af"
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "renderSection03Native",
+      "mode": "authentic",
+      "sha256": "70fd296a853d42121f0b851850b14cb1658be7b5af705c0ffbb86e3487783266"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "showSection03",
+      "mode": "authentic",
+      "sha256": "68d77f39285b0775b115d11c905795f44d93c22b88a36745db0806a8e105dcd2"
     }
   ],
   "tests": [

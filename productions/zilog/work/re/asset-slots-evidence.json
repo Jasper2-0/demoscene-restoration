@@ -1,0 +1,525 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "root": {
+    "function": "FUN_00401170",
+    "range": [
+      "0x00401170",
+      "0x004046a9"
+    ]
+  },
+  "loaders": {
+    "gfx": "0x00409e04",
+    "mob": "0x0040d3ec"
+  },
+  "normalisation": {
+    "origin": "ESP at FUN_00401170 entry",
+    "why": "the root holds loader arguments pushed across its prologue, so a raw [ESP + n] names different slots at different addresses. Without this, [ESP + 0x170] alone appears to hold both kph2.mob and q1_.mob.",
+    "distinctSlots": 58,
+    "collisionsAsserted": "every asset owns exactly one normalised slot"
+  },
+  "slots": {
+    "0x00000030": {
+      "asset": "3d/cub_tun2.mob",
+      "kind": "mob",
+      "writtenAt": "0x0040129f"
+    },
+    "0x00000038": {
+      "asset": "3d/cyl.mob",
+      "kind": "mob",
+      "writtenAt": "0x0040128b"
+    },
+    "0x00000040": {
+      "asset": "textures/plzm.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040155b"
+    },
+    "0x00000048": {
+      "asset": "other/dummy32.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004013ca"
+    },
+    "0x00000050": {
+      "asset": "textures/pipesd.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015a1"
+    },
+    "0x00000058": {
+      "asset": "3d/cones3.mob",
+      "kind": "mob",
+      "writtenAt": "0x004011d5"
+    },
+    "0x00000060": {
+      "asset": "3d/hexp_on2.mob",
+      "kind": "mob",
+      "writtenAt": "0x00401274"
+    },
+    "0x00000064": {
+      "asset": "fullpics/hmask2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016f8"
+    },
+    "0x00000068": {
+      "asset": "fullpics/handdraw.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016e7"
+    },
+    "0x0000006c": {
+      "asset": "fonts/verd_sm.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401469"
+    },
+    "0x0000009c": {
+      "asset": "other/dummy.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004013aa"
+    },
+    "0x000000a0": {
+      "asset": "fullpics/mask7.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401531"
+    },
+    "0x000000a8": {
+      "asset": "pal.sc",
+      "kind": "gfx",
+      "writtenAt": "0x0040184c"
+    },
+    "0x000000d4": {
+      "asset": "textures/pip_h.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015b2"
+    },
+    "0x000000d8": {
+      "asset": "textures/cone_kol.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040150f"
+    },
+    "0x000000e0": {
+      "asset": "textures/lites2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015c3"
+    },
+    "0x000000e4": {
+      "asset": "fullpics/stripe.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040174d"
+    },
+    "0x000000e8": {
+      "asset": "textures/cityscap.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040154c"
+    },
+    "0x000000ec": {
+      "asset": "fonts/cupertin.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040148c"
+    },
+    "0x000000f0": {
+      "asset": "3d/k_1.mob",
+      "kind": "mob",
+      "writtenAt": "0x00401258"
+    },
+    "0x000000f4": {
+      "asset": "fullpics/truesimu.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401520"
+    },
+    "0x000000fc": {
+      "asset": "textures/zilog2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004014bf"
+    },
+    "0x00000104": {
+      "asset": "fullpics/circles.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004014fe"
+    },
+    "0x0000010c": {
+      "asset": "fonts/verdana.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401448"
+    },
+    "0x00000110": {
+      "asset": "3d/q1_.mob",
+      "kind": "mob",
+      "writtenAt": "0x00401243"
+    },
+    "0x00000118": {
+      "asset": "3d/kph2.mob",
+      "kind": "mob",
+      "writtenAt": "0x0040122c"
+    },
+    "0x00000120": {
+      "asset": "fullpics/mask2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040157f"
+    },
+    "0x00000128": {
+      "asset": "textures/env1.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040149d"
+    },
+    "0x00000130": {
+      "asset": "3d/b2.mob",
+      "kind": "mob",
+      "writtenAt": "0x00401215"
+    },
+    "0x00000134": {
+      "asset": "3d/zilog1.mob",
+      "kind": "mob",
+      "writtenAt": "0x004012b3"
+    },
+    "0x00000138": {
+      "asset": "3d/zilog1_o.mob",
+      "kind": "mob",
+      "writtenAt": "0x004012ca"
+    },
+    "0x0000013c": {
+      "asset": "fullpics/mask5.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004014ed"
+    },
+    "0x00000148": {
+      "asset": "textures/cityligh.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040175e"
+    },
+    "0x0000014c": {
+      "asset": "smalpics/jp09.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401590"
+    },
+    "0x00000150": {
+      "asset": "textures/max_t2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004014ae"
+    },
+    "0x00000154": {
+      "asset": "fullpics/simulcra.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004014dc"
+    },
+    "0x00000158": {
+      "asset": "fullpics/spot.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040156e"
+    },
+    "0x0000015c": {
+      "asset": "3d/sph1024.mob",
+      "kind": "mob",
+      "writtenAt": "0x004011fe"
+    },
+    "0x00000160": {
+      "asset": "smalpics/aph1.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401709"
+    },
+    "0x00000164": {
+      "asset": "smalpics/aph2.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040171a"
+    },
+    "0x00000168": {
+      "asset": "smalpics/aph3.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040172b"
+    },
+    "0x0000016c": {
+      "asset": "smalpics/aph4.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040173c"
+    },
+    "0x00000170": {
+      "asset": "smalpics/jp01.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015d4"
+    },
+    "0x00000174": {
+      "asset": "smalpics/jp02.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015e5"
+    },
+    "0x00000178": {
+      "asset": "smalpics/jp03.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004015f6"
+    },
+    "0x0000017c": {
+      "asset": "smalpics/jp05.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401607"
+    },
+    "0x00000180": {
+      "asset": "smalpics/jp08.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401618"
+    },
+    "0x00000184": {
+      "asset": "smalpics/jp10.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401624"
+    },
+    "0x00000188": {
+      "asset": "smalpics/jp11.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040163a"
+    },
+    "0x0000018c": {
+      "asset": "smalpics/jp13.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040164b"
+    },
+    "0x00000190": {
+      "asset": "smalpics/jp14.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040165c"
+    },
+    "0x00000194": {
+      "asset": "smalpics/jp15.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x0040166b"
+    },
+    "0x00000198": {
+      "asset": "smalpics/jp16.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401681"
+    },
+    "0x0000019c": {
+      "asset": "smalpics/jp17.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x00401692"
+    },
+    "0x000001a0": {
+      "asset": "smalpics/jp18.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016a3"
+    },
+    "0x000001a4": {
+      "asset": "smalpics/jp19.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016b4"
+    },
+    "0x000001a8": {
+      "asset": "smalpics/jp20.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016c5"
+    },
+    "0x000001ac": {
+      "asset": "smalpics/kielon.gfx",
+      "kind": "gfx",
+      "writtenAt": "0x004016d6"
+    }
+  },
+  "section03Assets": [
+    {
+      "site": "0x004020f0",
+      "role": "texture copied into the mesh-A renderer state",
+      "frameOffset": "0x00000150",
+      "writtenAt": "0x004014ae",
+      "asset": "textures/max_t2.gfx",
+      "kind": "gfx"
+    },
+    {
+      "site": "0x00402111",
+      "role": "mesh A",
+      "frameOffset": "0x00000130",
+      "writtenAt": "0x00401215",
+      "asset": "3d/b2.mob",
+      "kind": "mob"
+    },
+    {
+      "site": "0x00402118",
+      "role": "mesh B",
+      "frameOffset": "0x0000015c",
+      "writtenAt": "0x004011fe",
+      "asset": "3d/sph1024.mob",
+      "kind": "mob"
+    },
+    {
+      "site": "0x0040221f",
+      "role": "picture expanded into framebuffer A",
+      "frameOffset": "0x00000158",
+      "writtenAt": "0x0040156e",
+      "asset": "fullpics/spot.gfx",
+      "kind": "gfx"
+    },
+    {
+      "site": "0x00402542",
+      "role": "cue-1 overlay",
+      "frameOffset": "0x0000014c",
+      "writtenAt": "0x00401590",
+      "asset": "smalpics/jp09.gfx",
+      "kind": "gfx"
+    },
+    {
+      "site": "0x00402577",
+      "role": "mask thresholded into framebuffer A",
+      "frameOffset": "0x00000120",
+      "writtenAt": "0x0040157f",
+      "asset": "fullpics/mask2.gfx",
+      "kind": "gfx"
+    }
+  ],
+  "rendererState": {
+    "fields": {
+      "+0x00": "mesh object",
+      "+0x04": "centerX (float)",
+      "+0x08": "centerY (float)",
+      "+0x0c": "zOffset (float)",
+      "+0x10": "focalLength (float)",
+      "+0x14": "texture, where the mode uses one",
+      "+0x1c": "render mode",
+      "+0x20": "render submode"
+    },
+    "projection": {
+      "reciprocalDepth": "1.0f / (z / focalLength + zOffset)",
+      "screenX": "reciprocalDepth * x + centerX",
+      "screenY": "reciprocalDepth * y * 0.83 + centerY",
+      "source": "mesh+0x08, the TRANSFORMED points",
+      "destinations": {
+        "xy": "mesh+0x44, stride 8",
+        "depth": "mesh+0x50, stride 4"
+      },
+      "verticalScale": {
+        "address": "0x0041d588",
+        "type": "double",
+        "value": 0.83
+      },
+      "sites": [
+        {
+          "site": "0x0040b14e",
+          "instruction": "MOV ESI,dword ptr [EBP + 0x8]",
+          "why": "the argument is the renderer state"
+        },
+        {
+          "site": "0x0040b152",
+          "instruction": "MOV EAX,dword ptr [ESI]",
+          "why": "state+0x00 is the mesh"
+        },
+        {
+          "site": "0x0040b154",
+          "instruction": "CMP dword ptr [EAX + 0x50],0x0",
+          "why": "mesh+0x50 holds the depth array"
+        },
+        {
+          "site": "0x0040b15c",
+          "instruction": "SHL EAX,0x2",
+          "why": "one float of depth per point"
+        },
+        {
+          "site": "0x0040b168",
+          "instruction": "MOV dword ptr [ECX + 0x50],EAX",
+          "why": "allocated lazily on first projection"
+        },
+        {
+          "site": "0x0040b16e",
+          "instruction": "FLD float ptr [ESI + 0xc]",
+          "why": "state+0x0c is the z offset"
+        },
+        {
+          "site": "0x0040b171",
+          "instruction": "FLD float ptr [ESI + 0x10]",
+          "why": "state+0x10 is the focal length"
+        },
+        {
+          "site": "0x0040b176",
+          "instruction": "MOV EBX,dword ptr [ESI + 0x4]",
+          "why": "state+0x04 is centerX"
+        },
+        {
+          "site": "0x0040b179",
+          "instruction": "MOV ESI,dword ptr [ESI + 0x8]",
+          "why": "state+0x08 is centerY"
+        },
+        {
+          "site": "0x0040b17f",
+          "instruction": "MOV EDX,dword ptr [EAX + 0x44]",
+          "why": "mesh+0x44 receives projected XY"
+        },
+        {
+          "site": "0x0040b185",
+          "instruction": "MOV ECX,dword ptr [EAX + 0x8]",
+          "why": "the projection reads the TRANSFORMED points"
+        },
+        {
+          "site": "0x0040b188",
+          "instruction": "MOV EAX,dword ptr [EAX + 0xc]",
+          "why": "mesh+0x0c selects the masked path"
+        },
+        {
+          "site": "0x0040b196",
+          "instruction": "JNZ 0x0040b1e6",
+          "why": "a non-zero mesh+0x0c projects through a per-point byte mask"
+        },
+        {
+          "site": "0x0040b1b1",
+          "instruction": "FDIV ST0,ST3",
+          "why": "z / focalLength"
+        },
+        {
+          "site": "0x0040b1b6",
+          "instruction": "FADD ST0,ST4",
+          "why": "+ zOffset"
+        },
+        {
+          "site": "0x0040b1b8",
+          "instruction": "FDIVR float ptr [0x0041d1c8]",
+          "why": "reciprocalDepth = 1.0f / that — an FDIVR, memory divided BY ST(0)"
+        },
+        {
+          "site": "0x0040b1be",
+          "instruction": "FST float ptr [ESI]",
+          "why": "store the reciprocal depth"
+        },
+        {
+          "site": "0x0040b1c7",
+          "instruction": "FADD float ptr [EBP + -0x8]",
+          "why": "+ centerX"
+        },
+        {
+          "site": "0x0040b1ca",
+          "instruction": "FSTP float ptr [EDX]",
+          "why": "screenX as float32"
+        },
+        {
+          "site": "0x0040b1d2",
+          "instruction": "FMUL double ptr [0x0041d588]",
+          "why": "* the 0.83 vertical scale"
+        },
+        {
+          "site": "0x0040b1d8",
+          "instruction": "FADD float ptr [EBP + -0x4]",
+          "why": "+ centerY"
+        },
+        {
+          "site": "0x0040b1db",
+          "instruction": "FSTP float ptr [EDX + -0x4]",
+          "why": "screenY as float32"
+        },
+        {
+          "site": "0x0040b1cc",
+          "instruction": "ADD EDX,0x8",
+          "why": "projected XY stride is 8 bytes"
+        }
+      ]
+    },
+    "maskBranch": {
+      "field": "mesh+0x0c",
+      "zeroTakes": "0x0040b1a1",
+      "nonZeroTakes": "0x0040b1e6",
+      "note": "zero projects every point; non-zero reads a per-point byte at mesh+0x0c and skips the point when it is zero. The Section 03 generated mesh has a zero here, proven by its own runtime layout dump, so it takes the unmasked path."
+    }
+  },
+  "exclusions": [
+    "assets whose loader result never reaches a stack slot",
+    "what any consumer does with the asset it reads",
+    "the mode and submode semantics, which live in render-modes.json"
+  ]
+}

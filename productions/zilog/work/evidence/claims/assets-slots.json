@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.assets.slots",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Every startup asset owns exactly one ESP-normalised slot in FUN_00401170, and Section 03 reads six of them.",
+    "details": "FUN_00401170 pushes each loader filename before calling the GFX loader at 0x00409e04 or the MOB reader at 0x0040d3ec and does not pop until later, so a raw [ESP + n] displacement names different variables at different addresses. Normalising every displacement to a frame offset from ESP at function entry yields 58 distinct slots with no asset owning two, which is asserted rather than assumed. Section 03 reads six: textures/max_t2.gfx as the mesh-A texture (0x004020f0), 3d/b2.mob as mesh A (0x00402111), 3d/sph1024.mob as mesh B (0x00402118), fullpics/spot.gfx into framebuffer A (0x0040221f), smalpics/jp09.gfx as the cue-1 overlay (0x00402542) and fullpics/mask2.gfx as the threshold (0x00402577). The renderer-state layout is read off FUN_0040b148, the one routine that consumes all of it: mesh at +0x00, centerX +0x04, centerY +0x08, zOffset +0x0c, focalLength +0x10, texture +0x14 and mode +0x1c, with reciprocalDepth = 1.0f/(z/focalLength + zOffset) through an FDIVR, screenX = reciprocalDepth*x + centerX and screenY = reciprocalDepth*y*0.83 + centerY, read from mesh+0x08 and written to mesh+0x44 at stride 8 and mesh+0x50 at stride 4. A non-zero mesh+0x0c selects a per-point byte-masked projection instead. Excluded: assets whose loader result never reaches a slot, what any consumer does with the asset it reads, and the mode and submode semantics."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/asset-slots-evidence.json",
+      "sha256": "2ab5707e96fa3ad90fc451e8c1b466e3537236682fc04068e0bab13a1f58b562",
+      "anchors": [
+        "normalisation origin and distinctSlots",
+        "slots frame-offset to asset map",
+        "section03Assets six consumer sites",
+        "rendererState field offsets",
+        "rendererState projection expressions and sites",
+        "rendererState maskBranch on mesh+0x0c"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-asset-slots-evidence.mjs",
+        "sha256": "aebe3066c01db0aa23a5f6bd74535c87eb4cf6f23fbb61d101528b41d333db64",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-asset-slots-evidence.mjs",
+          "--check"
+        ]
+      }
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root"
+  ],
+  "implementation": [],
+  "tests": []
+}
