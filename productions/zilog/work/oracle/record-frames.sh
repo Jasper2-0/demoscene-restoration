@@ -51,11 +51,16 @@ docker run --rm --platform linux/amd64 -v "$STUB:/src" -v "$OUT:/out" -w /src zi
 [ -s "$OUT/winmm.dll" ] || { echo "record-frames: stub did not build" >&2; exit 1; }
 
 IMAGE_ID=$(docker image inspect -f '{{.Id}}' haujobb-winebox:latest)
+# Show milliseconds this run must walk, divided by an observed ~0.2x realtime
+# under emulation, plus slack for startup.
+SHOW_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
+BACKSTOP=$(( 60 + SHOW_MS / 200 ))
 docker run --rm --platform linux/386 --cpus="$CPUS" \
   -e ZILOG_SKIP_DIALOG=1 -e ZILOG_DDRAW=1 -e ZILOG_NO_MMX=1 \
   -e ZILOG_STEP_NUM="$STEP_NUM" -e ZILOG_STEP_DEN="$STEP_DEN" \
   -e ZILOG_FROM_MS="$FROM_MS" -e ZILOG_TO_MS="$TO_MS" \
   -e ZILOG_FRAMES="$FRAMES" -e ZILOG_DUMP=/out -e ZILOG_BARRIER_MS=120000 \
+  -e BACKSTOP="$BACKSTOP" \
   -v "$DEMO:/demo:ro" -v "$UNPACKED:/unpacked:ro" -v "$OUT:/out" \
   haujobb-winebox:latest sh -eu -c '
     printf "pcm.!default { type null }\nctl.!default { type null }\n" > /etc/asound.conf
@@ -66,8 +71,12 @@ docker run --rm --platform linux/386 --cpus="$CPUS" \
     Xvfb :0 -screen 0 1024x768x24 -nolisten tcp >/dev/null 2>&1 & XP=$!
     export DISPLAY=:0; sleep 3
     cd /tmp/z; wine zilog.exe >/dev/null 2>&1 & WP=$!
-    # Generous: the run self-terminates at ZILOG_FRAMES, this is only a backstop.
-    sleep 180
+    # The run self-terminates at ZILOG_FRAMES; this is only a backstop. It must
+    # SCALE, because the mixer has to walk every block from zero and that cost is
+    # proportional to SHOW TIME, not to how many frames are kept. A fixed 180s
+    # silently truncated a 300-frame request to 52 frames and the shorter run
+    # looked like a successful one.
+    sleep "$BACKSTOP"
     kill -9 $WP 2>/dev/null || true; kill $XP 2>/dev/null || true
     [ -f /tmp/z/MARK-BARRIER-TIMEOUT.txt ] && cp /tmp/z/MARK-BARRIER-TIMEOUT.txt /out/ || true
     [ -f /tmp/z/MARK-ABORT.txt ] && cp /tmp/z/MARK-ABORT.txt /out/ || true

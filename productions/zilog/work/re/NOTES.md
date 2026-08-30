@@ -119,7 +119,12 @@ recovered-versus-implemented matrix.
 ## XM clock and synchronization — recovered
 
 The original module is `73 millions seconds`, 28 channels, 60 orders, default
-speed 3 and BPM 139. Every visited pattern has 64 rows except order 18, whose
+speed 3 and BPM 139. **Those are the DEFAULTS in the header and not the tempo
+the show runs at**: the oracle reports the demo reaching order 5 at ms 17017
+where speed 3 / bpm 139 predicts 17266, an implied 53.178 ms per row, i.e. bpm
+141. Anything that converts between orders/rows and seconds must take the
+module's own reported position rather than compute from the header, and
+`work/re/ADOPTION.md` records what that cost the section-base derivation. Every visited pattern has 64 rows except order 18, whose
 pattern has 96. The shared FT2-compatible JavaScript player now replays it
 directly from `data.dat`.
 

@@ -239,3 +239,4 @@ productions/tribes/work/oracle/*/
 !productions/tribes/work/oracle/*.c
 !productions/tribes/work/oracle/*.conf
 productions/zilog/work/verify/oracle/
+productions/zilog/work/verify/oracle-sections/

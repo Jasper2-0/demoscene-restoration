@@ -127,6 +127,39 @@ FRAME of the new section, so its exact value is frame-rate dependent to within
 one frame. That bounds how exactly any port can reproduce it, and it is a much
 smaller error than the whole-section one being fixed.
 
+**The base cannot be computed, only measured — the module changes tempo.**
+The obvious implementation is to derive it: section 02 starts at order 5, so
+`5 * 64 rows * (3 * 2.5 / 139) s * 18.551218804410908` = **320.309**. The demo
+reports **315.686**, and it reaches order 5 at ms 17017 where that arithmetic
+predicts 17266. The implied row duration is 53.178 ms, i.e. **bpm 141 at speed
+3** — `NOTES.md`'s "BPM 139" is the module's DEFAULT, and something changes it
+during playback. A port that computes section bases from the defaults would be
+1.46 % wrong in section 02 and unpredictably wrong later.
+
+**And the base is not a constant of the artifact either.** Two oracle runs of
+the same executable, differing only in rendering cadence:
+
+| step | measured section-02 base |
+|---:|---:|
+| 1500 ms | 315.686090 |
+| 700 ms | 307.263837 |
+
+8.422 rows apart — 0.454 s of show. The base is captured on whichever frame
+first crosses the boundary, so it is a function of the cadence, and the original
+had no frame limiter (`ptc_update` ends in `Sleep(0)`). There is therefore no
+single authentic value to port.
+
+What this means for adopting Section 02, stated plainly rather than averaged
+away: **T carries an irreducible uncertainty of up to one frame-step**, and
+every S2 formula that consumes T inherits it. The original was machine-dependent
+here in 1999 too. A port can be correct in form — subtract a base captured the
+same way — without being reproducible to the row, and any Section 02 fidelity
+threshold has to be set with that in mind rather than against a golden set
+recorded at one arbitrary cadence.
+
+The narrow, checkable version of the claim survives: through section 01 the base
+is exactly zero, and the port's absolute value is right there.
+
 **The port has no `sectionBase` at all.** `audio.js` exposes one value,
 `animationRow = currentTime * 18.551218804410908` — that is `G` — and
 `main.js` passes it as *both* arguments: `showOpening(cue.effectRow,
