@@ -8,13 +8,17 @@ order/row synchronization tables, and presents the 320x200 software picture
 through Canvas 2D. The twelve `MOB:` meshes are parsed and ready for the
 software-rasterizer port.
 
-The opening and “simulcra” renderers currently visible in the page are
-**provisional diagnostics**, not recovered scenes. They were written before
-the complete executable pipeline and x87 formulas had been audited. In
-particular, the current simulcra grid has the wrong vertex layout and omits
-the native warped framebuffer-inversion pass. They remain useful for exercising
-the asset and Canvas paths, but no diagnostic-frame pixel hash is accepted as
-reference-correctness evidence.
+The opening renderer is the **adopted Section 01 native pipeline**: its clocks,
+transform, projection, modes 5/9, cue text, primitives and blur routing are
+byte-confirmed in `work/re/FORMULAS.md`. It has not yet been compared against
+the original's own pixels, so it is recovered, not signed off.
+
+The “simulcra” renderer remains a **provisional diagnostic**, not a recovered
+scene. Its warp raster is adopted, but the grid feeding it still approximates
+the executable's x87 generator, its particle driver does not implement the
+recovered S2-P, and the order-10 warped framebuffer-inversion pass is absent.
+It remains useful for exercising the asset and Canvas paths, but no
+diagnostic-frame pixel hash is accepted as reference-correctness evidence.
 
 ## Run
 

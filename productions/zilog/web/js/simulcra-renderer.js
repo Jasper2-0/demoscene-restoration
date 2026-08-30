@@ -230,9 +230,18 @@ export function drawSimulcraParticlesProvisional(rgba, animationRow, amount) {
       const x = Math.sin((time * 0.02 + horizontalPhase)
           - Math.cos(theta - time * 0.01)) * 60
         + Math.cos(theta) * radial * radial * time * 0.01 + 160;
+      // drawNativeColourSprite takes a PACKED one's-complement 0x00RRGGBB and
+      // computes `255 - byte` per channel, so the byte to pass is `inverse`
+      // itself: that reproduces the native contribution scale (255 - inverse),
+      // which is what S2-P's mulInv row selector means. An ARRAY was passed here
+      // before, and `[a,b,c] >>> 16` is 0 -- so every particle rendered full
+      // white regardless of its intensity. This is still NOT the native
+      // rasterizer (S2-PC is recovered and unadopted, ADOPTION.md); it is only
+      // no longer a silently wrong picture.
+      const packedComplement = (inverseIntensity << 16)
+        | (inverseIntensity << 8) | inverseIntensity;
       if (inverseIntensity !== 255 && drawNativeColourSprite(
-        rgba, DEFAULT_WIDTH, DEFAULT_HEIGHT, x, y, radius,
-        [255 - inverseIntensity, 255 - inverseIntensity, 255 - inverseIntensity],
+        rgba, DEFAULT_WIDTH, DEFAULT_HEIGHT, x, y, radius, packedComplement,
       )) sprites += 1;
       theta = Math.fround(theta + 0.06);
     }

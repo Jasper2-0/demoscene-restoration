@@ -143,7 +143,9 @@ tracked in `FORMULAS.md` and machine-checked by
    `FUN_004110e0` (`0x401cdb–0x401d0a`).
 3. When the particle amount is positive, run the byte-confirmed 16-ring driver
    S2-P and saturating point-sprite core `FUN_00414ec2` for every sampled
-   point. The clipped-edge subpaths remain **U**.
+   point. The clipped-edge subpaths are recovered as S2-PC (**B**,
+   `0x415078–0x4152de`, gated by `extract-section02-sprite-clip-evidence.mjs`);
+   they are recovered, not adopted — see `ADOPTION.md`.
 4. Sync cues 1 and 2 replace the controlled Cupertino string; decrement its
    intensity, then draw it when still positive.
 5. For orders greater than 9, generate the second grid with `FUN_00416322`,
@@ -159,9 +161,10 @@ Important recovered correction: the grid is not 41×26 pairs. Each vertex is
 three signed 32-bit values. In `FUN_00412cba`, a cell whose four z high bytes
 are zero writes the bitwise inverse of the sampled source byte; four `0xff`
 z bytes write zero; mixed z uses the exact fixed-point interpolation and
-`mulInv` formula recorded as S2-W in `FORMULAS.md`. The current Canvas warp,
-which stores only `(u,v)` and copies the source byte directly, is therefore
-**not recovered behavior**.
+`mulInv` formula recorded as S2-W in `FORMULAS.md`. The Canvas warp raster now
+implements that triple layout and all three z branches and is adopted; what is
+still **not recovered behavior** is the GRID it consumes — S2-G1's u/v arithmetic
+remains provisional until an original-output oracle pins the x87/f32 boundaries.
 
 ### Section 03 — orders 14–19
 
