@@ -352,6 +352,33 @@ out of 2²⁴** — x87-versus-double rounding — on every frame measured, and 
 directions. The second numerator loads rounded `C0` at `0x41651b`, while its
 denominator uses `C1`; that mixed-field behavior is byte-confirmed.
 
+## Section 03 root formulas
+
+This section is deliberately limited to the root window
+`0x004020e9–0x004025ae`. The two loaded MOB pointers are called mesh A and
+mesh B here: their root-frame source slots and all later consumers are proven,
+but the startup-loader trace assigning filenames to those slots is not yet.
+Likewise, these rows do not establish the behavior of any geometry or raster
+callee.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| S3-R01 | Before entering the loop, capture `sectionBase=G`; sample clock/sync once per frame while tracker order is at most 18. | `0x40211f–0x40214c`, `0x402152–0x40221a`, `0x40259d–0x4025a8` | byte-confirmed |
+| S3-R02 | Initialize threshold state to `-32.0f`; each frame call `FUN_00401040(f32(G),848,1181,32,1298)` and round its result into the threshold float. | `0x40220a`, `0x402232–0x40225e` | byte-confirmed |
+| S3-R03 | `a=f32(3*sin(0.009*T+cos(0.008*T)))`; `b=f32(3*sin(0.018*T+cos(0.007*T)))`; `c=f32(3*sin(0.017*T+cos(0.006*T)))`. | `0x402264–0x4022dd` | byte-confirmed |
+| S3-R04 | `centerX=f32(50*sin(0.0151*T-sin(0.05*T))+160)`; `centerY=f32(50*cos(0.0123*T-sin(0.043*T))+100)`. The two floats are copied from mesh A to mesh B and the generated mesh before projection. | `0x402313–0x40237b`, normalized stack proof `0x402398–0x4023c1` | byte-confirmed |
+| S3-R05 | Mesh A starts `(centerX,centerY,zOffset,focalLength,mode,submode)=(220,100,6,140,0,0)`; mesh B starts `(220,100,6,100,9,6)`; the generated mesh starts `(220,100,6,100,7,UNKNOWN)`. | `0x40212f–0x4021f5`; normalized frame offsets `+0x18`, `+0x94`, `+0xd4` | byte-confirmed |
+| S3-R06 | The four `FUN_00413fdb` calls are axis-aligned and un-clipped at the caller: left horizontal with `0xff00`, right horizontal with `0x00ff`, top vertical with `0xff00`, bottom vertical with `0x00ff`; fixed viewport endpoints are `0`, `319<<16`, `0`, and `199<<16`. Dynamic endpoint producers remain unresolved. | `0x402453–0x402511` | byte-confirmed structure; dynamic values UNKNOWN |
+| S3-R07 | Cue 1 alone calls the overlay helper. The mask helper runs only while threshold is below 260. The root always presents framebuffer A. | `0x402535–0x402598` | byte-confirmed |
+| S3-M07 | Render mode 7 walks the mesh's `edgeCount` stored pairs in order. For each `(i0,i1)`, it loads projected float XY points at 8-byte stride, applies `trunc32(coord*65536.0)`, and calls the clipped scalar line primitive as `(x0,y0,x1,y1,255)`. Counts at or below zero draw nothing. This statement is limited to finite coordinates whose scaled values fit signed 32-bit. | `0x40b674–0x40b6f8`; typed constant `0x41d258`; `FUN_00413920` | byte-confirmed |
+
+`extract-section03-root-evidence.mjs` mechanically normalizes every ESP-relative
+object argument, pins all typed constants and instruction sites above, emits
+scalar micro-oracles, and lists each unresolved callee with its next probe.
+`extract-section03-mode7-evidence.mjs` separately pins S3-M07 and emits exact
+edge-to-line-call micro-oracles; it does not prove the generated mesh or its
+projected coordinate range.
+
 ## Later recovered framebuffer formulas
 
 These entries do not imply that Sections 04, 05, 08, or 09 are pixel-adopted.

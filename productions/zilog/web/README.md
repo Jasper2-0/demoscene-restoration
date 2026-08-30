@@ -41,8 +41,9 @@ are being recovered.
 
 The runtime deliberately loads the byte-exact pack rather than exported PNGs
 or converted audio. `web/js/pack.js`, `gfx.js`, `mob.js`, and `sync.js` are the
-recovered format readers; `audio.js` hosts the shared FT2-compatible JavaScript
-replayer. `work/re/PIPELINE.md` maps the complete eleven-section executable
+recovered format readers. `xm-worklet.js` hosts the audible FT2-compatible
+replayer on the Web Audio rendering thread; `audio.js` keeps a timing-only twin
+aligned to `AudioContext` frames for the visuals. `work/re/PIPELINE.md` maps the complete eleven-section executable
 pipeline, `work/re/FORMULAS.md` is the address-backed formula ledger, and
 `work/re/ADOPTION.md` separates recovered behavior from current Canvas status.
 `work/re/x87-audit.md` is only a mechanical discovery list; the unresolved

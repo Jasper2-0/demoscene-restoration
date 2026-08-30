@@ -159,9 +159,11 @@ wall time — verified exactly, 39 ticks reported as 663 ms and 78 as 1326.
 `FUN_004010a0` builds `moduleSeconds` and hence `showRows` from that counter, so
 the original's animation clock inherits the truncation. See `NOTES.md`.
 
-**The port's animation clock is therefore 5.3 % fast**, because `audio.js`
-derives it from `AudioContext.currentTime`. That is an open defect and it is
-separate from the section base.
+**The former 5.3 % browser-clock defect is resolved.** `audio.js` advances a
+timing-only `XmPlayer` to elapsed `AudioContext` sample frames, then derives
+`animationRow` from its `trunc(2500/bpm)` counter. The audible twin runs in an
+`AudioWorkletProcessor`, so its render-ahead state is not exposed to visuals.
+This is separate from the still-unresolved section base.
 
 **And the base is not a constant of the artifact either.** Two oracle runs of
 the same executable, differing only in rendering cadence:
@@ -187,8 +189,8 @@ recorded at one arbitrary cadence.
 The narrow, checkable version of the claim survives: through section 01 the base
 is exactly zero, and the port's absolute value is right there.
 
-**The port has no `sectionBase` at all.** `audio.js` exposes one value,
-`animationRow = currentTime * 18.551218804410908` — that is `G` — and
+**The live player still has no `sectionBase`.** `audio.js` exposes one global
+`animationRow` derived from the MiniFMOD-style tick counter — that is `G` — and
 `main.js` passes it as *both* arguments: `showOpening(cue.effectRow,
 { animationRow, globalRow: animationRow, … })`, and `showSimulcra` derives a
 single `animationRow` that feeds both the G-role thresholds (S2-01…S2-07) and
@@ -224,9 +226,12 @@ renderer — the number the S2 adoptions have to improve on.
 ## Sections 03–11
 
 Their root call order, branches, assets and presentation points are mapped in
-`PIPELINE.md`. Their unresolved internal geometry, grids, callee-local buffer
-semantics and raster primitives remain explicit adoption blockers. They have
-no Canvas effect implementation.
+`PIPELINE.md`. Section 03 additionally has a `PROVEN` root-only contract for its
+normalized renderer states, scalar drivers, pass order, line-call structure and
+A routing. It deliberately does not identify the loaded asset slots or prove
+the called geometry/raster behavior. Those internals, later grids,
+callee-local buffer semantics and raster primitives remain explicit adoption
+blockers. Sections 03–05 and 07–11 have no Canvas effect implementation.
 
 ## Verification contract
 

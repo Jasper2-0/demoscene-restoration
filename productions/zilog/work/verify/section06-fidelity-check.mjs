@@ -6,6 +6,9 @@
 // MODE        CHECK — exits 1 when the median identical-pixel fraction over LIT
 //             section-06 frames falls below the measured floor, or when too few
 //             frames qualify to mean anything. 77 without a golden set.
+//             ITS FLOOR GUARDS A BROKEN SECTION. Section 06 is measured at 50.15%
+//             against the original's own framebuffer where sections 01 and 02
+//             reach 99.68% and 99.15%. A PASS here means "no worse", not "right".
 // OBSERVABLE  exact RGB bytes: the port's canvas against
 //             work/verify/oracle-s6/f*.bgra, paired by the module position each
 //             golden frame recorded.
@@ -49,7 +52,13 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, 'oracle-s6');
 const sab = process.env.ZILOG_S6_FIDELITY_SABOTAGE ?? '';
 const W = 320, H = 200, RPS = 18.551218804410908;
-const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S6_FLOOR ?? '0');
+// MEASURED 2026-08-30 against work/verify/oracle-s6: median 0.5015 over 34 lit
+// frames. THIS FLOOR IS NOT AN ADOPTION. Section 06 is KNOWN WRONG -- the sweep
+// scores it at r 0.435 and the defect is named in PIPELINE.md -- and half the
+// frame matching is the background, not the mesh. The floor exists so the broken
+// state cannot silently get worse while the defect is open; it is raised to a
+// real one in the commit that fixes the mesh, never by loosening it.
+const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S6_FLOOR ?? '0.49');
 const MIN_FRAMES = Number(process.env.ZILOG_S6_MIN_FRAMES ?? '12');
 
 if (!existsSync(join(dir, 'frames.idx'))) {
@@ -120,5 +129,8 @@ if (!(value >= FLOOR)) {
     + `${(FLOOR * 100).toFixed(2)}%`);
   failed = 1;
 }
-if (!failed) console.log(`PASS  section 06 holds at or above the measured floor ${(FLOOR * 100).toFixed(2)}%`);
+if (!failed) {
+  console.log(`PASS  section 06 has not regressed below ${(FLOOR * 100).toFixed(2)}% `
+    + '— NOT an adoption: this section is known wrong (see PIPELINE.md)');
+}
 process.exit(failed);

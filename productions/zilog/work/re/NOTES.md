@@ -139,10 +139,14 @@ against real time — exactly the ratio measured (0.9471 against a predicted
 This matters because `FUN_004010a0` builds the continuous animation clock from
 that counter: `moduleSeconds = ms * 0.001`, then
 `showRows = moduleSeconds * 18.551218804410908 - sectionBase`. So the original's
-animation clock is 5.3 % slower than wall time by construction, while
-`audio.js` derives `animationRow` from `AudioContext.currentTime`, which is wall
-time. **The port's animation clock therefore runs 5.3 % fast**, and that is an
-open defect.
+animation clock is 5.3 % slower than wall time by construction.
+
+**Resolved in the browser transport.** The audible `XmPlayer` now runs inside
+`xm-worklet.js`, while a timing-only twin advances to elapsed `AudioContext`
+sample frames through the same `XmPlayer.skip()` tick path. `audio.js` derives
+`animationRow` from that player's `trunc(2500/bpm)` counter, not directly from
+wall time. The split also prevents a worklet's render-ahead state from becoming
+the visual clock.
 
 The module POSITION is not affected — order and row come from the tracker, not
 from this counter, and the port's replay of them matches real time to 21 ms at

@@ -1,0 +1,1144 @@
+{
+  "schema": 1,
+  "scope": "Section 03 root only; called-function behavior is explicitly excluded",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "root": {
+    "function": "FUN_00401170",
+    "range": [
+      "0x004020e9",
+      "0x004025ae"
+    ],
+    "sha256": "af4f3e3ef2401e33c20d28ecc07fdcecd5bd90ec50267f300269c70cb61ccebd",
+    "orderRange": [
+      14,
+      19
+    ],
+    "framebuffer": "A @ [0x0041f1c4]"
+  },
+  "scheduleSites": [
+    {
+      "site": "0x0040211f",
+      "instruction": "FLD double ptr [0x0041f1e8]",
+      "why": "load MiniFMOD seconds"
+    },
+    {
+      "site": "0x00402125",
+      "instruction": "FMUL double ptr [0x0041e000]",
+      "why": "convert seconds to global show rows G"
+    },
+    {
+      "site": "0x0040214c",
+      "instruction": "FSTP double ptr [0x0041f1f8]",
+      "why": "capture Section 03 base before its loop"
+    },
+    {
+      "site": "0x00402152",
+      "instruction": "CMP EAX,0x12",
+      "why": "skip Section 03 only when current order is greater than 18"
+    },
+    {
+      "site": "0x0040221a",
+      "instruction": "CALL 0x004010a0",
+      "why": "sample clock and sync once per loop"
+    },
+    {
+      "site": "0x004025a5",
+      "instruction": "CMP EAX,0x12",
+      "why": "continue while order is at most 18"
+    },
+    {
+      "site": "0x004025a8",
+      "instruction": "JLE 0x0040221a",
+      "why": "Section 03 loop back-edge"
+    }
+  ],
+  "generatedMesh": {
+    "arguments": [
+      26,
+      5,
+      800
+    ],
+    "sites": [
+      {
+        "site": "0x004020fe",
+        "instruction": "PUSH 0x44480000",
+        "why": "FUN_0040cc9c radius argument 800.0f"
+      },
+      {
+        "site": "0x00402106",
+        "instruction": "PUSH 0x5",
+        "why": "FUN_0040cc9c second integer argument"
+      },
+      {
+        "site": "0x0040210a",
+        "instruction": "PUSH 0x1a",
+        "why": "FUN_0040cc9c first integer argument 26"
+      },
+      {
+        "site": "0x0040210c",
+        "instruction": "CALL 0x0040cc9c",
+        "why": "create the Section 03 generated mesh"
+      }
+    ]
+  },
+  "stackProof": {
+    "inputPointers": [
+      {
+        "site": "0x00402111",
+        "raw": "ESP+0x160",
+        "pendingBytes": 12,
+        "normalized": "frame+0x154",
+        "role": "loaded mesh-A pointer source; asset identity unresolved"
+      },
+      {
+        "site": "0x00402118",
+        "raw": "ESP+0x18c",
+        "pendingBytes": 12,
+        "normalized": "frame+0x180",
+        "role": "loaded mesh-B pointer source; asset identity unresolved"
+      },
+      {
+        "site": "0x0040212b",
+        "raw": "ESP+0x24",
+        "pendingBytes": 12,
+        "normalized": "frame+0x18",
+        "role": "store mesh-A renderer object pointer"
+      },
+      {
+        "site": "0x00402131",
+        "raw": "ESP+0xe0",
+        "pendingBytes": 12,
+        "normalized": "frame+0xd4",
+        "role": "store generated renderer object pointer"
+      },
+      {
+        "site": "0x00402179",
+        "raw": "ESP+0x94",
+        "pendingBytes": 0,
+        "normalized": "frame+0x94",
+        "role": "store mesh-B renderer object pointer"
+      }
+    ],
+    "passArguments": [
+      {
+        "site": "0x004023b5",
+        "raw": "ESP+0x18",
+        "pendingBytes": 0,
+        "normalized": "frame+0x18",
+        "role": "project mesh-A renderer state"
+      },
+      {
+        "site": "0x004023cd",
+        "raw": "ESP+0x98",
+        "pendingBytes": 4,
+        "normalized": "frame+0x94",
+        "role": "project mesh-B renderer state"
+      },
+      {
+        "site": "0x004023e7",
+        "raw": "ESP+0xe0",
+        "pendingBytes": 12,
+        "normalized": "frame+0xd4",
+        "role": "project generated renderer state"
+      },
+      {
+        "site": "0x004023f4",
+        "raw": "ESP+0xa4",
+        "pendingBytes": 16,
+        "normalized": "frame+0x94",
+        "role": "FUN_0040bec7 mesh-B argument"
+      },
+      {
+        "site": "0x00402406",
+        "raw": "ESP+0x30",
+        "pendingBytes": 24,
+        "normalized": "frame+0x18",
+        "role": "FUN_0040c2a6 mesh-A argument"
+      },
+      {
+        "site": "0x00402446",
+        "raw": "ESP+0x104",
+        "pendingBytes": 48,
+        "normalized": "frame+0xd4",
+        "role": "mode-7 generated-mesh argument"
+      },
+      {
+        "site": "0x00402516",
+        "raw": "ESP+0x54",
+        "pendingBytes": 60,
+        "normalized": "frame+0x18",
+        "role": "FUN_0040c40c mesh-A argument"
+      },
+      {
+        "site": "0x00402523",
+        "raw": "ESP+0x94",
+        "pendingBytes": 0,
+        "normalized": "frame+0x94",
+        "role": "FUN_0040c14f mesh-B argument"
+      }
+    ],
+    "centerPropagation": [
+      {
+        "site": "0x00402398",
+        "raw": "ESP+0x60",
+        "pendingBytes": 68,
+        "normalized": "frame+0x1c",
+        "role": "load animated centerX from mesh A"
+      },
+      {
+        "site": "0x0040239c",
+        "raw": "ESP+0x64",
+        "pendingBytes": 68,
+        "normalized": "frame+0x20",
+        "role": "load animated centerY from mesh A"
+      },
+      {
+        "site": "0x004023a0",
+        "raw": "ESP+0xdc",
+        "pendingBytes": 68,
+        "normalized": "frame+0x98",
+        "role": "copy centerX to mesh B"
+      },
+      {
+        "site": "0x004023ac",
+        "raw": "ESP+0x9c",
+        "pendingBytes": 0,
+        "normalized": "frame+0x9c",
+        "role": "copy centerY to mesh B"
+      },
+      {
+        "site": "0x004023ba",
+        "raw": "ESP+0xdc",
+        "pendingBytes": 4,
+        "normalized": "frame+0xd8",
+        "role": "copy centerX to generated mesh"
+      },
+      {
+        "site": "0x004023c1",
+        "raw": "ESP+0xe0",
+        "pendingBytes": 4,
+        "normalized": "frame+0xdc",
+        "role": "copy centerY to generated mesh"
+      }
+    ]
+  },
+  "rendererStates": {
+    "values": [
+      {
+        "name": "meshA",
+        "assetIdentity": "UNKNOWN",
+        "frameOffset": "0x18",
+        "center": [
+          220,
+          100
+        ],
+        "zOffset": 6,
+        "focalLength": 140,
+        "mode": 0,
+        "submode": 0
+      },
+      {
+        "name": "meshB",
+        "assetIdentity": "UNKNOWN",
+        "frameOffset": "0x94",
+        "center": [
+          220,
+          100
+        ],
+        "zOffset": 6,
+        "focalLength": 100,
+        "mode": 9,
+        "submode": 6
+      },
+      {
+        "name": "generated",
+        "frameOffset": "0xd4",
+        "center": [
+          220,
+          100
+        ],
+        "zOffset": 6,
+        "focalLength": 100,
+        "mode": 7,
+        "submode": null
+      }
+    ],
+    "sites": [
+      {
+        "site": "0x0040212f",
+        "instruction": "XOR ECX,ECX",
+        "why": "zero used for mesh-A mode and submode"
+      },
+      {
+        "site": "0x00402155",
+        "instruction": "MOV dword ptr [ESP + 0x1c],0x435c0000",
+        "why": "mesh-A centerX starts at 220.0f"
+      },
+      {
+        "site": "0x0040215d",
+        "instruction": "MOV dword ptr [ESP + 0x20],0x42c80000",
+        "why": "mesh-A centerY starts at 100.0f"
+      },
+      {
+        "site": "0x00402165",
+        "instruction": "MOV dword ptr [ESP + 0x28],0x430c0000",
+        "why": "mesh-A focal length is 140.0f"
+      },
+      {
+        "site": "0x0040216d",
+        "instruction": "MOV dword ptr [ESP + 0x24],0x40c00000",
+        "why": "mesh-A z offset is 6.0f"
+      },
+      {
+        "site": "0x0040213d",
+        "instruction": "MOV dword ptr [ESP + 0x40],ECX",
+        "why": "mesh-A mode is zero"
+      },
+      {
+        "site": "0x00402141",
+        "instruction": "MOV dword ptr [ESP + 0x44],ECX",
+        "why": "mesh-A submode is zero"
+      },
+      {
+        "site": "0x00402180",
+        "instruction": "MOV dword ptr [ESP + 0x98],0x435c0000",
+        "why": "mesh-B centerX starts at 220.0f"
+      },
+      {
+        "site": "0x0040218b",
+        "instruction": "MOV dword ptr [ESP + 0x9c],0x42c80000",
+        "why": "mesh-B centerY starts at 100.0f"
+      },
+      {
+        "site": "0x00402196",
+        "instruction": "MOV dword ptr [ESP + 0xa4],0x42c80000",
+        "why": "mesh-B focal length is 100.0f"
+      },
+      {
+        "site": "0x004021a1",
+        "instruction": "MOV dword ptr [ESP + 0xa0],0x40c00000",
+        "why": "mesh-B z offset is 6.0f"
+      },
+      {
+        "site": "0x004021b3",
+        "instruction": "MOV dword ptr [ESP + 0xb0],0x9",
+        "why": "mesh-B mode is 9"
+      },
+      {
+        "site": "0x004021be",
+        "instruction": "MOV dword ptr [ESP + 0xb4],0x6",
+        "why": "mesh-B submode is 6"
+      },
+      {
+        "site": "0x004021c9",
+        "instruction": "MOV dword ptr [ESP + 0xd8],0x435c0000",
+        "why": "generated centerX starts at 220.0f"
+      },
+      {
+        "site": "0x004021d4",
+        "instruction": "MOV dword ptr [ESP + 0xdc],0x42c80000",
+        "why": "generated centerY starts at 100.0f"
+      },
+      {
+        "site": "0x004021df",
+        "instruction": "MOV dword ptr [ESP + 0xe4],0x42c80000",
+        "why": "generated focal length is 100.0f"
+      },
+      {
+        "site": "0x004021ea",
+        "instruction": "MOV dword ptr [ESP + 0xe0],0x40c00000",
+        "why": "generated z offset is 6.0f"
+      },
+      {
+        "site": "0x004021f5",
+        "instruction": "MOV dword ptr [ESP + 0xf0],0x7",
+        "why": "generated mesh dispatch mode is 7"
+      }
+    ]
+  },
+  "scalarDrivers": {
+    "clocks": {
+      "angles": "T @ [0x0041f190]",
+      "center": "T @ [0x0041f190]",
+      "threshold": "G"
+    },
+    "angles": [
+      "f32(3*sin(0.009*T + cos(0.008*T)))",
+      "f32(3*sin(0.018*T + cos(0.007*T)))",
+      "f32(3*sin(0.017*T + cos(0.006*T)))"
+    ],
+    "center": [
+      "f32(50*sin(0.0151*T - sin(0.05*T)) + 160)",
+      "f32(50*cos(0.0123*T - sin(0.043*T)) + 100)"
+    ],
+    "thresholdCall": "FUN_00401040(f32(G),848,1181,32,1298)",
+    "sites": [
+      {
+        "site": "0x0040220a",
+        "instruction": "MOV dword ptr [0x0041f1b8],0xc2000000",
+        "why": "threshold state starts at -32.0f before the loop"
+      },
+      {
+        "site": "0x00402232",
+        "instruction": "FLD double ptr [0x0041f1e8]",
+        "why": "threshold uses MiniFMOD seconds"
+      },
+      {
+        "site": "0x00402238",
+        "instruction": "FMUL double ptr [0x0041e000]",
+        "why": "threshold input is absolute G"
+      },
+      {
+        "site": "0x00402241",
+        "instruction": "PUSH 0x44a24000",
+        "why": "threshold map output end 1298.0f"
+      },
+      {
+        "site": "0x00402246",
+        "instruction": "PUSH 0x42000000",
+        "why": "threshold map output start 32.0f"
+      },
+      {
+        "site": "0x0040224b",
+        "instruction": "PUSH 0x4493a000",
+        "why": "threshold map input end 1181.0f"
+      },
+      {
+        "site": "0x00402250",
+        "instruction": "PUSH 0x44540000",
+        "why": "threshold map input start 848.0f"
+      },
+      {
+        "site": "0x00402256",
+        "instruction": "FSTP float ptr [ESP]",
+        "why": "round G to the float function argument"
+      },
+      {
+        "site": "0x00402259",
+        "instruction": "CALL 0x00401040",
+        "why": "evaluate the root threshold map"
+      },
+      {
+        "site": "0x0040225e",
+        "instruction": "FSTP float ptr [0x0041f1b8]",
+        "why": "round and publish the threshold"
+      },
+      {
+        "site": "0x00402264",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 1 reads section-local T"
+      },
+      {
+        "site": "0x0040226a",
+        "instruction": "FMUL double ptr [0x0041d340]",
+        "why": "angle 1 inner cosine rate 0.008"
+      },
+      {
+        "site": "0x00402275",
+        "instruction": "FCOS",
+        "why": "angle 1 inner cosine"
+      },
+      {
+        "site": "0x00402277",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 1 outer sine reads T"
+      },
+      {
+        "site": "0x0040227d",
+        "instruction": "FMUL double ptr [0x0041d338]",
+        "why": "angle 1 outer sine rate 0.009"
+      },
+      {
+        "site": "0x00402283",
+        "instruction": "FADDP",
+        "why": "angle 1 adds inner cosine"
+      },
+      {
+        "site": "0x00402285",
+        "instruction": "FSIN",
+        "why": "angle 1 outer sine"
+      },
+      {
+        "site": "0x00402287",
+        "instruction": "FMUL float ptr [0x0041d330]",
+        "why": "angle 1 amplitude 3"
+      },
+      {
+        "site": "0x00402291",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 2 reads section-local T"
+      },
+      {
+        "site": "0x00402297",
+        "instruction": "FMUL double ptr [0x0041d328]",
+        "why": "angle 2 inner cosine rate 0.007"
+      },
+      {
+        "site": "0x0040229d",
+        "instruction": "FCOS",
+        "why": "angle 2 inner cosine"
+      },
+      {
+        "site": "0x0040229f",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 2 outer sine reads T"
+      },
+      {
+        "site": "0x004022a5",
+        "instruction": "FMUL double ptr [0x0041d320]",
+        "why": "angle 2 outer sine rate 0.018"
+      },
+      {
+        "site": "0x004022ab",
+        "instruction": "FADDP",
+        "why": "angle 2 adds inner cosine"
+      },
+      {
+        "site": "0x004022ad",
+        "instruction": "FSIN",
+        "why": "angle 2 outer sine"
+      },
+      {
+        "site": "0x004022af",
+        "instruction": "FMUL float ptr [0x0041d330]",
+        "why": "angle 2 amplitude 3"
+      },
+      {
+        "site": "0x004022b9",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 3 reads section-local T"
+      },
+      {
+        "site": "0x004022bf",
+        "instruction": "FMUL double ptr [0x0041d318]",
+        "why": "angle 3 inner cosine rate 0.006"
+      },
+      {
+        "site": "0x004022c5",
+        "instruction": "FCOS",
+        "why": "angle 3 inner cosine"
+      },
+      {
+        "site": "0x004022c7",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "angle 3 outer sine reads T"
+      },
+      {
+        "site": "0x004022cd",
+        "instruction": "FMUL double ptr [0x0041d310]",
+        "why": "angle 3 outer sine rate 0.017"
+      },
+      {
+        "site": "0x004022d3",
+        "instruction": "FADDP",
+        "why": "angle 3 adds inner cosine"
+      },
+      {
+        "site": "0x004022d5",
+        "instruction": "FSIN",
+        "why": "angle 3 outer sine"
+      },
+      {
+        "site": "0x004022d7",
+        "instruction": "FMUL float ptr [0x0041d330]",
+        "why": "angle 3 amplitude 3"
+      },
+      {
+        "site": "0x0040228d",
+        "instruction": "FSTP float ptr [ESP + 0x58]",
+        "why": "angle 1 rounds to float"
+      },
+      {
+        "site": "0x004022b5",
+        "instruction": "FSTP float ptr [ESP + 0x2c]",
+        "why": "angle 2 rounds to float"
+      },
+      {
+        "site": "0x004022dd",
+        "instruction": "FSTP float ptr [ESP + 0x28]",
+        "why": "angle 3 rounds to float"
+      },
+      {
+        "site": "0x00402313",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "animated centerX reads T"
+      },
+      {
+        "site": "0x00402319",
+        "instruction": "FMUL double ptr [0x0041d2f0]",
+        "why": "centerX outer sine rate 0.0151"
+      },
+      {
+        "site": "0x0040231f",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "centerX inner sine reads T"
+      },
+      {
+        "site": "0x00402325",
+        "instruction": "FMUL double ptr [0x0041d250]",
+        "why": "centerX inner sine rate 0.05"
+      },
+      {
+        "site": "0x0040232b",
+        "instruction": "FSIN",
+        "why": "centerX inner sine"
+      },
+      {
+        "site": "0x00402331",
+        "instruction": "FSUBP",
+        "why": "centerX subtracts the inner sine"
+      },
+      {
+        "site": "0x00402333",
+        "instruction": "FSIN",
+        "why": "centerX outer sine"
+      },
+      {
+        "site": "0x00402345",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "animated centerY reads T"
+      },
+      {
+        "site": "0x0040234b",
+        "instruction": "FMUL double ptr [0x0041d248]",
+        "why": "centerY outer cosine rate 0.0123"
+      },
+      {
+        "site": "0x00402351",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "centerY inner sine reads T"
+      },
+      {
+        "site": "0x00402357",
+        "instruction": "FMUL double ptr [0x0041d240]",
+        "why": "centerY inner sine rate 0.043"
+      },
+      {
+        "site": "0x0040235d",
+        "instruction": "FSIN",
+        "why": "centerY inner sine"
+      },
+      {
+        "site": "0x00402363",
+        "instruction": "FSUBP",
+        "why": "centerY subtracts the inner sine"
+      },
+      {
+        "site": "0x0040236d",
+        "instruction": "FCOS",
+        "why": "centerY outer cosine"
+      },
+      {
+        "site": "0x00402335",
+        "instruction": "FMUL float ptr [0x0041d2fc]",
+        "why": "centerX amplitude 50.0f"
+      },
+      {
+        "site": "0x0040233b",
+        "instruction": "FADD float ptr [0x0041d270]",
+        "why": "centerX offset 160.0f"
+      },
+      {
+        "site": "0x0040236f",
+        "instruction": "FMUL float ptr [0x0041d2fc]",
+        "why": "centerY amplitude 50.0f"
+      },
+      {
+        "site": "0x00402375",
+        "instruction": "FADD float ptr [0x0041d2e0]",
+        "why": "centerY offset 100.0f"
+      },
+      {
+        "site": "0x00402341",
+        "instruction": "FSTP float ptr [ESP + 0x4c]",
+        "why": "centerX rounds to float"
+      },
+      {
+        "site": "0x0040237b",
+        "instruction": "FSTP float ptr [ESP + 0x54]",
+        "why": "centerY rounds to float"
+      }
+    ]
+  },
+  "constants": [
+    {
+      "address": "0x0041e000",
+      "type": "double",
+      "value": 18.551218804410908
+    },
+    {
+      "address": "0x0041d238",
+      "type": "float",
+      "value": 65536
+    },
+    {
+      "address": "0x0041d23c",
+      "type": "float",
+      "value": 256
+    },
+    {
+      "address": "0x0041d240",
+      "type": "double",
+      "value": 0.043
+    },
+    {
+      "address": "0x0041d248",
+      "type": "double",
+      "value": 0.0123
+    },
+    {
+      "address": "0x0041d250",
+      "type": "double",
+      "value": 0.05
+    },
+    {
+      "address": "0x0041d258",
+      "type": "double",
+      "value": 65536
+    },
+    {
+      "address": "0x0041d270",
+      "type": "float",
+      "value": 160
+    },
+    {
+      "address": "0x0041d2c4",
+      "type": "float",
+      "value": 260
+    },
+    {
+      "address": "0x0041d2e0",
+      "type": "float",
+      "value": 100
+    },
+    {
+      "address": "0x0041d2f0",
+      "type": "double",
+      "value": 0.0151
+    },
+    {
+      "address": "0x0041d2fc",
+      "type": "float",
+      "value": 50
+    },
+    {
+      "address": "0x0041d310",
+      "type": "double",
+      "value": 0.017
+    },
+    {
+      "address": "0x0041d318",
+      "type": "double",
+      "value": 0.006
+    },
+    {
+      "address": "0x0041d320",
+      "type": "double",
+      "value": 0.018
+    },
+    {
+      "address": "0x0041d328",
+      "type": "double",
+      "value": 0.007
+    },
+    {
+      "address": "0x0041d330",
+      "type": "float",
+      "value": 3
+    },
+    {
+      "address": "0x0041d338",
+      "type": "double",
+      "value": 0.009
+    },
+    {
+      "address": "0x0041d340",
+      "type": "double",
+      "value": 0.008
+    }
+  ],
+  "passOrder": [
+    {
+      "site": "0x0040221a",
+      "target": "0x004010a0",
+      "role": "clock/sync"
+    },
+    {
+      "site": "0x0040222d",
+      "target": "0x004106a4",
+      "role": "root-selected picture to A; asset identity unresolved"
+    },
+    {
+      "site": "0x00402259",
+      "target": "0x00401040",
+      "role": "absolute-G threshold map"
+    },
+    {
+      "site": "0x004022e1",
+      "target": "0x0040a298",
+      "role": "reset mesh A"
+    },
+    {
+      "site": "0x004022fa",
+      "target": "0x0040ab71",
+      "role": "transform mesh A"
+    },
+    {
+      "site": "0x00402304",
+      "target": "0x0040af6b",
+      "role": "mesh-A helper 1 (meaning unresolved)"
+    },
+    {
+      "site": "0x0040230e",
+      "target": "0x0040b075",
+      "role": "mesh-A helper 2 (meaning unresolved)"
+    },
+    {
+      "site": "0x0040237f",
+      "target": "0x0040a298",
+      "role": "reset mesh B"
+    },
+    {
+      "site": "0x00402393",
+      "target": "0x0040ab71",
+      "role": "transform mesh B"
+    },
+    {
+      "site": "0x004023c8",
+      "target": "0x0040b148",
+      "role": "project mesh A"
+    },
+    {
+      "site": "0x004023d5",
+      "target": "0x0040b148",
+      "role": "project mesh B"
+    },
+    {
+      "site": "0x004023e2",
+      "target": "0x0040a298",
+      "role": "reset generated mesh"
+    },
+    {
+      "site": "0x004023ef",
+      "target": "0x0040b148",
+      "role": "project generated mesh"
+    },
+    {
+      "site": "0x00402401",
+      "target": "0x0040bec7",
+      "role": "mesh-B pass 1 (meaning unresolved)"
+    },
+    {
+      "site": "0x0040240b",
+      "target": "0x0040c2a6",
+      "role": "mesh-A pass 1 (meaning unresolved)"
+    },
+    {
+      "site": "0x00402441",
+      "target": "0x0041479c",
+      "role": "direct monochrome sprite (meaning unresolved)"
+    },
+    {
+      "site": "0x0040244e",
+      "target": "0x0040b44b",
+      "role": "generated mesh mode 7"
+    },
+    {
+      "site": "0x0040247d",
+      "target": "0x00413fdb",
+      "role": "axis line 1"
+    },
+    {
+      "site": "0x004024b0",
+      "target": "0x00413fdb",
+      "role": "axis line 2"
+    },
+    {
+      "site": "0x004024df",
+      "target": "0x00413fdb",
+      "role": "axis line 3"
+    },
+    {
+      "site": "0x00402511",
+      "target": "0x00413fdb",
+      "role": "axis line 4"
+    },
+    {
+      "site": "0x0040251b",
+      "target": "0x0040c40c",
+      "role": "mesh-A pass 2 (meaning unresolved)"
+    },
+    {
+      "site": "0x00402530",
+      "target": "0x0040c14f",
+      "role": "mesh-B pass 2 (meaning unresolved)"
+    },
+    {
+      "site": "0x00402551",
+      "target": "0x004106f2",
+      "role": "cue-1 overlay"
+    },
+    {
+      "site": "0x00402589",
+      "target": "0x004110e0",
+      "role": "mask threshold into A"
+    },
+    {
+      "site": "0x00402598",
+      "target": "0x00401160",
+      "role": "present A"
+    }
+  ],
+  "lines": {
+    "coordinateScale": 65536,
+    "calls": [
+      {
+        "call": "0x0040247d",
+        "axis": "horizontal",
+        "from": [
+          0,
+          "load@0x00402453"
+        ],
+        "to": [
+          "load@0x00402462",
+          "same-y"
+        ],
+        "intensityPair": "0xff00"
+      },
+      {
+        "call": "0x004024b0",
+        "axis": "horizontal",
+        "from": [
+          "load@0x004024a0",
+          "load@0x00402482"
+        ],
+        "to": [
+          319,
+          "same-y"
+        ],
+        "intensityPair": "0x00ff"
+      },
+      {
+        "call": "0x004024df",
+        "axis": "vertical",
+        "from": [
+          "load@0x004024b5",
+          0
+        ],
+        "to": [
+          "same-x",
+          "load@0x004024c4"
+        ],
+        "intensityPair": "0xff00"
+      },
+      {
+        "call": "0x00402511",
+        "axis": "vertical",
+        "from": [
+          "load@0x004024e4",
+          "load@0x004024f3"
+        ],
+        "to": [
+          "same-x",
+          199
+        ],
+        "intensityPair": "0x00ff"
+      }
+    ],
+    "sites": [
+      {
+        "site": "0x0040246e",
+        "instruction": "PUSH 0xff00",
+        "why": "line 1 endpoint intensity pair"
+      },
+      {
+        "site": "0x0040247b",
+        "instruction": "PUSH 0x0",
+        "why": "line 1 begins at x=0"
+      },
+      {
+        "site": "0x00402494",
+        "instruction": "PUSH 0xff",
+        "why": "line 2 endpoint intensity pair"
+      },
+      {
+        "site": "0x0040249a",
+        "instruction": "PUSH 0x13f0000",
+        "why": "line 2 ends at x=319 in 16.16"
+      },
+      {
+        "site": "0x004024d0",
+        "instruction": "PUSH 0xff00",
+        "why": "line 3 endpoint intensity pair"
+      },
+      {
+        "site": "0x004024dc",
+        "instruction": "PUSH 0x0",
+        "why": "line 3 begins at y=0"
+      },
+      {
+        "site": "0x004024ff",
+        "instruction": "PUSH 0xff",
+        "why": "line 4 endpoint intensity pair"
+      },
+      {
+        "site": "0x00402504",
+        "instruction": "PUSH 0xc70000",
+        "why": "line 4 ends at y=199 in 16.16"
+      }
+    ]
+  },
+  "branchesAndRouting": {
+    "cueOverlay": "call FUN_004106f2 only when cue == 1",
+    "mask": "call FUN_004110e0 only while threshold < 260",
+    "presentation": "framebuffer A",
+    "sites": [
+      {
+        "site": "0x00402535",
+        "instruction": "MOV EAX,[0x0041f1a0]",
+        "why": "load sync cue"
+      },
+      {
+        "site": "0x0040253d",
+        "instruction": "CMP EAX,0x1",
+        "why": "overlay only for cue 1"
+      },
+      {
+        "site": "0x00402559",
+        "instruction": "FLD float ptr [0x0041f1b8]",
+        "why": "load animated mask threshold"
+      },
+      {
+        "site": "0x0040255f",
+        "instruction": "FCOMP float ptr [0x0041d2c4]",
+        "why": "compare threshold with 260.0f"
+      },
+      {
+        "site": "0x0040257f",
+        "instruction": "MOV EAX,[0x0041f1c4]",
+        "why": "threshold destination is framebuffer A"
+      },
+      {
+        "site": "0x00402591",
+        "instruction": "MOV ECX,dword ptr [0x0041f1c4]",
+        "why": "load framebuffer A for presentation"
+      },
+      {
+        "site": "0x00402597",
+        "instruction": "PUSH ECX",
+        "why": "presentation receives framebuffer A"
+      }
+    ]
+  },
+  "oracles": {
+    "scalarDrivers": [
+      {
+        "localRow": 0,
+        "angles": [
+          2.5244128704071045,
+          2.5244128704071045,
+          2.5244128704071045
+        ],
+        "center": [
+          160,
+          150
+        ]
+      },
+      {
+        "localRow": 13,
+        "angles": [
+          2.689222812652588,
+          2.8273284435272217,
+          2.8151886463165283
+        ],
+        "center": [
+          140.12060546875,
+          146.60842895507812
+        ]
+      },
+      {
+        "localRow": 128.5,
+        "angles": [
+          2.984335422515869,
+          0.6153740286827087,
+          0.7127537727355957
+        ],
+        "center": [
+          208.70359802246094,
+          67.90415954589844
+        ]
+      },
+      {
+        "localRow": 300,
+        "angles": [
+          2.772658348083496,
+          -2.9500348567962646,
+          -2.9614861011505127
+        ],
+        "center": [
+          126.35509490966797,
+          51.215328216552734
+        ]
+      }
+    ]
+  },
+  "unresolved": [
+    {
+      "subject": "picture/overlay/mask root-frame source identities",
+      "status": "UNKNOWN",
+      "nextProbe": "trace the three caller arguments back through their startup GFX loaders"
+    },
+    {
+      "subject": "mesh-A frame+0x154 and mesh-B frame+0x180 asset identities",
+      "status": "UNKNOWN",
+      "nextProbe": "trace both root-frame source slots back through the startup MOB loaders"
+    },
+    {
+      "subject": "FUN_0040cc9c(26,5,800.0)",
+      "status": "UNKNOWN",
+      "nextProbe": "dump the returned mesh object and every owned array at creation"
+    },
+    {
+      "subject": "FUN_0040af6b / FUN_0040b075",
+      "status": "UNKNOWN",
+      "nextProbe": "dump b2 state before, between, and after both calls"
+    },
+    {
+      "subject": "FUN_0040bec7 / FUN_0040c14f",
+      "status": "UNKNOWN",
+      "nextProbe": "trace selected point identities and exact FUN_0041479c arguments"
+    },
+    {
+      "subject": "FUN_0040c2a6 / FUN_0040c40c",
+      "status": "UNKNOWN",
+      "nextProbe": "trace selected faces, branch predicates, and raster callees"
+    },
+    {
+      "subject": "FUN_0041479c",
+      "status": "UNKNOWN",
+      "nextProbe": "recover contained and clipped fixed-point sprite paths"
+    },
+    {
+      "subject": "FUN_0040b44b mode 7",
+      "status": "UNKNOWN",
+      "nextProbe": "extract edge traversal and verify scalar line calls"
+    },
+    {
+      "subject": "four dynamic line endpoint producers",
+      "status": "UNKNOWN",
+      "nextProbe": "trace the root stack values to their producing helpers"
+    },
+    {
+      "subject": "FUN_004106f2",
+      "status": "UNKNOWN",
+      "nextProbe": "establish cue-overlay pixel and transparency semantics"
+    }
+  ]
+}

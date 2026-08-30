@@ -40,7 +40,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "bdda81cc20eda06fe6d48c5f90e2cb6bd20b26a7f8cbdfaa357123be5569dda7",
+      "sha256": "b692edf7f8dc96ad26c99997dd7e579e4c7988d5b39911c67f3d34a3af31b696",
       "anchors": [
         "Section 06 \u2014 orders 27\u201331",
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
@@ -52,7 +52,7 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectedBounds",
       "mode": "authentic",
-      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
+      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
@@ -88,7 +88,7 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showSection06",
       "mode": "authentic",
-      "sha256": "2cce071e4f8ec2746e703386c41f0ec1e480da31a3529c47ec7982d6e8ba7987"
+      "sha256": "148fc567f0d6f848aa2af8d973a48bad71bc900c92ed219b4b8b9c5b9bfcd7e8"
     }
   ],
   "dependsOn": [

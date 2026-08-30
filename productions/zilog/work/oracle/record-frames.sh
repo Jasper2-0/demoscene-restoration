@@ -3,6 +3,14 @@
 #
 # PURPOSE / INVOCATION
 #   record-frames.sh <outdir> [stepNum] [stepDen] [frames] [fromMs] [toMs] [cpus]
+#
+# `frames` IS A STEP COUNT FROM ZERO, NOT A NUMBER OF FRAMES WRITTEN. The stub
+# steps the module from 0 in `step` increments and stops after `frames` of them;
+# only the steps landing inside [fromMs,toMs] are dumped, and the f<NNNNNN> index
+# is the STEP number, so a late window starts at a high number with gaps below it.
+# A window at 94.9 s with step 400 therefore needs frames >= 273, and asking for
+# 36 walks to 14.4 s, writes nothing, and then IDLES until the backstop -- which
+# looks exactly like a slow run and is why the check below exists.
 # MODE        RECORD — writes frames and an index. It judges nothing; the
 #             checks that consume it do.
 # OBSERVABLE  the 320x200 buffer the demo hands to IDirectDrawSurface::Unlock,
@@ -47,6 +55,17 @@ STUB="$REPO/productions/zilog/work/oracle/winmmstub"
 command -v docker >/dev/null 2>&1 || { echo "record-frames: no docker" >&2; exit 77; }
 docker image inspect haujobb-winebox:latest >/dev/null 2>&1 || { echo "record-frames: haujobb-winebox:latest absent" >&2; exit 77; }
 
+# The last instant this run can reach. If it never enters the window the run is
+# guaranteed to write nothing, so say so now rather than after a 20-minute walk.
+LAST_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
+if [ "$LAST_MS" -lt "$FROM_MS" ]; then
+  echo "record-frames: frames=$FRAMES at step ${STEP_NUM}/${STEP_DEN} reaches only ${LAST_MS} ms," >&2
+  echo "  which never enters the window starting at ${FROM_MS} ms. The frames argument" >&2
+  echo "  counts STEPS FROM ZERO, not frames written: ask for at least" >&2
+  echo "  $(( FROM_MS * STEP_DEN / STEP_NUM + 1 )), plus enough to cross the window." >&2
+  exit 2
+fi
+
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
 docker build --platform linux/amd64 -q -f "$STUB/Dockerfile.mingw" -t zilog-mingw "$STUB" >/dev/null
 docker run --rm --platform linux/amd64 -v "$STUB:/src" -v "$OUT:/out" -w /src zilog-mingw \
@@ -64,12 +83,14 @@ IMAGE_ID=$(docker image inspect -f '{{.Id}}' haujobb-winebox:latest)
 # same failure the fixed-180s version had, surviving in the scaled formula
 # because sections 01 and 02 both start at zero and never exposed it.
 #
-# THE 0.2x FIGURE IS OPTIMISTIC FOR LONG WALKS. A window ending at 108.9 s was
-# budgeted 604 s and still ran out with nothing written; the observed rate over
-# that distance is nearer 0.13x. The divisor is 130 rather than 200, and
-# BACKSTOP can be overridden outright for a run that is worth waiting on. A run
-# that ends early leaves no marker and an EMPTY index -- silence here means
-# killed, not finished, which is why the caller checks the frame count.
+# The walk starts at zero, so it is the END of the window that costs, not its
+# width. BACKSTOP can also be overridden outright for a run worth waiting on.
+#
+# (An earlier revision blamed two empty late-window runs on this budget and cut
+# the divisor from 200 to 130. That diagnosis was wrong: those runs had exhausted
+# their STEP count at 14.4 s and were idling at 0% CPU, not walking slowly. The
+# guard below is the actual fix; the divisor is left at 130 as slack, not as a
+# measurement.)
 SPAN_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
 END_MS=$(( FROM_MS + SPAN_MS ))
 if [ "$TO_MS" -lt "$END_MS" ]; then END_MS=$TO_MS; fi

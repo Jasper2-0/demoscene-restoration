@@ -37,9 +37,52 @@ export function zilogAnimationRow(player) {
   return zilogFmodMs(player) * 0.001 * ZILOG_ANIMATION_ROWS_PER_SECOND;
 }
 
-// A deliberately small transport around the shared FT2-compatible replayer.
-// Zilog reads the same player position/order fields for its visuals; exposing
-// them here keeps the future renderer attached to the soundtrack's clock.
+// Advance a timing-only player to an AudioContext time. The audible mixer has
+// its own XmPlayer inside xm-worklet.js; sharing that instance's latest state
+// would expose the END of the render-ahead buffer and was the source of the
+// old 4096/48000 = 85 ms visual stair-step. XmPlayer.skip() and render() share
+// the same tick transition path, so this retains tracker control flow without
+// mixing samples on the main thread.
+export class ZilogPlaybackTimeline {
+  constructor(player, sampleRate) {
+    if (!player || typeof player.skip !== 'function') {
+      throw new TypeError('Zilog playback timeline needs an XmPlayer-compatible clock');
+    }
+    if (!(Number.isFinite(sampleRate) && sampleRate > 0)) {
+      throw new RangeError('Zilog playback timeline needs a positive sample rate');
+    }
+    this.player = player;
+    this.sampleRate = sampleRate;
+    this.origin = null;
+    this.frames = 0;
+  }
+
+  begin(contextTime) {
+    if (this.origin === null) this.origin = Number(contextTime) || 0;
+    return this.player;
+  }
+
+  advance(contextTime) {
+    if (this.origin === null) this.begin(contextTime);
+    const seconds = Math.max(0, (Number(contextTime) || 0) - this.origin);
+    const target = Math.max(this.frames, Math.floor(seconds * this.sampleRate));
+    if (target > this.frames) {
+      this.player.skip(target - this.frames);
+      this.frames = target;
+    }
+    return this.player;
+  }
+
+  get seconds() {
+    return this.frames / this.sampleRate;
+  }
+}
+
+// The FT2-compatible mixer runs in an AudioWorkletProcessor. The main thread
+// retains only the timing-only player above for order/row/tick queries used by
+// the visuals. ScriptProcessorNode is intentionally not a fallback: its
+// 4096-frame callbacks caused the visible 11-12 Hz state cadence this transport
+// exists to remove.
 export class ZilogAudioTransport {
   constructor(moduleBytes) {
     this.moduleBytes = moduleBytes instanceof Uint8Array
@@ -47,71 +90,92 @@ export class ZilogAudioTransport {
     this.context = null;
     this.node = null;
     this.player = null;
+    this.timeline = null;
+    this.installing = null;
     this.connected = false;
     this.playing = false;
     this.ended = false;
+    this.workletEnded = false;
   }
 
-  _create() {
+  _createContext() {
     const AudioContext = window.AudioContext ?? window.webkitAudioContext;
     if (!AudioContext) throw new Error('Web Audio is unavailable');
     this.context = new AudioContext({ latencyHint: 'interactive' });
-    if (!this.context.createScriptProcessor) {
-      throw new Error('this browser cannot host the XM replayer');
+    if (!this.context.audioWorklet || typeof window.AudioWorkletNode !== 'function') {
+      throw new Error('this browser cannot host the XM AudioWorklet');
     }
+    this.installing = this._installWorklet();
+  }
+
+  async _installWorklet() {
+    await this.context.audioWorklet.addModule(new URL('./xm-worklet.js', import.meta.url));
     this.player = new XmPlayer(this.moduleBytes, this.context.sampleRate);
-    this.node = this.context.createScriptProcessor(4096, 0, 2);
-    this.node.onaudioprocess = (event) => {
-      const left = event.outputBuffer.getChannelData(0);
-      const right = event.outputBuffer.getChannelData(1);
-      if (this.ended) {
-        left.fill(0);
-        right.fill(0);
-        return;
-      }
-      for (let at = 0; at < left.length; at += 512) {
-        const count = Math.min(512, left.length - at);
-        this.player.render(left.subarray(at, at + count), right.subarray(at, at + count), count);
-        if (this.player.loops > 0) {
-          left.fill(0, at + count);
-          right.fill(0, at + count);
-          this.ended = true;
-          break;
-        }
-      }
+    this.timeline = new ZilogPlaybackTimeline(this.player, this.context.sampleRate);
+    this.node = new window.AudioWorkletNode(this.context, 'zilog-xm-player', {
+      numberOfInputs: 0,
+      numberOfOutputs: 1,
+      outputChannelCount: [2],
+      processorOptions: { moduleBytes: this.moduleBytes },
+    });
+    this.node.port.onmessage = ({ data }) => {
+      if (data?.type === 'ended') this.workletEnded = true;
+    };
+    this.node.onprocessorerror = () => {
+      this.ended = true;
+      this.playing = false;
     };
   }
 
+  _syncTimeline() {
+    if (!this.timeline || !this.context) return this.player;
+    const player = this.timeline.advance(this.context.currentTime);
+    if (player.loops > 0) {
+      this.ended = true;
+      this.playing = false;
+    }
+    return player;
+  }
+
   async start() {
-    if (!this.context) this._create();
+    if (!this.context) this._createContext();
+    // Call resume while the user activation that reached start() is still
+    // live; loading the worklet module is asynchronous and must not consume it.
+    const resumed = this.context.resume();
+    await Promise.all([this.installing, resumed]);
     if (!this.connected) {
+      this.timeline.begin(this.context.currentTime);
       this.node.connect(this.context.destination);
       this.connected = true;
     }
-    await this.context.resume();
     this.playing = true;
   }
 
   async pause() {
     if (!this.context) return;
     await this.context.suspend();
+    this._syncTimeline();
     this.playing = false;
   }
 
   state() {
-    if (!this.player) return null;
+    const player = this._syncTimeline();
+    if (!player) return null;
     return Object.freeze({
-      order: this.player.position,
-      row: this.player.row,
-      tick: this.player.tick,
-      speed: this.player.speed,
-      bpm: this.player.bpm,
-      seconds: this.context?.currentTime ?? 0,
-        fmodMs: zilogFmodMs(this.player),
-        // From MiniFMOD's truncated counter, NOT from currentTime.
-        animationRow: zilogAnimationRow(this.player),
+      order: player.position,
+      row: player.row,
+      tick: player.tick,
+      speed: player.speed,
+      bpm: player.bpm,
+      seconds: this.timeline?.seconds ?? 0,
+      fmodMs: zilogFmodMs(player),
+      // From MiniFMOD's truncated counter, NOT from currentTime.
+      animationRow: zilogAnimationRow(player),
+      playbackFrames: this.timeline?.frames ?? 0,
+      backend: 'audio-worklet',
       playing: this.playing,
       ended: this.ended,
+      workletEnded: this.workletEnded,
     });
   }
 }

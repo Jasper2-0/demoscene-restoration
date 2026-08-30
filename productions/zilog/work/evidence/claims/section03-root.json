@@ -1,0 +1,62 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.root",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Zilog Section 03 captures its section base before looping over orders 14 through 18, initializes three distinct renderer-state objects, drives them from section-local T, executes 26 direct root passes in a fixed order, and always presents framebuffer A.",
+    "details": "The claim covers only the root window 0x004020e9-0x004025ae: normalized ESP object routing, initial camera/mode fields, three angle expressions, the animated shared center, absolute-G threshold call arguments, direct call order, four axis-aligned FUN_00413fdb call shapes, cue/mask branches, and presentation. It explicitly excludes the identities of the loaded MOB/GFX source slots, the behavior of every geometry/raster callee, the dynamic line-coordinate producers, and frame-to-frame mutation semantics. Those remain UNKNOWN in SECTION03_OBLIGATION.md."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section03-root-evidence.json",
+      "sha256": "29927abd66c78b81ec25a908afdda240bcd4dbdd26577c6b75e94ece5195575d",
+      "anchors": [
+        "root orderRange and framebuffer",
+        "stackProof inputPointers, passArguments, and centerPropagation",
+        "rendererStates values and exact instruction sites",
+        "scalarDrivers G/T roles, formulas, and typed constants",
+        "passOrder 26 direct calls",
+        "lines four axis-aligned fixed-point call shapes",
+        "branchesAndRouting cue, threshold, and A presentation",
+        "unresolved subjects and distinguishing next probes"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section03-root-evidence.mjs",
+        "sha256": "6709d688a3d7f641ff966fc1a0438dca58738916b41d99f291712f6cce5583ec",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section03-root-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "554ede9751221564a5a7b2a0435d23fadceb8f08a5b1abea8eb2cac9c40957cf",
+      "anchors": [
+        "Section 03 root formulas S3-R01 through S3-R07"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/SECTION03_OBLIGATION.md",
+      "sha256": "eee4b24760e2224ef8aaeb582262102ecc5c56ca0129348e7d82a7f9146e69b3",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": []
+}

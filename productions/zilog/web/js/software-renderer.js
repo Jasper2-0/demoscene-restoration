@@ -93,7 +93,7 @@ function clipNativeLine(x0, y0, x1, y1, width, height) {
 // FUN_00413920: clipped 16.16 Wu line with screen blending. The original
 // accepts a scalar intensity, so 0xff produces a white—not red—silhouette.
 // EVIDENCE: zilog.section01.pipeline [PROVEN]
-function drawNativeLine(rgba, width, height, x0, y0, x1, y1, intensity = 255) {
+export function drawNativeLine(rgba, width, height, x0, y0, x1, y1, intensity = 255) {
   if (![x0, y0, x1, y1].every(Number.isFinite)) return;
   const clipped = clipNativeLine(
     Math.trunc(x0 * FIXED_ONE), Math.trunc(y0 * FIXED_ONE),
@@ -490,6 +490,53 @@ export function drawMeshMode9(rgba, width, height, projected, colourMapRgba, cou
   return drawn;
 }
 
+// FUN_0040b44b mode 7 (0x0040b67d-0x0040b6f8): every stored edge becomes
+// one clipped scalar-white FUN_00413920 call. The native projected array is
+// tightly packed float XY (8 bytes per point), unlike projectNative's separate
+// port representation used by Sections 01 and 06.
+//
+// Keeping the fixed arguments observable gives the verifier an exact
+// state/value oracle for edge order, endpoint order, and _ftol truncation. The
+// accepted evidence domain is finite float32 coordinates whose scaled values
+// fit signed int32; generated-mesh construction and input bounds remain a
+// separate Section 03 proof obligation.
+// EVIDENCE: zilog.section03.mode7 [PROVEN]
+export function meshMode7LineArguments(projectedXY, edges, edgeCount) {
+  const count = Number(edgeCount) | 0;
+  if (count <= 0) return new Int32Array(0);
+  const calls = new Int32Array(count * 5);
+  const toFixed = (value) => Math.trunc(Math.fround(value) * FIXED_ONE);
+  for (let edge = 0; edge < count; edge += 1) {
+    const second = (Number(edges[edge * 2 + 1]) >>> 0) * 2;
+    const secondY = toFixed(projectedXY[second + 1]);
+    const secondX = toFixed(projectedXY[second]);
+    const first = (Number(edges[edge * 2]) >>> 0) * 2;
+    const firstY = toFixed(projectedXY[first + 1]);
+    const firstX = toFixed(projectedXY[first]);
+    const at = edge * 5;
+    calls[at] = firstX;
+    calls[at + 1] = firstY;
+    calls[at + 2] = secondX;
+    calls[at + 3] = secondY;
+    calls[at + 4] = 255;
+  }
+  return calls;
+}
+
+// EVIDENCE: zilog.section03.mode7 [PROVEN]
+export function drawMeshMode7(rgba, width, height, projectedXY, edges, edgeCount) {
+  const calls = meshMode7LineArguments(projectedXY, edges, edgeCount);
+  for (let at = 0; at < calls.length; at += 5) {
+    drawNativeLine(
+      rgba, width, height,
+      calls[at] / FIXED_ONE, calls[at + 1] / FIXED_ONE,
+      calls[at + 2] / FIXED_ONE, calls[at + 3] / FIXED_ONE,
+      calls[at + 4],
+    );
+  }
+}
+
+// EVIDENCE: zilog.section01.pipeline [PROVEN]
 export function renderOpeningNative(mesh, colourMapRgba, effectRow, options = {}) {
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;

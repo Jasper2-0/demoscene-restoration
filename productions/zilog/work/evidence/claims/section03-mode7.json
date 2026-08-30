@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.mode7",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040b44b mode 7 walks every stored mesh edge in order, converts its projected XY endpoints to signed 16.16, and calls the clipped scalar-white line primitive.",
+    "details": "The mesh stores edgeCount at +0x3c, two 32-bit vertex indices per 8-byte edge at +0x40, and float XY points at 8-byte stride through +0x44. Each coordinate is multiplied by the mechanically extracted double 65536.0 and truncated toward zero through _ftol; the five cdecl arguments are (x0,y0,x1,y1,255). edgeCount <= 0 draws nothing. This claim is limited to finite projected coordinates whose scaled values fit signed 32-bit. It excludes generated-mesh construction/topology, Section 03 projection inputs and ranges, exceptional _ftol conversion, other modes, and orchestration."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section03-mode7-evidence.json",
+      "sha256": "0761f646b01ee3b68b040bb966c76f8dd5b0437bfd0b925009f6595517e7425a",
+      "anchors": [
+        "function mode 7 range and executable slice hash",
+        "meshLayout field offsets and 8-byte strides",
+        "conversion scale and _ftol operation",
+        "evaluationOrder and five cdecl call arguments",
+        "loop empty boundary, traversal, and iteration count",
+        "oracles exact edge-to-fixed-line mappings"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section03-mode7-evidence.mjs",
+        "sha256": "3b1891c61cd76cdcb5848f53598050c6034734f1a36bbb779d5b7643efd2537e",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section03-mode7-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "554ede9751221564a5a7b2a0435d23fadceb8f08a5b1abea8eb2cac9c40957cf",
+      "anchors": [
+        "S3-M07"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/SECTION03_MODE7_OBLIGATION.md",
+      "sha256": "e290937aa43de5a7c4f82a8fc5966730a8d340f2768807f571dc6b8539f524ad",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section01.pipeline",
+    "zilog.section03.root"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode7LineArguments",
+      "mode": "authentic",
+      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode7",
+      "mode": "authentic",
+      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/section03-mode7.test.mjs",
+      "name": "Zilog Section 03 mode 7 matches extracted edge-to-line state oracles",
+      "kind": "state-oracle",
+      "sha256": "205f181c5001b8f3b8b297cb1987927fc35ee7907e9237d2e8b31c19d5c25fa6"
+    }
+  ]
+}

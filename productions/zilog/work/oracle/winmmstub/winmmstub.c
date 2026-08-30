@@ -27,6 +27,10 @@
  *   ZILOG_FRAMES=<n>      stop the process after n presented frames
  *   ZILOG_DUMP_GRID=1     also dump the 41x26x3 warp grid each frame, so a
  *                         STAGE can be compared instead of a finished frame
+ *   ZILOG_DUMP_SECTION03_MESH=1
+ *                         capture FUN_0040cc9c's five allocations by exact
+ *                         caller return address and dump its immutable points,
+ *                         edges, and stable object-layout facts once complete
  *   ZILOG_NO_MMX=1        force [0x0041e014]=0, selecting the rep-movsd copy
  *                         instead of the MMX one at FUN_00406270
  *   ZILOG_STEP_NUM/DEN    virtual milliseconds per PRESENTED FRAME, as a
@@ -104,6 +108,19 @@ static void *patch_slot(UINT_PTR slot_va, void *replacement) {
 #define ZGRID_BYTES (41 * 26 * 3 * 4)      /* 0x31f8, and PUSH 0x31f8 occurs
                                               exactly ONCE in the image, so the
                                               allocation is unique by size */
+#define ZS3_POINT_COUNT 130
+#define ZS3_EDGE_COUNT 130
+#define ZS3_POINTS_BYTES (ZS3_POINT_COUNT * 3 * 4)
+#define ZS3_EDGES_BYTES (ZS3_EDGE_COUNT * 2 * 4)
+
+/* Return addresses after the five operator-new calls in FUN_0040cc9c. The
+   thunk at 0x00407030 tail-jumps through SLOT_OperatorNew, so the native hook
+   sees these constructor call sites directly rather than a thunk frame. */
+#define ZS3_RET_POINTS      0x0040ccbau
+#define ZS3_RET_EDGES       0x0040ccc8u
+#define ZS3_RET_OBJECT      0x0040cda4u
+#define ZS3_RET_TRANSFORMED 0x0040cdb4u
+#define ZS3_RET_PROJECTED   0x0040cdcbu
 
 #define ZFB_W 320
 #define ZFB_H 200
@@ -121,6 +138,13 @@ static void *patch_slot(UINT_PTR slot_va, void *replacement) {
 static unsigned g_frames = 0;
 static void *g_grid = NULL;          /* the warp grid, caught at allocation */
 static int   g_dump_grid = 0;
+static void *g_s3_points = NULL;
+static void *g_s3_edges = NULL;
+static void *g_s3_object = NULL;
+static void *g_s3_transformed = NULL;
+static void *g_s3_projected = NULL;
+static int   g_dump_s3_mesh = 0;
+static int   g_s3_mesh_dumped = 0;
 static char g_dump_dir[MAX_PATH];
 static void zabort(const char *what);
 static int  g_dump = 0;
@@ -224,6 +248,47 @@ static unsigned zv_target_ms(unsigned frame) {
   return (unsigned)(((unsigned long long)frame * g_step_num) / g_step_den);
 }
 
+static void zdump_section03_mesh(void) {
+  char path[MAX_PATH + 64];
+  FILE *f;
+  unsigned *object;
+  unsigned layout[9];
+  if (!g_dump_s3_mesh || g_s3_mesh_dumped || !g_dump ||
+      !g_s3_points || !g_s3_edges || !g_s3_object ||
+      !g_s3_transformed || !g_s3_projected) return;
+  object = (unsigned *)g_s3_object;
+  layout[0] = object[0];
+  layout[1] = object[15];
+  layout[2] = object[1] == (unsigned)(UINT_PTR)g_s3_points;
+  layout[3] = object[2] == (unsigned)(UINT_PTR)g_s3_transformed;
+  layout[4] = object[16] == (unsigned)(UINT_PTR)g_s3_edges;
+  layout[5] = object[17] == (unsigned)(UINT_PTR)g_s3_projected;
+  layout[6] = object[3];
+  layout[7] = object[18];
+  /* +0x50 is zeroed by the constructor at 0x0040cdd6, then populated by the
+     projection pass before our first safe presentation hook. Record only that
+     observed transition, never the process-specific heap address. */
+  layout[8] = object[20] != 0;
+
+  sprintf(path, "%s/section03-mesh-points.f32", g_dump_dir);
+  f = fopen(path, "wb");
+  if (!f) return;
+  fwrite(g_s3_points, 1, ZS3_POINTS_BYTES, f);
+  fclose(f);
+  sprintf(path, "%s/section03-mesh-edges.u32", g_dump_dir);
+  f = fopen(path, "wb");
+  if (!f) return;
+  fwrite(g_s3_edges, 1, ZS3_EDGES_BYTES, f);
+  fclose(f);
+  sprintf(path, "%s/section03-mesh-layout.u32", g_dump_dir);
+  f = fopen(path, "wb");
+  if (!f) return;
+  fwrite(layout, sizeof(layout), 1, f);
+  fclose(f);
+  g_s3_mesh_dumped = 1;
+  mark("MARK-section03-mesh-dumped.txt");
+}
+
 static void zdump_frame(const BYTE *bits) {
   char path[MAX_PATH + 64];
   FILE *f;
@@ -231,6 +296,7 @@ static void zdump_frame(const BYTE *bits) {
   unsigned idx = g_frames - 1;
 
   zfm_now(&order, &row, &ms);
+  zdump_section03_mesh();
   /* THE WINDOW IS IN REAL MILLISECONDS, the quantity the caller addresses by,
      and NOT in MiniFMOD's counter. They differ by 5.3% (fmodMs is ticks *
      trunc(2500/bpm)), so a window given in one and tested in the other silently
@@ -547,10 +613,23 @@ static BOOL WINAPI zz_FreeLibrary(HMODULE m) {
  * a stage is wrong and never which one; this is the stage. */
 static void *(__cdecl *real_operator_new)(unsigned) = NULL;
 static void *__cdecl zz_operator_new(unsigned size) {
+  UINT_PTR caller = (UINT_PTR)__builtin_return_address(0);
   void *p = real_operator_new ? real_operator_new(size) : NULL;
   if (p && size == ZGRID_BYTES && !g_grid) {
     g_grid = p;
     mark("MARK-grid-caught.txt");
+  }
+  if (p && g_dump_s3_mesh) {
+    if (caller == ZS3_RET_POINTS && size == ZS3_POINTS_BYTES) g_s3_points = p;
+    else if (caller == ZS3_RET_EDGES && size == ZS3_EDGES_BYTES) g_s3_edges = p;
+    else if (caller == ZS3_RET_OBJECT && size == 0x54) g_s3_object = p;
+    else if (caller == ZS3_RET_TRANSFORMED && size == ZS3_POINTS_BYTES)
+      g_s3_transformed = p;
+    else if (caller == ZS3_RET_PROJECTED && size == ZS3_EDGES_BYTES)
+      g_s3_projected = p;
+    if (g_s3_points && g_s3_edges && g_s3_object &&
+        g_s3_transformed && g_s3_projected)
+      mark("MARK-section03-mesh-caught.txt");
   }
   return p;
 }
@@ -601,8 +680,9 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
       patch_slot(SLOT_FreeLibrary,    (void *)zz_FreeLibrary);
     if (real_LoadLibraryA && real_GetProcAddress) mark("MARK-ddraw-patched.txt");
   }
-  if (getenv("ZILOG_DUMP_GRID")) {
-    g_dump_grid = 1;
+  g_dump_grid = getenv("ZILOG_DUMP_GRID") != NULL;
+  g_dump_s3_mesh = getenv("ZILOG_DUMP_SECTION03_MESH") != NULL;
+  if (g_dump_grid || g_dump_s3_mesh) {
     real_operator_new = (void *(__cdecl *)(unsigned))
       patch_slot(SLOT_OperatorNew, (void *)zz_operator_new);
     if (real_operator_new) mark("MARK-new-patched.txt");

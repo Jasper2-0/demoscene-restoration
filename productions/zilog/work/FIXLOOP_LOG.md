@@ -704,3 +704,37 @@ capture.
   which is a much larger undertaking than anything today and should be weighed
   against porting sections 03–11, which are 76.9 % of the show and currently
   render nothing.
+
+## #19 — 2026-08-30 — the page renders fast; its clock was published at 12 Hz
+
+* **Target**: explain why Sections 01 and 02 did not look like 60 fps before
+  returning to Section 06.
+
+* **Measured**: representative Section 01/02 frames, including the second blur
+  and the order-10 inversion, take about **0.8–1.5 ms** including
+  `putImageData`. A live 3.2-second run presented 365 frames over 368 rAF
+  callbacks on a 120 Hz host. Raster cost is not the limiter.
+
+* **Cause**: `audio.js` used `createScriptProcessor(4096)`. At 48 kHz one
+  callback represents **85.3 ms**, or 11.72 callbacks/s. Although the callback
+  called `XmPlayer.render()` in 512-frame pieces, the main thread cannot sample
+  between synchronous calls, so every rAF between callbacks redrew the same
+  order/row/tick state.
+
+* **Landed**: the audible `XmPlayer` now runs in `xm-worklet.js`, an
+  `AudioWorkletProcessor`. A separate timing-only player on the main thread
+  advances through `XmPlayer.skip()` to elapsed `AudioContext` sample frames.
+  The two paths share `advanceTick()` and `nextTickLength()`, but the visual
+  clock can no longer see the audible mixer's render-ahead buffer. The proof
+  obligation is `work/re/AUDIOWORKLET_OBLIGATION.md`.
+
+* **Verification**: a unit gate checks sample-frame advancement and forbids
+  rewinds/rebasing. The live browser gate requires the AudioWorklet backend and
+  at least 10 distinct production-clock states in 500 ms; the old 4096-frame
+  transport can expose only about six in that window.
+
+* **Surfaced**: this removes buffer quantisation, not the original clock's own
+  granularity. MiniFMOD's counter still changes at tracker ticks (~18 ms), as
+  the oracle requires; synthesising sub-tick interpolation would be smoother
+  but would not be authentic. The separate live-player `sectionBase` debt also
+  remains unchanged.

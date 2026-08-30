@@ -85,6 +85,56 @@
       "timeoutMs": 30000
     },
     {
+      "name": "section03-root-evidence",
+      "note": "Root-only Section 03 contract: normalizes cdecl-shifted ESP object arguments, pins G/T scalar drivers and the 26-call pass order, and keeps every callee behavior explicitly unresolved.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section03-root-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION03_ROOT_SABOTAGE": [
+          "schedule",
+          "state",
+          "pass",
+          "threshold",
+          "lines",
+          "routing"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section03-mode7-evidence",
+      "note": "Finite-domain FUN_0040b44b mode-7 contract: exact mesh offsets, edge traversal, 16.16 conversion, cdecl argument order, and scalar line target.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section03-mode7-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION03_MODE7_SABOTAGE": [
+          "dispatch",
+          "layout",
+          "order",
+          "scale",
+          "primitive",
+          "loop"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section03-mode7-state",
+      "note": "Exact edge-to-fixed-line micro-oracles and composed raster invocation for the isolated mode-7 implementation.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/section03-mode7.test.mjs"
+      ],
+      "timeoutMs": 30000
+    },
+    {
       "name": "render-modes",
       "cmd": [
         "node",
@@ -157,6 +207,16 @@
           "gfx"
         ]
       },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "audio-worklet-timeline",
+      "note": "The audible mixer lives in an AudioWorklet while a timing-only XmPlayer follows AudioContext frames on the main thread. This prevents the former 4096-frame ScriptProcessor buffer from quantising visual state to about 12 Hz.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/audio.test.mjs"
+      ],
       "timeoutMs": 30000
     },
     {
@@ -269,6 +329,23 @@
       ],
       "sabotage": {
         "ZILOG_S2_FIDELITY_SABOTAGE": [
+          "shift",
+          "floor",
+          "clock"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 600000
+    },
+    {
+      "name": "section06-fidelity",
+      "note": "Section 06 against the ORIGINAL's own framebuffer, exact RGB bytes. THE FLOOR GUARDS A BROKEN SECTION AND IS NOT AN ADOPTION: the measured median is 0.5015 over 34 lit frames on 2026-08-30, where sections 01 and 02 reach 0.9968 and 0.9915. Section 06 renders but is wrong -- the sweep scores it at r 0.435 and the defect is named in PIPELINE.md (mode 0 transforms in place, so rotated z reaches the projection singularity at z = -420). A PASS here means 'no worse', not 'right', and the floor is raised in the commit that fixes the mesh, never by loosening it. Exits 77 without a golden set, which is not committed.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/verify/section06-fidelity-check.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S6_FIDELITY_SABOTAGE": [
           "shift",
           "floor",
           "clock"

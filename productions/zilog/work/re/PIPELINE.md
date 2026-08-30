@@ -183,7 +183,14 @@ remains provisional until an original-output oracle pins the x87/f32 boundaries.
    `FUN_004110e0`.
 6. Present (`0x402598`).
 
-The internal geometry and raster meanings in step 3 are **U**.
+The root contract is now **B** under `zilog.section03.root`: the section base,
+loop gate, three normalized renderer-state objects, scalar drivers, direct pass
+order, four axis-aligned line-call shapes, cue/mask branches, and A presentation
+are mechanically checked by `extract-section03-root-evidence.mjs`. The MOB and
+GFX filenames listed above remain a root-CFG inventory until their startup
+loader slots are traced into the normalized objects. The internal geometry,
+raster meanings, dynamic line endpoints, and frame-to-frame mutation in step 3
+remain **U** and block implementation.
 
 ### Section 04 — orders 19–23
 
@@ -385,21 +392,22 @@ reach eight bodies, so planning in values overstates the work.
 |---|---|---|
 | `0x0040b463` | 5 | **B** S1-15 silhouette (section 01) |
 | `0x0040b532` | 6 | **U** |
-| `0x0040b67d` | 7 | **U** |
+| `0x0040b67d` | 7 | **B** S3-M07 edge renderer (Section 03) |
 | `0x0040b706` | 8 | **U** |
 | `0x0040b7e9` | 4 | **U** |
 | `0x0040b8e8` | 9 | **B** S1-16 point reveal (section 01) |
 | `0x0040ba99` | 2, 3 | **U** |
 | `0x0040bbd9` | 1 | **U** |
 
-Six bodies remain, not seven modes. Values 2 and 3 share one body, which
+Five bodies remain, not six modes. Values 2 and 3 share one body, which
 suggests the value carries a flag the body reads separately rather than
 selecting distinct code; recovering that body should yield both.
 
 Modes 5 and 9 are already byte-confirmed and gated at 99.68% by
-`section01-fidelity`, so any reconstruction of the dispatcher can be validated
-against two known-good paths before an unrecovered body is attempted. No other
-unrecovered routine here offers that.
+`section01-fidelity`. Mode 7 is independently byte-confirmed by
+`extract-section03-mode7-evidence.mjs`; its finite-domain implementation still
+cannot be adopted into Section 03 until the generated mesh and projected input
+ranges are proven.
 
 ## The line primitive (`FUN_00413d11` / `FUN_00413fdb`)
 

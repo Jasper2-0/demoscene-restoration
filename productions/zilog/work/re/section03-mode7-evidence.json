@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "mode": 7,
+    "range": [
+      "0x0040b674",
+      "0x0040b6fd"
+    ],
+    "sliceSha256": "7ab8207ec36bccda2024d6c9ce8ca1e7c886a1064fed250e8f7a897160de7393"
+  },
+  "domain": "finite float32 projected coordinates whose products by 65536 fit signed int32",
+  "dispatch": {
+    "test": "0x0040b674",
+    "body": "0x0040b67d"
+  },
+  "meshLayout": {
+    "rendererMeshPointer": "rendererState+0x00",
+    "edgeCount": "mesh+0x3c",
+    "edges": "mesh+0x40",
+    "projectedXY": "mesh+0x44",
+    "edge": {
+      "strideBytes": 8,
+      "members": [
+        "first:uint32",
+        "second:uint32"
+      ]
+    },
+    "projectedPoint": {
+      "strideBytes": 8,
+      "members": [
+        "x:float32",
+        "y:float32"
+      ]
+    }
+  },
+  "conversion": {
+    "scale": 65536,
+    "operation": "trunc64(float32Coordinate * 65536.0), low32 passed to line",
+    "target": "imported MSVCRT _ftol thunk at 0x00407036"
+  },
+  "evaluationOrder": [
+    "second.y",
+    "second.x",
+    "first.y",
+    "first.x"
+  ],
+  "call": {
+    "target": "0x00413920",
+    "cdeclArguments": [
+      "first.x16_16",
+      "first.y16_16",
+      "second.x16_16",
+      "second.y16_16",
+      255
+    ],
+    "stackCleanupBytes": 20,
+    "dependency": "zilog.section01.pipeline proves FUN_00413920"
+  },
+  "loop": {
+    "emptyWhen": "edgeCount <= 0",
+    "traversal": "stored order",
+    "iterations": "exactly edgeCount when edgeCount > 0",
+    "edgePointerAdvanceBytes": 8
+  },
+  "sites": [
+    {
+      "site": "0x0040b674",
+      "instruction": "CMP EAX,0x7",
+      "why": "select mode 7"
+    },
+    {
+      "site": "0x0040b677",
+      "instruction": "JNZ 0x0040b6fd",
+      "why": "reject other modes"
+    },
+    {
+      "site": "0x0040b67d",
+      "instruction": "MOV ESI,dword ptr [ESI]",
+      "why": "load mesh from renderer state +0"
+    },
+    {
+      "site": "0x0040b67f",
+      "instruction": "MOV EAX,dword ptr [ESI + 0x3c]",
+      "why": "load edge count"
+    },
+    {
+      "site": "0x0040b682",
+      "instruction": "MOV EDI,dword ptr [ESI + 0x44]",
+      "why": "load projected XY pointer"
+    },
+    {
+      "site": "0x0040b685",
+      "instruction": "MOV ESI,dword ptr [ESI + 0x40]",
+      "why": "load edge-pair pointer"
+    },
+    {
+      "site": "0x0040b68b",
+      "instruction": "TEST EAX,EAX",
+      "why": "test edge count"
+    },
+    {
+      "site": "0x0040b68d",
+      "instruction": "JLE 0x0040bd01",
+      "why": "empty/non-positive boundary"
+    },
+    {
+      "site": "0x0040b693",
+      "instruction": "MOV EBX,ESI",
+      "why": "initialize edge cursor"
+    },
+    {
+      "site": "0x0040b695",
+      "instruction": "MOV dword ptr [EBP + 0x8],EAX",
+      "why": "initialize loop count"
+    },
+    {
+      "site": "0x0040b69d",
+      "instruction": "MOV EAX,dword ptr [EBX + 0x4]",
+      "why": "load second vertex index"
+    },
+    {
+      "site": "0x0040b6a0",
+      "instruction": "PUSH 0xff",
+      "why": "push scalar intensity"
+    },
+    {
+      "site": "0x0040b6a5",
+      "instruction": "FLD float ptr [EDI + EAX*0x8 + 0x4]",
+      "why": "load second endpoint y"
+    },
+    {
+      "site": "0x0040b6a9",
+      "instruction": "LEA ESI,[EDI + EAX*0x8]",
+      "why": "address second endpoint"
+    },
+    {
+      "site": "0x0040b6ac",
+      "instruction": "MOV EAX,dword ptr [EBX]",
+      "why": "load first vertex index"
+    },
+    {
+      "site": "0x0040b6ae",
+      "instruction": "FMUL double ptr [0x0041d258]",
+      "why": "scale second y to 16.16"
+    },
+    {
+      "site": "0x0040b6b4",
+      "instruction": "LEA EDI,[EDI + EAX*0x8]",
+      "why": "address first endpoint"
+    },
+    {
+      "site": "0x0040b6b7",
+      "instruction": "CALL 0x00407036",
+      "why": "truncate second y through _ftol"
+    },
+    {
+      "site": "0x0040b6bc",
+      "instruction": "FLD float ptr [ESI]",
+      "why": "load second endpoint x"
+    },
+    {
+      "site": "0x0040b6be",
+      "instruction": "FMUL double ptr [0x0041d258]",
+      "why": "scale second x to 16.16"
+    },
+    {
+      "site": "0x0040b6c4",
+      "instruction": "PUSH EAX",
+      "why": "push second y"
+    },
+    {
+      "site": "0x0040b6c5",
+      "instruction": "CALL 0x00407036",
+      "why": "truncate second x through _ftol"
+    },
+    {
+      "site": "0x0040b6ca",
+      "instruction": "FLD float ptr [EDI + 0x4]",
+      "why": "load first endpoint y"
+    },
+    {
+      "site": "0x0040b6cd",
+      "instruction": "FMUL double ptr [0x0041d258]",
+      "why": "scale first y to 16.16"
+    },
+    {
+      "site": "0x0040b6d3",
+      "instruction": "PUSH EAX",
+      "why": "push second x"
+    },
+    {
+      "site": "0x0040b6d4",
+      "instruction": "CALL 0x00407036",
+      "why": "truncate first y through _ftol"
+    },
+    {
+      "site": "0x0040b6d9",
+      "instruction": "FLD float ptr [EDI]",
+      "why": "load first endpoint x"
+    },
+    {
+      "site": "0x0040b6db",
+      "instruction": "FMUL double ptr [0x0041d258]",
+      "why": "scale first x to 16.16"
+    },
+    {
+      "site": "0x0040b6e1",
+      "instruction": "PUSH EAX",
+      "why": "push first y"
+    },
+    {
+      "site": "0x0040b6e2",
+      "instruction": "CALL 0x00407036",
+      "why": "truncate first x through _ftol"
+    },
+    {
+      "site": "0x0040b6e7",
+      "instruction": "PUSH EAX",
+      "why": "push first x"
+    },
+    {
+      "site": "0x0040b6e8",
+      "instruction": "CALL 0x00413920",
+      "why": "draw clipped scalar line"
+    },
+    {
+      "site": "0x0040b6ed",
+      "instruction": "ADD ESP,0x14",
+      "why": "release five cdecl arguments"
+    },
+    {
+      "site": "0x0040b6f0",
+      "instruction": "ADD EBX,0x8",
+      "why": "advance one two-index edge"
+    },
+    {
+      "site": "0x0040b6f3",
+      "instruction": "DEC dword ptr [EBP + 0x8]",
+      "why": "decrement edge count"
+    },
+    {
+      "site": "0x0040b6f6",
+      "instruction": "JNZ 0x0040b69a",
+      "why": "visit every positive-count edge"
+    }
+  ],
+  "oracles": [
+    {
+      "input": {
+        "projectedXY": [
+          -1.25,
+          2.5,
+          3.75,
+          -4.5,
+          7,
+          8
+        ],
+        "edges": [
+          2,
+          0,
+          1,
+          2
+        ],
+        "edgeCount": 2
+      },
+      "calls": [
+        [
+          458752,
+          524288,
+          -81920,
+          163840,
+          255
+        ],
+        [
+          245760,
+          -294912,
+          458752,
+          524288,
+          255
+        ]
+      ]
+    },
+    {
+      "input": {
+        "projectedXY": [],
+        "edges": [],
+        "edgeCount": 0
+      },
+      "calls": []
+    }
+  ],
+  "exclusions": [
+    "generated-mesh construction and topology",
+    "Section 03 projected-coordinate inputs and bounds",
+    "NaN, infinity, and signed-32-bit _ftol overflow behavior",
+    "all FUN_0040b44b modes other than mode 7"
+  ]
+}

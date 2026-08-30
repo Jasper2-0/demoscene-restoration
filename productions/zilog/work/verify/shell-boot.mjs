@@ -120,9 +120,37 @@ await withPage({
   assert.ok(live.current.effectRow >= 0 && live.current.effectRow < 320);
   assert.ok(live.current.animationRow > 0);
   assert.equal(live.tracker.playing, true);
+  assert.equal(live.tracker.backend, 'audio-worklet');
   assert.equal(live.tracker.order, 0);
+
+  // The old ScriptProcessorNode rendered 4096 frames before publishing its
+  // player state: at 48 kHz the visuals changed only every 85 ms even though
+  // requestAnimationFrame kept presenting duplicates. Sample the LIVE viewer
+  // clock. A 500 ms window must contain substantially more than those six
+  // buffer-bound states; the production clock itself advances once per
+  // ~18 ms tracker tick, so this does not demand invented sub-tick motion.
+  const cadence = await page.evaluate(() => new Promise((resolve) => {
+    const values = [];
+    const started = performance.now();
+    const sample = (now) => {
+      values.push(window.__zilog.tracker()?.animationRow ?? null);
+      if (now - started >= 500) {
+        resolve({ frames: values.length, distinct: new Set(values).size });
+      } else {
+        requestAnimationFrame(sample);
+      }
+    };
+    requestAnimationFrame(sample);
+  }));
+  assert.ok(cadence.frames >= 10, `too few rAF observations: ${cadence.frames}`);
+  assert.ok(cadence.distinct >= 10,
+    `animation clock is still buffer-quantised: ${cadence.distinct} states in 500 ms`);
+  console.log(`AudioWorklet clock: ${cadence.distinct} distinct states across `
+    + `${cadence.frames} rAF observations in 500 ms`);
+
   assert.deepEqual(errors, [], 'page errors after live start');
   assert.deepEqual(failedRequests, [], 'failed requests after live start');
+  await page.close();
 });
 
 console.log('Zilog browser boot exercises adopted assets/XM and the adopted section renderers');

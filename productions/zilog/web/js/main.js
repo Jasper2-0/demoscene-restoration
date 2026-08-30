@@ -248,6 +248,7 @@ try {
     show: showPicture,
     opening: showOpening,
     simulcra: showSimulcra,
+    section06: showSection06,
     mesh: async (name) => {
       const mesh = parseMob(await pack.get(name));
       return {
