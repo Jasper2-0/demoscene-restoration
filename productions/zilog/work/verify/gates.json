@@ -122,6 +122,23 @@
       "timeoutMs": 30000
     },
     {
+      "name": "section06-evidence",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section06-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION06_SABOTAGE": [
+          "clamp",
+          "publish",
+          "stride",
+          "register"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "pack-and-gfx-formats",
       "cmd": [
         "node",

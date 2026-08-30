@@ -220,7 +220,11 @@ is adopted yet.
 ### Section 06 — orders 27–31
 
 1. Sample clock; update the exit state; copy `circles.gfx` to primary.
-2. Transform/project `cones3.mob`; dispatch mode 9; call `FUN_0040d0f3`.
+2. Transform/project `cones3.mob`; dispatch mode 9 (recovered with Section 01);
+   call `FUN_0040d0f3` — **B**, the projected bounding box, clamped to the
+   viewport and published to `0x0041f1d8`/`dc`/`e0`/`e4`. The eight line calls
+   in step 3 read those four globals back, so the section draws a frame around
+   the mesh's screen extent.
 3. Execute eight `FUN_00413d11` calls with root-computed endpoints and the two
    byte forms of one intensity (`0x4030e6–0x403397`). **B** — see the line
    primitive below; the "two byte forms" are the two ENDPOINT intensities of a

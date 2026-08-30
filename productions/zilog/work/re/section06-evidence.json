@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040d0f3",
+    "range": [
+      "0x0040d0f3",
+      "0x0040d1cc"
+    ],
+    "bytes": 218
+  },
+  "mesh": {
+    "countAt": "+0x0",
+    "projectedPointsAt": "+0x44",
+    "stride": 8
+  },
+  "viewport": {
+    "width": 320,
+    "height": 200,
+    "clampedTo": "[0,319] x [0,199] inclusive"
+  },
+  "bounds": {
+    "minX": "0x0041f1d8",
+    "maxX": "0x0041f1dc",
+    "minY": "0x0041f1e0",
+    "maxY": "0x0041f1e4"
+  },
+  "shape": [
+    {
+      "site": "0x0040d0fc",
+      "instruction": "MOV EAX,dword ptr [ECX + 0x44]",
+      "why": "projected 2D point array"
+    },
+    {
+      "site": "0x0040d0ff",
+      "instruction": "MOV ECX,dword ptr [ECX]",
+      "why": "point count"
+    },
+    {
+      "site": "0x0040d103",
+      "instruction": "FLD float ptr [EAX]",
+      "why": "seed from point 0"
+    },
+    {
+      "site": "0x0040d10e",
+      "instruction": "FST float ptr [EBP + -0x8]",
+      "why": "FST, NOT FSTP: min y stays in ST0 for the whole loop"
+    },
+    {
+      "site": "0x0040d157",
+      "instruction": "ADD EDX,0x8",
+      "why": "stride 8 = two floats per projected point"
+    },
+    {
+      "site": "0x0040d15a",
+      "instruction": "DEC ECX",
+      "why": "one iteration per point"
+    },
+    {
+      "site": "0x0040d15b",
+      "instruction": "JNZ 0x0040d115",
+      "why": "the bounds loop"
+    }
+  ],
+  "compare": [
+    {
+      "site": "0x0040d117",
+      "instruction": "FCOM float ptr [EBP + 0x8]",
+      "why": "min x is a memory compare"
+    },
+    {
+      "site": "0x0040d128",
+      "instruction": "FCOM float ptr [EBP + -0x4]",
+      "why": "max x is a memory compare"
+    },
+    {
+      "site": "0x0040d13a",
+      "instruction": "FCOMP",
+      "why": "min y compares ST0 against ST1, the loop-carried register"
+    },
+    {
+      "site": "0x0040d149",
+      "instruction": "FCOMP float ptr [EBP + -0x8]",
+      "why": "max y is a memory compare"
+    }
+  ],
+  "clamps": [
+    {
+      "site": "0x40d160",
+      "addr": "0x0041d2c0",
+      "value": 0,
+      "role": "min x floor"
+    },
+    {
+      "site": "0x40d170",
+      "addr": "0x0041d5d0",
+      "value": 319,
+      "role": "max x ceiling"
+    },
+    {
+      "site": "0x40d187",
+      "addr": "0x0041d2c0",
+      "value": 0,
+      "role": "min y floor"
+    },
+    {
+      "site": "0x40d196",
+      "addr": "0x0041d5cc",
+      "value": 199,
+      "role": "max y ceiling"
+    }
+  ],
+  "publish": [
+    {
+      "site": "0x0040d1b0",
+      "instruction": "FSTP float ptr [0x0041f1e0]",
+      "why": "min y leaves the register here"
+    },
+    {
+      "site": "0x0040d1b6",
+      "instruction": "MOV [0x0041f1d8],EAX",
+      "why": "min x"
+    },
+    {
+      "site": "0x0040d1be",
+      "instruction": "MOV [0x0041f1dc],EAX",
+      "why": "max x"
+    },
+    {
+      "site": "0x0040d1c6",
+      "instruction": "MOV [0x0041f1e4],EAX",
+      "why": "max y"
+    }
+  ],
+  "consumers": [
+    {
+      "global": "0x0041f1d8",
+      "readsInSection06": 7
+    },
+    {
+      "global": "0x0041f1dc",
+      "readsInSection06": 7
+    },
+    {
+      "global": "0x0041f1e0",
+      "readsInSection06": 7
+    },
+    {
+      "global": "0x0041f1e4",
+      "readsInSection06": 7
+    }
+  ],
+  "note": "Section 06 draws a frame around the projected mesh extent: this routine computes the box, and the eight FUN_00413d11 calls at 0x004030e6-0x00403397 read the four globals back."
+}
