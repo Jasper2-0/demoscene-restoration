@@ -90,5 +90,26 @@
   "status": {
     "web": "engineering",
     "pagesRepo": null
+  },
+  "oracle": {
+    "instrument": "ddraw-framedump",
+    "note": "The original's OWN 320x200 framebuffer, recorded by replacing DirectDraw rather than by screen-grabbing it. A synthetic WINMM.DLL beside the exe patches LoadLibraryA/GetProcAddress and serves an implementation of our own, so the bytes handed to IDirectDrawSurface::Unlock are the demo's framebuffer verbatim. Requires WINEDLLOVERRIDES=winmm=n: Wine finds an app-directory winmm.dll, logs its path, and loads its builtin anyway, with no error either way.",
+    "record": "work/oracle/record-frames.sh",
+    "exe": "work/unpacked/win32/zilog_win32.unpacked.exe",
+    "exeNote": "THE UNPACKED IMAGE, and that is forced. At DllMain time UPX has not rebuilt the real import table -- the packed image's USER32 descriptor lists one function, LoadIconA -- so there is no DialogBoxParamA thunk to patch. Both images are pinned in work/MANIFEST.sha256.",
+    "data": "work/src/win32/data.dat",
+    "stub": "work/oracle/winmmstub/winmmstub.c",
+    "clock": "minifmod-ms",
+    "clockNote": "MiniFMOD milliseconds, read from the module's own time record. waveOutGetPosition is the ONLY live clock: GetTickCount has one call site and the global it writes has exactly one reference, that store, zero reads (clock-sites.json).",
+    "rowsPerSecond": 18.551218804410908,
+    "rowsPerSecondNote": "the executable's animation constant at 0x0041e000, and NOT 1/rowSeconds: at bpm 139 speed 3 the tracker row clock is 18.5333 rows/s, 0.096% slower. Two different clocks; always name which. showRows is additionally REBASED per section (FSUB [0x0041f1f8]), which the port does not yet implement.",
+    "granularityMs": 19,
+    "granularityNote": "one mixer block. A requested 40 ms step lands on 38 because the position implies a block boundary and the module can only be there. frames.idx records WHAT WAS REACHED, never what was asked.",
+    "frameRateDependent": true,
+    "frameRateDependentNote": "The original has no frame limiter -- ptc_update ends in Sleep(0) -- so effects that integrate per rendered frame had no authentic rate in 1999 either. Section 01 cue 2 and cue 3 are the known case: S1-11's horizontal span persists and decrements by 3*frameStep per RENDERED frame, so a sampled comparison cannot reconstruct it. Measured at 58-64% identical against ~99.7% for cue 0.",
+    "determinism": "work/oracle/determinism-check.mjs \u2014 two runs under DIFFERENT CPU budgets (2 vs 0.5) produce byte-identical frames and an identical frames.idx. Verified 2026-08-30.",
+    "frames": "work/verify/oracle/",
+    "framesNote": "not committed; reproducible from record-frames.sh, which is determinism-gated. Same policy as state-of-mind's golden set.",
+    "format": "320x200 little-endian 0x00RRGGBB. THE HIGH BYTE IS PADDING, NOT ALPHA, and is left zero -- decode bgr0 or every pixel reads as transparent."
   }
 }

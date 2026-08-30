@@ -40,6 +40,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, process.argv.find((a) => !a.startsWith('--') && a.endsWith('oracle')) ?? 'oracle');
 const limitArg = process.argv.find((a) => a.startsWith('--limit='));
 const LIMIT = limitArg ? Number(limitArg.slice(8)) : Infinity;
+const jsonArg = process.argv.find((a) => a.startsWith('--json='));
 const W = 320, H = 200, ROWS_PER_SECOND = 18.551218804410908;
 
 let idx;
@@ -109,7 +110,11 @@ try {
         return document.querySelector('#screen').toDataURL('image/png');
       }, g.effectRow, animationRow, g.cue);
       const ours = pngToRgb(Buffer.from(png.split(',')[1], 'base64'));
-      const theirs = bgraToRgb(readFileSync(join(dir, `f${String(g.frame).padStart(6, '0')}.bgra`)));
+      /* --sabotage-shift pairs each port frame with the NEXT golden one, which
+         is the check's proof that the pairing is load-bearing. */
+      const pairFrame = process.argv.includes('--sabotage-shift')
+        ? (golden[golden.indexOf(g) + 1] ?? g).frame : g.frame;
+      const theirs = bgraToRgb(readFileSync(join(dir, `f${String(pairFrame).padStart(6, '0')}.bgra`)));
       let identical = 0, maxDelta = 0;
       for (let i = 0; i < theirs.length; i += 3) {
         const d0 = Math.abs(ours[i] - theirs[i]);
@@ -157,6 +162,17 @@ if (lit.length) {
     + `${(med(c0.map((r) => r.identical)) * 100).toFixed(2)}%   median r ${med(c0.map((r) => r.r)).toFixed(4)}`);
   if (cN.length) console.log(`  cue 1/2/3 (${cN.length} frames)  median identical `
     + `${(med(cN.map((r) => r.identical)) * 100).toFixed(2)}%   median r ${med(cN.map((r) => r.r)).toFixed(4)}`);
+  if (jsonArg) {
+    writeFileSync(jsonArg.slice(7), `${JSON.stringify({
+      frames: rows.length,
+      litFrames: lit.length,
+      cue0Frames: c0.length,
+      cue0MedianIdentical: c0.length ? med(c0.map((r) => r.identical)) : null,
+      cue0MedianR: c0.length ? med(c0.map((r) => r.r)) : null,
+      cueNMedianIdentical: cN.length ? med(cN.map((r) => r.identical)) : null,
+      rows,
+    }, null, 2)}\n`);
+  }
 } else {
   console.log('  NO frame is >=1% lit — this comparison proves nothing yet');
 }

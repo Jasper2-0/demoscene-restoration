@@ -165,6 +165,22 @@
       "timeoutMs": 30000
     },
     {
+      "name": "section01-fidelity",
+      "note": "Section 01 against the ORIGINAL's own framebuffer, exact RGB bytes. The floor (0.995) is MEASURED, not chosen: the first full comparison gave a cue-0 lit median of 0.9968 over 40 frames. Scoped to LIT, CUE-0 frames because a blank frame matches a blank frame perfectly, and because cue 2/3 are frame-rate dependent (S1-11's horizontal span decrements per RENDERED frame and the original had no frame limiter). Exits 77 without a golden set, which is not committed.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/verify/section01-fidelity-check.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_FIDELITY_SABOTAGE": [
+          "shift",
+          "floor"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 600000
+    },
+    {
       "name": "oracle-injection",
       "note": "Can our code run inside zilog before main()? Asserts three independent facts: Wine loads the app-directory WINMM.dll NATIVE (it prefers builtin by default and says so in +loaddll while dropping no marker), its DllMain runs, and waveOutGetPosition is reached. The whole framebuffer-oracle design rests on all three.",
       "cmd": [
