@@ -105,6 +105,36 @@
       "timeoutMs": 30000
     },
     {
+      "name": "section03-mesh-evidence",
+      "note": "FUN_0040cc9c(26,5,800.0f). Two independent things at once: the instruction stream (FDIVR radius step, <= ring exit, 2*i*pi/steps, x stored before FSIN, modulo ring closure, 0x54 object offsets) AND the production runtime dump. The load-bearing assertion is the second one -- the closed form in the port is admissible ONLY while all 390 stored float32 values and all 260 edge indices come back bit-identical to what the executable wrote, which this gate re-measures on every run.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section03-mesh-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION03_MESH_SABOTAGE": [
+          "step",
+          "angle",
+          "order",
+          "topology",
+          "layout",
+          "runtime"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section03-mesh-state",
+      "note": "The port generator against the runtime dump, plus the structural invariants the dump alone cannot state: planar z, five accumulated ring radii ending exactly on 800, and no cross-ring edge.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/section03-mesh.test.mjs"
+      ],
+      "timeoutMs": 30000
+    },
+    {
       "name": "section03-mode7-evidence",
       "note": "Finite-domain FUN_0040b44b mode-7 contract: exact mesh offsets, edge traversal, 16.16 conversion, cdecl argument order, and scalar line target.",
       "cmd": [
@@ -252,7 +282,7 @@
     },
     {
       "name": "clock-sites",
-      "note": "zilog's clock chain. Two load-bearing facts: (1) there is exactly ONE live clock \u2014 waveOutGetPosition \u2014 and GetTickCount is dead (one call site, and its result global has one reference, that store, zero reads), so pinning one clock is sufficient and the bassstub two-clock failure cannot recur here; (2) showRows is REBASED at nine section transitions (FSUB [0x0041f1f8] at 0x0040112e), so the continuous clock restarts near zero every section while effectRow keeps counting. The dead-clock claim is an ABSENCE, so references are counted rather than sampled.",
+      "note": "zilog's clock chain. Two load-bearing facts: (1) there is exactly ONE live clock — waveOutGetPosition — and GetTickCount is dead (one call site, and its result global has one reference, that store, zero reads), so pinning one clock is sufficient and the bassstub two-clock failure cannot recur here; (2) showRows is REBASED at nine section transitions (FSUB [0x0041f1f8] at 0x0040112e), so the continuous clock restarts near zero every section while effectRow keeps counting. The dead-clock claim is an ABSENCE, so references are counted rather than sampled.",
       "cmd": [
         "node",
         "productions/zilog/work/oracle/extract-clock-sites.mjs",
@@ -269,7 +299,7 @@
     },
     {
       "name": "iat-slots",
-      "note": "The IAT slots the stub patches, derived TWICE \u2014 from the PE import descriptors and from the disassembly CALL operands \u2014 with the run failing if they disagree. Patching by address rather than by name is forced, not preferred: the UPX-rebuilt import table has OriginalFirstThunk 0 for all four DLLs, so the loader overwrites FirstThunk in place and no name array survives to DllMain. Safe because the image is RELOCS_STRIPPED with no .reloc and is therefore always at 0x400000, which this gate asserts.",
+      "note": "The IAT slots the stub patches, derived TWICE — from the PE import descriptors and from the disassembly CALL operands — with the run failing if they disagree. Patching by address rather than by name is forced, not preferred: the UPX-rebuilt import table has OriginalFirstThunk 0 for all four DLLs, so the loader overwrites FirstThunk in place and no name array survives to DllMain. Safe because the image is RELOCS_STRIPPED with no .reloc and is therefore always at 0x400000, which this gate asserts.",
       "cmd": [
         "node",
         "productions/zilog/work/oracle/extract-iat-slots.mjs",
@@ -322,7 +352,7 @@
     },
     {
       "name": "section02-fidelity",
-      "note": "Section 02 against the ORIGINAL's own framebuffer, exact RGB bytes. Floor 0.985 is MEASURED: 0.9915 over 44 lit frames on 2026-08-30, after S2-G2 was recovered against the original's own grid. NOT cue-split unlike section 01 \u2014 section 02 has no frame-rate-dependent state, every consumer is a pure function of (effectRow, T, G), so all lit frames count. This section spent most of 2026-08-30 between 0.02 and 0.65 while every instruction-level gate stayed green; this is the gate that would have noticed.",
+      "note": "Section 02 against the ORIGINAL's own framebuffer, exact RGB bytes. Floor 0.985 is MEASURED: 0.9915 over 44 lit frames on 2026-08-30, after S2-G2 was recovered against the original's own grid. NOT cue-split unlike section 01 — section 02 has no frame-rate-dependent state, every consumer is a pure function of (effectRow, T, G), so all lit frames count. This section spent most of 2026-08-30 between 0.02 and 0.65 while every instruction-level gate stayed green; this is the gate that would have noticed.",
       "cmd": [
         "node",
         "productions/zilog/work/verify/section02-fidelity-check.mjs"
@@ -388,7 +418,7 @@
     },
     {
       "name": "oracle-determinism",
-      "note": "Two recordings of the same instants must be the same bytes, ORDERED frame by frame, with frames.idx identical. The two runs get DIFFERENT CPU budgets (2 vs 0.5) on purpose: running the same command twice on an idle machine mostly proves the machine was idle, while unequal scheduling is what exposes a surviving wall-clock or thread-interleaving dependency \u2014 and the mixer here IS a second thread whose index the main loop reads unsynchronised. tribes/work/re/NOTES.md records that its own oracle never established this; zilog does not inherit the omission.",
+      "note": "Two recordings of the same instants must be the same bytes, ORDERED frame by frame, with frames.idx identical. The two runs get DIFFERENT CPU budgets (2 vs 0.5) on purpose: running the same command twice on an idle machine mostly proves the machine was idle, while unequal scheduling is what exposes a surviving wall-clock or thread-interleaving dependency — and the mixer here IS a second thread whose index the main loop reads unsynchronised. tribes/work/re/NOTES.md records that its own oracle never established this; zilog does not inherit the omission.",
       "cmd": [
         "node",
         "productions/zilog/work/oracle/determinism-check.mjs",

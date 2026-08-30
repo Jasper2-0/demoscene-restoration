@@ -1,0 +1,561 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040cc9c",
+    "range": [
+      "0x0040cc9c",
+      "0x0040cde3"
+    ],
+    "sliceSha256": "9bf7032573618de64b084f1e4a0a6fb53b6cba5d1007c48ecca0a6ad6cd6a4d0"
+  },
+  "domain": "the actual Section 03 call FUN_0040cc9c(26, 5, 800.0f) only",
+  "callSite": {
+    "site": "0x0040210c",
+    "arguments": {
+      "steps": 26,
+      "rings": 5,
+      "radius": 800
+    },
+    "sites": [
+      {
+        "site": "0x004020fe",
+        "instruction": "PUSH 0x44480000",
+        "why": "third argument is the float 800.0"
+      },
+      {
+        "site": "0x00402106",
+        "instruction": "PUSH 0x5",
+        "why": "second argument is 5 rings"
+      },
+      {
+        "site": "0x0040210a",
+        "instruction": "PUSH 0x1a",
+        "why": "first argument is 26 steps"
+      },
+      {
+        "site": "0x0040210c",
+        "instruction": "CALL 0x0040cc9c",
+        "why": "construct the Section 03 generated mesh"
+      }
+    ]
+  },
+  "allocations": {
+    "pointCount": 130,
+    "pointBytes": 1560,
+    "edgeCount": 130,
+    "edgeBytes": 1040,
+    "objectBytes": 84,
+    "sites": [
+      {
+        "site": "0x0040cca4",
+        "instruction": "MOV ESI,dword ptr [EBP + 0x8]",
+        "why": "steps"
+      },
+      {
+        "site": "0x0040ccaa",
+        "instruction": "IMUL EDI,dword ptr [EBP + 0xc]",
+        "why": "pointCount = steps * rings"
+      },
+      {
+        "site": "0x0040ccae",
+        "instruction": "LEA EBX,[EDI + EDI*0x2]",
+        "why": "three floats per point"
+      },
+      {
+        "site": "0x0040ccb1",
+        "instruction": "SHL EBX,0x2",
+        "why": "pointBytes = pointCount * 12"
+      },
+      {
+        "site": "0x0040ccb5",
+        "instruction": "CALL 0x00407030",
+        "why": "allocate the model-space point array"
+      },
+      {
+        "site": "0x0040ccbf",
+        "instruction": "SHL EAX,0x3",
+        "why": "edgeBytes = pointCount * 8"
+      },
+      {
+        "site": "0x0040ccc3",
+        "instruction": "CALL 0x00407030",
+        "why": "allocate the edge array"
+      }
+    ]
+  },
+  "radius": {
+    "step": "radius / rings, through FDIVR (memory operand divided BY ST0)",
+    "firstRing": "the step itself, not zero",
+    "accumulation": "radius += step in the x87 stack, never recomputed as step*(ring+1)",
+    "exit": "continue while the new radius <= the radius argument",
+    "ringRadii": [
+      160,
+      320,
+      480,
+      640,
+      800
+    ],
+    "sites": [
+      {
+        "site": "0x0040ccc8",
+        "instruction": "FILD dword ptr [EBP + 0xc]",
+        "why": "load rings as an integer"
+      },
+      {
+        "site": "0x0040ccd2",
+        "instruction": "FDIVR float ptr [EBP + 0x10]",
+        "why": "ST0 = radius / rings — FDIVR is mem/ST0, not ST0/mem"
+      },
+      {
+        "site": "0x0040ccd5",
+        "instruction": "FLD ST0",
+        "why": "the first ring radius is the step itself"
+      },
+      {
+        "site": "0x0040ccd7",
+        "instruction": "FCOM float ptr [EBP + 0x10]",
+        "why": "compare the first radius with radius"
+      },
+      {
+        "site": "0x0040ccdd",
+        "instruction": "JA 0x0040cd4b",
+        "why": "no rings at all when the first radius exceeds radius"
+      },
+      {
+        "site": "0x0040cd39",
+        "instruction": "FLD ST2",
+        "why": "reload the step for the ring advance"
+      },
+      {
+        "site": "0x0040cd3b",
+        "instruction": "FADD ST0,ST2",
+        "why": "radius += step, accumulated in extended precision"
+      },
+      {
+        "site": "0x0040cd41",
+        "instruction": "FCOMP float ptr [EBP + 0x10]",
+        "why": "compare the new radius with radius"
+      },
+      {
+        "site": "0x0040cd47",
+        "instruction": "JBE 0x0040cce2",
+        "why": "another ring while radius <= the argument"
+      }
+    ]
+  },
+  "vertex": {
+    "angle": "2 * i * pi / steps",
+    "pi": {
+      "address": "0x0041d3c8",
+      "type": "double",
+      "value": 3.141592653589793
+    },
+    "increment": {
+      "address": "0x0041d1c8",
+      "type": "float",
+      "value": 1
+    },
+    "storeOrder": [
+      "x = radius*cos(angle)",
+      "y = radius*sin(angle)",
+      "z = 0"
+    ],
+    "strideBytes": 12,
+    "note": "FCOS consumes a duplicate of the angle so FSIN sees the same value; both products are rounded to float32 by the store, and z is a hard zero.",
+    "sites": [
+      {
+        "site": "0x0040ccfa",
+        "instruction": "FLD ST1",
+        "why": "load the step index i"
+      },
+      {
+        "site": "0x0040ccfc",
+        "instruction": "FADD ST0,ST0",
+        "why": "2*i"
+      },
+      {
+        "site": "0x0040ccff",
+        "instruction": "FMUL double ptr [0x0041d3c8]",
+        "why": "2*i*pi"
+      },
+      {
+        "site": "0x0040cd05",
+        "instruction": "FDIV ST0,ST1",
+        "why": "angle = 2*i*pi / steps"
+      },
+      {
+        "site": "0x0040cd07",
+        "instruction": "FLD ST0",
+        "why": "keep the angle for FSIN"
+      },
+      {
+        "site": "0x0040cd09",
+        "instruction": "FCOS",
+        "why": "cos(angle)"
+      },
+      {
+        "site": "0x0040cd0b",
+        "instruction": "FLD ST5",
+        "why": "load the ring radius"
+      },
+      {
+        "site": "0x0040cd0d",
+        "instruction": "FMULP",
+        "why": "radius * cos(angle)"
+      },
+      {
+        "site": "0x0040cd0f",
+        "instruction": "FSTP float ptr [ECX + -0x8]",
+        "why": "store x as float32"
+      },
+      {
+        "site": "0x0040cd12",
+        "instruction": "FSIN",
+        "why": "sin(angle) — of the SAME angle, after x is stored"
+      },
+      {
+        "site": "0x0040cd14",
+        "instruction": "FLD ST4",
+        "why": "load the ring radius"
+      },
+      {
+        "site": "0x0040cd16",
+        "instruction": "FMULP",
+        "why": "radius * sin(angle)"
+      },
+      {
+        "site": "0x0040cd18",
+        "instruction": "FSTP float ptr [ECX + -0x4]",
+        "why": "store y as float32"
+      },
+      {
+        "site": "0x0040cd1b",
+        "instruction": "FLDZ",
+        "why": "the mesh is planar"
+      },
+      {
+        "site": "0x0040cd1d",
+        "instruction": "FSTP float ptr [ECX]",
+        "why": "store z = 0"
+      },
+      {
+        "site": "0x0040cd1f",
+        "instruction": "FLD ST1",
+        "why": "load i"
+      },
+      {
+        "site": "0x0040cd21",
+        "instruction": "FADD float ptr [0x0041d1c8]",
+        "why": "i += 1.0f"
+      },
+      {
+        "site": "0x0040cd27",
+        "instruction": "ADD ECX,0xc",
+        "why": "advance one 12-byte vertex"
+      },
+      {
+        "site": "0x0040cd2e",
+        "instruction": "FCOMP ST3",
+        "why": "compare i with steps"
+      },
+      {
+        "site": "0x0040cd33",
+        "instruction": "JC 0x0040ccfa",
+        "why": "another vertex while i < steps"
+      }
+    ]
+  },
+  "topology": {
+    "shape": "rings closed loops of steps vertices; every edge joins consecutive vertices of one ring and the last wraps to the first",
+    "edge": "edges[ring*steps + i] = (ring*steps + i, ring*steps + (i+1) % steps)",
+    "strideBytes": 8,
+    "crossRingEdges": 0,
+    "sites": [
+      {
+        "site": "0x0040cd54",
+        "instruction": "JLE 0x0040cd9d",
+        "why": "no edges when rings <= 0"
+      },
+      {
+        "site": "0x0040cd77",
+        "instruction": "MOV EDX,dword ptr [EBP + 0x10]",
+        "why": "load the ring base index"
+      },
+      {
+        "site": "0x0040cd7a",
+        "instruction": "ADD EDX,EAX",
+        "why": "first member = base + i"
+      },
+      {
+        "site": "0x0040cd7d",
+        "instruction": "MOV dword ptr [ECX],EDX",
+        "why": "store the first member"
+      },
+      {
+        "site": "0x0040cd82",
+        "instruction": "CDQ",
+        "why": "sign-extend i+1 for the division"
+      },
+      {
+        "site": "0x0040cd83",
+        "instruction": "IDIV ESI",
+        "why": "EDX = (i + 1) % steps"
+      },
+      {
+        "site": "0x0040cd88",
+        "instruction": "ADD ECX,0x8",
+        "why": "advance one 8-byte edge"
+      },
+      {
+        "site": "0x0040cd8b",
+        "instruction": "ADD EDX,dword ptr [EBP + 0x10]",
+        "why": "second member = base + (i+1) % steps"
+      },
+      {
+        "site": "0x0040cd90",
+        "instruction": "MOV dword ptr [ECX + -0x4],EDX",
+        "why": "store the second member"
+      },
+      {
+        "site": "0x0040cd93",
+        "instruction": "JL 0x0040cd77",
+        "why": "one edge per step"
+      },
+      {
+        "site": "0x0040cd95",
+        "instruction": "ADD dword ptr [EBP + 0x10],ESI",
+        "why": "base += steps"
+      },
+      {
+        "site": "0x0040cd9b",
+        "instruction": "JNZ 0x0040cd63",
+        "why": "one closed ring per ring"
+      }
+    ]
+  },
+  "object": {
+    "fields": {
+      "+0x00": "pointCount",
+      "+0x04": "model-space points (float32 x,y,z)",
+      "+0x08": "transformed points, same size, uninitialized at construction",
+      "+0x0c": "0 — the mesh carries no faces",
+      "+0x3c": "edgeCount, equal to pointCount for this call",
+      "+0x40": "edges (uint32 pairs)",
+      "+0x44": "projected XY (float32 x,y), 8 bytes per point",
+      "+0x48": "0",
+      "+0x50": "0 at construction"
+    },
+    "sites": [
+      {
+        "site": "0x0040cd9d",
+        "instruction": "PUSH 0x54",
+        "why": "the returned object is 84 bytes"
+      },
+      {
+        "site": "0x0040cdaa",
+        "instruction": "MOV dword ptr [ESI],EDI",
+        "why": "+0x00 = pointCount"
+      },
+      {
+        "site": "0x0040cdac",
+        "instruction": "MOV dword ptr [ESI + 0x4],EAX",
+        "why": "+0x04 = model-space points"
+      },
+      {
+        "site": "0x0040cdaf",
+        "instruction": "CALL 0x00407030",
+        "why": "allocate the transformed point array"
+      },
+      {
+        "site": "0x0040cdb4",
+        "instruction": "MOV dword ptr [ESI + 0x8],EAX",
+        "why": "+0x08 = transformed points"
+      },
+      {
+        "site": "0x0040cdba",
+        "instruction": "MOV dword ptr [ESI + 0x40],EAX",
+        "why": "+0x40 = edges"
+      },
+      {
+        "site": "0x0040cdc3",
+        "instruction": "MOV dword ptr [ESI + 0x3c],EDI",
+        "why": "+0x3c = edgeCount = pointCount"
+      },
+      {
+        "site": "0x0040cdc6",
+        "instruction": "CALL 0x00407030",
+        "why": "allocate the projected XY array"
+      },
+      {
+        "site": "0x0040cdce",
+        "instruction": "MOV dword ptr [ESI + 0x44],EAX",
+        "why": "+0x44 = projected XY, which is NOT the edge slot at +0x40"
+      },
+      {
+        "site": "0x0040cdd3",
+        "instruction": "MOV dword ptr [ESI + 0xc],EAX",
+        "why": "+0x0c = 0 (no faces)"
+      },
+      {
+        "site": "0x0040cdd6",
+        "instruction": "MOV dword ptr [ESI + 0x50],EAX",
+        "why": "+0x50 = 0 at construction"
+      },
+      {
+        "site": "0x0040cdd9",
+        "instruction": "MOV dword ptr [ESI + 0x48],EAX",
+        "why": "+0x48 = 0"
+      }
+    ]
+  },
+  "runtime": {
+    "tool": "productions/zilog/work/oracle/dump-section03-mesh.sh",
+    "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "dataSha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598",
+    "stubSourceSha256": "0c84fe7cf8c0c833ab941e049f7011b1b372cc391a6aa8b25fd0ed87cf2bb001",
+    "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+    "points": {
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-points.f32",
+      "sha256": "02b704929e8315923b84b6dd7db293a2be9306f3b2175c9a70ef56666d164d91",
+      "bytes": 1560
+    },
+    "edges": {
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-edges.u32",
+      "sha256": "ee1edf96b50b48e822296711c752443b907de7fddf05d214c13ff756b0a33c1a",
+      "bytes": 1040
+    },
+    "layout": {
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-layout.u32",
+      "sha256": "17a7b8c2f4d1645d0d039d2ee299f2d6ac12ee015dda52db6980f454afefb92e",
+      "words": {
+        "pointCount@+0x00": 130,
+        "edgeCount@+0x3c": 130,
+        "points@+0x04 is the allocation": 1,
+        "transformed@+0x08 is the allocation": 1,
+        "edges@+0x40 is the allocation": 1,
+        "projectedXY@+0x44 is the allocation": 1,
+        "zero@+0x0c": 0,
+        "zero@+0x48": 0,
+        "projected@+0x50 is populated before the first presentation": 1
+      }
+    }
+  },
+  "closedForm": {
+    "statement": "the JavaScript closed form reproduces every float and every index the production runtime stored, bit for bit",
+    "floatsCompared": 390,
+    "floatsDiffering": 0,
+    "indicesCompared": 260,
+    "indicesDiffering": 0,
+    "note": "MEASURED for this call, not assumed. Math.cos and Math.sin are not x87 oracles; they are admissible here only because every one of the 390 stored floats came back identical, and this gate re-measures that on every run."
+  },
+  "oracles": {
+    "sampledVertices": [
+      {
+        "index": 0,
+        "x": 160,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "index": 1,
+        "x": 155.35069274902344,
+        "y": 38.290504455566406,
+        "z": 0
+      },
+      {
+        "index": 6,
+        "x": 19.285869598388672,
+        "y": 158.8334197998047,
+        "z": 0
+      },
+      {
+        "index": 13,
+        "x": -160,
+        "y": -5.145992478168028e-14,
+        "z": 0
+      },
+      {
+        "index": 25,
+        "x": 155.35069274902344,
+        "y": -38.290504455566406,
+        "z": 0
+      },
+      {
+        "index": 26,
+        "x": 320,
+        "y": 0,
+        "z": 0
+      },
+      {
+        "index": 64,
+        "x": -466.05206298828125,
+        "y": 114.87152099609375,
+        "z": 0
+      },
+      {
+        "index": 129,
+        "x": 776.7534790039062,
+        "y": -191.45252990722656,
+        "z": 0
+      }
+    ],
+    "sampledEdges": [
+      {
+        "index": 0,
+        "members": [
+          0,
+          1
+        ]
+      },
+      {
+        "index": 24,
+        "members": [
+          24,
+          25
+        ]
+      },
+      {
+        "index": 25,
+        "members": [
+          25,
+          0
+        ]
+      },
+      {
+        "index": 26,
+        "members": [
+          26,
+          27
+        ]
+      },
+      {
+        "index": 128,
+        "members": [
+          128,
+          129
+        ]
+      },
+      {
+        "index": 129,
+        "members": [
+          129,
+          104
+        ]
+      }
+    ]
+  },
+  "exclusions": [
+    "FUN_0040cc9c arguments other than (26, 5, 800.0f)",
+    "x87 control words other than the production runtime's",
+    "the transformed and projected arrays, which the constructor leaves uninitialized",
+    "every consumer of the returned object, including transform, projection and mode 7"
+  ]
+}

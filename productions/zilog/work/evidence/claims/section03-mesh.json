@@ -1,0 +1,106 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.mesh",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040cc9c(26,5,800.0f) builds five concentric closed rings of 26 planar vertices, and a closed-form generator reproduces every float the production runtime stored.",
+    "details": "The radius step is radius/rings through an FDIVR (memory divided BY ST(0)), the first ring is that step rather than zero, and the ring radius is ACCUMULATED while the new value is <= the radius argument — five rings at 160, 320, 480, 640 and exactly 800. Vertex i is (f32(r*cos(2*i*pi/steps)), f32(r*sin(2*i*pi/steps)), 0) with x stored before FSIN runs; edges[ring*steps+i] joins ring*steps+i to ring*steps+((i+1)%steps), so every ring closes and none crosses. The returned 84-byte object carries pointCount@+0x00, points@+0x04, transformed@+0x08, 0@+0x0c, edgeCount@+0x3c, edges@+0x40, projected XY@+0x44 and zeroes @+0x48/@+0x50. Math.cos and Math.sin are NOT accepted as x87 oracles: the closed form is admissible only because all 390 stored float32 values and all 260 edge indices are bit-identical to a deterministic production-runtime dump, and the gate re-measures that on every run. This claim is limited to the actual (26,5,800.0f) call; other arguments, other x87 control words, and every consumer of the returned object are excluded."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section03-mesh-evidence.json",
+      "sha256": "aaa982d2121c974912539f4a053dcb4d4b1c9fd32ca8f87e1f5c7ad2f0dfbccb",
+      "anchors": [
+        "function range and executable slice hash",
+        "callSite arguments 26/5/800.0f",
+        "allocations point and edge byte counts",
+        "radius FDIVR step, accumulation and <= exit with ringRadii",
+        "vertex angle, pi, store order and zero z",
+        "topology modulo ring closure and zero cross-ring edges",
+        "object field offsets",
+        "runtime dump hashes and the nine layout words",
+        "closedForm floatsDiffering and indicesDiffering are zero"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section03-mesh-evidence.mjs",
+        "sha256": "c0d90fecb4722346be1ce8161c47e950afde7408e3ba570a95da84001b3b77ea",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section03-mesh-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-points.f32",
+      "sha256": "02b704929e8315923b84b6dd7db293a2be9306f3b2175c9a70ef56666d164d91",
+      "anchors": [
+        "130 float32 triples stored by FUN_0040cc9c in the production runtime"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-edges.u32",
+      "sha256": "ee1edf96b50b48e822296711c752443b907de7fddf05d214c13ff756b0a33c1a",
+      "anchors": [
+        "130 uint32 index pairs stored by FUN_0040cc9c in the production runtime"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/section03-mesh/section03-mesh-layout.u32",
+      "sha256": "17a7b8c2f4d1645d0d039d2ee299f2d6ac12ee015dda52db6980f454afefb92e",
+      "anchors": [
+        "nine object-layout words observed at the first safe presentation"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "b3a514d10272ebf3631bf9d7d5eaad7312205c14d08c3217d18fc2a1634c5279",
+      "anchors": [
+        "S3-G01",
+        "S3-G02",
+        "S3-G03",
+        "S3-G04"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/SECTION03_MESH_OBLIGATION.md",
+      "sha256": "cbc4e9907df0ede866d20359e07c91e4add633953c9d97d2e446cd9b20b4284b",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "createSection03RingMesh",
+      "mode": "authentic",
+      "sha256": "c31b36517f4d95fd325aa7cbe2435a14703d32242843bca1f2af3c66b0d8e5af"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/section03-mesh.test.mjs",
+      "name": "Zilog Section 03 generated mesh is bit-identical to the production runtime",
+      "kind": "state-oracle",
+      "sha256": "3eddbf42c9c1db89cbbd7db3a878dc259c58b4a7ac57a321c7fdfd1c42a8072c"
+    }
+  ]
+}
