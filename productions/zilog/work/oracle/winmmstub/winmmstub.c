@@ -25,6 +25,8 @@
  *                         SYNTHETIC DirectDraw instead of Wine's
  *   ZILOG_DUMP=<dir>      write one raw 320x200 BGRA frame per Unlock
  *   ZILOG_FRAMES=<n>      stop the process after n presented frames
+ *   ZILOG_DUMP_GRID=1     also dump the 41x26x3 warp grid each frame, so a
+ *                         STAGE can be compared instead of a finished frame
  *   ZILOG_NO_MMX=1        force [0x0041e014]=0, selecting the rep-movsd copy
  *                         instead of the MMX one at FUN_00406270
  *   ZILOG_STEP_NUM/DEN    virtual milliseconds per PRESENTED FRAME, as a
@@ -96,6 +98,12 @@ static void *patch_slot(UINT_PTR slot_va, void *replacement) {
 #define SLOT_LoadLibraryA     0x0041d014u
 #define SLOT_GetProcAddress   0x0041d018u
 #define SLOT_FreeLibrary      0x0041d00cu
+/* operator new(unsigned). FUN_00407030 is a jump thunk straight to this slot,
+   and it is what allocates the warp grid. */
+#define SLOT_OperatorNew      0x0041d040u
+#define ZGRID_BYTES (41 * 26 * 3 * 4)      /* 0x31f8, and PUSH 0x31f8 occurs
+                                              exactly ONCE in the image, so the
+                                              allocation is unique by size */
 
 #define ZFB_W 320
 #define ZFB_H 200
@@ -111,6 +119,8 @@ static void *patch_slot(UINT_PTR slot_va, void *replacement) {
  * without a decoder, and convertible with anything afterwards.
  * --------------------------------------------------------------------- */
 static unsigned g_frames = 0;
+static void *g_grid = NULL;          /* the warp grid, caught at allocation */
+static int   g_dump_grid = 0;
 static char g_dump_dir[MAX_PATH];
 static void zabort(const char *what);
 static int  g_dump = 0;
@@ -242,6 +252,13 @@ static void zdump_frame(const BYTE *bits) {
               ZFM_MIXRATE, ZFM_BLOCKSAMP, ZFM_RINGTOTAL);
       fflush(g_index);
     }
+  }
+  if (g_dump_grid && g_grid && realMs >= g_from_ms && realMs <= g_to_ms) {
+    char gp[MAX_PATH + 64];
+    FILE *gf;
+    sprintf(gp, "%s/g%06u.grid", g_dump_dir, idx);
+    gf = fopen(gp, "wb");
+    if (gf) { fwrite(g_grid, 1, ZGRID_BYTES, gf); fclose(gf); }
   }
   if (g_frame_limit && g_frames >= g_frame_limit) {
     if (g_index) fclose(g_index);
@@ -517,6 +534,27 @@ static BOOL WINAPI zz_FreeLibrary(HMODULE m) {
   return real_FreeLibrary ? real_FreeLibrary(m) : FALSE;
 }
 
+/* THE WARP GRID, caught by its allocation rather than by chasing a pointer.
+ *
+ * Both grid generators write into one 0x31f8 buffer, and its pointer lives in a
+ * STACK LOCAL of main ([ESP+0x80] at 0x00402001) — not a global, so it cannot be
+ * read the way the clock is. But the buffer is allocated once, through
+ * `operator new`, which IS an import, and `PUSH 0x31f8` occurs exactly once in
+ * the image. So hooking the allocation identifies it unambiguously without
+ * patching any code: an interface hook, not a coincidence.
+ *
+ * Dumping the GRID rather than the frame is the point. Whole-frame diffing says
+ * a stage is wrong and never which one; this is the stage. */
+static void *(__cdecl *real_operator_new)(unsigned) = NULL;
+static void *__cdecl zz_operator_new(unsigned size) {
+  void *p = real_operator_new ? real_operator_new(size) : NULL;
+  if (p && size == ZGRID_BYTES && !g_grid) {
+    g_grid = p;
+    mark("MARK-grid-caught.txt");
+  }
+  return p;
+}
+
 /* main()'s first act is DialogBoxParamA (0x0041d0b8, one call site) and a zero
  * return exits immediately. Forcing 1 without running the dialog leaves the
  * .data defaults standing, which is DETERMINISTIC — no xdotool, no wall-clock
@@ -562,6 +600,12 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
     real_FreeLibrary    = (BOOL (WINAPI *)(HMODULE))
       patch_slot(SLOT_FreeLibrary,    (void *)zz_FreeLibrary);
     if (real_LoadLibraryA && real_GetProcAddress) mark("MARK-ddraw-patched.txt");
+  }
+  if (getenv("ZILOG_DUMP_GRID")) {
+    g_dump_grid = 1;
+    real_operator_new = (void *(__cdecl *)(unsigned))
+      patch_slot(SLOT_OperatorNew, (void *)zz_operator_new);
+    if (real_operator_new) mark("MARK-new-patched.txt");
   }
   if (getenv("ZILOG_NO_MMX")) {
     DWORD old;

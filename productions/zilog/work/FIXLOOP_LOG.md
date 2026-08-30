@@ -552,3 +552,45 @@ capture.
   work required. state-of-mind's oracle README records the same conclusion
   reached the same way: whole-frame diffing tells you a stage is wrong, never
   which one.
+
+## #15 — 2026-08-30 — dump the GRID, and find the ledger disagreeing with the bytes
+
+* **Target**: #14 left the orders-10+ residual isolated to S2-G2's grid values,
+  and said the next step needed an instrument that did not exist.
+
+* **The instrument**: the grid pointer is a stack local in `main`, so it cannot
+  be read like the clock — but the buffer is allocated once through
+  **`operator new`**, which IS an import (`0x0041d040`; `FUN_00407030` is a jump
+  thunk straight to it), and `PUSH 0x31f8` occurs **exactly once** in the image.
+  So hooking the allocation identifies the grid unambiguously with no code
+  patch: an interface hook, not a coincidence. `ZILOG_DUMP_GRID=1` now writes
+  `g<frame>.grid` beside each frame.
+
+* **The measurement**, ours against the original at the same `showRows`, over
+  five frames at orders 10–11: **~1,100–1,300 of 3,198 components differ**, with
+  max |Δ| in the tens of millions. And the pattern is diagnostic:
+
+  | component | original | ours |
+  |---|---:|---:|
+  | vertex 0 `u` | 15366997 | 11733291 ✗ |
+  | vertex 0 `v` | 2890568 | 2592750 ✗ |
+  | **vertex 1 `u`** | **15187145** | **15187145** ✓ |
+  | vertex 1 `v` | 2770593 | 2461350 ✗ |
+
+  `u` agrees from the SECOND vertex onward and not the first — which is exactly
+  the `D` selector, the first-column x87 stack path. `v` disagrees everywhere.
+
+* **And the ledger contradicts the bytes.** `FORMULAS.md` S2-G2 says "the second
+  numerator loads rounded `C0` at `0x0041651b`". The disassembly shows
+  `0x004164a3 fldl 0x0041f190` (T), then `0x004164ac fsts -0x8(%ebp)` and
+  `0x004164b2 fsts -0x48(%ebp)` — **both slots receive T** — and nothing writes
+  `-0x48` before `0x0041651b flds -0x48(%ebp)` reads it. So that load is T, not
+  C0. This is the same shape as the S2-06 omission: a row that cites its
+  address range correctly and describes it wrongly.
+
+* **Verdict**: no change landed. Correcting S2-G2 needs the full column loop
+  tracked through the x87 stack, which is a recovery task and not a patch, and
+  guessing at it would be curve-fitting against five frames.
+
+* **Surfaced**: two concrete targets, both now measurable frame-by-frame with
+  the grid dump — the first-column `D` path, and the whole `v` numerator.
