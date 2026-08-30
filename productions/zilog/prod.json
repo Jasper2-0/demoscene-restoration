@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "slug": "zilog",
+  "title": "Zilog",
+  "group": "Sunflower",
+  "kind": "restoration",
+  "platform": "MS-Dos, Windows",
+  "releaseDate": "1999-09-04",
+  "party": {
+    "name": "Gravity 4",
+    "compo": "PC Demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 9843,
+    "pouet": 8845
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/9843/",
+    "pouet": "https://www.pouet.net/prod.php?which=8845",
+    "youtube": "https://www.youtube.com/watch?v=FlH7vZDK29s"
+  },
+  "credits": [
+    {
+      "name": "Falcon",
+      "role": "Music"
+    },
+    {
+      "name": "Mrock",
+      "role": "Code"
+    },
+    {
+      "name": "Visualize",
+      "role": "Graphics"
+    },
+    {
+      "name": "Voomie",
+      "role": "Graphics"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/sunflower/zilog.rar",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/sunflower/zilog.rar",
+        "https://files.scene.org/get/parties/1999/gravity99/demo/zilog.rar"
+      ],
+      "sha256": "c4cfba857586922bc8593d46141a3456429c79bebc197c17cfdbba14cd4b423d",
+      "bytes": 3653097,
+      "note": "original Gravity 1999 MS-DOS release"
+    },
+    {
+      "path": "originals/sunflower/zilog_win32.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1999/gravity99/demo/zilog_win32.zip"
+      ],
+      "sha256": "4698baa613ce9b3bea9967f510d03511961326c4c979e8b4bd5af3d35770e69e",
+      "bytes": 2500602,
+      "note": "Win32 port; primary executable oracle for the browser restoration"
+    },
+    {
+      "path": "originals/sunflower/zilogf.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1999/gravity99/demo/zilogf.zip"
+      ],
+      "sha256": "d1a0ff999e179696e8fce3db4d893d4df6efcd7a4cc6073adff467c8a2f359c8",
+      "bytes": 2524213,
+      "note": "September 1999 final, recompiled with Watcom speed optimizations"
+    },
+    {
+      "path": "originals/sunflower/zilogff.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/1999/gravity99/demo/zilogff.zip"
+      ],
+      "sha256": "7126bed2e68a008b0831a083a051232a6b1debbf260f7deee2ce08b5786ec582",
+      "bytes": 2530903,
+      "note": "November 1999 bugfixed final"
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "FlH7vZDK29s",
+      "path": "productions/zilog/work/reference/zilog_ref.mkv",
+      "format": "bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio",
+      "sha256": "1c08645c7228a19d10df4f63e278302ea15a564a98e29cd2f650ab3e8e7c2ac7",
+      "alignmentOffsetMs": null,
+      "note": "pinned capture candidate linked by Demozoo; audio alignment pending"
+    }
+  ],
+  "status": {
+    "web": "engineering",
+    "pagesRepo": null
+  }
+}

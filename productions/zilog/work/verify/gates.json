@@ -1,0 +1,117 @@
+{
+  "production": "zilog",
+  "gates": [
+    {
+      "name": "evidence-registry",
+      "cmd": [
+        "node",
+        "tools/evidence-check.mjs",
+        "--production",
+        "zilog"
+      ],
+      "sabotage": {
+        "EVIDENCE_CHECK_SABOTAGE": [
+          "status",
+          "hash",
+          "dependency"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "pipeline-evidence",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-pipeline-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_PIPELINE_SABOTAGE": [
+          "clock",
+          "grid",
+          "presentation"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section02-warp-evidence",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section02-warp-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_WARP_EVIDENCE_SABOTAGE": [
+          "stride",
+          "branch",
+          "lookup"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section02-sprite-clip-evidence",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section02-sprite-clip-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SPRITE_CLIP_SABOTAGE": [
+          "clip",
+          "bias",
+          "floor"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section01-pipeline-evidence",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section01-pipeline-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION01_EVIDENCE_SABOTAGE": [
+          "clock",
+          "transform",
+          "dispatch",
+          "primitive",
+          "routing"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "pack-and-gfx-formats",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/formats.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_FORMATS_SABOTAGE": [
+          "directory",
+          "gfx"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "shell-boot",
+      "cmd": [
+        "node",
+        "productions/zilog/work/verify/shell-boot.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_SHELL_SABOTAGE": [
+          "cover",
+          "clock"
+        ]
+      },
+      "timeoutMs": 120000
+    }
+  ]
+}

@@ -1,0 +1,297 @@
+import { drawNativeText } from './font.js';
+import { drawNativeColourSprite } from './software-renderer.js';
+
+// PROVISIONAL DIAGNOSTIC. work/re/PIPELINE.md records the byte-confirmed native
+// section. The code below predates that audit and is known not to be native:
+// its grid coordinates still approximate the executable's x87 generator, its
+// particle driver does not implement recovered S2-P, and the order-10
+// framebuffer-inversion pass is absent. The isolated 41x26x3 integer warp
+// raster is adopted below; work/re/ADOPTION.md is the status authority.
+
+const DEFAULT_WIDTH = 320;
+const DEFAULT_HEIGHT = 200;
+const WARP_COLUMNS = 41;
+const WARP_ROWS = 26;
+const WARP_COMPONENTS = 3;
+
+const SIMULCRA_WARP_TEXTURE = (() => {
+  const texture = new Uint8Array(256 * 256);
+  const step = Math.PI * 2 / 256;
+  let at = 0;
+  for (let y = 0; y < 256; y += 1) {
+    const vertical = Math.cos(y * step + Math.PI) + 1;
+    for (let x = 0; x < 256; x += 1) {
+      texture[at] = Math.trunc(
+        vertical * (Math.cos(x * step + Math.PI) + 1) * 56 + 16,
+      );
+      at += 1;
+    }
+  }
+  return texture;
+})();
+
+function mapClamped(value, start, end, from, to) {
+  if (value < start) return from;
+  if (value > end) return to;
+  return from + (to - from) * ((value - start) / (end - start));
+}
+
+// FUN_004110e0 darkens a 32-bit picture wherever an 8-bit mask exceeds the
+// supplied threshold. Its 32-value feather is a lookup-table multiply.
+export function applyMaskThresholdNative(rgba, maskRgba, threshold) {
+  if (maskRgba.length < rgba.length) throw new Error('mask: image is smaller than the framebuffer');
+  const cutoff = Math.trunc(threshold);
+  for (let at = 0; at < rgba.length; at += 4) {
+    const distance = maskRgba[at] - cutoff;
+    if (distance <= 0) continue;
+    if (distance >= 32) {
+      rgba[at] = 0;
+      rgba[at + 1] = 0;
+      rgba[at + 2] = 0;
+      continue;
+    }
+    const multiplier = 255 - distance * 8;
+    rgba[at] = Math.trunc(rgba[at] * multiplier / 256);
+    rgba[at + 1] = Math.trunc(rgba[at + 1] * multiplier / 256);
+    rgba[at + 2] = Math.trunc(rgba[at + 2] * multiplier / 256);
+  }
+  return rgba;
+}
+
+export function simulcraExitThreshold(animationRow) {
+  return mapClamped(Number(animationRow) || 0, 787, 848, 270, -26);
+}
+
+export function simulcraRevealThreshold(animationRow) {
+  return mapClamped(Number(animationRow) || 0, 303, 848, -32, 1492);
+}
+
+export function simulcraParticleAmount(animationRow, effectRow = animationRow) {
+  const time = Number(animationRow) || 0;
+  const order = Math.floor((Number(effectRow) || 0) / 64);
+  if (order < 7) return mapClamped(time, 303, 424, 0, 9.66);
+  if (order <= 8) return 9.66;
+  return mapClamped(time, 545, 787, 9.66, 0);
+}
+
+// Outdated approximation of FUN_004161ab. S2-G1 in work/re/FORMULAS.md records
+// the recovered x87 formula and float-store boundaries. This diagnostic now
+// supplies the correct triple layout and generator-owned zero z component, but
+// its u/v arithmetic remains provisional until an original-output oracle pins
+// the x87-to-JavaScript translation.
+export function createSimulcraWarpGridProvisional(animationRow) {
+  const time = Number(animationRow) || 0;
+  const angle = Math.sin(time * 0.012 + Math.sin(time * 0.013)) * 3;
+  const cosine = Math.cos(angle);
+  const sine = Math.sin(angle);
+  const center = Math.sin(time * 0.12) * 0.01 + 0.09;
+  const columnOffset = Math.sin(time * 0.05 - Math.sin(time * 0.02)) * 6;
+  const rowOffset = Math.cos(time * 0.063 - Math.sin(time * 0.026)) * 6;
+  const columnScale = Math.sin(time * 0.09) * 0.9 + 1;
+  const rowScale = Math.sin(time * 0.07) * 0.9 + 1;
+  const grid = new Int32Array(WARP_COLUMNS * WARP_ROWS * WARP_COMPONENTS);
+  let at = 0;
+  for (let row = -13; row < 13; row += 1) {
+    const ry = row * 1.2 + rowOffset;
+    const rowSquared = ry * ry * rowScale;
+    const rowSine = ry * sine;
+    const rowCosine = ry * cosine;
+    for (let column = -20; column < 21; column += 1) {
+      const cx = column + columnOffset;
+      const reciprocal = 1 / ((cx * cx * columnScale + rowSquared) * 0.001 + center);
+      grid[at] = Math.trunc((cx * cosine - rowSine) * reciprocal * 524288) & 0xffffff;
+      grid[at + 1] = Math.trunc((cx * sine + rowCosine) * reciprocal * 524288) & 0xffffff;
+      grid[at + 2] = 0;
+      at += WARP_COMPONENTS;
+    }
+  }
+  return grid;
+}
+
+// EVIDENCE: zilog.section02.warp-raster [PROVEN]
+function nativeWarpEighthDelta(from, to) {
+  // The executable obtains a signed 24-bit delta by shifting the subtraction
+  // left eight in a 32-bit register, then arithmetically right by eleven.
+  return ((to - from) << 8) >> 11;
+}
+
+// EVIDENCE: zilog.section02.warp-raster [PROVEN]
+export function warpSimulcraMaskNative(grid, texture = SIMULCRA_WARP_TEXTURE) {
+  if (grid.length !== WARP_COLUMNS * WARP_ROWS * WARP_COMPONENTS) {
+    throw new Error('simulcra: warp grid must contain 41x26 (u,v,z) triples');
+  }
+  if (texture.length !== 256 * 256) {
+    throw new Error('simulcra: warp texture must be 256x256 bytes');
+  }
+  const mask = new Uint8Array(DEFAULT_WIDTH * DEFAULT_HEIGHT);
+  for (let cellY = 0; cellY < WARP_ROWS - 1; cellY += 1) {
+    for (let cellX = 0; cellX < WARP_COLUMNS - 1; cellX += 1) {
+      const topLeft = (cellY * WARP_COLUMNS + cellX) * WARP_COMPONENTS;
+      const topRight = topLeft + WARP_COMPONENTS;
+      const bottomLeft = topLeft + WARP_COLUMNS * WARP_COMPONENTS;
+      const bottomRight = bottomLeft + WARP_COMPONENTS;
+      let sourceU = grid[topLeft] | 0;
+      let sourceV = grid[topLeft + 1] | 0;
+      let sourceZ = grid[topLeft + 2] | 0;
+      const leftStepU = nativeWarpEighthDelta(grid[topLeft], grid[bottomLeft]);
+      const leftStepV = nativeWarpEighthDelta(grid[topLeft + 1], grid[bottomLeft + 1]);
+      const leftStepZ = ((grid[bottomLeft + 2] - grid[topLeft + 2]) | 0) >> 3;
+      let rowStepU = nativeWarpEighthDelta(grid[topLeft], grid[topRight]);
+      let rowStepV = nativeWarpEighthDelta(grid[topLeft + 1], grid[topRight + 1]);
+      let rowStepZ = ((grid[topRight + 2] - grid[topLeft + 2]) | 0) >> 3;
+      const bottomStepU = nativeWarpEighthDelta(grid[bottomLeft], grid[bottomRight]);
+      const bottomStepV = nativeWarpEighthDelta(grid[bottomLeft + 1], grid[bottomRight + 1]);
+      const bottomStepZ = ((grid[bottomRight + 2] - grid[bottomLeft + 2]) | 0) >> 3;
+      const stepChangeU = ((bottomStepU - rowStepU) | 0) >> 3;
+      const stepChangeV = ((bottomStepV - rowStepV) | 0) >> 3;
+      const stepChangeZ = ((bottomStepZ - rowStepZ) | 0) >> 3;
+      const topLeftZ = (grid[topLeft + 2] >>> 16) & 0xff;
+      const topRightZ = (grid[topRight + 2] >>> 16) & 0xff;
+      const bottomLeftZ = (grid[bottomLeft + 2] >>> 16) & 0xff;
+      const bottomRightZ = (grid[bottomRight + 2] >>> 16) & 0xff;
+      const zOr = topLeftZ | topRightZ | bottomLeftZ | bottomRightZ;
+      const zAnd = topLeftZ & topRightZ & bottomLeftZ & bottomRightZ;
+      for (let subY = 0; subY < 8; subY += 1) {
+        let u = sourceU;
+        let v = sourceV;
+        let z = sourceZ;
+        let destination = (cellY * 8 + subY) * DEFAULT_WIDTH + cellX * 8;
+        for (let subX = 0; subX < 8; subX += 1) {
+          const sourceByte = texture[((v >>> 16) & 0xff) * 256 + ((u >>> 16) & 0xff)];
+          if (zOr === 0) {
+            mask[destination] = 255 - sourceByte;
+          } else if (zAnd === 0xff) {
+            mask[destination] = 0;
+          } else {
+            const zByte = (z >>> 16) & 0xff;
+            mask[destination] = Math.imul(255 - zByte, 255 - sourceByte) >>> 8;
+          }
+          destination += 1;
+          u = (u + rowStepU) | 0;
+          v = (v + rowStepV) | 0;
+          z = (z + rowStepZ) | 0;
+        }
+        sourceU = (sourceU + leftStepU) | 0;
+        sourceV = (sourceV + leftStepV) | 0;
+        sourceZ = (sourceZ + leftStepZ) | 0;
+        rowStepU = (rowStepU + stepChangeU) | 0;
+        rowStepV = (rowStepV + stepChangeV) | 0;
+        rowStepZ = (rowStepZ + stepChangeZ) | 0;
+      }
+    }
+  }
+  return mask;
+}
+
+function applyByteMaskThresholdNative(rgba, mask, threshold) {
+  const cutoff = Math.trunc(threshold);
+  for (let pixel = 0; pixel < mask.length; pixel += 1) {
+    const distance = mask[pixel] - cutoff;
+    if (distance <= 0) continue;
+    const at = pixel * 4;
+    if (distance >= 32) {
+      rgba[at] = 0;
+      rgba[at + 1] = 0;
+      rgba[at + 2] = 0;
+      continue;
+    }
+    const multiplier = 255 - distance * 8;
+    rgba[at] = Math.trunc(rgba[at] * multiplier / 256);
+    rgba[at + 1] = Math.trunc(rgba[at + 1] * multiplier / 256);
+    rgba[at + 2] = Math.trunc(rgba[at + 2] * multiplier / 256);
+  }
+}
+
+function controlledCueText(text, intensity) {
+  // Native strings begin with: set colour, space, set tracking to four,
+  // toggle subtractive/inverted rendering, then the printable text.
+  return String.fromCharCode(0x08, intensity & 0xff, 0x20, 0x07, 0x34, 0x0b) + text;
+}
+
+// Outdated translation of the sixteen-ring driver. S2-P now records the root
+// x87 expressions and proves that this diagnostic's extra `* time` in the
+// horizontal radial-squared term is wrong.
+export function drawSimulcraParticlesProvisional(rgba, animationRow, amount) {
+  const time = Number(animationRow) || 0;
+  const strength = Math.fround(amount);
+  if (!(strength > 0)) return 0;
+  let sprites = 0;
+  let direction = 1;
+  for (let phaseSeed = 0x1400; phaseSeed < 0x10000; phaseSeed += 0x0f00) {
+    const radial = Math.fround((Math.trunc(time * 130 + phaseSeed) & 0xffff) * 0.003);
+    const verticalPhase = phaseSeed * 0.3;
+    const horizontalPhase = phaseSeed * 0.2;
+    let theta = 0;
+    while (theta < 6.28) {
+      const radius = Math.sin(direction * time * 0.14 + theta + phaseSeed) * 4 + 5;
+      const inverseIntensity = Math.trunc(255 - strength * 12 + radius * strength) & 0xff;
+      const y = Math.sin(time * 0.013 + verticalPhase) * 60
+        + Math.sin(theta) * radial + 100;
+      const x = Math.sin((time * 0.02 + horizontalPhase)
+          - Math.cos(theta - time * 0.01)) * 60
+        + Math.cos(theta) * radial * radial * time * 0.01 + 160;
+      if (inverseIntensity !== 255 && drawNativeColourSprite(
+        rgba, DEFAULT_WIDTH, DEFAULT_HEIGHT, x, y, radius,
+        [255 - inverseIntensity, 255 - inverseIntensity, 255 - inverseIntensity],
+      )) sprites += 1;
+      theta = Math.fround(theta + 0.06);
+    }
+    direction = -direction;
+  }
+  return sprites;
+}
+
+export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options = {}) {
+  const width = options.width ?? DEFAULT_WIDTH;
+  const height = options.height ?? DEFAULT_HEIGHT;
+  const expected = width * height * 4;
+  if (baseRgba.length < expected || maskRgba.length < expected) {
+    throw new Error('simulcra: assets do not cover the framebuffer');
+  }
+  const rgba = new Uint8ClampedArray(baseRgba.slice(0, expected));
+  const animationRow = options.animationRow ?? effectRow;
+
+  let revealMaskThreshold = null;
+  if (options.warp !== false) {
+      const threshold = simulcraRevealThreshold(animationRow);
+    if (threshold < 260) {
+      const grid = createSimulcraWarpGridProvisional(animationRow);
+      const revealMask = warpSimulcraMaskNative(grid);
+      applyByteMaskThresholdNative(rgba, revealMask, threshold);
+      revealMaskThreshold = threshold;
+    }
+  }
+
+  const particleAmount = options.particles === false
+    ? 0 : simulcraParticleAmount(animationRow, effectRow);
+  const particleSprites = drawSimulcraParticlesProvisional(rgba, animationRow, particleAmount);
+
+  let cueTextDrawn = false;
+  if (options.cueText && options.cueTextIntensity > 0 && options.cueTextFont) {
+    drawNativeText(
+      rgba, width, height, options.cueTextFont,
+      controlledCueText(options.cueText, options.cueTextIntensity), 2, 10,
+    );
+    cueTextDrawn = true;
+  }
+
+  let exitMaskThreshold = null;
+  if (effectRow > 831) {
+    exitMaskThreshold = simulcraExitThreshold(animationRow);
+    applyMaskThresholdNative(rgba, maskRgba, exitMaskThreshold);
+  }
+
+  return Object.freeze({
+    width,
+    height,
+    rgba,
+    revealMaskThreshold,
+    particleAmount,
+    exitMaskThreshold,
+    stats: Object.freeze({
+      cueTextDrawn,
+      revealWarpApplied: revealMaskThreshold !== null,
+      particleSprites,
+    }),
+  });
+}

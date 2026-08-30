@@ -1,0 +1,146 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section01.pipeline",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Zilog Section 01 uses three distinct clock inputs, the exact FUN_0040ab71 transform, mode-5 silhouette edges, mode-9 cosine points, cue text, and persistent two-buffer blur routing.",
+    "details": "T drives transform/orbit/vertical span, G drives rise and slide maps, and E gates slide and bounds point reveal. Mode 5 truncates projected face winding and draws edges whose adjacent signs cross or touch zero through the native 16.16 screen-blended line. Mode 9 draws the first min(pointCount,E) vertices when reciprocalDepth*26>1, passes 8.8 coordinates/radius and complemented packed colour to the native cosine-mask saturating-add sprite. Cue 1 draws the recovered Cupertino text. Every frame filters A vertically into B; cues 2/3 additionally filter B horizontally into A and retain their saved span across other cues."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "disassembly",
+      "path": "productions/zilog/work/re/disasm.asm",
+      "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+      "anchors": [
+        "Section 01 root 0x0040190e-0x00401ba3",
+        "FUN_0040ab71 0x0040ab71-0x0040ad69 transform",
+        "FUN_0040b148 0x0040b148-0x0040b23a projection",
+        "FUN_0040b23b 0x0040b23b-0x0040b2bb winding",
+        "FUN_0040b44b mode 5 0x0040b457-0x0040b524 and mode 9 0x0040b8df-0x0040ba94",
+        "FUN_0041038a/FUN_00410434/FUN_00410568 font path",
+        "FUN_00413920 and FUN_00415702 pixel primitives"
+      ]
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section01-pipeline-evidence.json",
+      "sha256": "42d47a3dfb63c8ee6bec5c738e04b90fca234212770955d3daf80d55d47f1d84",
+      "anchors": [
+        "facts.clocks",
+        "facts.transform",
+        "facts.projection",
+        "facts.mode5",
+        "facts.mode9",
+        "facts.primitives",
+        "facts.framebuffer",
+        "facts.cueText",
+        "oracles.camera",
+        "oracles.rotation",
+        "oracles.horizontalSpan"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section01-pipeline-evidence.mjs",
+        "sha256": "090330910202768f12b0a653d31053362090392250ad7df4573ca885287f3c6a",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section01-pipeline-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "f4835f558efaceac41cde347ae474e4a5a241a42631063c330113d0b10b57ab1",
+      "anchors": [
+        "S1-01 through S1-18"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section01.box-filter"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativeLine",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativeColourSprite",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "rotateNative",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "projectNative",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "openingCamera",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "advanceOpeningHorizontalBlur",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "renderOpeningNative",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/font.js",
+      "symbol": "createNativeFont",
+      "mode": "authentic",
+      "sha256": "6625bf34bf14980f7cef4c4c0d1dd065a25f653aa8948f318a4d9c02888c9fef"
+    },
+    {
+      "path": "productions/zilog/web/js/font.js",
+      "symbol": "drawNativeText",
+      "mode": "authentic",
+      "sha256": "6625bf34bf14980f7cef4c4c0d1dd065a25f653aa8948f318a4d9c02888c9fef"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "showOpening",
+      "mode": "authentic",
+      "sha256": "b57f26272c53003dec6148b83bda8c18ab88affc8300e02feb18d2a8f2786efc"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "animateStatus",
+      "mode": "authentic",
+      "sha256": "b57f26272c53003dec6148b83bda8c18ab88affc8300e02feb18d2a8f2786efc"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "Zilog Section 01 matches extracted clock, transform, and blur-state micro-oracles",
+      "kind": "micro-oracle",
+      "sha256": "60be683ce96c83a902e32a94ad4c4e441265c5575f58cd63ce3d8a95d5471626"
+    }
+  ]
+}

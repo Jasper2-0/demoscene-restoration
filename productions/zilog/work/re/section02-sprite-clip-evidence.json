@@ -1,0 +1,291 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "functions": [
+    {
+      "name": "FUN_00414ec2",
+      "range": [
+        "0x00414ec2",
+        "0x004152e2"
+      ],
+      "sha256": "e94fccdeb275493b61a22aa2b08db1997a35c3cee9ce119fc875547133beddcc"
+    }
+  ],
+  "assertedSites": 106,
+  "facts": {
+    "entry": {
+      "reachedWhen": "NOT (xi-ri >= 0 AND xi+ri < 319 AND yi-ri >= 0 AND yi+ri < 199)",
+      "registers": {
+        "EDI": "xi = xFixed>>8",
+        "ESI": "yi = yFixed>>8",
+        "ECX": "ri = rFixed>>8"
+      },
+      "sites": [
+        "0x00414efe",
+        "0x00414f01",
+        "0x00414f04"
+      ]
+    },
+    "rejection": {
+      "offRight": "xi - ri >= 319",
+      "offLeft": "xi + ri < 0",
+      "offBottom": "yi - ri >= 199",
+      "offTop": "yi + ri <= 0",
+      "note": "offTop uses JLE where offLeft uses JL; the asymmetry is in the executable",
+      "sites": [
+        "0x0041507a",
+        "0x0041507c",
+        "0x00415081",
+        "0x00415087",
+        "0x0041508a",
+        "0x0041508d",
+        "0x00415097",
+        "0x0041509c",
+        "0x004150a5",
+        "0x004150a8"
+      ]
+    },
+    "step": {
+      "formula": "idiv0(0x01000000, i32(2*rFixed))",
+      "sites": [
+        "0x004150ba",
+        "0x004150c8",
+        "0x004150ca",
+        "0x004150cd"
+      ]
+    },
+    "clip": {
+      "initial": {
+        "x0": "xi - ri",
+        "y0": "yi - ri",
+        "columns": "2*ri",
+        "rows": "2*ri",
+        "uBias": 0,
+        "vBias": 0
+      },
+      "left": {
+        "when": "x0 < 0",
+        "columns": "columns + x0",
+        "uBias": "(-x0) * step",
+        "x0": 0,
+        "sites": [
+          "0x004150f4",
+          "0x004150f7",
+          "0x004150f9",
+          "0x004150ff",
+          "0x0041510b",
+          "0x0041510d",
+          "0x0041510f",
+          "0x00415114"
+        ]
+      },
+      "right": {
+        "when": "x0 + columns >= 319",
+        "columns": "320 - x0",
+        "note": "the test is >= 319 but the clamp is 320-x0, so a right edge landing exactly on x=319 GAINS one column",
+        "sites": [
+          "0x00415119",
+          "0x0041511c",
+          "0x00415121",
+          "0x00415123",
+          "0x00415128",
+          "0x0041512a"
+        ]
+      },
+      "top": {
+        "when": "y0 < 0",
+        "rows": "rows + y0",
+        "vBias": "(-y0) * step",
+        "y0": 0,
+        "sites": [
+          "0x00415135",
+          "0x00415138",
+          "0x0041513a",
+          "0x00415140",
+          "0x0041514c",
+          "0x0041514e",
+          "0x00415150",
+          "0x00415155"
+        ]
+      },
+      "bottom": {
+        "when": "y0 + rows >= 199",
+        "rows": "200 - y0",
+        "note": "same off-by-one shape as `right`: a bottom edge on y=199 gains one row",
+        "sites": [
+          "0x0041515a",
+          "0x0041515d",
+          "0x00415162",
+          "0x00415164",
+          "0x00415169",
+          "0x0041516b"
+        ]
+      },
+      "columnFloor": 2,
+      "rowClamp": [
+        2,
+        250
+      ],
+      "clampSites": [
+        "0x00415195",
+        "0x00415198",
+        "0x0041519a",
+        "0x0041519f",
+        "0x00415258",
+        "0x0041525e",
+        "0x00415260",
+        "0x00415265",
+        "0x00415268",
+        "0x0041526a"
+      ]
+    },
+    "start": {
+      "u0": "uBias + (i32(((127 - (xFixed & 255)) + (rFixed & 255)) * step) >>> 8)",
+      "v0": "vBias + (i32(((127 - (yFixed & 255)) + (rFixed & 255)) * step) >>> 8)",
+      "inertConstant": {
+        "value": "0x6400",
+        "why": "0x6400 = 100*256, added immediately before AND 0xff, so it cannot change the masked byte"
+      },
+      "sites": [
+        "0x004151d6",
+        "0x004151e1",
+        "0x004151e7",
+        "0x004151fd",
+        "0x00415203",
+        "0x00415206",
+        "0x00415217",
+        "0x0041521d",
+        "0x00415239",
+        "0x0041523c"
+      ]
+    },
+    "destination": {
+      "formula": "A + 4*(y0*320 + x0)",
+      "rowTailBytes": "(320 - columns) * 4",
+      "sites": [
+        "0x004151a4",
+        "0x004151a7",
+        "0x004151a9",
+        "0x004151ac",
+        "0x004151ae",
+        "0x004151b1"
+      ]
+    },
+    "raster": {
+      "sample": "pointTable[(v>>>8 & 255)*256 + (u>>>8 & 255)]",
+      "contribution": "mulInv[inverse, 255-q] = floor((255-inverse)*q/256), saturating per channel",
+      "skipWhen": "q == 0",
+      "sites": [
+        "0x00415295",
+        "0x00415297",
+        "0x00415299",
+        "0x0041529b",
+        "0x004152a1",
+        "0x004152bb",
+        "0x004152c7",
+        "0x004152c9",
+        "0x004152da",
+        "0x004152dc"
+      ]
+    },
+    "selfModification": {
+      "note": "loop parameters are written into the instruction stream, not passed in registers; each slot has exactly one writer",
+      "slots": [
+        {
+          "slot": "0x004152c6",
+          "writtenBy": "0x00415175",
+          "patches": "0x004152c4",
+          "carries": "u integer step = (step>>>8)&255"
+        },
+        {
+          "slot": "0x004152d9",
+          "writtenBy": "0x0041517b",
+          "patches": "0x004152d7",
+          "carries": "v integer step = (step>>>8)&255"
+        },
+        {
+          "slot": "0x004152c0",
+          "writtenBy": "0x00415184",
+          "patches": "0x004152be",
+          "carries": "u fraction step = step<<24"
+        },
+        {
+          "slot": "0x004152d3",
+          "writtenBy": "0x0041518a",
+          "patches": "0x004152d1",
+          "carries": "v fraction step = step<<24"
+        },
+        {
+          "slot": "0x00415293",
+          "writtenBy": "0x004151bc",
+          "patches": "0x00415291",
+          "carries": "column count"
+        },
+        {
+          "slot": "0x004152cd",
+          "writtenBy": "0x004151d0",
+          "patches": "0x004152cb",
+          "carries": "row tail = (320-columns)*4 bytes"
+        },
+        {
+          "slot": "0x004152a0",
+          "writtenBy": "0x00414ee7",
+          "patches": "0x0041529f",
+          "carries": "inverse (mulInv row selector)"
+        }
+      ]
+    },
+    "inert": {
+      "vestigialImmediates": [
+        {
+          "site": "0x004150fc",
+          "operandSlot": "0x004150fe"
+        },
+        {
+          "site": "0x00415106",
+          "operandSlot": "0x00415107"
+        },
+        {
+          "site": "0x0041513d",
+          "operandSlot": "0x0041513f"
+        },
+        {
+          "site": "0x00415147",
+          "operandSlot": "0x00415148"
+        }
+      ],
+      "deadPrologue": {
+        "range": [
+          "0x00415243",
+          "0x00415250"
+        ],
+        "reason": "EDX is reloaded from the mulInv base and BH/EAX from [0x0041ea1c] before any use, so this block cannot be observed",
+        "sites": [
+          "0x00415243",
+          "0x00415248",
+          "0x0041524d",
+          "0x00415250",
+          "0x0041526f",
+          "0x00415275",
+          "0x0041527a"
+        ]
+      },
+      "unreachableRowCap": {
+        "value": 250,
+        "reason": "the bottom clip stores min(height, 200-y0) into [0x0041ea10] before this cap reads it, so the 250 branch cannot be taken",
+        "sites": [
+          "0x00415258",
+          "0x0041525e",
+          "0x00415260"
+        ]
+      }
+    }
+  }
+}

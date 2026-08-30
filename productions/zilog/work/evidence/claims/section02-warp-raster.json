@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section02.warp-raster",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_00412cba expands a 41x26x3 signed-int grid into Zilog's 320x200 byte warp surface with native fixed-point interpolation and z-controlled inversion.",
+    "details": "The claim covers the integer raster only: 40x25 cells of 8x8 pixels, wrapped int32 u/v/z recurrences, middle-high-byte sampling, zero-z inversion, all-0xff-z clearing, and mixed-z mulInv output. It deliberately excludes the x87 arithmetic that generates the G1 and G2 input grids."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section02-warp-evidence.json",
+      "sha256": "e6d2b235c8614a549f5836e7c7cba659a96d86a81fd92446c2b1af0e715f04d6",
+      "anchors": [
+        "facts.grid 41x26x3 signed-int32 layout",
+        "facts.raster 40x25 cells and 320x200 output",
+        "facts.interpolation wrapped u/v/z recurrences",
+        "facts.branches zero, all-0xff, and mixed z output",
+        "facts.lookup mulInv formula",
+        "facts.rootRouting Section 02 A/B path"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section02-warp-evidence.mjs",
+        "sha256": "b0eb2aa9a28a407a521cb9e32b9565397c4b444ceb2e5aeb8ec77825ea294dfe",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section02-warp-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "f4835f558efaceac41cde347ae474e4a5a241a42631063c330113d0b10b57ab1",
+      "anchors": [
+        "G-07 mulInv lookup",
+        "S2-08 warp topology",
+        "S2-09 z special cases",
+        "S2-11 framebuffer routing",
+        "S2-W fixed-point raster"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "nativeWarpEighthDelta",
+      "mode": "authentic",
+      "sha256": "e84d0f75fe158bc98a95c4db7a09c608c6e77230be1696bc0a8ebfe50ab9dcb3"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "warpSimulcraMaskNative",
+      "mode": "authentic",
+      "sha256": "e84d0f75fe158bc98a95c4db7a09c608c6e77230be1696bc0a8ebfe50ab9dcb3"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "Zilog 41x26x3 warp preserves native fixed-point inversion branches",
+      "kind": "unit",
+      "sha256": "60be683ce96c83a902e32a94ad4c4e441265c5575f58cd63ce3d8a95d5471626"
+    }
+  ]
+}

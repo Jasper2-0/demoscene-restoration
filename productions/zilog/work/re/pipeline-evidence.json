@@ -1,0 +1,6152 @@
+{
+  "schema": 1,
+  "oracle": "work/unpacked/win32/zilog_win32.unpacked.exe",
+  "rootFunction": {
+    "name": "FUN_00401170",
+    "address": "0x00401170",
+    "range": [
+      "0x00401170",
+      "0x00404a7c"
+    ],
+    "sha256": "66e72b4fb56984216fb9e52861938b250d6f820cd9f620b715728061c2933a96"
+  },
+  "sections": [
+    {
+      "id": "section-01",
+      "orderRange": [
+        0,
+        5
+      ],
+      "clockCall": "0x0040190e",
+      "addressWindowCalls": [
+        {
+          "site": "0x0040190e",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x004019ae",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x004019c3",
+          "target": "0x0040ad6a"
+        },
+        {
+          "site": "0x004019e9",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00401a22",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00401aa5",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00401ab7",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00401ae8",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00401b14",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00401b46",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401b54",
+          "target": "0x004119d5"
+        },
+        {
+          "site": "0x00401b7b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401b88",
+          "target": "0x00411851"
+        },
+        {
+          "site": "0x00401b94",
+          "target": "0x00401160"
+        }
+      ]
+    },
+    {
+      "id": "section-02",
+      "orderRange": [
+        5,
+        14
+      ],
+      "clockCall": "0x00401c0a",
+      "addressWindowCalls": [
+        {
+          "site": "0x00401c0a",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00401c33",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00401c6c",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00401ca4",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00401cc0",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00401ce0",
+          "target": "0x004161ab"
+        },
+        {
+          "site": "0x00401cec",
+          "target": "0x00412cba"
+        },
+        {
+          "site": "0x00401cf7",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401d05",
+          "target": "0x004110e0"
+        },
+        {
+          "site": "0x00401dad",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00401dcc",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401e2f",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401e3b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401e78",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401ed9",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401edf",
+          "target": "0x00414ec2"
+        },
+        {
+          "site": "0x00401f3c",
+          "target": "dword ptr [0x0041d028]"
+        },
+        {
+          "site": "0x00401f65",
+          "target": "dword ptr [0x0041d028]"
+        },
+        {
+          "site": "0x00401fa3",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00401fc3",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00401ffc",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x0040200f",
+          "target": "0x00416322"
+        },
+        {
+          "site": "0x00402043",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040205e",
+          "target": "0x00412cba"
+        },
+        {
+          "site": "0x0040206a",
+          "target": "0x00411392"
+        },
+        {
+          "site": "0x004020a2",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x004020ad",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004020c5",
+          "target": "0x004110e0"
+        },
+        {
+          "site": "0x004020d3",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x0040210c",
+          "target": "0x0040cc9c"
+        }
+      ]
+    },
+    {
+      "id": "section-03",
+      "orderRange": [
+        14,
+        19
+      ],
+      "clockCall": "0x0040221a",
+      "addressWindowCalls": [
+        {
+          "site": "0x0040221a",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x0040222d",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00402259",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x004022e1",
+          "target": "0x0040a298"
+        },
+        {
+          "site": "0x004022fa",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00402304",
+          "target": "0x0040af6b"
+        },
+        {
+          "site": "0x0040230e",
+          "target": "0x0040b075"
+        },
+        {
+          "site": "0x0040237f",
+          "target": "0x0040a298"
+        },
+        {
+          "site": "0x00402393",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x004023c8",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004023d5",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004023e2",
+          "target": "0x0040a298"
+        },
+        {
+          "site": "0x004023ef",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00402401",
+          "target": "0x0040bec7"
+        },
+        {
+          "site": "0x0040240b",
+          "target": "0x0040c2a6"
+        },
+        {
+          "site": "0x0040242b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040243b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402441",
+          "target": "0x0041479c"
+        },
+        {
+          "site": "0x0040244e",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x0040245d",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402474",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040247d",
+          "target": "0x00413fdb"
+        },
+        {
+          "site": "0x0040248f",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004024aa",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004024b0",
+          "target": "0x00413fdb"
+        },
+        {
+          "site": "0x004024bf",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004024d5",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004024df",
+          "target": "0x00413fdb"
+        },
+        {
+          "site": "0x004024ee",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040250a",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402511",
+          "target": "0x00413fdb"
+        },
+        {
+          "site": "0x0040251b",
+          "target": "0x0040c40c"
+        },
+        {
+          "site": "0x00402530",
+          "target": "0x0040c14f"
+        },
+        {
+          "site": "0x00402551",
+          "target": "0x004106f2"
+        },
+        {
+          "site": "0x00402572",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402589",
+          "target": "0x004110e0"
+        },
+        {
+          "site": "0x00402598",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00402618",
+          "target": "0x00404e00"
+        }
+      ]
+    },
+    {
+      "id": "section-04",
+      "orderRange": [
+        19,
+        23
+      ],
+      "clockCall": "0x0040267a",
+      "addressWindowCalls": [
+        {
+          "site": "0x0040267a",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00402693",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004026bd",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004026dc",
+          "target": "0x004116b0"
+        },
+        {
+          "site": "0x004026e9",
+          "target": "0x00415f2d"
+        },
+        {
+          "site": "0x004026f6",
+          "target": "0x004120bc"
+        },
+        {
+          "site": "0x0040272d",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004027a7",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004027ea",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402838",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040283e",
+          "target": "0x004152e2"
+        },
+        {
+          "site": "0x004028ec",
+          "target": "0x0040a4be"
+        },
+        {
+          "site": "0x00402905",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x0040290f",
+          "target": "0x0040af6b"
+        },
+        {
+          "site": "0x00402919",
+          "target": "0x0040b075"
+        },
+        {
+          "site": "0x00402923",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x0040292d",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x0040293c",
+          "target": "0x0040c7f1"
+        },
+        {
+          "site": "0x00402956",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00402982",
+          "target": "0x004106f2"
+        },
+        {
+          "site": "0x004029c4",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004029e0",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004029ee",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402a0b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402a1a",
+          "target": "0x004114b4"
+        },
+        {
+          "site": "0x00402a55",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00402ad9",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402b00",
+          "target": "0x00411b87"
+        },
+        {
+          "site": "0x00402b06",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00402b17",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00402b8b",
+          "target": "0x0040c615"
+        },
+        {
+          "site": "0x00402b95",
+          "target": "0x0040af6b"
+        },
+        {
+          "site": "0x00402b9f",
+          "target": "0x0040b075"
+        }
+      ]
+    },
+    {
+      "id": "section-05",
+      "orderRange": [
+        23,
+        27
+      ],
+      "clockCall": "0x00402be2",
+      "addressWindowCalls": [
+        {
+          "site": "0x00402be2",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00402bf6",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00402bfd",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00402c96",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00402ca7",
+          "target": "0x0040ad6a"
+        },
+        {
+          "site": "0x00402cc1",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00402ccb",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00402ce9",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00402d19",
+          "target": "dword ptr [0x0041d028]"
+        },
+        {
+          "site": "0x00402d36",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402d56",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00402d6b",
+          "target": "0x00411312"
+        },
+        {
+          "site": "0x00402da0",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00402de5",
+          "target": "0x004109ba"
+        },
+        {
+          "site": "0x00402e27",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402e35",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402e43",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402e53",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402e62",
+          "target": "0x004114b4"
+        },
+        {
+          "site": "0x00402e89",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00402e96",
+          "target": "0x004119d5"
+        },
+        {
+          "site": "0x00402e9c",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00402ead",
+          "target": "0x00401160"
+        }
+      ]
+    },
+    {
+      "id": "section-06",
+      "orderRange": [
+        27,
+        31
+      ],
+      "clockCall": "0x00402f51",
+      "addressWindowCalls": [
+        {
+          "site": "0x00402f51",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00402f83",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00402fcc",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00403030",
+          "target": "0x0040a6e5"
+        },
+        {
+          "site": "0x00403051",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00403063",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x0040306d",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403077",
+          "target": "0x0040d0f3"
+        },
+        {
+          "site": "0x00403082",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004030a0",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004030c0",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004030e0",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004030e6",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x004030fd",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040311d",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040313d",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403143",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x0040315d",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403179",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403196",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004031a1",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x004031b8",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004031d4",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004031f1",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004031fc",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x00403214",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040322c",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403244",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040325c",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403262",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x0040327a",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403292",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004032aa",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004032c2",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004032c8",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x004032e3",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004032fb",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403313",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040332b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403331",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x00403349",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403361",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403379",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403391",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403397",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x004033a2",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x004033de",
+          "target": "0x00404c80"
+        },
+        {
+          "site": "0x004033eb",
+          "target": "0x00404c80"
+        },
+        {
+          "site": "0x0040343a",
+          "target": "0x0040c615"
+        }
+      ]
+    },
+    {
+      "id": "section-07",
+      "orderRange": [
+        31,
+        35
+      ],
+      "clockCall": "0x0040346c",
+      "addressWindowCalls": [
+        {
+          "site": "0x0040346c",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x004034c1",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x004034f1",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x004034fc",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403528",
+          "target": "0x004136e6"
+        },
+        {
+          "site": "0x0040353e",
+          "target": "0x004133bd"
+        },
+        {
+          "site": "0x00403551",
+          "target": "0x00410b3e"
+        },
+        {
+          "site": "0x0040360f",
+          "target": "0x0040a4be"
+        },
+        {
+          "site": "0x00403628",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00403632",
+          "target": "0x0040af6b"
+        },
+        {
+          "site": "0x0040363c",
+          "target": "0x0040b075"
+        },
+        {
+          "site": "0x004036e2",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004036ec",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403706",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00403710",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403723",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00403744",
+          "target": "0x0040cde3"
+        }
+      ]
+    },
+    {
+      "id": "section-08",
+      "orderRange": [
+        35,
+        41
+      ],
+      "clockCall": "0x004037b1",
+      "addressWindowCalls": [
+        {
+          "site": "0x004037b1",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x004037bc",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004037e1",
+          "target": "0x00413827"
+        },
+        {
+          "site": "0x004037ed",
+          "target": "0x00413096"
+        },
+        {
+          "site": "0x00403808",
+          "target": "0x00411fe4"
+        },
+        {
+          "site": "0x0040381d",
+          "target": "0x0041171f"
+        },
+        {
+          "site": "0x00403833",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00403888",
+          "target": "0x0040a3a2"
+        },
+        {
+          "site": "0x004038bf",
+          "target": "0x0040c877"
+        },
+        {
+          "site": "0x004038e0",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x004038f2",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004038fc",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403908",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00403939",
+          "target": "0x0040c959"
+        },
+        {
+          "site": "0x004039dd",
+          "target": "0x0040c615"
+        },
+        {
+          "site": "0x00403a30",
+          "target": "0x0040c6ee"
+        }
+      ]
+    },
+    {
+      "id": "section-09",
+      "orderRange": [
+        41,
+        49
+      ],
+      "clockCall": "0x00403a75",
+      "addressWindowCalls": [
+        {
+          "site": "0x00403a75",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00403a9b",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00403b1d",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00403b3c",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00403b97",
+          "target": "0x0040a5e7"
+        },
+        {
+          "site": "0x00403bbe",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00403bd6",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00403bf7",
+          "target": "0x0040c572"
+        },
+        {
+          "site": "0x00403c04",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403c3e",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00403c49",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403c5b",
+          "target": "0x00411142"
+        },
+        {
+          "site": "0x00403c6b",
+          "target": "0x0040a3a2"
+        },
+        {
+          "site": "0x00403c78",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00403ce3",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00403d08",
+          "target": "0x00413827"
+        },
+        {
+          "site": "0x00403d14",
+          "target": "0x00413096"
+        },
+        {
+          "site": "0x00403d2f",
+          "target": "0x00411fe4"
+        },
+        {
+          "site": "0x00403d45",
+          "target": "0x0041171f"
+        },
+        {
+          "site": "0x00403d5b",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00403dc2",
+          "target": "0x0040a84d"
+        },
+        {
+          "site": "0x00403dde",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00403e12",
+          "target": "0x0040bd06"
+        },
+        {
+          "site": "0x00403e2d",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00403e82",
+          "target": "0x0040c01b"
+        },
+        {
+          "site": "0x00403e96",
+          "target": "0x0040c14f"
+        },
+        {
+          "site": "0x00403ec9",
+          "target": "0x004106f2"
+        },
+        {
+          "site": "0x00403ed8",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x00403f38",
+          "target": "0x0040c6ee"
+        }
+      ]
+    },
+    {
+      "id": "section-10",
+      "orderRange": [
+        49,
+        51
+      ],
+      "clockCall": "0x00403f63",
+      "addressWindowCalls": [
+        {
+          "site": "0x00403f63",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x00403f76",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00403fad",
+          "target": "0x00401040"
+        },
+        {
+          "site": "0x00404088",
+          "target": "0x0040a5e7"
+        },
+        {
+          "site": "0x004040a9",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x004040bb",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004040c5",
+          "target": "0x0040c572"
+        },
+        {
+          "site": "0x004040cf",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00404167",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404193",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004041ac",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004041ce",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404267",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404296",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004042c6",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004042ec",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040431f",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404325",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x004043a0",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004043dc",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040440e",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040444a",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404450",
+          "target": "0x00413d11"
+        },
+        {
+          "site": "0x0040449a",
+          "target": "0x00401160"
+        },
+        {
+          "site": "0x004044df",
+          "target": "0x00404ca0"
+        },
+        {
+          "site": "0x004044ec",
+          "target": "0x0040ca09"
+        },
+        {
+          "site": "0x00404576",
+          "target": "0x0040cad8"
+        },
+        {
+          "site": "0x004045ba",
+          "target": "0x0040c780"
+        },
+        {
+          "site": "0x004045d1",
+          "target": "0x0040c615"
+        },
+        {
+          "site": "0x004045de",
+          "target": "0x0040af6b"
+        },
+        {
+          "site": "0x004045eb",
+          "target": "0x0040b075"
+        },
+        {
+          "site": "0x004045f5",
+          "target": "0x0040c6ee"
+        },
+        {
+          "site": "0x004045ff",
+          "target": "0x0040ca2a"
+        },
+        {
+          "site": "0x00404619",
+          "target": "ESI"
+        },
+        {
+          "site": "0x00404628",
+          "target": "ESI"
+        },
+        {
+          "site": "0x0040463a",
+          "target": "ESI"
+        },
+        {
+          "site": "0x00404649",
+          "target": "ESI"
+        }
+      ]
+    },
+    {
+      "id": "section-11",
+      "orderRange": [
+        51,
+        60
+      ],
+      "clockCall": "0x004046a9",
+      "addressWindowCalls": [
+        {
+          "site": "0x004046a9",
+          "target": "0x004010a0"
+        },
+        {
+          "site": "0x004046bc",
+          "target": "0x004106a4"
+        },
+        {
+          "site": "0x00404720",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00404730",
+          "target": "0x0040ad6a"
+        },
+        {
+          "site": "0x00404753",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00404760",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x00404783",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00404790",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x0040480d",
+          "target": "0x0040aa4b"
+        },
+        {
+          "site": "0x00404822",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x0040483c",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x00404846",
+          "target": "0x0040c572"
+        },
+        {
+          "site": "0x00404850",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x0040485d",
+          "target": "0x0040a298"
+        },
+        {
+          "site": "0x00404878",
+          "target": "0x0040ab71"
+        },
+        {
+          "site": "0x00404890",
+          "target": "0x0040b148"
+        },
+        {
+          "site": "0x004048a0",
+          "target": "0x0040b44b"
+        },
+        {
+          "site": "0x004048c8",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00404907",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x0040492c",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x0040496b",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404990",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x004049cf",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x004049f4",
+          "target": "0x00410434"
+        },
+        {
+          "site": "0x00404a33",
+          "target": "0x00407036"
+        },
+        {
+          "site": "0x00404a46",
+          "target": "0x00401160"
+        }
+      ]
+    }
+  ],
+  "framebufferRouting": {
+    "presentations": [
+      {
+        "site": "0x00401b94",
+        "source": "A",
+        "pointerPush": "0x00401b93",
+        "provenanceSite": "0x00401b8d"
+      },
+      {
+        "site": "0x00401dad",
+        "source": "B",
+        "pointerPush": "0x00401dac",
+        "provenanceSite": null
+      },
+      {
+        "site": "0x004020d3",
+        "source": "A",
+        "pointerPush": "0x004020d2",
+        "provenanceSite": "0x004020cd"
+      },
+      {
+        "site": "0x00402598",
+        "source": "A",
+        "pointerPush": "0x00402597",
+        "provenanceSite": "0x00402591"
+      },
+      {
+        "site": "0x00402b06",
+        "source": "B",
+        "pointerPush": "0x00402b05",
+        "provenanceSite": null
+      },
+      {
+        "site": "0x00402b17",
+        "source": "A",
+        "pointerPush": "0x00402b16",
+        "provenanceSite": "0x00402b10"
+      },
+      {
+        "site": "0x00402e9c",
+        "source": "B",
+        "pointerPush": "0x00402e9b",
+        "provenanceSite": null
+      },
+      {
+        "site": "0x00402ead",
+        "source": "A",
+        "pointerPush": "0x00402eac",
+        "provenanceSite": "0x00402ea6"
+      },
+      {
+        "site": "0x004033a2",
+        "source": "A",
+        "pointerPush": "0x004033a1",
+        "provenanceSite": "0x0040339c"
+      },
+      {
+        "site": "0x00403723",
+        "source": "A",
+        "pointerPush": "0x00403722",
+        "provenanceSite": "0x00403715"
+      },
+      {
+        "site": "0x00403908",
+        "source": "A",
+        "pointerPush": "0x00403907",
+        "provenanceSite": "0x00403901"
+      },
+      {
+        "site": "0x00403ed8",
+        "source": "A",
+        "pointerPush": "0x00403ed7",
+        "provenanceSite": "0x00403ed1"
+      },
+      {
+        "site": "0x0040449a",
+        "source": "A",
+        "pointerPush": "0x00404499",
+        "provenanceSite": "0x00404493"
+      },
+      {
+        "site": "0x00404a46",
+        "source": "A",
+        "pointerPush": "0x00404a45",
+        "provenanceSite": "0x00404a3f"
+      }
+    ],
+    "targetSwitches": [
+      {
+        "site": "0x00402cdb",
+        "target": "global-target",
+        "value": "B"
+      },
+      {
+        "site": "0x00402cf9",
+        "target": "global-target",
+        "value": "A"
+      },
+      {
+        "site": "0x00403bed",
+        "target": "global-target",
+        "value": "B"
+      },
+      {
+        "site": "0x00403bf4",
+        "target": "renderer-state-target",
+        "value": "B"
+      },
+      {
+        "site": "0x00403c11",
+        "target": "global-target",
+        "value": "A"
+      },
+      {
+        "site": "0x00403c17",
+        "target": "renderer-state-target",
+        "value": "A"
+      }
+    ]
+  },
+  "mainX87": {
+    "instructionCount": 1011,
+    "asymmetricSites": [
+      {
+        "site": "0x00401d7a",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041f1cc]"
+      },
+      {
+        "site": "0x00401e1f",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041d288]"
+      },
+      {
+        "site": "0x00401f84",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041f204]"
+      },
+      {
+        "site": "0x00402acb",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041d1a0]"
+      },
+      {
+        "site": "0x00402f9b",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041f204]"
+      },
+      {
+        "site": "0x00402fde",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041d2e0]"
+      },
+      {
+        "site": "0x00403d7e",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041d1c8]"
+      },
+      {
+        "site": "0x00403da6",
+        "mnemonic": "FSUBR",
+        "operands": "float ptr [0x0041d28c]"
+      }
+    ]
+  },
+  "conversionRuntime": {
+    "thunk": "0x00407036",
+    "thunkBytes": "ff2534d04100",
+    "dll": "MSVCRT.dll",
+    "symbol": "_ftol",
+    "iat": "0x0041d034",
+    "behavior": "signed 64-bit conversion with truncation toward zero; consumes ST0"
+  },
+  "selectedVisualFunctions": [
+    {
+      "name": "FUN_00404cc0",
+      "range": [
+        "0x00404cc0",
+        "0x00404d20"
+      ],
+      "sha256": "71ca23debeb8a017283332b8a4371328ebd77182898664fbf8ffbdc69844b657",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_004106a4",
+      "range": [
+        "0x004106a4",
+        "0x004106f2"
+      ],
+      "sha256": "52857244f73b18b6b3501d1b27626065a3a4018d65b41f15ceefd9c913594b1c",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_004110e0",
+      "range": [
+        "0x004110e0",
+        "0x00411142"
+      ],
+      "sha256": "3af7771769c7cb31f8737cda5125797d00a7131324dafe7d4861887763d8100e",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411142",
+      "range": [
+        "0x00411142",
+        "0x004111d2"
+      ],
+      "sha256": "4600ffae86912a17e0c753b29eeb565258c064e2355c4b0814de9d6ef4ad4846",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411312",
+      "range": [
+        "0x00411312",
+        "0x00411392"
+      ],
+      "sha256": "8d6a25938e3253d53a016f194fda5c43fd15dcbcd11b1edde4a8842ba6404ca0",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411392",
+      "range": [
+        "0x00411392",
+        "0x00411410"
+      ],
+      "sha256": "bca0c72a6abc80817a5e60c12555800776fff384277d6387ea7ce22a6aaa107e",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_0041171f",
+      "range": [
+        "0x0041171f",
+        "0x00411758"
+      ],
+      "sha256": "dd5f09e4b9fcd646c8d406af43b901d30e9b4079441bd81d4a242c18a60662c4",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_004117dc",
+      "range": [
+        "0x004117dc",
+        "0x00411827"
+      ],
+      "sha256": "e6edfbae549b61a9afe55e98fd296db1c4ab539e59e6718fd6563adb302ec0b6",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411851",
+      "range": [
+        "0x00411851",
+        "0x004119d5"
+      ],
+      "sha256": "dcb21edc579dc9c00711f9caf99e6c506341823fc7e2d391daa6da65af19ea0c",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_004119d5",
+      "range": [
+        "0x004119d5",
+        "0x00411b87"
+      ],
+      "sha256": "37decf34b4c42140aef04be05978e2b8b0316ea72ff2bb1020c5f60786bd26fc",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411b87",
+      "range": [
+        "0x00411b87",
+        "0x00411d49"
+      ],
+      "sha256": "ed8359d91156a79ec93a2cd358fb4aff04533408b0ba1062e7bd3caf3888e59d",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00411fe4",
+      "range": [
+        "0x00411fe4",
+        "0x004120ba"
+      ],
+      "sha256": "6260b85c1ddc38c1494aa3c4a064763fdf6c78eb6104f6c300abae3384623a7d",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00412cba",
+      "range": [
+        "0x00412cba",
+        "0x00413096"
+      ],
+      "sha256": "c7b491277c1ae18693c8a7dbce2b4db96e3597d22e79d21ad1e7010d6ee9cb58",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00413096",
+      "range": [
+        "0x00413096",
+        "0x004133bd"
+      ],
+      "sha256": "207223afd1ebeef0932b445bf012b278f2e54bf3838df9f6856cd743804d3464",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_00414ec2",
+      "range": [
+        "0x00414ec2",
+        "0x004152e2"
+      ],
+      "sha256": "e94fccdeb275493b61a22aa2b08db1997a35c3cee9ce119fc875547133beddcc",
+      "x87InstructionCount": 0,
+      "asymmetricSites": [],
+      "floatStores": [],
+      "ftolCalls": []
+    },
+    {
+      "name": "FUN_004161ab",
+      "range": [
+        "0x004161ab",
+        "0x00416322"
+      ],
+      "sha256": "b284d6f2b8945d6bd35782c995cd7856d775620b989cc8e3acd1d0879c85cd97",
+      "x87InstructionCount": 88,
+      "asymmetricSites": [
+        {
+          "site": "0x004162c0",
+          "mnemonic": "FDIVR",
+          "operands": "float ptr [0x0041d1c8]"
+        }
+      ],
+      "floatStores": [
+        {
+          "site": "0x004161e8",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x8]"
+        },
+        {
+          "site": "0x004161ed",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0xc]"
+        },
+        {
+          "site": "0x00416206",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x20]"
+        },
+        {
+          "site": "0x00416225",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x14]"
+        },
+        {
+          "site": "0x00416244",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x10]"
+        },
+        {
+          "site": "0x0041625d",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x18]"
+        },
+        {
+          "site": "0x00416295",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x1c]"
+        },
+        {
+          "site": "0x0041629f",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x24]"
+        }
+      ],
+      "ftolCalls": [
+        "0x004162d4",
+        "0x004162eb"
+      ]
+    },
+    {
+      "name": "FUN_00416322",
+      "range": [
+        "0x00416322",
+        "0x0041655f"
+      ],
+      "sha256": "032edaf454165827fd79fc02d17222df742791c34e65a6242b2ece12a8049e62",
+      "x87InstructionCount": 140,
+      "asymmetricSites": [
+        {
+          "site": "0x00416384",
+          "mnemonic": "FSUBR",
+          "operands": "ST0,ST1"
+        },
+        {
+          "site": "0x004164ca",
+          "mnemonic": "FDIVR",
+          "operands": "float ptr [0x0041d1c8]"
+        },
+        {
+          "site": "0x00416515",
+          "mnemonic": "FDIVR",
+          "operands": "float ptr [0x0041d1c8]"
+        }
+      ],
+      "floatStores": [
+        {
+          "site": "0x00416357",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0xc]"
+        },
+        {
+          "site": "0x0041635c",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x10]"
+        },
+        {
+          "site": "0x00416375",
+          "mnemonic": "FST",
+          "operands": "float ptr [EBP + -0x30]"
+        },
+        {
+          "site": "0x0041638e",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x24]"
+        },
+        {
+          "site": "0x004163af",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x14]"
+        },
+        {
+          "site": "0x004163c8",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x28]"
+        },
+        {
+          "site": "0x004163e1",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x18]"
+        },
+        {
+          "site": "0x004163e4",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x44]"
+        },
+        {
+          "site": "0x00416403",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x38]"
+        },
+        {
+          "site": "0x00416422",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x1c]"
+        },
+        {
+          "site": "0x00416431",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x3c]"
+        },
+        {
+          "site": "0x0041644a",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x20]"
+        },
+        {
+          "site": "0x0041646d",
+          "mnemonic": "FST",
+          "operands": "float ptr [EBP + -0x8]"
+        },
+        {
+          "site": "0x0041647c",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x2c]"
+        },
+        {
+          "site": "0x00416486",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x34]"
+        },
+        {
+          "site": "0x00416496",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x40]"
+        },
+        {
+          "site": "0x0041649e",
+          "mnemonic": "FSTP",
+          "operands": "float ptr [EBP + -0x4c]"
+        },
+        {
+          "site": "0x004164ac",
+          "mnemonic": "FST",
+          "operands": "float ptr [EBP + -0x8]"
+        },
+        {
+          "site": "0x004164b2",
+          "mnemonic": "FST",
+          "operands": "float ptr [EBP + -0x48]"
+        }
+      ],
+      "ftolCalls": [
+        "0x004164f0",
+        "0x0041652c"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "address": "0x0041d0f8",
+      "type": "double",
+      "value": 0.001,
+      "sites": [
+        {
+          "function": "FUN_004010a0",
+          "address": "0x004010f3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403477"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d100",
+      "type": "double",
+      "value": 0.9,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004048d9"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040493d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004049a1"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404a05"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416251"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416268"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163bc"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416425"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d108",
+      "type": "float",
+      "value": 150,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404802"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d10c",
+      "type": "float",
+      "value": 11,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403da0"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d110",
+      "type": "double",
+      "value": 0.15,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403d91"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d118",
+      "type": "double",
+      "value": 353,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403d66"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403dcd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d120",
+      "type": "float",
+      "value": 26,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403ca6"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d128",
+      "type": "double",
+      "value": 6.64,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004036d4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d130",
+      "type": "double",
+      "value": 12.5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004036ce"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413759"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x00413868"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d138",
+      "type": "double",
+      "value": 0.012543,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004036be"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413749"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x0041385a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d140",
+      "type": "double",
+      "value": 0.035,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004036a8"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x0041373b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d148",
+      "type": "double",
+      "value": 8,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040368c"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d150",
+      "type": "double",
+      "value": 20.5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403686"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413728"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x0041384e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d158",
+      "type": "double",
+      "value": 0.02456,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403676"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413718"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x00413832"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d160",
+      "type": "double",
+      "value": 0.025,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403653"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004136fc"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d168",
+      "type": "float",
+      "value": 200,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403603"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d170",
+      "type": "double",
+      "value": 0.027,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035d3"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d178",
+      "type": "double",
+      "value": 0.038,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035ab"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d180",
+      "type": "float",
+      "value": 20,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e3a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e4a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d184",
+      "type": "float",
+      "value": 300,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e2e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d188",
+      "type": "float",
+      "value": 40,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e20"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d18c",
+      "type": "float",
+      "value": 90,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402db4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403fc9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d190",
+      "type": "float",
+      "value": 128,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402d30"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d198",
+      "type": "double",
+      "value": 320,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402cac"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1a0",
+      "type": "float",
+      "value": 28,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402acb"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1a4",
+      "type": "float",
+      "value": 35,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402ac5"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1a8",
+      "type": "double",
+      "value": 0.031415926535897934,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402ab9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1b0",
+      "type": "double",
+      "value": 1,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402aa9"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004040fe"
+        },
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404bd5"
+        },
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f09"
+        },
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f21"
+        },
+        {
+          "function": "FUN_0040b075",
+          "address": "0x0040b110"
+        },
+        {
+          "function": "FUN_0040c7f1",
+          "address": "0x0040c85f"
+        },
+        {
+          "function": "FUN_0040e4e8",
+          "address": "0x0040e55d"
+        },
+        {
+          "function": "FUN_0040e4e8",
+          "address": "0x0040e628"
+        },
+        {
+          "function": "FUN_0040e4e8",
+          "address": "0x0040e6f3"
+        },
+        {
+          "function": "FUN_0040e4e8",
+          "address": "0x0040e7bf"
+        },
+        {
+          "function": "FUN_0040e81e",
+          "address": "0x0040e89b"
+        },
+        {
+          "function": "FUN_0040e81e",
+          "address": "0x0040e990"
+        },
+        {
+          "function": "FUN_0040e81e",
+          "address": "0x0040ea85"
+        },
+        {
+          "function": "FUN_0040e81e",
+          "address": "0x0040eb7b"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fad"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416257"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x0041626e"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163c2"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041642b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1b8",
+      "type": "double",
+      "value": 0.12,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402a99"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004161f2"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416361"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1c0",
+      "type": "double",
+      "value": 0.09,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402a8d"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fbb"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416200"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416249"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163b4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1c8",
+      "type": "float",
+      "value": 1,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402a60"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403489"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035fd"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403d7e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403fed"
+        },
+        {
+          "function": "FUN_00407499",
+          "address": "0x00407542"
+        },
+        {
+          "function": "FUN_0040b148",
+          "address": "0x0040b1b8"
+        },
+        {
+          "function": "FUN_0040b148",
+          "address": "0x0040b201"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b92f"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b9f4"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040bae8"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040bc1c"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040bce3"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bd60"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be22"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf3a"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c085"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c1c5"
+        },
+        {
+          "function": "FUN_0040c2a6",
+          "address": "0x0040c30b"
+        },
+        {
+          "function": "FUN_0040c2a6",
+          "address": "0x0040c3e4"
+        },
+        {
+          "function": "FUN_0040c40c",
+          "address": "0x0040c471"
+        },
+        {
+          "function": "FUN_0040c40c",
+          "address": "0x0040c54a"
+        },
+        {
+          "function": "FUN_0040c6ee",
+          "address": "0x0040c76d"
+        },
+        {
+          "function": "FUN_0040cc9c",
+          "address": "0x0040cd21"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416099"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004162c0"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004164ca"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416515"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1d0",
+      "type": "double",
+      "value": 1.3,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004029a7"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e0a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1d8",
+      "type": "double",
+      "value": 1.5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028e2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b8d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040407e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1e0",
+      "type": "double",
+      "value": 0.03,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028d2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040301e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403647"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403876"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b7f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404070"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404702"
+        },
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2a6"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8f6"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004136f4"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x0041601d"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163f3"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1e8",
+      "type": "double",
+      "value": 2.5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040282a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1f0",
+      "type": "float",
+      "value": 222,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040281d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d1f8",
+      "type": "double",
+      "value": 0.072,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027f5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040421b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404355"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d200",
+      "type": "float",
+      "value": 2,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027de"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403ac8"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d204",
+      "type": "float",
+      "value": 10,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027d4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402817"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403680"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004036c8"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404286"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004042b0"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004042dc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404306"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040438d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004043c3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004043fb"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404431"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d208",
+      "type": "double",
+      "value": 0.032,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027b2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004041d9"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404330"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a753"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8ab"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d210",
+      "type": "double",
+      "value": 2,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040278f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040279b"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407dd8"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e12"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e4c"
+        },
+        {
+          "function": "FUN_00407ed2",
+          "address": "0x0040805d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d218",
+      "type": "double",
+      "value": 0.04,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402789"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040369c"
+        },
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2d1"
+        },
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a613"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a717"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413733"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163e9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d220",
+      "type": "double",
+      "value": 0.061,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x004026a9"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a98e"
+        },
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040aa57"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d228",
+      "type": "float",
+      "value": 120,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040268d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004026b5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402d2a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d230",
+      "type": "double",
+      "value": 0.074,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402685"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d238",
+      "type": "float",
+      "value": 65536,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402466"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004024a4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004024b9"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004024e8"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403097"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030ba"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030da"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030f7"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403117"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403137"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403157"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403173"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403190"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031b2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031ce"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031eb"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040320e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403226"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040323e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403256"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403274"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040328c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032a4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032bc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032dc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032f5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040330d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403325"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403343"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040335b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403373"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040338b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d23c",
+      "type": "float",
+      "value": 256,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040241e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402434"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413766"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d240",
+      "type": "double",
+      "value": 0.043,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402357"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d248",
+      "type": "double",
+      "value": 0.0123,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040234b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d250",
+      "type": "double",
+      "value": 0.05,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402325"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402806"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028c4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403fe1"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404012"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404234"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404365"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004047d9"
+        },
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a4d2"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416009"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x0041620b"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416436"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d258",
+      "type": "double",
+      "value": 65536,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040203d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402457"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402486"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004024c8"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004024f7"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404290"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004042c0"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004042e6"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404319"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040439a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004043d6"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404408"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404444"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b4cf"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b4dc"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b4eb"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b4f9"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b566"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b654"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b6ae"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b6be"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b6cd"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b6db"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b769"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b779"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b788"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b796"
+        },
+        {
+          "function": "FUN_0040d5dc",
+          "address": "0x0040d63c"
+        },
+        {
+          "function": "FUN_0040d86f",
+          "address": "0x0040d8cf"
+        },
+        {
+          "function": "FUN_0040db5c",
+          "address": "0x0040dbcc"
+        },
+        {
+          "function": "FUN_0040dfa4",
+          "address": "0x0040e014"
+        },
+        {
+          "function": "FUN_0040e251",
+          "address": "0x0040e2c8"
+        },
+        {
+          "function": "FUN_0040e251",
+          "address": "0x0040e460"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004137d4"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004137df"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x004138d0"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x004138db"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d260",
+      "type": "double",
+      "value": 6.28,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401ef5"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d268",
+      "type": "double",
+      "value": 0.06,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401ee8"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027c3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040287a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404208"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040433c"
+        },
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a4f9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d270",
+      "type": "float",
+      "value": 160,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401eb1"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040233b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004029bd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d274",
+      "type": "float",
+      "value": 60,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e56"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401eab"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d278",
+      "type": "double",
+      "value": 0.013,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e46"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f3b"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004161b9"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416330"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d280",
+      "type": "double",
+      "value": 256,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e34"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e72"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401ed3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027a1"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004027e4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402832"
+        },
+        {
+          "function": "FUN_00407991",
+          "address": "0x004079e8"
+        },
+        {
+          "function": "FUN_00407b06",
+          "address": "0x00407b71"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b94f"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b968"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b976"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b98d"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b99b"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b9a9"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba14"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba2d"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba3b"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba52"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba60"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040ba6e"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bd80"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bd99"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bda7"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bdbe"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bdcc"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040bdda"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be42"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be5b"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be69"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be80"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be8e"
+        },
+        {
+          "function": "FUN_0040bd06",
+          "address": "0x0040be9c"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf57"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf71"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf7f"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf9d"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bfae"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bfbc"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bfd8"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bfe6"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c0bf"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c0cd"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c0d9"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c101"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c113"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c121"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c1e9"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c1ff"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c20d"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c22c"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c23d"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c24b"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c267"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c275"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d288",
+      "type": "float",
+      "value": 255,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e1f"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c900"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x0041376c"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x0041386e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d28c",
+      "type": "float",
+      "value": 12,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e19"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403207"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040324f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403285"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040329d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032d3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040331e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403354"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040336c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403da6"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d290",
+      "type": "float",
+      "value": 5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e0d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040308d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030ab"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030cb"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004030f1"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403108"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403128"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040314e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403168"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403184"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031ac"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031c3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004031df"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d294",
+      "type": "float",
+      "value": 4,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e07"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402f92"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040321f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403238"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040326d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032b5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004032ee"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403306"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040333c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403384"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d298",
+      "type": "double",
+      "value": 0.14,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401df9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2a0",
+      "type": "double",
+      "value": 0.003,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401de5"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2a8",
+      "type": "double",
+      "value": 130,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401dc4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2b0",
+      "type": "double",
+      "value": 0.2,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401d5a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040289c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028dc"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2b8",
+      "type": "double",
+      "value": 0.3,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401d4b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402795"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028b4"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b57"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b6f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b87"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404048"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404060"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404078"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a903"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a939"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fe0"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415ff3"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416032"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x0041606e"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041636f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2c0",
+      "type": "float",
+      "value": 0,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401d13"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401f90"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040201a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402fa7"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004034ca"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403aa6"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403af3"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403ccc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403e58"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040401e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004047bc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004048ea"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040494e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004049b2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404a16"
+        },
+        {
+          "function": "FUN_0040bec7",
+          "address": "0x0040bf1d"
+        },
+        {
+          "function": "FUN_0040c01b",
+          "address": "0x0040c06b"
+        },
+        {
+          "function": "FUN_0040c14f",
+          "address": "0x0040c1a5"
+        },
+        {
+          "function": "FUN_0040c959",
+          "address": "0x0040c9bf"
+        },
+        {
+          "function": "FUN_0040d0f3",
+          "address": "0x0040d160"
+        },
+        {
+          "function": "FUN_0040d0f3",
+          "address": "0x0040d187"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004137c2"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x004138be"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2c4",
+      "type": "float",
+      "value": 260,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401ccb"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040255f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2c8",
+      "type": "float",
+      "value": 7,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401b40"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040299b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004029af"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402dfe"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e12"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2d0",
+      "type": "double",
+      "value": 0.1,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401b30"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402757"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402774"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035ed"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403c94"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403e4a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404134"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040414d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004041fc"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404248"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004047ec"
+        },
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2c7"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8b3"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8bf"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163d5"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041643e"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004164dc"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2d8",
+      "type": "double",
+      "value": 0.5,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401b22"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402aaf"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402ff6"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040300e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403026"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040384e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403866"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040387e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004046d6"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004046f2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040470e"
+        },
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404bdb"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fb3"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163db"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416444"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2e0",
+      "type": "float",
+      "value": 100,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a9b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e6c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402375"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004029e5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402fde"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004047f6"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2e8",
+      "type": "double",
+      "value": 0.02,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a81"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e83"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403006"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040385e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b67"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404058"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004046e6"
+        },
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a4ef"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a75d"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8c9"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a996"
+        },
+        {
+          "function": "FUN_0040c7f1",
+          "address": "0x0040c850"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f70"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416213"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041637a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2f0",
+      "type": "double",
+      "value": 0.0151,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a75"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402319"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2f8",
+      "type": "float",
+      "value": 220,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a65"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004042ba"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00404313"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004043d0"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040443e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d2fc",
+      "type": "float",
+      "value": 50,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a58"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a91"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402335"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040236f"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004047a2"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a87f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d300",
+      "type": "double",
+      "value": 0.01,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a43"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401e97"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401ecb"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402892"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402fee"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040358b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040383e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004038a2"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403b47"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040403b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004046c7"
+        },
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2bc"
+        },
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2db"
+        },
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a50a"
+        },
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a632"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a711"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a922"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a97c"
+        },
+        {
+          "function": "FUN_0040c7f1",
+          "address": "0x0040c83c"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f68"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004161fa"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416369"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d308",
+      "type": "double",
+      "value": 0.0251,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401a37"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d310",
+      "type": "double",
+      "value": 0.017,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401988"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004022cd"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c7a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d318",
+      "type": "double",
+      "value": 0.006,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040197a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004022bf"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004028ac"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c68"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035c5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403ae5"
+        },
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a654"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d320",
+      "type": "double",
+      "value": 0.018,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401960"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004022a5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c4e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d328",
+      "type": "double",
+      "value": 0.007,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040194e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402297"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c3c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040359b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d330",
+      "type": "float",
+      "value": 3,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040193e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040196a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040199c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401b3a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401d74"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401d8c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401f7e"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402287"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004022af"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004022d7"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c2c"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c58"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c84"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402e76"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040357b"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035b5"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x004035dd"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403de9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d338",
+      "type": "double",
+      "value": 0.009,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401934"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040227d"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c22"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00403571"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d340",
+      "type": "double",
+      "value": 0.008,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x00401919"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040226a"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x00402c08"
+        },
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040355c"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a7dd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d348",
+      "type": "float",
+      "value": 0.0010000000474974513,
+      "sites": [
+        {
+          "function": "FUN_00401170",
+          "address": "0x0040187a"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x0041608d"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004162b7"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004164c1"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041650c"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d350",
+      "type": "double",
+      "value": 255,
+      "sites": [
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404be1"
+        },
+        {
+          "function": "FUN_0040c780",
+          "address": "0x0040c7c1"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d358",
+      "type": "double",
+      "value": 0.024752475247524754,
+      "sites": [
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404bcd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d360",
+      "type": "float",
+      "value": 127,
+      "sites": [
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404bb8"
+        },
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404bc7"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040baf3"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040bc22"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040bce9"
+        },
+        {
+          "function": "FUN_0040c2a6",
+          "address": "0x0040c311"
+        },
+        {
+          "function": "FUN_0040c2a6",
+          "address": "0x0040c3ea"
+        },
+        {
+          "function": "FUN_0040c40c",
+          "address": "0x0040c477"
+        },
+        {
+          "function": "FUN_0040c40c",
+          "address": "0x0040c550"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d368",
+      "type": "double",
+      "value": 1.17,
+      "sites": [
+        {
+          "function": "FUN_00404b80",
+          "address": "0x00404b9d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d370",
+      "type": "double",
+      "value": 14984150.6640625,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404dc5"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d378",
+      "type": "double",
+      "value": -9232589.151892483,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404db4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d380",
+      "type": "double",
+      "value": -4702985.504357517,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404da1"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d388",
+      "type": "double",
+      "value": -1793119.9192190543,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d8e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d390",
+      "type": "double",
+      "value": 7544556.100040913,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d7b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d398",
+      "type": "double",
+      "value": -4702860.262276858,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d6c"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3a0",
+      "type": "double",
+      "value": -1793008.1040375829,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d59"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3a8",
+      "type": "double",
+      "value": -9232767.931649923,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d46"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3b0",
+      "type": "double",
+      "value": 12074352.21875,
+      "sites": [
+        {
+          "function": "FUN_00404d20",
+          "address": "0x00404d39"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3b8",
+      "type": "double",
+      "value": 16,
+      "sites": [
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f2f"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416388"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163a9"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163fd"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041641c"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3c0",
+      "type": "double",
+      "value": 56,
+      "sites": [
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f29"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3c8",
+      "type": "double",
+      "value": 3.141592653589793,
+      "sites": [
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f01"
+        },
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f19"
+        },
+        {
+          "function": "FUN_0040cc9c",
+          "address": "0x0040ccff"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3d0",
+      "type": "double",
+      "value": 0.02454369260617026,
+      "sites": [
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404efb"
+        },
+        {
+          "function": "FUN_00404ee0",
+          "address": "0x00404f13"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3d8",
+      "type": "double",
+      "value": 100,
+      "sites": [
+        {
+          "function": "FUN_00404f60",
+          "address": "0x00404fa0"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3e0",
+      "type": "double",
+      "value": 160,
+      "sites": [
+        {
+          "function": "FUN_00404f60",
+          "address": "0x00404f8f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d3e8",
+      "type": "double",
+      "value": 0.01227184630308513,
+      "sites": [
+        {
+          "function": "FUN_00404f60",
+          "address": "0x00404f83"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d400",
+      "type": "double",
+      "value": 0.015625,
+      "sites": [
+        {
+          "function": "FUN_004051f0",
+          "address": "0x00405229"
+        },
+        {
+          "function": "FUN_004051f0",
+          "address": "0x00405237"
+        },
+        {
+          "function": "FUN_004051f0",
+          "address": "0x00405245"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d408",
+      "type": "float",
+      "value": 0.0010000000474974513,
+      "sites": [
+        {
+          "function": "FUN_00407086",
+          "address": "0x004070ab"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d40c",
+      "type": "float",
+      "value": 1000,
+      "sites": [
+        {
+          "function": "FUN_00407086",
+          "address": "0x0040709f"
+        },
+        {
+          "function": "FUN_004075e6",
+          "address": "0x004076a8"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d410",
+      "type": "float",
+      "value": 0.4000000059604645,
+      "sites": [
+        {
+          "function": "FUN_00407086",
+          "address": "0x00407093"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d418",
+      "type": "double",
+      "value": 0.049087375,
+      "sites": [
+        {
+          "function": "FUN_00407991",
+          "address": "0x004079e0"
+        },
+        {
+          "function": "FUN_00407b06",
+          "address": "0x00407b69"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d420",
+      "type": "double",
+      "value": 64,
+      "sites": [
+        {
+          "function": "FUN_00407a1f",
+          "address": "0x00407a96"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d428",
+      "type": "float",
+      "value": 0.02454368770122528,
+      "sites": [
+        {
+          "function": "FUN_00407a1f",
+          "address": "0x00407a8e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d430",
+      "type": "double",
+      "value": 13.375,
+      "sites": [
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407dfb"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e30"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e6a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d438",
+      "type": "float",
+      "value": 0.0833333358168602,
+      "sites": [
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407df0"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e25"
+        },
+        {
+          "function": "FUN_00407dd5",
+          "address": "0x00407e5f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d440",
+      "type": "double",
+      "value": 8363,
+      "sites": [
+        {
+          "function": "FUN_00407ed2",
+          "address": "0x0040807a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d448",
+      "type": "float",
+      "value": 0.0013020833721384406,
+      "sites": [
+        {
+          "function": "FUN_00407ed2",
+          "address": "0x0040806f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d44c",
+      "type": "float",
+      "value": 4608,
+      "sites": [
+        {
+          "function": "FUN_00407ed2",
+          "address": "0x00408066"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d450",
+      "type": "float",
+      "value": 7.4214767664670944e-9,
+      "sites": [
+        {
+          "function": "FUN_00407ed2",
+          "address": "0x00407fb6"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d454",
+      "type": "float",
+      "value": 255,
+      "sites": [
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409bcf"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409bdd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d458",
+      "type": "float",
+      "value": 256,
+      "sites": [
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409bd5"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409be3"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d45c",
+      "type": "float",
+      "value": 0.003921568859368563,
+      "sites": [
+        {
+          "function": "FUN_0040974a",
+          "address": "0x004098ca"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x0040990c"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x0040995e"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409978"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409998"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x004099b8"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d460",
+      "type": "float",
+      "value": 0.00390625,
+      "sites": [
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409992"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x004099b2"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d464",
+      "type": "float",
+      "value": 4.656612873077393e-10,
+      "sites": [
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409a31"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409a54"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409a98"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409abd"
+        },
+        {
+          "function": "FUN_0040974a",
+          "address": "0x00409b88"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d46c",
+      "type": "float",
+      "value": 140,
+      "sites": [
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a357"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d470",
+      "type": "double",
+      "value": 0.0062,
+      "sites": [
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2ef"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d478",
+      "type": "double",
+      "value": 0.0041,
+      "sites": [
+        {
+          "function": "FUN_0040a298",
+          "address": "0x0040a2e6"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d480",
+      "type": "float",
+      "value": 200000,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a463"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d488",
+      "type": "double",
+      "value": 0.00145,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a404"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8ee"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d490",
+      "type": "double",
+      "value": 0.0612,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3fa"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8e4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d498",
+      "type": "double",
+      "value": 0.0458,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3e7"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8d1"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4a0",
+      "type": "double",
+      "value": 0.00241,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3df"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8c9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4a8",
+      "type": "double",
+      "value": 0.00132,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3ce"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8b8"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4b0",
+      "type": "double",
+      "value": 0.0347,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3b6"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c8a4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4b8",
+      "type": "double",
+      "value": 200,
+      "sites": [
+        {
+          "function": "FUN_0040a3a2",
+          "address": "0x0040a3a8"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a7e7"
+        },
+        {
+          "function": "FUN_0040c877",
+          "address": "0x0040c896"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4c0",
+      "type": "double",
+      "value": 0.051,
+      "sites": [
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a52f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4c8",
+      "type": "double",
+      "value": 0.042,
+      "sites": [
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a526"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4d0",
+      "type": "double",
+      "value": 0.031,
+      "sites": [
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a51b"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4d8",
+      "type": "double",
+      "value": 0.0061,
+      "sites": [
+        {
+          "function": "FUN_0040a4be",
+          "address": "0x0040a4ca"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4e0",
+      "type": "double",
+      "value": 0.022,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8d8"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4e8",
+      "type": "double",
+      "value": 0.07,
+      "sites": [
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a680"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a798"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fcc"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416260"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004163cd"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4f0",
+      "type": "double",
+      "value": 600,
+      "sites": [
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004137aa"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x004138ab"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d4f8",
+      "type": "double",
+      "value": 0.13,
+      "sites": [
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a668"
+        },
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a780"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d500",
+      "type": "double",
+      "value": 3,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f54"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004161de"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041634d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d508",
+      "type": "float",
+      "value": 700,
+      "sites": [
+        {
+          "function": "FUN_0040a5e7",
+          "address": "0x0040a61f"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d510",
+      "type": "double",
+      "value": 0.014,
+      "sites": [
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a7c4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d518",
+      "type": "double",
+      "value": 0.033,
+      "sites": [
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a7b1"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416068"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416395"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d520",
+      "type": "double",
+      "value": 0.0001,
+      "sites": [
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a7a9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d528",
+      "type": "float",
+      "value": 500,
+      "sites": [
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a729"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d530",
+      "type": "double",
+      "value": 0.006999999999999999,
+      "sites": [
+        {
+          "function": "FUN_0040a6e5",
+          "address": "0x0040a71d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d538",
+      "type": "double",
+      "value": 50,
+      "sites": [
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040aa86"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x004137a4"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x004138a5"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d540",
+      "type": "double",
+      "value": 0.012,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a984"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f4a"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x004161d4"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416343"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d548",
+      "type": "double",
+      "value": 0.052,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a916"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d550",
+      "type": "double",
+      "value": 0.091,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a90e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d558",
+      "type": "double",
+      "value": 0.071,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8ec"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d560",
+      "type": "double",
+      "value": 0.081,
+      "sites": [
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a8e0"
+        },
+        {
+          "function": "FUN_0040a84d",
+          "address": "0x0040a92c"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d568",
+      "type": "double",
+      "value": 340,
+      "sites": [
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040ab57"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d570",
+      "type": "float",
+      "value": 340,
+      "sites": [
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040aae4"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d578",
+      "type": "double",
+      "value": 0.073,
+      "sites": [
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040aa7e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d580",
+      "type": "double",
+      "value": 250,
+      "sites": [
+        {
+          "function": "FUN_0040aa4b",
+          "address": "0x0040aa72"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d588",
+      "type": "double",
+      "value": 0.83,
+      "sites": [
+        {
+          "function": "FUN_0040b148",
+          "address": "0x0040b1d2"
+        },
+        {
+          "function": "FUN_0040b148",
+          "address": "0x0040b214"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d590",
+      "type": "double",
+      "value": -100,
+      "sites": [
+        {
+          "function": "FUN_0040b364",
+          "address": "0x0040b3f9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d598",
+      "type": "double",
+      "value": 26,
+      "sites": [
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b929"
+        },
+        {
+          "function": "FUN_0040b44b",
+          "address": "0x0040b9ee"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5a0",
+      "type": "float",
+      "value": 254,
+      "sites": [
+        {
+          "function": "FUN_0040c6ee",
+          "address": "0x0040c751"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5a8",
+      "type": "double",
+      "value": 0.51,
+      "sites": [
+        {
+          "function": "FUN_0040c780",
+          "address": "0x0040c7bb"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5b0",
+      "type": "double",
+      "value": 127,
+      "sites": [
+        {
+          "function": "FUN_0040c7f1",
+          "address": "0x0040c865"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5b8",
+      "type": "double",
+      "value": 0.015,
+      "sites": [
+        {
+          "function": "FUN_0040c7f1",
+          "address": "0x0040c829"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5c0",
+      "type": "double",
+      "value": 1.03,
+      "sites": [
+        {
+          "function": "FUN_0040c959",
+          "address": "0x0040c9f2"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5c8",
+      "type": "float",
+      "value": 0.5,
+      "sites": [
+        {
+          "function": "FUN_0040cad8",
+          "address": "0x0040cb1a"
+        },
+        {
+          "function": "FUN_0040cde3",
+          "address": "0x0040ce39"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5cc",
+      "type": "float",
+      "value": 199,
+      "sites": [
+        {
+          "function": "FUN_0040d0f3",
+          "address": "0x0040d196"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5d0",
+      "type": "float",
+      "value": 319,
+      "sites": [
+        {
+          "function": "FUN_0040d0f3",
+          "address": "0x0040d170"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5d8",
+      "type": "double",
+      "value": 0,
+      "sites": [
+        {
+          "function": "FUN_0040d5dc",
+          "address": "0x0040d629"
+        },
+        {
+          "function": "FUN_0040d86f",
+          "address": "0x0040d8bc"
+        },
+        {
+          "function": "FUN_0040db5c",
+          "address": "0x0040dbb9"
+        },
+        {
+          "function": "FUN_0040dfa4",
+          "address": "0x0040e001"
+        },
+        {
+          "function": "FUN_0040e251",
+          "address": "0x0040e2b9"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5e0",
+      "type": "double",
+      "value": 244.46199258915124,
+      "sites": [
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413793"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x00413894"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5e8",
+      "type": "double",
+      "value": 1.2,
+      "sites": [
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413779"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x0041387b"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x004160a9"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416284"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416467"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5f0",
+      "type": "double",
+      "value": 10,
+      "sites": [
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413722"
+        },
+        {
+          "function": "FUN_004136e6",
+          "address": "0x00413753"
+        },
+        {
+          "function": "FUN_00413827",
+          "address": "0x00413862"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d5f8",
+      "type": "double",
+      "value": 20,
+      "sites": [
+        {
+          "function": "FUN_00413827",
+          "address": "0x00413848"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d600",
+      "type": "double",
+      "value": 196608,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x0041614b"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416168"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d608",
+      "type": "float",
+      "value": 0.20000000298023224,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416093"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d610",
+      "type": "double",
+      "value": 0.036,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416076"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d618",
+      "type": "double",
+      "value": 11,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415fa4"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415ffe"
+        },
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00416082"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d620",
+      "type": "double",
+      "value": 0.026,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f91"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416232"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x0041639d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d628",
+      "type": "double",
+      "value": 14,
+      "sites": [
+        {
+          "function": "FUN_00415f2d",
+          "address": "0x00415f7d"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d630",
+      "type": "double",
+      "value": 524288,
+      "sites": [
+        {
+          "function": "FUN_004161ab",
+          "address": "0x00416274"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x004164ea"
+        },
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416526"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d638",
+      "type": "double",
+      "value": 0.063,
+      "sites": [
+        {
+          "function": "FUN_004161ab",
+          "address": "0x0041622a"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d640",
+      "type": "double",
+      "value": 6,
+      "sites": [
+        {
+          "function": "FUN_004161ab",
+          "address": "0x0041621f"
+        },
+        {
+          "function": "FUN_004161ab",
+          "address": "0x0041623e"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d648",
+      "type": "double",
+      "value": 0.016,
+      "sites": [
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416410"
+        }
+      ]
+    },
+    {
+      "address": "0x0041d650",
+      "type": "double",
+      "value": 0.023,
+      "sites": [
+        {
+          "function": "FUN_00416322",
+          "address": "0x00416408"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,390 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+import { deflateSync, inflateSync } from 'node:zlib';
+import { fileURLToPath } from 'node:url';
+
+import { createZilogPack } from '../../web/js/pack.js';
+import { decodeGfxRgba, parseGfx } from '../../web/js/gfx.js';
+import { createNativeFont, drawNativeText } from '../../web/js/font.js';
+import { parseMob } from '../../web/js/mob.js';
+import {
+  advanceOpeningHorizontalBlur, blurHorizontalNative, blurVerticalNative,
+  openingBlurSpan, openingCamera, projectNative, rotateNative,
+} from '../../web/js/software-renderer.js';
+import {
+  applyMaskThresholdNative, simulcraExitThreshold, simulcraParticleAmount,
+  simulcraRevealThreshold, warpSimulcraMaskNative,
+} from '../../web/js/simulcra-renderer.js';
+import { createZilogSync, ZILOG_SECTIONS } from '../../web/js/sync.js';
+import { XmPlayer } from '../../web/js/shared/xm.js';
+
+const sabotage = process.env.ZILOG_FORMATS_SABOTAGE ?? '';
+const inflate = (bytes) => new Uint8Array(inflateSync(bytes));
+
+function le32(value) {
+  const bytes = Buffer.alloc(4);
+  bytes.writeUInt32LE(value);
+  return bytes;
+}
+
+function record(payload) {
+  const packed = deflateSync(payload);
+  return Buffer.concat([Buffer.from('zl'), le32(packed.length), le32(payload.length), packed]);
+}
+
+function oneEntryPack(name, payload) {
+  const assetRecord = record(payload);
+  const directory = Buffer.concat([
+    Buffer.from(`${name}\0`), le32(assetRecord.length), le32(0), Buffer.from([0]),
+  ]);
+  const bytes = Buffer.concat([
+    Buffer.from([0x6d, 0x66, 0x6a, 3, 0, 0]), record(directory), assetRecord,
+  ]);
+  if (sabotage === 'directory') {
+    // Break the first asset's marker. The normal assertions below must notice
+    // through the production parser rather than a test-only sentinel.
+    const directoryRecordBytes = 10 + bytes.readUInt32LE(8);
+    bytes[6 + directoryRecordBytes] = 0;
+  }
+  return bytes;
+}
+
+function gfx24(width, height, sourcePlanes, encoding) {
+  const payload = Uint8Array.from(sourcePlanes);
+  if ((encoding & 2) !== 0) {
+    let previous = 0;
+    for (let index = 0; index < payload.length; index += 1) {
+      const value = payload[index];
+      payload[index] = (value - previous) & 0xff;
+      previous = value;
+    }
+  }
+  if ((encoding & 4) === 0) {
+    const pixels = width * height;
+    const interleaved = payload.slice();
+    for (let pixel = 0; pixel < pixels; pixel += 1) {
+      for (let channel = 0; channel < 3; channel += 1) {
+        payload[pixel * 3 + channel] = interleaved[channel * pixels + pixel];
+      }
+    }
+  }
+  if (sabotage === 'gfx') payload[1] ^= 1;
+  return Buffer.concat([
+    Buffer.from('GFX:'), le32(width), le32(height),
+    Buffer.from([24, encoding]), le32(payload.length), le32(0), Buffer.from(payload),
+  ]);
+}
+
+function gfx8Sparse(width, height, values) {
+  const pieces = [];
+  let index = 0;
+  while (index < values.length) {
+    const zero = values[index] === 0;
+    let end = index + 1;
+    while (end < values.length && (values[end] === 0) === zero) end += 1;
+    const count = end - index;
+    pieces.push(le32(zero ? count : ((count | 0x80000000) >>> 0)));
+    if (!zero) pieces.push(Buffer.from(values.slice(index, end)));
+    index = end;
+  }
+  pieces.push(le32(0xffffffff));
+  const payload = Buffer.concat(pieces);
+  return Buffer.concat([
+    Buffer.from('GFX:'), le32(width), le32(height),
+    Buffer.from([8, 1]), le32(values.length), le32(0), payload,
+  ]);
+}
+
+function mob(points, faces, edges = []) {
+  const chunk = (id, values, width, floats = false) => {
+    const data = Buffer.alloc(values.length * 4);
+    values.forEach((value, index) => (floats
+      ? data.writeFloatLE(value, index * 4)
+      : data.writeUInt32LE(value, index * 4)));
+    return Buffer.concat([Buffer.from(id), le32(values.length / width), data]);
+  };
+  const body = Buffer.concat([
+    chunk('PNTS', points, 3, true), chunk('FACE', faces, 3),
+    ...(edges.length ? [chunk('EDGE', edges, 2)] : []),
+  ]);
+  return Buffer.concat([Buffer.from('MOB:'), le32(body.length), body]);
+}
+
+test('mfj directory addresses and inflates a named record', async () => {
+  const payload = Buffer.from('software pixels, not an exported stand-in');
+  const pack = await createZilogPack(oneEntryPack('fullpics/test.gfx', payload), { inflate });
+  assert.equal(pack.version, 3);
+  assert.deepEqual(pack.names, ['fullpics/test.gfx']);
+  assert.equal(pack.metadata('fullpics/test.gfx').unpackedBytes, payload.length);
+  const first = await pack.get('fullpics/test.gfx');
+  assert.deepEqual([...first], [...payload]);
+  assert.strictEqual(await pack.get('fullpics/test.gfx'), first, 'inflated record is cached');
+});
+
+test('24-bit GFX encoding 6 reverses global deltas and planar BGR', () => {
+  // Two 3-pixel rows in each of the native B, G and R planes.
+  const planes = [
+    10, 20, 5, 7, 7, 200,
+    1, 2, 3, 250, 4, 5,
+    90, 80, 70, 0, 128, 255,
+  ];
+  const gfx = decodeGfxRgba(gfx24(3, 2, planes, 6));
+  assert.equal(gfx.width, 3);
+  assert.equal(gfx.height, 2);
+  assert.deepEqual([...gfx.rgba], [
+    90, 1, 10, 255, 80, 2, 20, 255, 70, 3, 5, 255,
+    0, 250, 7, 255, 128, 4, 7, 255, 255, 5, 200, 255,
+  ]);
+});
+
+test('24-bit GFX encoding 0 reads direct interleaved BGR', () => {
+  const bytes = gfx24(1, 1, [12, 34, 56], 0);
+  assert.equal(parseGfx(bytes).encoding, 0);
+  assert.deepEqual([...decodeGfxRgba(bytes).rgba], [56, 34, 12, 255]);
+});
+
+test('8-bit GFX encoding 1 expands unaligned sparse runs', () => {
+  const gfx = decodeGfxRgba(gfx8Sparse(4, 2, [0, 0, 9, 8, 7, 0, 4, 0]));
+  assert.deepEqual([...gfx.rgba], [
+    0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9, 255, 8, 8, 8, 255,
+    7, 7, 7, 255, 0, 0, 0, 255, 4, 4, 4, 255, 0, 0, 0, 255,
+  ]);
+});
+
+test('native font cells retain their blank-column left bearing and screen blend', () => {
+  const atlas = decodeGfxRgba(gfx8Sparse(4, 1, [255, 0, 128, 0]));
+  const font = createNativeFont(atlas, 0x41, 2);
+  assert.deepEqual([...font.starts], [0, 1]);
+  assert.deepEqual([...font.widths], [1, 2]);
+  const frame = new Uint8ClampedArray(10 * 4);
+  for (let at = 3; at < frame.length; at += 4) frame[at] = 255;
+  assert.deepEqual(drawNativeText(frame, 10, 1, font, 'AB A', 0, 0), {
+    x: 9, y: 0, glyphsDrawn: 3,
+  });
+  assert.deepEqual([...frame.filter((_, at) => at % 4 === 0)],
+    [255, 0, 128, 0, 0, 0, 0, 0, 255, 0]);
+});
+
+test('native mask threshold retains its 31-level dark feather', () => {
+  const frame = new Uint8ClampedArray([
+    100, 200, 50, 255,
+    100, 200, 50, 255,
+    100, 200, 50, 255,
+    100, 200, 50, 255,
+  ]);
+  const mask = new Uint8ClampedArray([
+    10, 10, 10, 255,
+    11, 11, 11, 255,
+    41, 41, 41, 255,
+    42, 42, 42, 255,
+  ]);
+  applyMaskThresholdNative(frame, mask, 10);
+  assert.deepEqual([...frame], [
+    100, 200, 50, 255,
+    96, 192, 48, 255,
+    2, 5, 1, 255,
+    0, 0, 0, 255,
+  ]);
+  assert.equal(simulcraExitThreshold(787), 270);
+  assert.equal(simulcraExitThreshold(848), -26);
+  assert.equal(simulcraRevealThreshold(303), -32);
+  assert.equal(simulcraRevealThreshold(848), 1492);
+  assert.equal(simulcraParticleAmount(303), 0);
+  assert.equal(simulcraParticleAmount(424), 9.66);
+  assert.equal(simulcraParticleAmount(545), 9.66);
+  assert.equal(simulcraParticleAmount(575), 9.66);
+  assert.ok(simulcraParticleAmount(576) < 9.66);
+  assert.equal(simulcraParticleAmount(787), 0);
+});
+
+// EVIDENCE-TEST: zilog.section02.warp-raster [PROVEN]
+test('Zilog 41x26x3 warp preserves native fixed-point inversion branches', () => {
+  const components = 3;
+  const columns = 41;
+  const rows = 26;
+  const grid = new Int32Array(columns * rows * components);
+  const vertex = (x, y) => (y * columns + x) * components;
+  const setVertex = (x, y, u, v, z) => {
+    const at = vertex(x, y);
+    grid[at] = u;
+    grid[at + 1] = v;
+    grid[at + 2] = z;
+  };
+  setVertex(0, 0, 0, 0, 0);
+  setVertex(1, 0, 8 << 16, 0, 0);
+  setVertex(0, 1, 0, 8 << 16, 0);
+  setVertex(1, 1, 8 << 16, 8 << 16, 0);
+  const texture = new Uint8Array(256 * 256);
+  for (let y = 0; y < 256; y += 1) {
+    for (let x = 0; x < 256; x += 1) texture[y * 256 + x] = (x + y * 3) & 0xff;
+  }
+  const inverted = warpSimulcraMaskNative(grid, texture);
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 0; x < 8; x += 1) {
+      assert.equal(inverted[y * 320 + x], 255 - texture[y * 256 + x], `${x},${y}`);
+    }
+  }
+
+  texture.fill(37);
+  const full = new Int32Array(columns * rows * components);
+  const mixed = new Int32Array(columns * rows * components);
+  for (let at = 2; at < full.length; at += components) {
+    full[at] = 0xff << 16;
+    mixed[at] = 0x80 << 16;
+  }
+  const zeroed = warpSimulcraMaskNative(full, texture);
+  assert.deepEqual([zeroed[0], zeroed[319], zeroed.at(-1)], [0, 0, 0]);
+  const attenuated = warpSimulcraMaskNative(mixed, texture);
+  const expectedMixed = Math.trunc((255 - 128) * (255 - 37) / 256);
+  assert.deepEqual([attenuated[0], attenuated[319], attenuated.at(-1)],
+    [expectedMixed, expectedMixed, expectedMixed]);
+  assert.throws(() => warpSimulcraMaskNative(new Int32Array(41 * 26 * 2), texture),
+    /41x26 \(u,v,z\) triples/);
+});
+
+test('sync tables use the executable order*100+row addressing', () => {
+  const cues = new Uint8Array(6400);
+  const steps = new Uint8Array(6400);
+  cues[18 * 100 + 80] = 17;
+  steps[18 * 100 + 80] = 2;
+  const sync = createZilogSync(cues, steps);
+  assert.deepEqual(sync.lookup(18, 80), {
+    order: 18, row: 80, effectRow: 1232, tableOffset: 1880, cue: 17, frameStep: 2,
+  });
+  assert.equal(sync.sectionAt(50).id, 'section-10');
+  assert.deepEqual(ZILOG_SECTIONS.map(({ startOrder, endOrder }) => [startOrder, endOrder]), [
+    [0, 5], [5, 14], [14, 19], [19, 23], [23, 27],
+    [27, 31], [31, 35], [35, 41], [41, 49], [49, 51], [51, 60],
+  ]);
+});
+
+test('MOB chunks decode points, triangular faces and edges', () => {
+  const mesh = parseMob(mob(
+    [-1, 0, 2, 1, 0, 2, 0, 3, -4],
+    [0, 1, 2],
+    [0, 1, 1, 2, 2, 0],
+  ));
+  assert.deepEqual([mesh.pointCount, mesh.faceCount, mesh.edgeCount], [3, 1, 3]);
+  assert.deepEqual([...mesh.points], [-1, 0, 2, 1, 0, 2, 0, 3, -4]);
+  assert.deepEqual(mesh.bounds, { minimum: [-1, 0, -4], maximum: [1, 3, 2] });
+  assert.deepEqual([...mesh.edgeFaces], [0, 0, 0, 0, 0, 0]);
+});
+
+test('byte-confirmed opening projection, camera, and blur-span formulas', () => {
+  const projected = projectNative(new Float32Array([140, 0, 0]));
+  assert.ok(Math.abs(projected[0] - 181.53846740722656) < 1e-5);
+  assert.equal(projected[1], 100);
+  assert.ok(Math.abs(projected[2] - 1 / 6.5) < 1e-7);
+  assert.deepEqual(openingCamera(0), {
+    angleXY: Math.fround(Math.sin(1) * 3),
+    angleXZ: Math.fround(Math.sin(1) * 3),
+    angleYZ: Math.fround(Math.sin(1) * 3),
+    centerX: 220,
+    centerY: 390,
+  });
+  assert.equal(openingBlurSpan(160), 6);
+});
+
+// EVIDENCE-TEST: zilog.section01.pipeline [PROVEN]
+test('Zilog Section 01 matches extracted clock, transform, and blur-state micro-oracles', () => {
+  const evidence = JSON.parse(readFileSync(fileURLToPath(
+    new URL('../re/section01-pipeline-evidence.json', import.meta.url),
+  )));
+  for (const oracle of evidence.oracles.camera) {
+    const actual = openingCamera(oracle.effectRow, oracle.localRow, oracle.globalRow);
+    assert.deepEqual(
+      [actual.angleXY, actual.angleXZ, actual.angleYZ], oracle.angles,
+    );
+    assert.deepEqual([actual.centerX, actual.centerY], oracle.center);
+  }
+  for (const oracle of evidence.oracles.rotation) {
+    assert.deepEqual(
+      [...rotateNative(new Float32Array(oracle.point), ...oracle.angles)],
+      oracle.output,
+    );
+  }
+  for (const oracle of evidence.oracles.horizontalSpan) {
+    assert.deepEqual(
+      advanceOpeningHorizontalBlur(oracle.previous, oracle.cue, oracle.frameStep),
+      { span: oracle.next, apply: oracle.apply },
+    );
+  }
+});
+
+// EVIDENCE-TEST: zilog.section01.box-filter [PROVEN]
+test('Zilog box filters preserve the native zero-padded integer kernel', () => {
+  assert.deepEqual([...blurVerticalNative(new Uint8ClampedArray([
+    30, 60, 90, 255,
+    60, 90, 120, 255,
+    90, 120, 150, 255,
+  ]), 1, 3, 3)], [
+    30, 50, 70, 255,
+    60, 90, 120, 255,
+    50, 70, 90, 255,
+  ]);
+  assert.deepEqual([...blurHorizontalNative(new Uint8ClampedArray([
+    30, 60, 90, 255,
+    60, 90, 120, 255,
+    90, 120, 150, 255,
+  ]), 3, 1, 3)], [
+    30, 50, 70, 255,
+    60, 90, 120, 255,
+    50, 70, 90, 255,
+  ]);
+});
+
+const realPackPath = fileURLToPath(new URL('../src/win32/data.dat', import.meta.url));
+test('pinned Win32 pack retains its recovered directory and title frame',
+  { skip: !existsSync(realPackPath) }, async () => {
+    const pack = await createZilogPack(readFileSync(realPackPath), { inflate });
+    assert.equal(pack.version, 3);
+    assert.equal(pack.names.length, 65);
+    assert.equal(pack.names[0], 'other/synchros');
+    assert.equal(pack.names.at(-1), 'music/ana.xm');
+    const gfxNames = pack.names.filter((name) => name.endsWith('.gfx'));
+    assert.equal(gfxNames.length, 49);
+    for (const name of gfxNames) {
+      const decoded = decodeGfxRgba(await pack.get(name));
+      assert.equal(decoded.rgba.length, decoded.width * decoded.height * 4, name);
+    }
+    const mobNames = pack.names.filter((name) => name.endsWith('.mob'));
+    assert.equal(mobNames.length, 12);
+    const meshes = new Map();
+    for (const name of mobNames) meshes.set(name, parseMob(await pack.get(name)));
+    assert.deepEqual(
+      [meshes.get('3d/3b_2.mob').pointCount, meshes.get('3d/3b_2.mob').faceCount,
+        meshes.get('3d/3b_2.mob').edgeCount],
+      [2002, 4060, 6081],
+    );
+    assert.deepEqual(
+      [meshes.get('3d/cones3.mob').pointCount, meshes.get('3d/cones3.mob').faceCount,
+        meshes.get('3d/cones3.mob').edgeCount],
+      [909, 1800, 0],
+    );
+    const openingFont = createNativeFont(decodeGfxRgba(await pack.get('fonts/cupertin.gfx')));
+    assert.deepEqual(
+      [openingFont.atlasWidth, openingFont.height, openingFont.glyphCount],
+      [1128, 23, 94],
+    );
+    assert.deepEqual([...openingFont.starts.slice(0, 6)], [0, 4, 13, 28, 39, 58]);
+    assert.deepEqual([...openingFont.widths.slice(0, 6)], [4, 9, 15, 11, 19, 18]);
+    const module = new XmPlayer(await pack.get('music/ana.xm'), 48000);
+    assert.equal(module.title, '73 millions seconds');
+    assert.equal(module.songLength, 60);
+    assert.equal(module.channels, 28);
+    assert.equal(module.defaultSpeed, 3);
+    assert.equal(module.defaultBpm, 139);
+    assert.equal(module.patterns[module.order[18]].rows, 96);
+    const sync = createZilogSync(
+      await pack.get('other/synchros'), await pack.get('other/nbvbls'),
+    );
+    assert.deepEqual(sync.lookup(18, 81), {
+      order: 18, row: 81, effectRow: 1233, tableOffset: 1881, cue: 1, frameStep: 2,
+    });
+    const title = decodeGfxRgba(await pack.get('fullpics/simulcra.gfx'));
+    assert.deepEqual([title.width, title.height, title.depth, title.encoding], [320, 200, 24, 6]);
+    assert.equal(createHash('sha256').update(title.rgba).digest('hex'),
+      'b2243b5e066023490f249fa7beb112d0810405b4a4948c0657d8290f2639f7f0');
+  });

@@ -1,0 +1,92 @@
+# Zilog recovery and Canvas adoption matrix
+
+This file answers two different questions without conflating them:
+
+1. **Recovered?** Has the behavior been derived from the Win32 instruction
+   stream and recorded with addresses in `PIPELINE.md` or `FORMULAS.md`?
+2. **Adopted?** Does the JavaScript execute that recovered behavior without a
+   known semantic substitution?
+
+`byte-confirmed` never means “the current Canvas picture looks plausible”.
+`provisional` never supplies evidence for the recovery ledger. Reference-video
+comparison may later add capture confirmation, but the capture is not yet
+audio-aligned and therefore supplies no formula claims today.
+
+## Whole-show pipeline
+
+| Area | Recovered state | Canvas state |
+|---|---|---|
+| Initialization, assets, two 320×200 framebuffers, scratch allocations | byte-confirmed | asset loading adopted; native memory aliasing represented only where needed |
+| Clock inputs and all eleven section boundaries | byte-confirmed | order/row, effect-row, sync-index and continuous XM clock adopted |
+| Root pass order for sections 01–11 | byte-confirmed | section 01 is adopted; section 02 remains a provisional diagnostic; sections 03–11 are unimplemented |
+| Internal formulas for every root/callee | incomplete by explicit debt | no unresolved routine may be promoted as native |
+| Audio-aligned reference landmarks | unresolved | no matched-frame correctness claim |
+
+The exact eleven-section schedule and pass ordering live in `PIPELINE.md`.
+The exact recovered expressions live in `FORMULAS.md`; its final debt table is
+the authoritative list of formulas still missing.
+
+## Section 01
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| Three root clocks, angle drivers, rise/slide, camera centers | S1-01–S1-07 | adopted with separate `T`, `G`, and `E` inputs and micro-oracles |
+| Mesh transform | S1-14 | adopted from the complete `FUN_0040ab71` expression; conventional Euler approximation removed |
+| Projection | S1-08 | adopted and formula-tested |
+| Visible-point limit | S1-09 | adopted |
+| Mode-5 silhouette and mode-9 points | S1-15–S1-17 | adopted, including `_ftol`, zero crossing, fixed-point scaling, packed-colour inversion, and native blends |
+| Cue-1 text placement and blitter | S1-18 | adopted and formula-tested |
+| Vertical/horizontal box-filter formula | S1-10–S1-12 | adopted and formula-tested |
+| Framebuffer routing and persistent horizontal span | S1-11–S1-13 | adopted; live state retains the span on other cue values |
+
+The complete Section 01 frame pipeline is adopted. Capture comparison remains
+a secondary review signal, not proof of the implementation formulas.
+
+## Section 02
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| Reveal/particle/z/exit transitions | S2-01–S2-07 | threshold helpers adopted; complete root state sequencing remains diagnostic |
+| Reveal threshold blend | S2-12 | adopted and formula-tested |
+| 41×26×3 reveal grid | S2-G1 | **not adopted**; the diagnostic now emits triples with generator-owned zero z, but its u/v translation still lacks an original-output oracle for the x87/f32 boundaries |
+| 40×25-cell fixed-point warp | S2-W | adopted as an isolated helper, including int32 wrap, z interpolation and all three inversion branches; the diagnostic still feeds provisional G1 u/v values, so this does not adopt the reveal frame |
+| Particle root driver | S2-P | **not adopted**; current code has an erroneous extra time factor and uses a different sprite rasterizer |
+| Point-sprite fully-contained core | S2-P | recovered; not adopted — the Canvas diagnostic still uses a different sprite rasterizer |
+| Point-sprite clipped path | S2-PC | recovered in full (4 clip branches, 7 self-modified slots, 106 pinned sites); unimplemented |
+| 41×26×3 inversion grid | S2-G2 | recovered; unimplemented |
+| Order > 9 warped framebuffer inversion | S2-05, S2-06, S2-08–S2-11 | recovered; completely absent from the Canvas diagnostic |
+| `mask5.gfx` exit threshold | S2-07, S2-12 | adopted |
+
+Consequently, no complete Section 02 frame is adopted or reference-correct.
+
+## Sections 03–11
+
+Their root call order, branches, assets and presentation points are mapped in
+`PIPELINE.md`. Their unresolved internal geometry, grids, callee-local buffer
+semantics and raster primitives remain explicit adoption blockers. They have
+no Canvas effect implementation.
+
+## Verification contract
+
+- `extract-pipeline-evidence.mjs --check` verifies that pinned call sites,
+  function bodies, x87 sites, constants and the `_ftol` import still match the
+  executable/disassembly inputs.
+- `extract-section02-warp-evidence.mjs --check` verifies the executable-derived
+  41×26×3 layout, fixed-point recurrences, inversion branches, lookup formula
+  and Section 02 A/B routing used by the adopted warp helper.
+- `extract-section02-sprite-clip-evidence.mjs --check` verifies the clipped
+  point-sprite contract: the four asymmetric rejection tests, the four
+  clipped-edge recurrences and their point-table biases, the post-clip column
+  floor and row clamp, the seven self-modified operand slots, and the four
+  inert sites. It pins recovery only — nothing in the Canvas executes it yet.
+- `formats.test.mjs` tests recovered container, image, font, sync, threshold,
+  projection and box-filter behavior.
+- `shell-boot.mjs` is a browser/asset/XM smoke test. It exercises provisional
+  visual diagnostics but deliberately makes no pixel-correctness assertion
+  about them.
+- The SHA-256 assertion for decoded `simulcra.gfx` is an asset-decoder oracle,
+  not an effect-frame oracle.
+
+No provisional visual frame hash belongs in a correctness gate. A visual
+behavior moves to `adopted` only after its complete formula/raster dependency
+chain has evidence and focused tests.

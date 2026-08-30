@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zilog — Sunflower</title>
+<meta name="description" content="An in-progress JavaScript canvas restoration of Zilog by Sunflower.">
+<link rel="icon" href="data:,">
+<style>
+  :root { color-scheme: dark; --ink: #eef7f3; --dim: #92aaa6; --cyan: #84d8de; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #020303; }
+  body {
+    overflow: hidden; color: var(--ink);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  #screen {
+    position: fixed; inset: 0; margin: auto;
+    width: min(100vw, 133.334vh); height: min(75vw, 100vh);
+    image-rendering: pixelated;
+    opacity: .72; filter: brightness(.56) saturate(.72);
+    transition: opacity .45s ease, filter .45s ease;
+  }
+  body.viewing #screen { opacity: 1; filter: none; }
+  #launch {
+    position: fixed; inset: 0; z-index: 2;
+    display: grid; place-content: end center; justify-items: center;
+    padding: 9vh 24px; text-align: center;
+    background: linear-gradient(180deg, rgba(0,0,0,.08) 25%, rgba(0,0,0,.88) 100%);
+    transition: opacity .45s ease;
+  }
+  body.viewing #launch { opacity: 0; pointer-events: none; }
+  html.headless #launch, html.headless #status { display: none; }
+  html.headless #screen { opacity: 1; filter: none; transition: none; }
+  h1 { margin: 0; font-size: clamp(46px, 10vw, 104px); line-height: .9; letter-spacing: .18em; font-weight: 500; }
+  .by { color: var(--cyan); margin: 12px 0 4px; font-size: 17px; letter-spacing: .12em; }
+  .note { color: var(--dim); max-width: 55ch; text-wrap: balance; }
+  button {
+    margin-top: 22px; padding: 10px 25px; color: var(--ink); background: rgba(0,0,0,.25);
+    border: 1px solid #60736f; border-radius: 2px; cursor: pointer; font: inherit;
+    letter-spacing: .12em; text-transform: uppercase;
+  }
+  button:hover { color: var(--cyan); border-color: var(--cyan); }
+  button:disabled { opacity: .45; cursor: default; }
+  #status {
+    position: fixed; z-index: 3; left: 0; right: 0; bottom: 3.5%;
+    color: rgba(238,247,243,.66); text-align: center; pointer-events: none;
+    text-shadow: 0 1px 2px #000; letter-spacing: .04em;
+  }
+  body:not(.viewing) #status { display: none; }
+  .keys { margin-top: 13px; color: var(--dim); font-size: 11px; }
+  kbd { color: var(--ink); font: inherit; }
+</style>
+</head>
+<body>
+<canvas id="screen" width="320" height="200"></canvas>
+<main id="launch">
+  <h1>Zilog</h1>
+  <div class="by">Sunflower</div>
+  <p class="note">software-rendered demo · 2nd at Gravity 4, 1999<br>original pixels, tracker soundtrack and sync data</p>
+  <button id="start" disabled>loading original pack…</button>
+  <div class="keys"><kbd>←</kbd>/<kbd>→</kbd> inspect all 49 recovered GFX records · <kbd>esc</kbd> return</div>
+</main>
+<div id="status"></div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

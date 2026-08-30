@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "functions": [
+    {
+      "name": "FUN_00401170",
+      "range": [
+        "0x00401170",
+        "0x00404a7c"
+      ],
+      "sha256": "66e72b4fb56984216fb9e52861938b250d6f820cd9f620b715728061c2933a96"
+    },
+    {
+      "name": "FUN_00404cc0",
+      "range": [
+        "0x00404cc0",
+        "0x00404d20"
+      ],
+      "sha256": "71ca23debeb8a017283332b8a4371328ebd77182898664fbf8ffbdc69844b657"
+    },
+    {
+      "name": "FUN_00412cba",
+      "range": [
+        "0x00412cba",
+        "0x00413096"
+      ],
+      "sha256": "c7b491277c1ae18693c8a7dbce2b4db96e3597d22e79d21ad1e7010d6ee9cb58"
+    }
+  ],
+  "facts": {
+    "grid": {
+      "vertexColumns": 41,
+      "vertexRows": 26,
+      "components": [
+        "u",
+        "v",
+        "z"
+      ],
+      "componentType": "signed-int32",
+      "vertexStrideBytes": 12,
+      "sites": [
+        "0x00412cda",
+        "0x00412ce4",
+        "0x00412f35"
+      ]
+    },
+    "raster": {
+      "cellColumns": 40,
+      "cellRows": 25,
+      "cellWidthPixels": 8,
+      "cellHeightPixels": 8,
+      "outputWidth": 320,
+      "outputHeight": 200,
+      "destinationAdvanceBytes": {
+        "cell": 8,
+        "rowTail": 2240
+      },
+      "sites": [
+        "0x00412f3c",
+        "0x00412f56"
+      ]
+    },
+    "interpolation": {
+      "uvStep": "i32(i32(b-a)<<8)>>11",
+      "zStep": "i32(b-a)>>3",
+      "rowCurveStep": "i32(bottomStep-topStep)>>3",
+      "sampleByte": "(component>>>16)&255",
+      "sites": [
+        "0x00412d05",
+        "0x00412d08",
+        "0x00412d0b",
+        "0x00412d0e",
+        "0x00412d11",
+        "0x00412ddc",
+        "0x00412ddf",
+        "0x00412de2",
+        "0x00412e30",
+        "0x00412e36",
+        "0x00412e0a"
+      ]
+    },
+    "branches": {
+      "allZeroZ": "255-sourceByte",
+      "allFullZ": 0,
+      "mixedZ": "floor((255-zByte)*(255-sourceByte)/256)",
+      "sites": [
+        "0x00412e50",
+        "0x00412e59",
+        "0x00412f8c",
+        "0x00413044"
+      ]
+    },
+    "lookup": {
+      "address": "0x0041f1ac",
+      "formula": "floor((255-a)*(255-b)/256)",
+      "sites": [
+        "0x00412df7",
+        "0x00412e8f",
+        "0x00404cc6",
+        "0x00404ccb",
+        "0x00404cdc",
+        "0x00404cdf",
+        "0x00404cfc"
+      ]
+    },
+    "rootRouting": {
+      "reveal": "G1 -> warp(texture,grid,B) -> threshold(A,B) -> A",
+      "inversion": "G2 -> optional z write -> warp(texture,grid,B) -> invert(A,B) -> A",
+      "presentation": "A",
+      "sites": [
+        "0x00401ce0",
+        "0x00401cec",
+        "0x00401d05",
+        "0x0040200f",
+        "0x0040205e",
+        "0x0040206a",
+        "0x004020d3"
+      ]
+    }
+  }
+}

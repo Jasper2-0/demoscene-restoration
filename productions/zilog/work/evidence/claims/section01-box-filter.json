@@ -1,0 +1,78 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section01.box-filter",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Zilog's vertical and horizontal framebuffer passes use the same zero-padded integer box kernel.",
+    "details": "For positive integer span n, before=floor(n/2) and after=n-before. Each output RGB channel is trunc(sum of in-bounds samples from i-before through i+after-1 divided by n); missing edge samples are therefore zero while the divisor remains n. Alpha is presentation-only in the RGBA port."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "disassembly",
+      "path": "productions/zilog/work/re/disasm.asm",
+      "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+      "anchors": [
+        "FUN_004117dc 0x004117dc-0x00411827 kernel arithmetic",
+        "FUN_00411851 0x00411851-0x004119d5 horizontal traversal",
+        "FUN_004119d5 0x004119d5-0x00411b87 vertical traversal"
+      ]
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/pipeline-evidence.json",
+      "sha256": "a4bdf1b4e4876407dfb4ccc2fc86a43c19588f411159c8b94121ce34bf815d58",
+      "anchors": [
+        "selectedVisualFunctions FUN_004117dc body SHA-256 e6edfbae549b61a9afe55e98fd296db1c4ab539e59e6718fd6563adb302ec0b6",
+        "selectedVisualFunctions FUN_00411851 body SHA-256 dcb21edc579dc9c00711f9caf99e6c506341823fc7e2d391daa6da65af19ea0c",
+        "selectedVisualFunctions FUN_004119d5 body SHA-256 37decf34b4c42140aef04be05978e2b8b0316ea72ff2bb1020c5f60786bd26fc"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-pipeline-evidence.mjs",
+        "sha256": "7d6f313ea5a3b4fa70e98accdba285bedc86fcf6a490dcd831c58c46b2da6d34",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-pipeline-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "f4835f558efaceac41cde347ae474e4a5a241a42631063c330113d0b10b57ab1",
+      "anchors": [
+        "S1-12 exact box-filter kernel"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "blurVerticalNative",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "blurHorizontalNative",
+      "mode": "authentic",
+      "sha256": "85c5315475460ac16c951ffd4ae5137b8653ec3a029273fd857bfb9b6808bcfe"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "Zilog box filters preserve the native zero-padded integer kernel",
+      "kind": "unit",
+      "sha256": "60be683ce96c83a902e32a94ad4c4e441265c5575f58cd63ce3d8a95d5471626"
+    }
+  ]
+}
