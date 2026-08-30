@@ -1,0 +1,161 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "dispatch": [
+      "0x0040b44b",
+      "0x0040b8f5"
+    ]
+  },
+  "callSiteCount": 18,
+  "callSites": [
+    "0x00401ab7",
+    "0x00401ae8",
+    "0x0040244e",
+    "0x0040292d",
+    "0x00402956",
+    "0x00402ccb",
+    "0x00402ce9",
+    "0x0040306d",
+    "0x004036ec",
+    "0x00403710",
+    "0x004038fc",
+    "0x00403c04",
+    "0x00403e2d",
+    "0x004040cf",
+    "0x00404760",
+    "0x00404790",
+    "0x00404850",
+    "0x004048a0"
+  ],
+  "modeValueCount": 9,
+  "distinctBodyCount": 8,
+  "note": "Several VALUES share one BODY: counting values overstates the remaining work. Modes 5 and 9 are already recovered and gated by section01-fidelity, so the dispatcher has two known-good paths to validate against.",
+  "modes": [
+    {
+      "value": 5,
+      "test": "0x0040b45a",
+      "branch": "JNZ",
+      "body": "0x0040b463"
+    },
+    {
+      "value": 6,
+      "test": "0x0040b529",
+      "branch": "JNZ",
+      "body": "0x0040b532"
+    },
+    {
+      "value": 7,
+      "test": "0x0040b674",
+      "branch": "JNZ",
+      "body": "0x0040b67d"
+    },
+    {
+      "value": 8,
+      "test": "0x0040b6fd",
+      "branch": "JNZ",
+      "body": "0x0040b706"
+    },
+    {
+      "value": 1,
+      "test": "0x0040b7c5",
+      "branch": "JZ",
+      "body": "0x0040bbd9"
+    },
+    {
+      "value": 2,
+      "test": "0x0040b7ce",
+      "branch": "JZ",
+      "body": "0x0040ba99"
+    },
+    {
+      "value": 3,
+      "test": "0x0040b7d7",
+      "branch": "JZ",
+      "body": "0x0040ba99"
+    },
+    {
+      "value": 4,
+      "test": "0x0040b7e0",
+      "branch": "JNZ",
+      "body": "0x0040b7e9"
+    },
+    {
+      "value": 9,
+      "test": "0x0040b8df",
+      "branch": "JNZ",
+      "body": "0x0040b8e8"
+    }
+  ],
+  "bodies": [
+    {
+      "body": "0x0040b463",
+      "values": [
+        5
+      ],
+      "recovered": [
+        "S1-15 silhouette (section 01)"
+      ]
+    },
+    {
+      "body": "0x0040b532",
+      "values": [
+        6
+      ],
+      "recovered": []
+    },
+    {
+      "body": "0x0040b67d",
+      "values": [
+        7
+      ],
+      "recovered": []
+    },
+    {
+      "body": "0x0040b706",
+      "values": [
+        8
+      ],
+      "recovered": []
+    },
+    {
+      "body": "0x0040b7e9",
+      "values": [
+        4
+      ],
+      "recovered": []
+    },
+    {
+      "body": "0x0040b8e8",
+      "values": [
+        9
+      ],
+      "recovered": [
+        "S1-16 point reveal (section 01)"
+      ]
+    },
+    {
+      "body": "0x0040ba99",
+      "values": [
+        2,
+        3
+      ],
+      "recovered": []
+    },
+    {
+      "body": "0x0040bbd9",
+      "values": [
+        1
+      ],
+      "recovered": []
+    }
+  ]
+}

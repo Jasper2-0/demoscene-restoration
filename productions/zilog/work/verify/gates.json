@@ -85,6 +85,22 @@
       "timeoutMs": 30000
     },
     {
+      "name": "render-modes",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-render-modes.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_RENDER_MODES_SABOTAGE": [
+          "target",
+          "merge",
+          "drop"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "pack-and-gfx-formats",
       "cmd": [
         "node",
