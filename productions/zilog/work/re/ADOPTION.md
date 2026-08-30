@@ -167,13 +167,32 @@ is exactly zero, and the port's absolute value is right there.
 single `animationRow` that feeds both the G-role thresholds (S2-01…S2-07) and
 the T-role particle time (S2-P's `130*T`, `0.013*T`).
 
-This is invisible in Section 01, where the base is still zero, and wrong from
-Section 02 onward by the whole accumulated show time. It must be fixed before
-S2-P or S2-PC are adopted, because both consume `T`.
+**Measured, the defect is much narrower than that reading suggested.**
+`section02-probe.mjs` renders every Section 02 golden frame twice — once fed `G`,
+once fed the `T` the oracle recorded — and compares against the original:
+
+| clock fed to the port | median identical | median r |
+|---|---:|---:|
+| **G (absolute)** | **64.90 %** | **0.9707** |
+| T (section-local) | 0.04 % | 0.0000 |
+
+So the port is already feeding the **right** clock for the effects that dominate
+the picture. S2-01…S2-07 map `clampMap(G, 303, 848, …)` on an absolute scale, and
+a section-local `T` puts them out of range and collapses the frame entirely. An
+earlier revision of this file claimed Section 02 was "wrong from Section 02
+onward by the whole accumulated show time"; that was inferred from reading and
+the instrument refuted it.
+
+What survives is the narrow claim: the conflation is wrong **only for the T-role
+consumer, S2-P**, which is unadopted anyway. It must be separated before S2-P or
+S2-PC land, and not before.
+
+**Section 02 baseline: 64.90 % identical, r 0.9707** with the provisional
+renderer — the number the S2 adoptions have to improve on.
 
 | Behavior | Recovery evidence | Canvas status |
 |---|---|---|
-| Section-local clock `T = G - sectionBase` | G-05, gated by `clock-sites` | **not implemented**; the port passes `G` for both roles |
+| Section-local clock `T = G - sectionBase` | G-05, gated by `clock-sites` | **not implemented**; the port passes `G` for both roles. Correct for the G-role thresholds (measured), wrong only for S2-P |
 
 ## Sections 03–11
 
