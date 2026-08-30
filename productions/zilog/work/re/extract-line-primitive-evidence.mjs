@@ -38,13 +38,19 @@
 // VALIDATION  ZILOG_LINE_SABOTAGE=entry retargets the tail-jump, =rect moves a
 //             clip bound, =gradient drops the second intensity byte, =args
 //             shifts an argument offset. Each must make --check exit 1.
+// THE LINES ARE ANTIALIASED. Each step writes TWO adjacent pixels with
+// complementary sub-pixel weights (frac and 0xffff-frac): x-major writes the
+// pixel below (+0x500 = one 320px row of 4-byte pixels), y-major the pixel to
+// the right (+0x4). Porting this as a single-pixel Bresenham line would produce
+// a picture that looks right in a thumbnail and fails every fidelity gate.
+//
 // FALSE FINDING PREVENTED  porting argument 5 as a single colour. That is the
 //             exact bug already shipped once here — the S2-P particle call passed
 //             an array where a packed integer was expected and every particle
 //             rendered full white — and a solid-intensity line looks plausible
 //             enough to survive review.
-// LIMITATIONS  structure only. The rasteriser's inner stepping loop (past
-//             0x00414005) is NOT asserted here and remains U.
+// LIMITATIONS  the blend LOOKUP TABLE at [0x0041f1a4] is built elsewhere; its
+//             contents are not asserted here, only the indexing into it.
 // STATUS      active
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -142,6 +148,54 @@ const INSIDE_DISPATCH = callSites.filter((s) => {
   return v >= 0x0040b44b && v < 0x0040bd06;
 });
 
+// ---- the rasteriser: setup, address math, antialiased write, loop ----------
+const AA_STEP = { xMajor: sab === 'stride' ? '0x400' : '0x500', yMajor: '0x4' };
+const raster = [
+  assertSite(0x00414012, 'SUB', 'EAX,EBX', 'dx = x2 - x1'),
+  assertSite(0x00414014, 'MOV', '[0x0041e9f8],EAX', 'dx'),
+  assertSite(0x0041401b, 'SUB', 'EAX,ECX', 'dy = y2 - y1'),
+  assertSite(0x0041401d, 'MOV', '[0x0041e9fc],EAX', 'dy'),
+  assertSite(0x00414041, 'POPAD', '', 'a zero-length line draws nothing'),
+  assertSite(0x00414044, 'CMP', 'EAX,EDX', '|dx| vs |dy| picks the major axis'),
+  assertSite(0x00414048, 'MOV', 'dword ptr [0x0041ea04],0x0', 'y-major flag'),
+  assertSite(0x00414052, 'XCHG', 'ECX,EBX', 'y-major swaps the coordinate roles'),
+  assertSite(0x004140a3, 'IDIV', 'EBP', 'intensity step = ((i2 - i1) << 16) / dMajor'),
+  assertSite(0x004140a5, 'MOV', '[0x0041ea0c],EAX', 'intensity step, 16.16'),
+  assertSite(0x004140bd, 'IDIV', 'EBP', 'minor slope = (dMinor << 16) / dMajor'),
+  assertSite(0x004140bf, 'MOV', '[0x0041e9e8],EAX', 'minor slope, 16.16'),
+  assertSite(0x004140c6, 'ADD', 'EAX,0x8000', 'round the start to the nearest pixel'),
+  assertSite(0x004140f1, 'SAR', 'EAX,0x10', 'end of the major axis, as an integer'),
+];
+// y * 320 is computed as y*256 + y*64; the framebuffer is 4 bytes per pixel.
+const address = [
+  assertSite(0x0041411c, 'SHL', 'EDI,0x8', 'y * 256'),
+  assertSite(0x0041411f, 'SHL', 'EDX,0x6', 'y * 64  (256 + 64 = 320, the stride)'),
+  assertSite(0x00414122, 'ADD', 'EDI,EDX', 'y * 320'),
+  assertSite(0x00414126, 'SHL', 'EDI,0x2', '4 bytes per pixel'),
+  assertSite(0x00414129, 'ADD', 'EDI,dword ptr [0x0041f1c4]', 'framebuffer base'),
+];
+const antialias = [
+  assertSite(0x00414135, 'AND', 'EBX,0xffff', 'sub-pixel fraction'),
+  assertSite(0x0041413b, 'MOV', 'EDX,0xffff', 'the complementary weight'),
+  assertSite(0x00414140, 'SUB', 'EDX,EBX', '0xffff - frac'),
+  assertSite(0x00414142, 'MOV', 'AX,[0x0041e9f6]', 'integer intensity into AL'),
+  assertSite(0x00414148, 'MOV', 'AH,DH', 'weight into AH; EAX indexes the blend table'),
+  assertSite(0x0041414c, 'NOT', 'AX', 'the table is indexed by the complements'),
+  assertSite(0x0041414f, 'MOV', 'AH,byte ptr [EAX]', 'blend table at [0x0041f1a4]'),
+  assertSite(0x00414165, 'MOV', 'dword ptr [EDI],EDX', 'first pixel'),
+  assertSite(0x00414167, 'ADD', `EDI,${AA_STEP.xMajor}`, 'x-major: the SECOND pixel is one row down'),
+  assertSite(0x0041419c, 'MOV', 'dword ptr [EDI],EDX', 'second pixel'),
+  assertSite(0x004141fb, 'ADD', `EDI,${AA_STEP.yMajor}`, 'y-major: the second pixel is one column right'),
+];
+const loop = [
+  assertSite(0x00414235, 'ADD', 'dword ptr [0x0041e9f4],EBX', 'intensity += step'),
+  assertSite(0x00414241, 'ADD', 'dword ptr [0x0041ea00],EBX', 'minor += slope'),
+  assertSite(0x00414247, 'INC', 'ECX', 'one step along the major axis'),
+  assertSite(0x00414248, 'CMP', 'ECX,dword ptr [0x0041e9e4]', 'until the major end'),
+  assertSite(0x0041424e, 'JL', sab === 'step' ? '0x00414111' : '0x00414104',
+    'the loop re-tests the axis flag every step'),
+];
+
 if (failures.length) {
   console.error(`line-primitive evidence does not hold:\n  ${failures.join('\n  ')}`);
   process.exit(1);
@@ -159,7 +213,10 @@ const evidence = {
   clipRect: CLIP,
   interpolationParameter: '0x0041e9d8',
   intensity: { endpoint1: '0x0041e9f4', endpoint2: '0x0041ea08', format: '16.16 fixed' },
-  frame, gradient, join, clipStages,
+  frame, gradient, join, clipStages, raster, address, antialias, loop,
+  target: { width: 320, bytesPerPixel: 4, rowStride: '0x500', base: '0x0041f1c4' },
+  blendTable: '0x0041f1a4',
+  antialiasing: 'two pixels per step, complementary sub-pixel weights (Wu)',
   callSiteCount: callSites.length,
   callSites,
   callSitesInsideDispatch: INSIDE_DISPATCH,
@@ -178,6 +235,7 @@ if (check) {
   writeFileSync(outPath, serialized);
   console.log(`wrote ${outPath}`);
 }
-console.log(`${frame.length} frame sites, ${gradient.length} gradient sites, `
-  + `${clipStages.length} clip stages, ${callSites.length} call sites `
+console.log(`${frame.length} frame, ${gradient.length} gradient, ${clipStages.length} clip stages, `
+  + `${raster.length} raster, ${address.length} address, ${antialias.length} antialias, `
+  + `${loop.length} loop sites; ${callSites.length} call sites `
   + `(${INSIDE_DISPATCH.length} inside FUN_0040b44b)`);

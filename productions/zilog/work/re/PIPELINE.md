@@ -373,4 +373,22 @@ intensity, a max-bound clip endpoint 2's. After clipping, both endpoints are
 re-tested against all four bounds and the line is rejected outright if either
 fails.
 
-The rasteriser's inner stepping loop past `0x00414005` is still **U**.
+**The lines are antialiased.** `FUN_00413fdb` picks the major axis by
+`|dx|` vs `|dy|` (flag at `0x0041ea04`, swapping the coordinate roles when y
+wins), computes a minor-axis slope `(dMinor << 16) / dMajor` into `0x0041e9e8`
+and an intensity step `((i2 - i1) << 16) / dMajor` into `0x0041ea0c`, rounds the
+start to the nearest pixel (`+0x8000`), and then steps one integer unit at a
+time. Each step writes **two** adjacent pixels with complementary sub-pixel
+weights (`frac` and `0xffff - frac`): x-major writes the pixel one row down
+(`+0x500`), y-major the pixel one column right (`+0x4`). A zero-length line
+draws nothing.
+
+The target is confirmed by the address arithmetic: `y * 256 + y * 64` (= `y *
+320`), shifted left 2 for four bytes per pixel, added to the framebuffer base at
+`0x0041f1c4`. Three channels are blended per pixel through the 64 KB lookup table
+at `0x0041f1a4`, indexed by the complements of (weight, intensity) and of
+(result, destination) — `NOT AX` / `NOT AH` around each lookup.
+
+Porting this as a single-pixel Bresenham line would look right in a thumbnail and
+fail every fidelity gate. Only the table's **contents** remain **U**; it is built
+elsewhere.

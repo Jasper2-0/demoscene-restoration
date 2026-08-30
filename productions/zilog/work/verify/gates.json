@@ -114,7 +114,9 @@
           "entry",
           "rect",
           "gradient",
-          "args"
+          "args",
+          "stride",
+          "step"
         ]
       },
       "timeoutMs": 30000

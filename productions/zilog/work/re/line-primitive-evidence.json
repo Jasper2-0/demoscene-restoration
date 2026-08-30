@@ -242,6 +242,197 @@
       "intensitySlot": "0x0041ea08"
     }
   ],
+  "raster": [
+    {
+      "site": "0x00414012",
+      "instruction": "SUB EAX,EBX",
+      "why": "dx = x2 - x1"
+    },
+    {
+      "site": "0x00414014",
+      "instruction": "MOV [0x0041e9f8],EAX",
+      "why": "dx"
+    },
+    {
+      "site": "0x0041401b",
+      "instruction": "SUB EAX,ECX",
+      "why": "dy = y2 - y1"
+    },
+    {
+      "site": "0x0041401d",
+      "instruction": "MOV [0x0041e9fc],EAX",
+      "why": "dy"
+    },
+    {
+      "site": "0x00414041",
+      "instruction": "POPAD",
+      "why": "a zero-length line draws nothing"
+    },
+    {
+      "site": "0x00414044",
+      "instruction": "CMP EAX,EDX",
+      "why": "|dx| vs |dy| picks the major axis"
+    },
+    {
+      "site": "0x00414048",
+      "instruction": "MOV dword ptr [0x0041ea04],0x0",
+      "why": "y-major flag"
+    },
+    {
+      "site": "0x00414052",
+      "instruction": "XCHG ECX,EBX",
+      "why": "y-major swaps the coordinate roles"
+    },
+    {
+      "site": "0x004140a3",
+      "instruction": "IDIV EBP",
+      "why": "intensity step = ((i2 - i1) << 16) / dMajor"
+    },
+    {
+      "site": "0x004140a5",
+      "instruction": "MOV [0x0041ea0c],EAX",
+      "why": "intensity step, 16.16"
+    },
+    {
+      "site": "0x004140bd",
+      "instruction": "IDIV EBP",
+      "why": "minor slope = (dMinor << 16) / dMajor"
+    },
+    {
+      "site": "0x004140bf",
+      "instruction": "MOV [0x0041e9e8],EAX",
+      "why": "minor slope, 16.16"
+    },
+    {
+      "site": "0x004140c6",
+      "instruction": "ADD EAX,0x8000",
+      "why": "round the start to the nearest pixel"
+    },
+    {
+      "site": "0x004140f1",
+      "instruction": "SAR EAX,0x10",
+      "why": "end of the major axis, as an integer"
+    }
+  ],
+  "address": [
+    {
+      "site": "0x0041411c",
+      "instruction": "SHL EDI,0x8",
+      "why": "y * 256"
+    },
+    {
+      "site": "0x0041411f",
+      "instruction": "SHL EDX,0x6",
+      "why": "y * 64  (256 + 64 = 320, the stride)"
+    },
+    {
+      "site": "0x00414122",
+      "instruction": "ADD EDI,EDX",
+      "why": "y * 320"
+    },
+    {
+      "site": "0x00414126",
+      "instruction": "SHL EDI,0x2",
+      "why": "4 bytes per pixel"
+    },
+    {
+      "site": "0x00414129",
+      "instruction": "ADD EDI,dword ptr [0x0041f1c4]",
+      "why": "framebuffer base"
+    }
+  ],
+  "antialias": [
+    {
+      "site": "0x00414135",
+      "instruction": "AND EBX,0xffff",
+      "why": "sub-pixel fraction"
+    },
+    {
+      "site": "0x0041413b",
+      "instruction": "MOV EDX,0xffff",
+      "why": "the complementary weight"
+    },
+    {
+      "site": "0x00414140",
+      "instruction": "SUB EDX,EBX",
+      "why": "0xffff - frac"
+    },
+    {
+      "site": "0x00414142",
+      "instruction": "MOV AX,[0x0041e9f6]",
+      "why": "integer intensity into AL"
+    },
+    {
+      "site": "0x00414148",
+      "instruction": "MOV AH,DH",
+      "why": "weight into AH; EAX indexes the blend table"
+    },
+    {
+      "site": "0x0041414c",
+      "instruction": "NOT AX",
+      "why": "the table is indexed by the complements"
+    },
+    {
+      "site": "0x0041414f",
+      "instruction": "MOV AH,byte ptr [EAX]",
+      "why": "blend table at [0x0041f1a4]"
+    },
+    {
+      "site": "0x00414165",
+      "instruction": "MOV dword ptr [EDI],EDX",
+      "why": "first pixel"
+    },
+    {
+      "site": "0x00414167",
+      "instruction": "ADD EDI,0x500",
+      "why": "x-major: the SECOND pixel is one row down"
+    },
+    {
+      "site": "0x0041419c",
+      "instruction": "MOV dword ptr [EDI],EDX",
+      "why": "second pixel"
+    },
+    {
+      "site": "0x004141fb",
+      "instruction": "ADD EDI,0x4",
+      "why": "y-major: the second pixel is one column right"
+    }
+  ],
+  "loop": [
+    {
+      "site": "0x00414235",
+      "instruction": "ADD dword ptr [0x0041e9f4],EBX",
+      "why": "intensity += step"
+    },
+    {
+      "site": "0x00414241",
+      "instruction": "ADD dword ptr [0x0041ea00],EBX",
+      "why": "minor += slope"
+    },
+    {
+      "site": "0x00414247",
+      "instruction": "INC ECX",
+      "why": "one step along the major axis"
+    },
+    {
+      "site": "0x00414248",
+      "instruction": "CMP ECX,dword ptr [0x0041e9e4]",
+      "why": "until the major end"
+    },
+    {
+      "site": "0x0041424e",
+      "instruction": "JL 0x00414104",
+      "why": "the loop re-tests the axis flag every step"
+    }
+  ],
+  "target": {
+    "width": 320,
+    "bytesPerPixel": 4,
+    "rowStride": "0x500",
+    "base": "0x0041f1c4"
+  },
+  "blendTable": "0x0041f1a4",
+  "antialiasing": "two pixels per step, complementary sub-pixel weights (Wu)",
   "callSiteCount": 12,
   "callSites": [
     "0x004030e6",
