@@ -276,8 +276,23 @@ crosses zero at **z = -420**: a point at `z = -419` yields a 3640-pixel sprite.
 Section 01 never meets this because 6.5 keeps the denominator at 2.93 or above
 over the same range.
 
-So something bounds the ROTATED z that is not yet recovered, and that is the
-remaining **U**. Clamping the port would be inventing behaviour.
+**Section 06 transforms the mesh IN PLACE, and section 01 does not.** The mode
+branch in `FUN_0040ab71` at `0x0040ac28` selects only the SOURCE array: modes 0
+and 2 read `[submesh+0x8]` (`0x0040ac36`), every other mode reads
+`[submesh+0x4]` (`0x0040ac2f`). Both write to `[submesh+0x8]`. So mode 0 is
+source == destination.
+
+Section 06 sets the mode to **0** at `0x00403049` purely for the transform, then
+to 9 at `0x0040305a` for the dispatch. Section 01 transforms with mode 5 and
+never zeroes it. The port's `rotateNative` implements section 01's semantics —
+absolute angles applied to a pristine source every frame — so section 06's
+camera composes rotations where the original accumulates them. That is a
+different orientation on every frame after the first, and it is the most likely
+reason rotated points reach the `z = -420` singularity at all.
+
+This is the remaining **U**: whether accumulation alone accounts for the
+observed 0.435, and what the accumulated buffer holds on the section's first
+frame. Clamping the projection would be inventing behaviour.
 
 Separately **resolved**: `0x00402fd1` writes `100.0 - v*v` to `mesh+0x08`, i.e.
 it modulates **centerY**. It is a vertical camera movement, not a depth term. The

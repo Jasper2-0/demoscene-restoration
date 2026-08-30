@@ -134,8 +134,19 @@ export const SECTION06_CENTER_Y = Object.freeze({
 // side and not the positive one. Section 01 never meets this because its zOffset
 // of 6.5 keeps the denominator at 2.93 or above for the same +/-500 range.
 //
-// So something bounds the ROTATED z that is not yet recovered. Clamping here
-// would be inventing behaviour, so the defect is left visible and measured.
+// THE LIKELY CAUSE: this section transforms the mesh IN PLACE and section 01
+// does not. FUN_0040ab71's mode branch at 0x0040ac28 selects only the source
+// array -- modes 0 and 2 read [submesh+0x8], everything else reads
+// [submesh+0x4], and both write [submesh+0x8]. Section 06 sets the mode to 0 at
+// 0x00403049 purely for the transform (then 9 for the dispatch), so its source
+// IS its destination and rotations accumulate frame over frame. rotateNative
+// implements section 01's mode-5 semantics -- absolute angles on a pristine
+// source -- which is a different orientation from the second frame onward.
+//
+// Not yet ported, because a per-frame accumulating buffer is state, and this
+// adapter's render() must stay a pure function of its arguments. Getting that
+// wrong is how a tick-only replay desyncs every later frame. Clamping the
+// projection instead would be inventing behaviour to move a number.
 export const SECTION06_PROJECTION_SINGULARITY = Object.freeze({
   crossesZeroAtZ: -420, meshZRange: [-500, 500], zOffset: 3, focalLength: 140,
   measured: 'median r 0.435 against the reference capture, ceiling 0.957',
