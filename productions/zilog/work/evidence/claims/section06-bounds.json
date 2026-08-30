@@ -52,25 +52,37 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectedBounds",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "SECTION06_FRAME",
       "mode": "authentic",
-      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
+      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "renderSection06Frame",
       "mode": "authentic",
-      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
+      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "advanceSection06Intensity",
       "mode": "authentic",
-      "sha256": "48e139e6139dc4577e0914ad05e6386497e207004a1cf693f24dda048851f0fa"
+      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "section06Camera",
+      "mode": "authentic",
+      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "renderSection06Native",
+      "mode": "authentic",
+      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
     }
   ],
   "dependsOn": [
@@ -81,19 +93,31 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-B: projected bounds clamp to the 320x200 viewport",
       "kind": "unit",
-      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
     },
     {
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-F: the frame is two nested rectangles with an alternating gradient",
       "kind": "unit",
-      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
     },
     {
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-I: the frame intensity decays by FSUBR past effect row 1968",
       "kind": "unit",
-      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
+    },
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "S6-C: the section camera differs from section 01 in exactly the z offset",
+      "kind": "unit",
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
+    },
+    {
+      "path": "productions/zilog/work/verify/formats.test.mjs",
+      "name": "S6-N: the section draws its mesh through mode 9 and then frames it",
+      "kind": "unit",
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
     }
   ]
 }

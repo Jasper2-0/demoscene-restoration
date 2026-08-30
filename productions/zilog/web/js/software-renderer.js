@@ -456,6 +456,40 @@ export function advanceOpeningHorizontalBlur(previous, cue, frameStep) {
 }
 
 // EVIDENCE: zilog.section01.pipeline [PROVEN]
+// Render mode 9 (FUN_0040b44b body at 0x0040b8e8): the point pass.
+//
+// The original keeps 2D points at [mesh+0x44] with stride 8 and their
+// reciprocal depths in a SEPARATE array at [mesh+0x50]; this port packs both
+// into projectNative's (x, y, 1/z) triples, which is equivalent for every use.
+// Per point: size = depth * 26.0 ([0x0041d598]), skipped when size <= 1.0
+// ([0x0041d1c8]). Submode 3 ([mesh+0x20], which BOTH section 01 and section 06
+// set) takes the colour path, complementing a packed colour from [0x0041f208];
+// other submodes take the monochrome sprite FUN_0041479c, which is not ported.
+//
+// `count` is the mesh's own point count at [mesh+0x0]. Section 01 shrinks it
+// per frame to reveal the mesh progressively; section 06 passes all of them.
+// The original also supports a per-point visibility mask at [mesh+0xc] (the
+// second loop at 0x0040b9d4); neither adopted section uses it, so it is not
+// ported rather than guessed.
+// EVIDENCE: zilog.section01.pipeline [PROVEN]
+export function drawMeshMode9(rgba, width, height, projected, colourMapRgba, count) {
+  let drawn = 0;
+  for (let point = 0; point < count; point += 1) {
+    const at = point * 3;
+    const size = projected[at + 2] * 26;
+    if (!Number.isFinite(size) || size <= 1) continue;
+    const colourAt = point * 4;
+    const packed = colourAt + 2 < colourMapRgba.length
+      ? (colourMapRgba[colourAt] << 16)
+        | (colourMapRgba[colourAt + 1] << 8) | colourMapRgba[colourAt + 2]
+      : 0xffffff;
+    if (drawNativeColourSprite(
+      rgba, width, height, projected[at], projected[at + 1], size, (~packed) & 0xffffff,
+    )) drawn += 1;
+  }
+  return drawn;
+}
+
 export function renderOpeningNative(mesh, colourMapRgba, effectRow, options = {}) {
   const width = options.width ?? DEFAULT_WIDTH;
   const height = options.height ?? DEFAULT_HEIGHT;
@@ -491,21 +525,9 @@ export function renderOpeningNative(mesh, colourMapRgba, effectRow, options = {}
   }
 
   const revealedPoints = Math.min(mesh.pointCount, Math.max(0, Math.trunc(effectRow)));
-  let pointSprites = 0;
-  for (let point = 0; point < revealedPoints; point += 1) {
-    const at = point * 3;
-    const size = projected[at + 2] * 26;
-    if (!Number.isFinite(size) || size <= 1) continue;
-    const colourAt = point * 4;
-    const packed = colourAt + 2 < colourMapRgba.length
-      ? (colourMapRgba[colourAt] << 16)
-        | (colourMapRgba[colourAt + 1] << 8) | colourMapRgba[colourAt + 2]
-      : 0xffffff;
-    const packedComplement = (~packed) & 0xffffff;
-    if (drawNativeColourSprite(
-      rgba, width, height, projected[at], projected[at + 1], size, packedComplement,
-    )) pointSprites += 1;
-  }
+  const pointSprites = drawMeshMode9(
+    rgba, width, height, projected, colourMapRgba, revealedPoints,
+  );
 
   // Opening cue 1 overlays this exact string before either framebuffer blur.
   if (options.cue === 1 && options.cueTextFont) {

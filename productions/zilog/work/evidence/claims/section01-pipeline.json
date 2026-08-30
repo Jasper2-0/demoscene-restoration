@@ -72,43 +72,43 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeLine",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeColourSprite",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "rotateNative",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectNative",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "openingCamera",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "advanceOpeningHorizontalBlur",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "renderOpeningNative",
       "mode": "authentic",
-      "sha256": "9b27bd15aaacfcc61744dbf000d66a58db2a35281d0181142432b3608472b83e"
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     },
     {
       "path": "productions/zilog/web/js/font.js",
@@ -133,6 +133,12 @@
       "symbol": "animateStatus",
       "mode": "authentic",
       "sha256": "cac933f8d1d1b7b5117e1d5ce0a9d2ed19eed2b6e2f57dde148f63eaa2819540"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode9",
+      "mode": "authentic",
+      "sha256": "17c727f783129fb5a2a88d4995a9a991fbc29782d9224949e5b4c994bd5e4ce9"
     }
   ],
   "tests": [
@@ -140,7 +146,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog Section 01 matches extracted clock, transform, and blur-state micro-oracles",
       "kind": "micro-oracle",
-      "sha256": "da456a71435b0ed6204f400d8c3bd9c1f9fc849bfa655b8642054e41b4a1c124"
+      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
     }
   ]
 }

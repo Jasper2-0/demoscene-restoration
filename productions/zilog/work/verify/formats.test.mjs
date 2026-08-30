@@ -20,8 +20,8 @@ import {
   simulcraRevealThreshold, warpSimulcraMaskNative,
 } from '../../web/js/simulcra-renderer.js';
 import {
-  advanceSection06Intensity, renderSection06Frame, SECTION06_FRAME,
-  SECTION06_INTENSITY_START,
+  advanceSection06Intensity, renderSection06Frame, renderSection06Native,
+  section06Camera, SECTION06_FRAME, SECTION06_INTENSITY_START,
 } from '../../web/js/section06-renderer.js';
 import { createZilogSync, ZILOG_SECTIONS } from '../../web/js/sync.js';
 import { XmPlayer } from '../../web/js/shared/xm.js';
@@ -590,4 +590,50 @@ test('S6-I: the frame intensity decays by FSUBR past effect row 1968', () => {
     'the frame must fade, not brighten');
   assert.equal(advanceSection06Intensity(2, 3, 2000), 0, 'and clamps at zero');
   assert.equal(advanceSection06Intensity(0, 3, 2000), 0, 'staying there');
+});
+
+// EVIDENCE-TEST: zilog.section06.bounds [PROVEN]
+test('S6-C: the section camera differs from section 01 in exactly the z offset', () => {
+  const camera = section06Camera(500);
+  // Same stack slots as section 01 (0x00402f05-0x00402f1d vs 0x00401894), and
+  // only the z offset differs: 3.0 here, 6.5 there.
+  assert.equal(camera.centerX, 160);
+  assert.equal(camera.centerY, 100);
+  assert.equal(camera.focalLength, 140);
+  assert.equal(camera.zOffset, 3, 'section 06 projects from 3.0, not section 01\'s 6.5');
+
+  // Three sines of the section clock at 0.01 / 0.02 / 0.03, each halved.
+  for (const [key, rate] of [['angleXY', 0.01], ['angleXZ', 0.02], ['angleYZ', 0.03]]) {
+    assert.ok(Math.abs(camera[key] - Math.sin(500 * rate) * 0.5) < 1e-12,
+      `${key} is sin(row * ${rate}) * 0.5`);
+    assert.ok(Math.abs(camera[key]) <= 0.5, 'and is therefore bounded by the 0.5 factor');
+  }
+  assert.notEqual(section06Camera(0).angleXY, section06Camera(300).angleXY,
+    'the camera must actually move with the clock');
+});
+
+// EVIDENCE-TEST: zilog.section06.bounds [PROVEN]
+test('S6-N: the section draws its mesh through mode 9 and then frames it', () => {
+  const points = Float32Array.from([0, 0, 0, 40, 0, 0, 0, 40, 0, 0, 0, 40, -40, -40, -40]);
+  const mesh = { points, pointCount: 5 };
+  const colours = new Uint8ClampedArray(5 * 4).fill(200);
+
+  const frame = renderSection06Native(mesh, colours, 500);
+  assert.equal(frame.width, 320);
+  assert.equal(frame.height, 200);
+  assert.equal(frame.frameLines, 8, 'the frame is always eight lines');
+  assert.ok(frame.pointSprites > 0, 'mode 9 must actually draw the mesh');
+  // Section 06 reveals nothing: every point is a candidate, unlike section 01.
+  assert.ok(frame.pointSprites <= mesh.pointCount);
+  for (const key of ['minX', 'maxX', 'minY', 'maxY']) {
+    assert.ok(Number.isFinite(frame.bounds[key]), `${key} must be finite`);
+  }
+  assert.ok(frame.bounds.minX >= 0 && frame.bounds.maxX <= 319);
+  assert.ok(frame.bounds.minY >= 0 && frame.bounds.maxY <= 199);
+
+  // A supplied background survives underneath the mesh and the frame.
+  const background = new Uint8ClampedArray(320 * 200 * 4).fill(7);
+  const over = renderSection06Native(mesh, colours, 500, { background });
+  assert.equal(over.rgba[0], 7, 'the background is copied before anything is drawn');
+  assert.ok(over.pointSprites > 0);
 });

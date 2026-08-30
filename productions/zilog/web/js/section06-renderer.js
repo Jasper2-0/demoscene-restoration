@@ -10,7 +10,8 @@
 // Every constant here is byte-confirmed; see work/re/section06-evidence.json
 // (gate `section06-evidence`) and PIPELINE.md's Section 06 table.
 import {
-  drawNativeClippedGradientLine, projectedBounds,
+  drawMeshMode9, drawNativeClippedGradientLine, projectedBounds, projectNative,
+  rotateNative,
 } from './software-renderer.js';
 
 // 0x0041d290. The inner rectangle is inset by five pixels on every side.
@@ -83,4 +84,64 @@ export function renderSection06Frame(rgba, projected, intensity, options = {}) {
     drawn += 1;
   }
   return { bounds, level, drawn };
+}
+
+// The section camera (0x00402edd-0x00403051). Three rotation angles, each a
+// sine of the section clock scaled by a different rate and halved
+// ([0x0041d2d8] = 0.5), fed to FUN_0040ab71 in that order.
+//
+// The projection constants are written to the same stack slots as Section 01's
+// (0x00402f05-0x00402f1d vs 0x00401894-0x004018b2) and differ in exactly one
+// value: the z offset is 3.0 here and 6.5 there. Everything else — the 160/100
+// centre and the 140 focal length — is identical.
+// EVIDENCE: zilog.section06.bounds [PROVEN]
+export function section06Camera(localRow) {
+  return {
+    angleXY: Math.sin(localRow * 0.01) * 0.5,   // 0x0041d300
+    angleXZ: Math.sin(localRow * 0.02) * 0.5,   // 0x0041d2e8
+    angleYZ: Math.sin(localRow * 0.03) * 0.5,   // 0x0041d1e0
+    centerX: 160,
+    centerY: 100,
+    zOffset: 3,                                  // 0x00402f1d — 6.5 in section 01
+    focalLength: 140,
+  };
+}
+
+// UNRESOLVED, and deliberately not applied: 0x00402fd1 computes
+// 100.0 - v*v ([0x0041d2e0] = 100.0) into the four-float block at ESP+0x2c that
+// FUN_0040ab71 receives as its first argument. That block is NOT the mesh
+// struct (the mesh base is ESP+0x34), and its role is not recovered. Guessing it
+// into the projection would be a plausible-looking wrong camera, so it is
+// recorded here and left out until an oracle frame can settle it.
+export const SECTION06_UNRESOLVED_DEPTH = Object.freeze({
+  site: '0x00402fd1', formula: '100.0 - v*v', consumedBy: 'FUN_0040ab71 argument 1',
+});
+
+// The whole section: background, transformed mesh through render mode 9, then
+// the eight-line frame around its projected bounds.
+// EVIDENCE: zilog.section06.bounds [PROVEN]
+export function renderSection06Native(mesh, colourMapRgba, localRow, options = {}) {
+  const width = options.width ?? 320;
+  const height = options.height ?? 200;
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  if (options.background && options.background.length === rgba.length) {
+    rgba.set(options.background);
+  } else {
+    for (let at = 3; at < rgba.length; at += 4) rgba[at] = 255;
+  }
+
+  const camera = section06Camera(localRow);
+  const rotated = rotateNative(mesh.points, camera.angleXY, camera.angleXZ, camera.angleYZ);
+  const projected = projectNative(rotated, camera);
+  // Section 06 reveals nothing: every point is drawn, unlike section 01, which
+  // shrinks the mesh's own count field per frame.
+  const pointSprites = drawMeshMode9(
+    rgba, width, height, projected, colourMapRgba, mesh.pointCount,
+  );
+  const intensity = options.intensity ?? SECTION06_INTENSITY_START;
+  const frame = renderSection06Frame(rgba, projected, intensity, { width });
+  return {
+    rgba, width, height, camera, intensity,
+    bounds: frame.bounds, pointSprites, frameLines: frame.drawn,
+  };
 }
