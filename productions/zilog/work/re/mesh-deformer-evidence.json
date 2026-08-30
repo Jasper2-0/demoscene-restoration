@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040a298",
+    "range": [
+      "0x0040a298",
+      "0x0040a3a2"
+    ],
+    "sliceSha256": "5225beeae1c96bbe6b30b84750615acb9ecdf6977438145aad22fe897b8afe12"
+  },
+  "role": "per-frame spherical radial-wave vertex deformer; it is NOT a reset",
+  "operandOrderObservability": {
+    "site": "0x0040a347",
+    "instruction": "FSUB ST0,ST2",
+    "stream": "radius*b - d",
+    "reversedReading": "d - radius*b",
+    "observable": false,
+    "why": "the difference is consumed by FCOS, and cosine is even, so both readings produce the same displaced radius. IEEE subtraction is exactly antisymmetric (a-b is exactly -(b-a) away from signed zero), so the two arguments are exact negatives. The port implements the stream order; no gate in this repository can distinguish them, and none claims to.",
+    "observableNeighbour": "radius*b + d, a sign error on d rather than on the subtraction, which does change the value and IS the sabotage mode"
+  },
+  "domain": "finite float32 vertices of one mesh object, at one section-local row",
+  "argument": {
+    "kind": "the MESH object, not the renderer state",
+    "fields": {
+      "+0x00": "pointCount",
+      "+0x04": "source points",
+      "+0x08": "destination points"
+    }
+  },
+  "clock": {
+    "address": "0x0041f190",
+    "role": "T, the section-local row count (G minus the section base)",
+    "note": "gated separately by clock-sites: [0x0041f1f8] is subtracted at nine section transitions, so this is not the absolute clock G"
+  },
+  "constants": {
+    "waveRadiusRate": {
+      "address": "0x0041d1e0",
+      "type": "double",
+      "value": 0.03
+    },
+    "waveAmplitudeScale": {
+      "address": "0x0041d300",
+      "type": "double",
+      "value": 0.01
+    },
+    "phaseInnerRate": {
+      "address": "0x0041d2d0",
+      "type": "double",
+      "value": 0.1
+    },
+    "phaseOuterRate": {
+      "address": "0x0041d218",
+      "type": "double",
+      "value": 0.04
+    },
+    "waveTimeRate": {
+      "address": "0x0041d478",
+      "type": "double",
+      "value": 0.0041
+    },
+    "phaseTimeRate": {
+      "address": "0x0041d470",
+      "type": "double",
+      "value": 0.0062
+    },
+    "radialAmplitude": {
+      "address": "0x0041d46c",
+      "type": "float",
+      "value": 140
+    }
+  },
+  "drivers": {
+    "a": "f32(0.01 * sin(0.03 * T))",
+    "b": "f32(0.01 * cos(0.04 * T + sin(0.1 * T)))",
+    "c": "f32(0.0041 * T)",
+    "d": "0.0062 * T, extended precision, never stored",
+    "sites": [
+      {
+        "site": "0x0040a29e",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "the deformer runs on T, the SECTION-LOCAL clock at 0x0041f190"
+      },
+      {
+        "site": "0x0040a2a6",
+        "instruction": "FMUL double ptr [0x0041d1e0]",
+        "why": "T * 0.03"
+      },
+      {
+        "site": "0x0040a2b0",
+        "instruction": "FSIN",
+        "why": "sin(0.03*T)"
+      },
+      {
+        "site": "0x0040a2bc",
+        "instruction": "FMUL double ptr [0x0041d300]",
+        "why": "* 0.01"
+      },
+      {
+        "site": "0x0040a2c2",
+        "instruction": "FSTP float ptr [EBP + -0x10]",
+        "why": "A is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a2c7",
+        "instruction": "FMUL double ptr [0x0041d2d0]",
+        "why": "T * 0.1"
+      },
+      {
+        "site": "0x0040a2cd",
+        "instruction": "FSIN",
+        "why": "sin(0.1*T)"
+      },
+      {
+        "site": "0x0040a2d1",
+        "instruction": "FMUL double ptr [0x0041d218]",
+        "why": "T * 0.04"
+      },
+      {
+        "site": "0x0040a2d7",
+        "instruction": "FADDP",
+        "why": "0.04*T + sin(0.1*T)"
+      },
+      {
+        "site": "0x0040a2d9",
+        "instruction": "FCOS",
+        "why": "cos of that sum"
+      },
+      {
+        "site": "0x0040a2db",
+        "instruction": "FMUL double ptr [0x0041d300]",
+        "why": "* 0.01"
+      },
+      {
+        "site": "0x0040a2e1",
+        "instruction": "FSTP float ptr [EBP + -0xc]",
+        "why": "B is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a2e6",
+        "instruction": "FMUL double ptr [0x0041d478]",
+        "why": "T * 0.0041"
+      },
+      {
+        "site": "0x0040a2ec",
+        "instruction": "FSTP float ptr [EBP + -0x14]",
+        "why": "C is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a2ef",
+        "instruction": "FMUL double ptr [0x0041d470]",
+        "why": "D = T * 0.0062 and is NEVER stored — it stays on the x87 stack for the whole vertex loop, so unlike A, B and C it is not rounded to float32"
+      }
+    ]
+  },
+  "vertex": {
+    "phi": "f32(atan2(y, x))",
+    "theta": "f32(atan2(sqrt(x*x + f32(y*y)), z))",
+    "radius": "sqrt(z*z + x*x + f32(y*y)), extended precision, never stored",
+    "displaced": "radius + 140 * sin(radius*a + c + cos(radius*b - d))",
+    "reconstruction": [
+      "x' = R*cos(phi)*sin(theta)",
+      "y' = R*sin(phi)*sin(theta)",
+      "z' = R*cos(theta)"
+    ],
+    "roundedToFloat32": [
+      "a",
+      "b",
+      "c",
+      "phi",
+      "theta",
+      "y*y",
+      "x'",
+      "y'",
+      "z'"
+    ],
+    "keptExtended": [
+      "d",
+      "x*x",
+      "radius",
+      "R"
+    ],
+    "strideBytes": 12,
+    "sites": [
+      {
+        "site": "0x0040a2b2",
+        "instruction": "MOV EDI,dword ptr [EAX]",
+        "why": "pointCount from mesh+0x00"
+      },
+      {
+        "site": "0x0040a2b4",
+        "instruction": "MOV EDX,dword ptr [EAX + 0x4]",
+        "why": "SOURCE is the model array at mesh+0x04"
+      },
+      {
+        "site": "0x0040a2b7",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x8]",
+        "why": "DESTINATION is the transformed array at mesh+0x08"
+      },
+      {
+        "site": "0x0040a2ba",
+        "instruction": "TEST EDI,EDI",
+        "why": "test the point count"
+      },
+      {
+        "site": "0x0040a2f5",
+        "instruction": "JLE 0x0040a39d",
+        "why": "a mesh with no points deforms nothing"
+      },
+      {
+        "site": "0x0040a303",
+        "instruction": "FLD float ptr [EAX + -0x8]",
+        "why": "load x"
+      },
+      {
+        "site": "0x0040a306",
+        "instruction": "FLD float ptr [EAX + -0x4]",
+        "why": "load y"
+      },
+      {
+        "site": "0x0040a30d",
+        "instruction": "FPATAN",
+        "why": "phi = atan2(y, x) — FPATAN is atan2(ST1, ST0)"
+      },
+      {
+        "site": "0x0040a314",
+        "instruction": "FSTP float ptr [EBP + -0x4]",
+        "why": "phi is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a31b",
+        "instruction": "FSTP float ptr [EBP + 0x8]",
+        "why": "y*y is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a322",
+        "instruction": "FMULP",
+        "why": "x*x stays in extended precision"
+      },
+      {
+        "site": "0x0040a326",
+        "instruction": "FADD float ptr [EBP + 0x8]",
+        "why": "x*x + f32(y*y)"
+      },
+      {
+        "site": "0x0040a329",
+        "instruction": "FSQRT",
+        "why": "the xy-plane radius"
+      },
+      {
+        "site": "0x0040a32e",
+        "instruction": "FPATAN",
+        "why": "theta = atan2(sqrt(x*x + y*y), z)"
+      },
+      {
+        "site": "0x0040a330",
+        "instruction": "FSTP float ptr [EBP + -0x8]",
+        "why": "theta is ROUNDED to float32"
+      },
+      {
+        "site": "0x0040a336",
+        "instruction": "FMUL float ptr [EBP + -0x18]",
+        "why": "z*z from the float32 z"
+      },
+      {
+        "site": "0x0040a339",
+        "instruction": "FADD ST0,ST1",
+        "why": "+ x*x"
+      },
+      {
+        "site": "0x0040a33b",
+        "instruction": "FADD float ptr [EBP + 0x8]",
+        "why": "+ f32(y*y)"
+      },
+      {
+        "site": "0x0040a33e",
+        "instruction": "FSQRT",
+        "why": "r = sqrt(x*x + y*y + z*z), NOT rounded"
+      },
+      {
+        "site": "0x0040a344",
+        "instruction": "FMUL float ptr [EBP + -0xc]",
+        "why": "r * B"
+      },
+      {
+        "site": "0x0040a347",
+        "instruction": "FSUB ST0,ST2",
+        "why": "r*B - D. FSUB ST0,ST2 is ST(0) - ST(2), and D is the SECOND operand — but see operandOrderObservability: the difference feeds an even function, so the reversed reading is numerically identical and this site is pinned for the record rather than for the pixels"
+      },
+      {
+        "site": "0x0040a349",
+        "instruction": "FCOS",
+        "why": "cos(r*B - D)"
+      },
+      {
+        "site": "0x0040a34d",
+        "instruction": "FMUL float ptr [EBP + -0x10]",
+        "why": "r * A"
+      },
+      {
+        "site": "0x0040a350",
+        "instruction": "FADD float ptr [EBP + -0x14]",
+        "why": "+ C"
+      },
+      {
+        "site": "0x0040a353",
+        "instruction": "FADDP",
+        "why": "r*A + C + cos(r*B - D)"
+      },
+      {
+        "site": "0x0040a355",
+        "instruction": "FSIN",
+        "why": "the radial wave"
+      },
+      {
+        "site": "0x0040a357",
+        "instruction": "FMUL float ptr [0x0041d46c]",
+        "why": "* 140.0f"
+      },
+      {
+        "site": "0x0040a35d",
+        "instruction": "FADDP",
+        "why": "R = r + 140*sin(...)"
+      },
+      {
+        "site": "0x0040a362",
+        "instruction": "FSIN",
+        "why": "sin(theta), from the ROUNDED theta"
+      },
+      {
+        "site": "0x0040a367",
+        "instruction": "FCOS",
+        "why": "cos(phi), from the ROUNDED phi"
+      },
+      {
+        "site": "0x0040a36f",
+        "instruction": "FSTP float ptr [ECX]",
+        "why": "x' = R*cos(phi)*sin(theta)"
+      },
+      {
+        "site": "0x0040a374",
+        "instruction": "FSIN",
+        "why": "sin(phi)"
+      },
+      {
+        "site": "0x0040a376",
+        "instruction": "ADD ECX,0xc",
+        "why": "advance one 12-byte destination vertex"
+      },
+      {
+        "site": "0x0040a37f",
+        "instruction": "FSTP float ptr [ECX + -0x8]",
+        "why": "y' = R*sin(phi)*sin(theta)"
+      },
+      {
+        "site": "0x0040a387",
+        "instruction": "FCOS",
+        "why": "cos(theta)"
+      },
+      {
+        "site": "0x0040a38d",
+        "instruction": "FSTP float ptr [ESI + EAX*0x1]",
+        "why": "z' = R*cos(theta)"
+      },
+      {
+        "site": "0x0040a390",
+        "instruction": "ADD EAX,0xc",
+        "why": "advance one 12-byte source vertex"
+      },
+      {
+        "site": "0x0040a396",
+        "instruction": "JNZ 0x0040a303",
+        "why": "one iteration per point"
+      }
+    ]
+  },
+  "callSites": [
+    {
+      "site": "0x004022e1",
+      "instruction": "CALL 0x0040a298",
+      "why": "section 03 mesh A"
+    },
+    {
+      "site": "0x0040237f",
+      "instruction": "CALL 0x0040a298",
+      "why": "section 03 mesh B"
+    },
+    {
+      "site": "0x004023e2",
+      "instruction": "CALL 0x0040a298",
+      "why": "section 03 generated mesh"
+    },
+    {
+      "site": "0x0040485d",
+      "instruction": "CALL 0x0040a298",
+      "why": "section 11"
+    }
+  ],
+  "oracles": [
+    {
+      "sectionRow": 0,
+      "drivers": {
+        "a": 0,
+        "b": 0.009999999776482582,
+        "c": 0,
+        "d": 0
+      },
+      "points": [
+        160,
+        0,
+        0,
+        -113.14,
+        113.14,
+        0,
+        0,
+        -800,
+        0
+      ],
+      "deformed": [
+        155.91265869140625,
+        0,
+        -0.000006815158940298716,
+        -110.24573516845703,
+        110.2457275390625,
+        -0.0000068150870902172755,
+        -0.000034081851481460035,
+        -779.7018432617188,
+        -0.000034081851481460035
+      ]
+    },
+    {
+      "sectionRow": 37.5,
+      "drivers": {
+        "a": 0.009022676385939121,
+        "b": 0.005990848410874605,
+        "c": 0.1537500023841858,
+        "d": 0.23249999999999998
+      },
+      "points": [
+        160,
+        0,
+        0,
+        320,
+        0,
+        0,
+        480,
+        0,
+        0,
+        640,
+        0,
+        0,
+        800,
+        0,
+        0
+      ],
+      "deformed": [
+        260.0782775878906,
+        0,
+        -0.000011368383638910018,
+        349.74774169921875,
+        0,
+        -0.00001528795837657526,
+        417.2540588378906,
+        0,
+        -0.00001823875390982721,
+        507.10015869140625,
+        0,
+        -0.00002216605207649991,
+        912.8167724609375,
+        0,
+        -0.00003990048935520463
+      ]
+    },
+    {
+      "sectionRow": 213.75,
+      "drivers": {
+        "a": 0.001289545907638967,
+        "b": -0.009562533348798752,
+        "c": 0.8763750195503235,
+        "d": 1.32525
+      },
+      "points": [
+        12,
+        -34,
+        56,
+        -78,
+        90,
+        -12,
+        0,
+        0,
+        400,
+        0,
+        0,
+        -400
+      ],
+      "deformed": [
+        25.840770721435547,
+        -73.21552276611328,
+        120.59027099609375,
+        -100.3912353515625,
+        115.83602905273438,
+        -15.444812774658203,
+        0,
+        0,
+        535.8052368164062,
+        -0.00004684158193413168,
+        0,
+        -535.8052368164062
+      ]
+    }
+  ],
+  "exclusions": [
+    "which mesh each call site passes",
+    "the projection and render modes that consume the destination array",
+    "vertices at the origin, where atan2(0, 0) and a zero radius are unproven",
+    "the SIGN of a zero output component, which JSON cannot carry and which neither the projection nor mode 7's 16.16 conversion can observe",
+    "x87 control words other than the production runtime's"
+  ]
+}

@@ -351,6 +351,70 @@ export function openingBlurSpan(effectRow) {
   return Math.trunc(Math.sin(time * 0.1 + Math.cos(time * 0.5)) * 3 + 7);
 }
 
+// FUN_0040a298: a spherical radial-wave deformer, run per frame over one mesh's
+// SOURCE points into its DESTINATION points. Sections 03 (three meshes) and 11
+// call it; the Section 03 root ledger labelled it "reset" from the call graph
+// alone, and the body is nothing of the kind.
+//
+// Each vertex goes to (r, theta, phi), its radius is displaced by a wave, and it
+// comes back. Two things a decompiled reading loses:
+//
+//  * `phi`, `theta`, `y*y` and the three drivers a/b/c are STORED to float32
+//    locals and re-read, so the reconstruction sees rounded angles. `d`, `x*x`,
+//    `r` and the displaced radius never leave the x87 stack.
+//  * the wave's inner term is `FSUB ST0,ST2` at 0x0040a347, so it is `r*b - d`.
+//    Worth knowing, and NOT worth chasing: the difference feeds a cosine, which
+//    is even, so `d - r*b` computes the same displaced radius. No gate here can
+//    tell the two apart and none claims to. The observable sign error is on `d`
+//    itself (`r*b + d`), which is what the deformer's sabotage mode injects.
+// EVIDENCE: zilog.mesh.deformer [PROVEN]
+export const MESH_DEFORMER = Object.freeze({
+  waveRadiusRate: 0.03,      // 0x0041d1e0
+  waveAmplitudeScale: 0.01,  // 0x0041d300
+  phaseInnerRate: 0.1,       // 0x0041d2d0
+  phaseOuterRate: 0.04,      // 0x0041d218
+  waveTimeRate: 0.0041,      // 0x0041d478
+  phaseTimeRate: 0.0062,     // 0x0041d470
+  radialAmplitude: 140,      // 0x0041d46c, a float
+});
+
+// EVIDENCE: zilog.mesh.deformer [PROVEN]
+export function meshDeformerDrivers(sectionRow) {
+  const time = Number(sectionRow) || 0;
+  const scale = MESH_DEFORMER.waveAmplitudeScale;
+  return {
+    a: Math.fround(Math.sin(MESH_DEFORMER.waveRadiusRate * time) * scale),
+    b: Math.fround(Math.cos(MESH_DEFORMER.phaseOuterRate * time
+      + Math.sin(MESH_DEFORMER.phaseInnerRate * time)) * scale),
+    c: Math.fround(MESH_DEFORMER.waveTimeRate * time),
+    // Never stored, so never rounded. Keeping it double is the point.
+    d: MESH_DEFORMER.phaseTimeRate * time,
+  };
+}
+
+// EVIDENCE: zilog.mesh.deformer [PROVEN]
+export function deformNativeMesh(points, sectionRow) {
+  const { a, b, c, d } = meshDeformerDrivers(sectionRow);
+  const output = new Float32Array(points.length);
+  for (let at = 0; at < points.length; at += 3) {
+    const x = points[at];
+    const y = points[at + 1];
+    const z = points[at + 2];
+    const phi = Math.fround(Math.atan2(y, x));
+    const yy = Math.fround(y * y);
+    const xx = x * x;
+    const theta = Math.fround(Math.atan2(Math.sqrt(xx + yy), z));
+    const radius = Math.sqrt(z * z + xx + yy);
+    const displaced = radius + MESH_DEFORMER.radialAmplitude
+      * Math.sin(radius * a + c + Math.cos(radius * b - d));
+    const sinTheta = Math.sin(theta);
+    output[at] = Math.fround(displaced * Math.cos(phi) * sinTheta);
+    output[at + 1] = Math.fround(displaced * Math.sin(phi) * sinTheta);
+    output[at + 2] = Math.fround(displaced * Math.cos(theta));
+  }
+  return output;
+}
+
 // FUN_0040ab71 is not a conventional XYZ Euler helper. These coefficients and
 // the expanded multiply/subtract form follow its x87 body, including explicit
 // float stores before the per-point loop.

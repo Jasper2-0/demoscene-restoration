@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "b3a514d10272ebf3631bf9d7d5eaad7312205c14d08c3217d18fc2a1634c5279",
+      "sha256": "5603b03fac5ba676bb9b5c4f1bb70dbc2c504d7135024fae0ebb394dae74fb01",
       "anchors": [
         "S3-M07"
       ]
@@ -63,13 +63,13 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "meshMode7LineArguments",
       "mode": "authentic",
-      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
+      "sha256": "33b3da0c2f89c2fb6fb36cff374af0e2ec227c1077e0edd312a1f3440791c7f9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawMeshMode7",
       "mode": "authentic",
-      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
+      "sha256": "33b3da0c2f89c2fb6fb36cff374af0e2ec227c1077e0edd312a1f3440791c7f9"
     }
   ],
   "tests": [

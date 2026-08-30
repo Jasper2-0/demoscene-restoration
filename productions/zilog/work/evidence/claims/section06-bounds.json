@@ -5,7 +5,7 @@
   "production": "zilog",
   "status": "PROVEN",
   "claim": {
-    "summary": "FUN_0040d0f3 computes the projected mesh's screen-space bounding box, clamped to [0,319]x[0,199], and Section 06 draws two nested rectangles from it \u2014 the raw box and a 5.0-pixel inset \u2014 with an alternating per-edge intensity gradient that fades by FSUBR past effect row 1968.",
+    "summary": "FUN_0040d0f3 computes the projected mesh's screen-space bounding box, clamped to [0,319]x[0,199], and Section 06 draws two nested rectangles from it — the raw box and a 5.0-pixel inset — with an alternating per-edge intensity gradient that fades by FSUBR past effect row 1968.",
     "details": "Walks the projected 2D points at [mesh+0x44] ([mesh+0x0] of them, stride 8). Min y is a loop-carried x87 register: the FST at 0x0040d10e does not pop, so the FCOMP at 0x0040d13a compares against ST1 rather than memory, unlike the other three bounds. The eight FUN_00413d11 calls are derived by abstract interpretation of 0x00402fa0-0x004033a2, resolving arguments that arrive through ESP spill slots. The decay at 0x00402f9b is FSUBR (mem - ST0), so intensity falls from 255.0 by framestep*4.0 and clamps at zero. Excludes the projection that fills the array and the per-frame step at [0x0041e00c]."
   },
   "artifact": {
@@ -42,7 +42,7 @@
       "path": "productions/zilog/work/re/PIPELINE.md",
       "sha256": "b692edf7f8dc96ad26c99997dd7e579e4c7988d5b39911c67f3d34a3af31b696",
       "anchors": [
-        "Section 06 \u2014 orders 27\u201331",
+        "Section 06 — orders 27–31",
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
       ]
     }
@@ -52,7 +52,7 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectedBounds",
       "mode": "authentic",
-      "sha256": "437704801b6da843de36df8aac2f5750959d9d83d3981c79ebde6e8df8a69ca5"
+      "sha256": "33b3da0c2f89c2fb6fb36cff374af0e2ec227c1077e0edd312a1f3440791c7f9"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",

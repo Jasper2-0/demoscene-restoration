@@ -105,6 +105,36 @@
       "timeoutMs": 30000
     },
     {
+      "name": "mesh-deformer-evidence",
+      "note": "FUN_0040a298, called by section 03 three times and by section 11. The Section 03 root ledger labelled it a reset from the call graph; the body is a spherical radial-wave deformer on the section-local clock. The load-bearing facts are WHICH values are rounded to float32 (a, b, c, phi, theta, y*y and the three outputs) and which are not (d, x*x, r, R). The FSUB operand order at 0x0040a347 is pinned but recorded as UNOBSERVABLE -- it feeds an even function -- and there is deliberately no sabotage mode pretending to catch it.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mesh-deformer-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MESH_DEFORMER_SABOTAGE": [
+          "phase",
+          "amplitude",
+          "round",
+          "spherical",
+          "clock",
+          "arrays"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mesh-deformer-state",
+      "note": "The port against the extracted per-vertex oracles, plus the two facts an oracle blob cannot state: that the FSUB operand order is invariant while the sign of d is not, and that a planar mesh stays planar (the Section 03 generated mesh is entirely planar, so theta is pinned by atan2(+r, +0)).",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mesh-deformer.test.mjs"
+      ],
+      "timeoutMs": 30000
+    },
+    {
       "name": "section03-mesh-evidence",
       "note": "FUN_0040cc9c(26,5,800.0f). Two independent things at once: the instruction stream (FDIVR radius step, <= ring exit, 2*i*pi/steps, x stored before FSIN, modulo ring closure, 0x54 object offsets) AND the production runtime dump. The load-bearing assertion is the second one -- the closed form in the port is admissible ONLY while all 390 stored float32 values and all 260 edge indices come back bit-identical to what the executable wrote, which this gate re-measures on every run.",
       "cmd": [

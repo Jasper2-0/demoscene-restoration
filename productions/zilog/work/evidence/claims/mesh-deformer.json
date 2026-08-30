@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.mesh.deformer",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040a298 is a per-frame spherical radial-wave vertex deformer over one mesh object, driven by the section-local clock T; it is not a reset.",
+    "details": "Per frame it derives a=f32(0.01*sin(0.03*T)), b=f32(0.01*cos(0.04*T+sin(0.1*T))), c=f32(0.0041*T) and d=0.0062*T, where a, b and c are STORED to float32 locals and d is not. Per vertex it takes phi=f32(atan2(y,x)), yy=f32(y*y), theta=f32(atan2(sqrt(x*x+yy),z)) and r=sqrt(z*z+x*x+yy), displaces the radius to R=r+140.0f*sin(r*a+c+cos(r*b-d)), and writes xOut=f32(R*cos(phi)*sin(theta)), yOut=f32(R*sin(phi)*sin(theta)), zOut=f32(R*cos(theta)) from mesh+0x04 into mesh+0x08 at stride 12, doing nothing when pointCount<=0. The FSUB operand order at 0x0040a347 is pinned but MEASURED as unobservable: the difference feeds FCOS, cosine is even, and IEEE subtraction is exactly antisymmetric, so d-r*b yields the same R; the observable neighbour is a sign error on d. Excluded: which mesh each of the four call sites passes, the projection and modes that consume the destination, vertices at the origin where atan2(0,0) is unproven, the sign of a zero output component, and x87 control words other than the production runtime."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/mesh-deformer-evidence.json",
+      "sha256": "6c0b1360bf54c8d0b3f37a98ff0a3647188216083490cc7f2eed5cf70a464547",
+      "anchors": [
+        "function range and executable slice hash",
+        "clock address and section-local role",
+        "constants with their PE addresses and types",
+        "drivers a/b/c rounded and d kept extended",
+        "vertex phi, theta, radius and displaced expressions",
+        "reconstruction and roundedToFloat32/keptExtended lists",
+        "operandOrderObservability observable false",
+        "callSites for sections 03 and 11",
+        "oracles deformed vertices at three section rows"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mesh-deformer-evidence.mjs",
+        "sha256": "aab3818d06f1908ca328307a8acd2798ca6b04b55ee25c43c3da5ad6ff35a45c",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mesh-deformer-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "5603b03fac5ba676bb9b5c4f1bb70dbc2c504d7135024fae0ebb394dae74fb01",
+      "anchors": [
+        "MD-01",
+        "MD-02",
+        "MD-03",
+        "MD-04",
+        "MD-05"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshDeformerDrivers",
+      "mode": "authentic",
+      "sha256": "33b3da0c2f89c2fb6fb36cff374af0e2ec227c1077e0edd312a1f3440791c7f9"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "deformNativeMesh",
+      "mode": "authentic",
+      "sha256": "33b3da0c2f89c2fb6fb36cff374af0e2ec227c1077e0edd312a1f3440791c7f9"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/mesh-deformer.test.mjs",
+      "name": "Zilog mesh deformer matches extracted per-vertex state oracles",
+      "kind": "state-oracle",
+      "sha256": "b360a59e455f1a7da5bb422bc4f4c88d734912462ccb58e13dfeb7a521a7dc14"
+    }
+  ]
+}
