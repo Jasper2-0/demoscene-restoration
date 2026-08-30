@@ -88,9 +88,14 @@ const score = (ours, theirs) => {
   return { identical: id / (W * H), lit: lit / (W * H), r: pearson(luma(ours), luma(theirs)) };
 };
 
+/* With the two clocks separated, the open question is which one the GRID wants:
+   S2-G1 is provisional and FORMULAS.md does not record its clock, so it is
+   decided by measurement rather than by argument -- the same way the threshold
+   question was settled. G is always fed to globalRow. */
 const CLOCKS = [
-  ['G  (absolute)', (g) => g.moduleSeconds * RPS],
-  ['T  (section-local, as the ORIGINAL had it)', (g) => g.showRows],
+  ['both collapsed to G (previous behaviour)', (g) => ({ animationRow: g.moduleSeconds * RPS })],
+  ['G for thresholds, T for the driver + grid',
+    (g) => ({ animationRow: g.showRows, globalRow: g.moduleSeconds * RPS })],
 ];
 const results = new Map(CLOCKS.map(([name]) => [name, []]));
 try {
@@ -100,8 +105,8 @@ try {
     for (const g of golden) {
       const theirs = bgraToRgb(readFileSync(join(dir, `f${String(g.frame).padStart(6, '0')}.bgra`)));
       for (const [name, pick] of CLOCKS) {
-        const png = await page.evaluate(async (effectRow, ar, cue) => {
-          await window.__zilog.simulcra(effectRow, { animationRow: ar, cue });
+        const png = await page.evaluate(async (effectRow, opts, cue) => {
+          await window.__zilog.simulcra(effectRow, { ...opts, cue });
           return document.querySelector('#screen').toDataURL('image/png');
         }, g.effectRow, pick(g), g.cue);
         results.get(name).push({ ...g, ...score(pngToRgb(Buffer.from(png.split(',')[1], 'base64')), theirs) });

@@ -58,16 +58,20 @@ export function applyMaskThresholdNative(rgba, maskRgba, threshold) {
   return rgba;
 }
 
-export function simulcraExitThreshold(animationRow) {
-  return mapClamped(Number(animationRow) || 0, 787, 848, 270, -26);
+// S2-07. Takes G, the ABSOLUTE clock: the 787..848 window is on that scale.
+export function simulcraExitThreshold(globalRow) {
+  return mapClamped(Number(globalRow) || 0, 787, 848, 270, -26);
 }
 
-export function simulcraRevealThreshold(animationRow) {
-  return mapClamped(Number(animationRow) || 0, 303, 848, -32, 1492);
+// S2-01. Takes G, the ABSOLUTE clock. Feeding it the section-local T puts the
+// 303..848 window out of range and collapses the frame (measured: 0.04%).
+export function simulcraRevealThreshold(globalRow) {
+  return mapClamped(Number(globalRow) || 0, 303, 848, -32, 1492);
 }
 
-export function simulcraParticleAmount(animationRow, effectRow = animationRow) {
-  const time = Number(animationRow) || 0;
+// S2-02/S2-03. Takes G, the ABSOLUTE clock.
+export function simulcraParticleAmount(globalRow, effectRow = globalRow) {
+  const time = Number(globalRow) || 0;
   const order = Math.floor((Number(effectRow) || 0) / 64);
   if (order < 7) return mapClamped(time, 303, 424, 0, 9.66);
   if (order <= 8) return 9.66;
@@ -258,11 +262,20 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
     throw new Error('simulcra: assets do not cover the framebuffer');
   }
   const rgba = new Uint8ClampedArray(baseRgba.slice(0, expected));
+  /* TWO CLOCKS, not one. FORMULAS.md separates G (absolute) from
+     T = G - sectionBase (section-local). The thresholds S2-01..S2-07 map
+     clampMap(G, 303, 848, ...) on the ABSOLUTE scale -- measured: feeding them
+     T collapses the frame to 0.04% identical -- while S2-P's driver consumes T
+     throughout (130*T, dir*T*0.14, 0.013*T, 0.02*T, 0.01*T).
+     Collapsing them made S2-P impossible to adopt even one term at a time
+     (work/FIXLOOP_LOG.md #1). `globalRow` defaults to `animationRow` so every
+     existing caller keeps its current behaviour exactly. */
+  const globalRow = options.globalRow ?? options.animationRow ?? effectRow;
   const animationRow = options.animationRow ?? effectRow;
 
   let revealMaskThreshold = null;
   if (options.warp !== false) {
-      const threshold = simulcraRevealThreshold(animationRow);
+      const threshold = simulcraRevealThreshold(globalRow);
     if (threshold < 260) {
       const grid = createSimulcraWarpGridProvisional(animationRow);
       const revealMask = warpSimulcraMaskNative(grid);
@@ -272,7 +285,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
   }
 
   const particleAmount = options.particles === false
-    ? 0 : simulcraParticleAmount(animationRow, effectRow);
+    ? 0 : simulcraParticleAmount(globalRow, effectRow);   // S2-02/S2-03 use G
   const particleSprites = drawSimulcraParticlesProvisional(rgba, animationRow, particleAmount);
 
   let cueTextDrawn = false;
@@ -286,7 +299,7 @@ export function renderSimulcraDiagnostic(baseRgba, maskRgba, effectRow, options 
 
   let exitMaskThreshold = null;
   if (effectRow > 831) {
-    exitMaskThreshold = simulcraExitThreshold(animationRow);
+    exitMaskThreshold = simulcraExitThreshold(globalRow);
     applyMaskThresholdNative(rgba, maskRgba, exitMaskThreshold);
   }
 

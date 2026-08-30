@@ -50,3 +50,32 @@ capture.
   at 700 ms), so a live port cannot reproduce it exactly. Verification is
   unaffected: the oracle records the `showRows` the original actually had, and
   feeding that back removes the uncertainty from the comparison.
+
+## #2 — 2026-08-30 — section 02: separate T from G (prerequisite, not a fix)
+
+* **Target**: the prerequisite #1 surfaced. S2-P consumes **T** throughout while
+  S2-01…S2-07 consume **G**, and `renderSimulcraDiagnostic` derived a single
+  `animationRow` for both.
+
+* **Evidence chain**: `FORMULAS.md` G-02/G-05 separate the two; `clock-sites`
+  gates the rebase at `0x0040112e`; `section02-probe.mjs` measured that the
+  thresholds need G (feeding them T scores 0.04 % identical against 64.90 %).
+
+* **Landed**: `renderSimulcraDiagnostic` now takes `globalRow` (G) and
+  `animationRow` (T) separately. `simulcraRevealThreshold`,
+  `simulcraExitThreshold` and `simulcraParticleAmount` take G — those are
+  S2-01/S2-07/S2-02/S2-03 and their windows are on the absolute scale. The grid
+  and the particle driver take T. `globalRow` defaults to `animationRow`, so
+  every existing caller keeps its behaviour exactly and `main.js` is unchanged.
+
+* **Verdict**: **measurement-neutral, and the commit says so rather than
+  claiming a fix.** Over 20 lit golden frames: identical 64.90 % → 64.69 %,
+  r 0.9707 → 0.9731. One metric slightly down, the other slightly up, both
+  inside what two provisional consumers can explain. This is a STRUCTURAL
+  prerequisite that does not regress, not an improvement — `docs/EVIDENCE.md`
+  rule 1.
+
+* **Surfaced**: the grid's clock is still undetermined. `FORMULAS.md` does not
+  record which one `FUN_004161ab` reads, so T was chosen here to match the
+  driver; that is a placement, not a finding, and it should be settled from the
+  instruction stream when S2-G1 is recovered.

@@ -55,13 +55,13 @@
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "nativeWarpEighthDelta",
       "mode": "authentic",
-      "sha256": "7eb340e3fb8ce01ad914075bc973269c94677dffea35905df2f5e0a91ddefe3c"
+      "sha256": "feb28a651a9bc7d8429371ec4254ccff380abff274687e3015b51c55441e854d"
     },
     {
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "warpSimulcraMaskNative",
       "mode": "authentic",
-      "sha256": "7eb340e3fb8ce01ad914075bc973269c94677dffea35905df2f5e0a91ddefe3c"
+      "sha256": "feb28a651a9bc7d8429371ec4254ccff380abff274687e3015b51c55441e854d"
     }
   ],
   "tests": [
