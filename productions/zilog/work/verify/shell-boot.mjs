@@ -75,13 +75,13 @@ await withPage({
   });
   assert.ok(Math.abs(simulcraReveal.revealMaskThreshold
     - 15.537614678899082) < 1e-12);
-  assert.equal(simulcraReveal.name, 'section-02 provisional diagnostic');
+  assert.equal(simulcraReveal.name, 'section-02 native pipeline');
 
   const simulcra = await page.evaluate(async () => {
     await window.__zilog.simulcra(840);
     return window.__zilog.current();
   });
-  assert.equal(simulcra.name, 'section-02 provisional diagnostic');
+  assert.equal(simulcra.name, 'section-02 native pipeline');
   assert.equal(simulcra.effectRow, 840);
   assert.equal(simulcra.revealMaskThreshold, null);
   assert.equal(simulcra.particleAmount, 0);
@@ -125,4 +125,4 @@ await withPage({
   assert.deepEqual(failedRequests, [], 'failed requests after live start');
 });
 
-console.log('Zilog browser boot exercises adopted assets/XM and provisional visual diagnostics');
+console.log('Zilog browser boot exercises adopted assets/XM and the adopted section renderers');

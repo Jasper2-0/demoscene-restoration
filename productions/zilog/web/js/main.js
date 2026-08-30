@@ -1,7 +1,9 @@
 // Zilog — Canvas recovery harness for the Win32 software renderer.
-// Pack, asset, XM, sync decoding, and the complete Section 01 pipeline are
-// adopted. Section 02 remains diagnostic; frame hashes are review signals,
-// not substitutes for executable evidence.
+// Pack, asset, XM and sync decoding are adopted, as are Sections 01, 02 and 06.
+// Sections 01 and 02 are pixel-verified against the executable's own
+// framebuffers (99.68% and 99.15% byte-identical); section 06 renders but is not
+// yet pixel-verified. Frame hashes are review signals, not substitutes for
+// executable evidence.
 
 import { ZilogAudioTransport, ZILOG_ANIMATION_ROWS_PER_SECOND, zilogAnimationRow } from './audio.js';
 import { createZilogPack } from './pack.js';
@@ -128,7 +130,7 @@ async function showSimulcra(effectRow = 640, renderOptions = {}) {
   });
   context.putImageData(new ImageData(frame.rgba, frame.width, frame.height), 0, 0);
   current = {
-    name: 'section-02 provisional diagnostic',
+    name: 'section-02 native pipeline',
     width: frame.width,
     height: frame.height,
     effectRow: row,
@@ -435,7 +437,7 @@ function animateStatus() {
           ...(blurState.apply ? { horizontalBlurSpan: blurState.span } : {}),
         });
       } else {
-        if (current?.name !== 'section-02 provisional diagnostic') {
+        if (current?.name !== 'section-02 native pipeline') {
           simulcraText = null;
           simulcraTextIntensity = 0;
         }

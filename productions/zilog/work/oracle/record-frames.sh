@@ -56,8 +56,17 @@ docker run --rm --platform linux/amd64 -v "$STUB:/src" -v "$OUT:/out" -w /src zi
 IMAGE_ID=$(docker image inspect -f '{{.Id}}' haujobb-winebox:latest)
 # Show milliseconds this run must walk, divided by an observed ~0.2x realtime
 # under emulation, plus slack for startup.
-SHOW_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
-BACKSTOP=$(( 60 + SHOW_MS / 200 ))
+#
+# IT IS THE END OF THE WINDOW THAT COSTS, NOT ITS WIDTH. The mixer walks every
+# block from zero, so a 14-second window at 95 s costs the same walk as one at
+# 0 s costs to reach 109 s. Sizing the backstop from STEP * FRAMES budgeted 132 s
+# for a 604 s walk and the run was killed with no frames written at all -- the
+# same failure the fixed-180s version had, surviving in the scaled formula
+# because sections 01 and 02 both start at zero and never exposed it.
+SPAN_MS=$(( STEP_NUM * FRAMES / STEP_DEN ))
+END_MS=$(( FROM_MS + SPAN_MS ))
+if [ "$TO_MS" -lt "$END_MS" ]; then END_MS=$TO_MS; fi
+BACKSTOP=$(( 60 + END_MS / 200 ))
 docker run --rm --platform linux/386 --cpus="$CPUS" \
   -e ZILOG_SKIP_DIALOG=1 -e ZILOG_DDRAW=1 -e ZILOG_NO_MMX=1 \
   ${ZILOG_DUMP_GRID:+-e ZILOG_DUMP_GRID="$ZILOG_DUMP_GRID"} \
