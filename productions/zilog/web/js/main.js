@@ -3,7 +3,7 @@
 // adopted. Section 02 remains diagnostic; frame hashes are review signals,
 // not substitutes for executable evidence.
 
-import { ZilogAudioTransport } from './audio.js';
+import { ZilogAudioTransport, ZILOG_ANIMATION_ROWS_PER_SECOND } from './audio.js';
 import { createZilogPack } from './pack.js';
 import { decodeGfxRgba } from './gfx.js';
 import { createNativeFont } from './font.js';
@@ -25,6 +25,10 @@ const start = document.querySelector('#start');
 const status = document.querySelector('#status');
 const params = new URLSearchParams(location.search);
 const headless = params.has('frame') || params.get('inspect') === '1';
+// COMPARISON ONLY. Nothing but the adapter's captureStart reads this, so
+// playback cannot be affected by getting it wrong. Zero until the capture is
+// aligned -- prod.json captures[0].alignmentOffsetMs is still null.
+const CAPTURE_OFFSET_SECONDS = Number(params.get('capoff') ?? 0) / 1000;
 
 if (headless) document.documentElement.classList.add('headless');
 
@@ -252,6 +256,96 @@ try {
     syncAt: (order, row) => sync.lookup(order, row),
     tracker: () => transport?.state() ?? null,
   };
+
+  // ---- the inspector adapter (tools/inspect/ADAPTER.md) ----------------------
+  //
+  // Installed only under ?inspect=1, and only for the sections that are really
+  // ported: an unported section is not a part, and publishing one would turn
+  // scaffolding into apparent evidence. Sections 03-11 render nothing, so the
+  // schedule stops at order 14.
+  //
+  // SECONDS COME FROM THE MODULE, NOT FROM ITS HEADER. The header says speed 3 /
+  // bpm 139, and the show does not run at that: the oracle reports order 5 at
+  // ms 17017 where those defaults predict 17266, an implied bpm 141
+  // (work/re/NOTES.md). XmPlayer.skip() honours the module's own tempo changes,
+  // so boundaries are found by stepping a player rather than by arithmetic.
+  if (params.get('inspect') === '1') {
+    const RATE = 48000;
+    const ROWS_PER_SECOND = ZILOG_ANIMATION_ROWS_PER_SECOND;
+
+    // Walk once, recording the sample index at which each order first appears.
+    const orderStartSamples = (() => {
+      const probe = new XmPlayer(moduleBytes, RATE);
+      probe.reset();
+      const starts = new Map([[probe.position, 0]]);
+      const CHUNK = Math.round(RATE / 200);          // 5 ms
+      for (let n = 0; n < RATE * 240; n += CHUNK) {
+        probe.skip(CHUNK);
+        if (!starts.has(probe.position)) starts.set(probe.position, n + CHUNK);
+        if (probe.position >= 14 && starts.has(14)) break;
+      }
+      return starts;
+    })();
+    const secondsAtOrder = (order) => (orderStartSamples.get(order) ?? 0) / RATE;
+
+    const rows = ZILOG_SECTIONS
+      .filter((section) => section.startOrder < 14)
+      .map((section, index) => {
+        const start = secondsAtOrder(section.startOrder);
+        const end = secondsAtOrder(Math.min(section.endOrder, 14));
+        return {
+          name: section.id,
+          phase: index,
+          start,
+          dur: Math.max(0, end - start),
+          // Single clock: captureStart is start plus the measured alignment.
+          // COMPARISON ONLY -- nothing but this reads it, so getting it wrong
+          // cannot affect playback.
+          captureStart: start + CAPTURE_OFFSET_SECONDS,
+          startOrder: section.startOrder,
+        };
+      })
+      .filter((row) => row.dur > 0);
+
+    let lastInfo = null;
+    // render() must be a PURE function of its arguments: rebuild the player and
+    // fast-forward, never continue from wherever the last call left off.
+    const positionAt = (showSeconds) => {
+      const probe = new XmPlayer(moduleBytes, RATE);
+      probe.reset();
+      probe.skip(Math.max(0, Math.round(showSeconds * RATE)));
+      return { order: probe.position, row: probe.row };
+    };
+
+    window.__demo = {
+      id: 'zilog',
+      schedule: () => rows.map((row) => ({ ...row })),
+      async render({ part, local }) {
+        const row = rows.find((r) => r.name === part);
+        if (!row) return null;
+        const showSeconds = row.start + local;
+        const { order, row: trackerRow } = positionAt(showSeconds);
+        const cue = sync.lookup(order, trackerRow);
+        const globalRow = showSeconds * ROWS_PER_SECOND;
+        // T is section-local. The base is captured on whichever frame first
+        // crosses the boundary in the original, which makes its exact value
+        // frame-rate dependent (ADOPTION.md); the section start is the
+        // deterministic choice and is within one frame of it.
+        const animationRow = globalRow - row.start * ROWS_PER_SECOND;
+        const info = order < 5
+          ? await showOpening(cue.effectRow, { animationRow, globalRow, cue: cue.cue })
+          : await showSimulcra(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
+        lastInfo = Object.freeze({
+          ...info, part, showSeconds, order, trackerRow, cue: cue.cue,
+        });
+        return { ...lastInfo };
+      },
+      state: () => (lastInfo ? { ...lastInfo } : null),
+      features: {},
+    };
+    window.__demoReady = true;
+  }
+
   window.__zilogReady = true;
 } catch (error) {
   start.textContent = 'pack unavailable';

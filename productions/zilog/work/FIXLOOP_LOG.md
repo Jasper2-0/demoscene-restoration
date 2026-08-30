@@ -216,3 +216,44 @@ capture.
   against the original's directly rather than comparing finished frames — the
   mask is the last unmeasured intermediate, and whole-frame diffing tells you a
   stage is wrong, never which one (state-of-mind's oracle README).
+
+## #7 — 2026-08-30 — the port and the original disagree about how fast the module plays
+
+* **Target**: Phase 3 opened by installing the inspector adapter, whose schedule
+  needs order → seconds. The tempo finding from #5 said the header could not be
+  trusted, so the boundaries are found by stepping the port's own `XmPlayer`,
+  which honours tempo changes. The schedule it produced put section 02 at
+  17.245 s — and the oracle had the original already inside section 02 at
+  16.563 s.
+
+* **Evidence chain**: rendered the same module milliseconds through both and
+  compared position directly.
+
+  | module ms | original (oracle) | port `XmPlayer` |
+  |---:|---|---|
+  | 16563 | order 5 row 4 | order 4 row 51 |
+  | 17207 | order 5 row 17 | order 4 row 63 |
+  | 17870 | order 5 row 30 | order 5 row 11 |
+
+  By its own clock the original covers 350 rows in 17.870 s — 51.06 ms/row,
+  bpm ≈ 147 at speed 3. The port covers 331 — 53.99 ms/row, bpm ≈ 139, which is
+  the header default. Ratio 1.0574, and the gap widens.
+
+* **Landed**: the adapter (sections 01 and 02 only; an unported section is not a
+  part), and a correction to `NOTES.md` and `ADOPTION.md`.
+
+* **The correction matters more than the adapter.** #5 read this same
+  discrepancy off ONE oracle sample and recorded it as "the module changes tempo
+  to bpm 141". That was wrong twice over: the module does not change tempo, and
+  the disagreement is between the two REPLAYERS. Reading a rate from a single
+  point, when the quantity is a rate, is how that happened.
+
+* **Verdict**: no score moved — this iteration is a measurement and a retraction.
+
+* **Surfaced, and it is the largest open defect in the port**: the show clock
+  drives everything. A ~5.7 % tempo error puts every part progressively out of
+  position, and it is invisible to the section-01 fidelity gate because that
+  gate drives the port from the ORACLE's own effectRow rather than from the
+  port's clock. The next iteration should find where MiniFMOD's row advance
+  differs — `FUN_004075e6` mixes one block per tick and writes the time record,
+  so the tick length is the thing to compare, not the row.

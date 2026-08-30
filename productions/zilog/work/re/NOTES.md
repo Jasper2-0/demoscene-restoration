@@ -119,12 +119,28 @@ recovered-versus-implemented matrix.
 ## XM clock and synchronization — recovered
 
 The original module is `73 millions seconds`, 28 channels, 60 orders, default
-speed 3 and BPM 139. **Those are the DEFAULTS in the header and not the tempo
-the show runs at**: the oracle reports the demo reaching order 5 at ms 17017
-where speed 3 / bpm 139 predicts 17266, an implied 53.178 ms per row, i.e. bpm
-141. Anything that converts between orders/rows and seconds must take the
-module's own reported position rather than compute from the header, and
-`work/re/ADOPTION.md` records what that cost the section-base derivation. Every visited pattern has 64 rows except order 18, whose
+speed 3 and BPM 139. **The PORT and the ORIGINAL do not agree on how fast
+that module plays**, which is a defect and not a header detail.
+
+Measured at the same module millisecond, oracle against the port's own
+`XmPlayer`:
+
+| module ms | original | port |
+|---:|---|---|
+| 16563 | order 5 row 4 | order 4 row 51 |
+| 17207 | order 5 row 17 | order 4 row 63 |
+| 17870 | order 5 row 30 | order 5 row 11 |
+
+The port is ~19 rows behind by 18 seconds and the gap grows. By its own clock
+the original covers 350 rows in 17.870 s (51.06 ms/row, bpm ≈ 147 at speed 3)
+while the port covers 331 (53.99 ms/row, bpm ≈ 139 — the header default). So the
+port replays at the header tempo and MiniFMOD does not.
+
+An earlier revision of this note read the same discrepancy off a single
+oracle sample and called it "bpm 141", as though the MODULE changed tempo. That
+was wrong: it is a disagreement between the two replayers, and it matters far
+more, because the show clock drives everything. Anything converting orders/rows
+to seconds must say WHICH replayer it means until this is resolved. Every visited pattern has 64 rows except order 18, whose
 pattern has 96. The shared FT2-compatible JavaScript player now replays it
 directly from `data.dat`.
 

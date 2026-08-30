@@ -142,14 +142,17 @@ FRAME of the new section, so its exact value is frame-rate dependent to within
 one frame. That bounds how exactly any port can reproduce it, and it is a much
 smaller error than the whole-section one being fixed.
 
-**The base cannot be computed, only measured — the module changes tempo.**
-The obvious implementation is to derive it: section 02 starts at order 5, so
-`5 * 64 rows * (3 * 2.5 / 139) s * 18.551218804410908` = **320.309**. The demo
-reports **315.686**, and it reaches order 5 at ms 17017 where that arithmetic
-predicts 17266. The implied row duration is 53.178 ms, i.e. **bpm 141 at speed
-3** — `NOTES.md`'s "BPM 139" is the module's DEFAULT, and something changes it
-during playback. A port that computes section bases from the defaults would be
-1.46 % wrong in section 02 and unpredictably wrong later.
+**The base cannot be computed from the header — but not for the reason first
+recorded here.** An earlier revision said the module changes tempo to bpm 141.
+It does not. Measured against the port's own `XmPlayer` at the same module
+millisecond, the two REPLAYERS disagree: at ms 17870 the original is at order 5
+row 30 and the port at order 5 row 11, ~19 rows behind and widening. The
+original covers 350 rows in 17.870 s (bpm ≈ 147 at speed 3); the port covers 331
+(bpm ≈ 139, the header default). See `NOTES.md`.
+
+That makes the replay discrepancy an open defect in its own right, and a much
+larger one than the section base — the show clock drives everything downstream
+of it.
 
 **And the base is not a constant of the artifact either.** Two oracle runs of
 the same executable, differing only in rendering cadence:
