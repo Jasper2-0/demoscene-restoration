@@ -112,6 +112,22 @@
         ]
       },
       "timeoutMs": 120000
+    },
+    {
+      "name": "oracle-injection",
+      "note": "Can our code run inside zilog before main()? Asserts three independent facts: Wine loads the app-directory WINMM.dll NATIVE (it prefers builtin by default and says so in +loaddll while dropping no marker), its DllMain runs, and waveOutGetPosition is reached. The whole framebuffer-oracle design rests on all three.",
+      "cmd": [
+        "sh",
+        "productions/zilog/work/oracle/injection-check.sh"
+      ],
+      "sabotage": {
+        "ZILOG_INJECTION_SABOTAGE": [
+          "override",
+          "nodll"
+        ]
+      },
+      "slow": true,
+      "timeoutMs": 900000
     }
   ]
 }

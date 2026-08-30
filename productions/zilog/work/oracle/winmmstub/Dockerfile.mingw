@@ -1,0 +1,15 @@
+# The build environment for zilog's WINMM stub.
+#
+# amd64 on purpose: compiling under qemu-i386 emulation is needlessly slow and
+# the compiler's own architecture has nothing to do with the target's. This is
+# the same reasoning as tools/winebox/{bassstub,fsoundstub}/Makefile — except
+# that those two commit a built DLL with NO committed build environment, so the
+# binary cannot be reproduced from the tree. This file closes that hole for the
+# stub it builds.
+#
+#   docker build --platform linux/amd64 -f Dockerfile.mingw -t zilog-mingw .
+FROM --platform=linux/amd64 debian:bookworm-slim
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends gcc-mingw-w64-i686 make binutils-mingw-w64-i686 \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /src

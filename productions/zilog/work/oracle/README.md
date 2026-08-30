@@ -55,14 +55,46 @@ The demo reaches DirectDraw through `LoadLibraryA("ddraw.dll")` /
 `ddraw.dll` is in the image. A proxy DLL staged beside the executable is
 therefore picked up with no IAT patching.
 
+## The injection vector, settled 2026-08-30
+
+`injection-check.sh` (gate `oracle-injection`, slow) proves our code can run
+inside the process **before `main`** — which the design needs, because `main`'s
+first act is `DialogBoxParamA` and a zero return exits immediately. The vector
+is a `WINMM.DLL` beside the executable: WINMM is statically imported (so its
+`DllMain` runs at process init) and it is also the audio library, so it carries
+the clock too. Both the packed and unpacked images name `WINMM.dll` in their
+import descriptors, so this works on the shipped original.
+
+**The assumption this rested on was false by default, and silently so.** Wine
+finds an app-directory `winmm.dll`, logs its exact path, and loads its own
+implementation anyway:
+
+```
+Loaded L"Z:\tmp\z\WINMM.dll" at 6F240000: builtin      <- not ours, no marker
+Loaded L"Z:\tmp\z\WINMM.dll" at 639C0000: native       <- with winmm=n
+```
+
+No error is printed either way. **`WINEDLLOVERRIDES=winmm=n` is required**, and
+the gate asserts the classification rather than trusting it. With it, `DllMain`
+runs and `waveOutOpen`, `waveOutGetPosition`, `waveOutWrite`,
+`waveOutPrepareHeader`, `waveOutReset` and `waveOutClose` are all reached — so
+the clock is ours to drive.
+
+`winmmstub/Dockerfile.mingw` is the build environment. `tools/winebox/bassstub`
+and `fsoundstub` commit built DLLs with no committed build environment; this one
+does not repeat that.
+
 ## What is missing before a frame is evidence
 
-- **Addressability.** The grab lands wherever wall-clock puts it. Both clocks
-  are static imports and can be pinned the way `tools/winebox/BASS_STUB_NOTES.md`
-  pins BASS: `waveOutGetPosition` (WINMM, MiniFMOD's millisecond source) and
-  `GetTickCount` (KERNEL32, patched in the main module's IAT from `DllMain`).
-  A held clock that silently fails reproduces the boundary frame forever, so the
-  hold-took check is part of the stub, not an extra.
+- **Addressability.** The grab lands wherever wall-clock puts it. There is
+  exactly ONE live clock to pin: `waveOutGetPosition` (one call site,
+  `0x004077c7`). `GetTickCount` is dead for the show — its IAT slot
+  `0x0041d020` has one call site at `0x00401846`, and `0x0041f198`, where the
+  result is stored, has exactly one reference: that store. Zero reads. So the
+  two-layer trick `tools/winebox/BASS_STUB_NOTES.md` needed does not apply here,
+  which removes the failure it was written for. A held clock that silently fails
+  still reproduces the boundary frame forever, so the hold-took check is part of
+  the stub, not an extra.
 - **A frame stream.** One PNG per container run is too coarse. The `Flip` hook
   should write numbered binary P6 PPM the way
   `productions/tribes/work/oracle/sdlhook.c` does.
