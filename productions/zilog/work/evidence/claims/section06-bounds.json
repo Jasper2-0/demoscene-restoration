@@ -40,7 +40,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "bc0948fafd739c64eecf7d7ab5e84b2dce4abb302af16589ab0a979848990d96",
+      "sha256": "6c13131896a3cb23944cae9a64f44308700611fc0242fd1cf83643c4dac46c70",
       "anchors": [
         "Section 06 \u2014 orders 27\u201331",
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
@@ -58,31 +58,31 @@
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "SECTION06_FRAME",
       "mode": "authentic",
-      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+      "sha256": "10e6086954d2884f55ff0cb5361e65cecae87e9bd7d49f9c4a1567ee1efd0f6c"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "renderSection06Frame",
       "mode": "authentic",
-      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+      "sha256": "10e6086954d2884f55ff0cb5361e65cecae87e9bd7d49f9c4a1567ee1efd0f6c"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "advanceSection06Intensity",
       "mode": "authentic",
-      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+      "sha256": "10e6086954d2884f55ff0cb5361e65cecae87e9bd7d49f9c4a1567ee1efd0f6c"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "section06Camera",
       "mode": "authentic",
-      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+      "sha256": "10e6086954d2884f55ff0cb5361e65cecae87e9bd7d49f9c4a1567ee1efd0f6c"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "renderSection06Native",
       "mode": "authentic",
-      "sha256": "38dc4719314e1ca67831a306ed90dc2d6d862e1b20b8efb3e820ae0e022579ea"
+      "sha256": "10e6086954d2884f55ff0cb5361e65cecae87e9bd7d49f9c4a1567ee1efd0f6c"
     },
     {
       "path": "productions/zilog/web/js/main.js",

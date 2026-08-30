@@ -257,14 +257,31 @@ limit). Every instruction-level gate covering it is green. The background
 large saturated wedge where the original shows small delicate forms, which is a
 transform or depth error rather than a shading one.
 
-The prime suspect is the one thing deliberately left unapplied: `0x00402fd1`
-computes `100.0 - v*v` ([`0x0041d2e0`] = 100.0) into the block that
-`FUN_0040ab71` receives as argument 1. That argument is not a bare vertex list —
-`FUN_0040ab71` reads `[arg1+0x1c]`, the same mode field `FUN_0040b44b` reads —
-and with the two intervening pushes `LEA EDX,[ESP+0x2c]` at `0x00403043`
-resolves to the same mesh base the dispatch uses at `ESP+0x34`. So the transform
-and the dispatch share one object and that float lands inside it. Which field it
-lands in needs exact stack accounting and is **U**.
+**The cause is a projection singularity.** Tracking ESP mechanically across
+`0x00402ec0-0x0040305a` — and cross-checking it against the known mode offset of
+`+0x1c` — gives the mesh field layout, identical in both sections:
+
+| field | section 01 | section 06 |
+|---|--:|--:|
+| `mesh+0x04` centerX | 160 | 160 |
+| `mesh+0x08` centerY | 100 | 100 |
+| `mesh+0x0c` zOffset | **6.5** | **3.0** |
+| `mesh+0x10` focalLength | 140 | 140 |
+
+`FUN_0040b148` (`0x0040b1a9-0x0040b1e2`) projects as `1.0 / (z / focalLength +
+zOffset)` — a bare `FDIVR` with **no near-plane guard** — and mode 9 rejects only
+`size <= 1.0`, which catches the negative side and not the positive one.
+`cones3.mob` spans `z` in `[-500, +500]`, so with zOffset 3.0 the denominator
+crosses zero at **z = -420**: a point at `z = -419` yields a 3640-pixel sprite.
+Section 01 never meets this because 6.5 keeps the denominator at 2.93 or above
+over the same range.
+
+So something bounds the ROTATED z that is not yet recovered, and that is the
+remaining **U**. Clamping the port would be inventing behaviour.
+
+Separately **resolved**: `0x00402fd1` writes `100.0 - v*v` to `mesh+0x08`, i.e.
+it modulates **centerY**. It is a vertical camera movement, not a depth term. The
+formula is recovered; the provenance of `v` is not.
 
 ### Section 07 — orders 31–35
 

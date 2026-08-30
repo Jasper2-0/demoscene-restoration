@@ -107,14 +107,38 @@ export function section06Camera(localRow) {
   };
 }
 
-// UNRESOLVED, and deliberately not applied: 0x00402fd1 computes
-// 100.0 - v*v ([0x0041d2e0] = 100.0) into the four-float block at ESP+0x2c that
-// FUN_0040ab71 receives as its first argument. That block is NOT the mesh
-// struct (the mesh base is ESP+0x34), and its role is not recovered. Guessing it
-// into the projection would be a plausible-looking wrong camera, so it is
-// recorded here and left out until an oracle frame can settle it.
-export const SECTION06_UNRESOLVED_DEPTH = Object.freeze({
-  site: '0x00402fd1', formula: '100.0 - v*v', consumedBy: 'FUN_0040ab71 argument 1',
+// RESOLVED: 0x00402fd1 writes 100.0 - v*v to mesh+0x08, which is centerY. The
+// earlier reading -- that it went to some separate block -- was a stack-counting
+// error; tracking ESP mechanically puts FUN_0040ab71's argument 1 and the
+// dispatched mesh at the SAME base, and independently reproduces the known mode
+// offset of +0x1c, which is what makes the mapping trustworthy:
+//
+//   mesh+0x04 centerX 160     mesh+0x0c zOffset 3.0 (6.5 in section 01)
+//   mesh+0x08 centerY 100     mesh+0x10 focalLength 140
+//
+// So the term is a VERTICAL CAMERA MODULATION, not a depth term. It is still not
+// applied here because `v` -- the value squared at 0x00402fd1 -- is read from a
+// frame slot whose own provenance is not yet traced.
+export const SECTION06_CENTER_Y = Object.freeze({
+  site: '0x00402fd1', field: 'mesh+0x08 (centerY)', formula: '100.0 - v*v',
+  status: 'formula recovered; the source of v is not',
+});
+
+// THE MEASURED DEFECT (median r 0.435). cones3.mob spans z in [-500, +500] and
+// section 06 projects with zOffset 3.0 and focalLength 140, so the projection's
+// denominator z/140 + 3 crosses ZERO at z = -420: a point at z = -419 yields a
+// 3640-pixel sprite. That is the saturated white wedge the sweep shows.
+//
+// FUN_0040b148 (0x0040b1a9-0x0040b1e2) has NO near-plane guard -- it is a bare
+// FDIVR by 1.0 -- and mode 9 only rejects size <= 1.0, which catches the negative
+// side and not the positive one. Section 01 never meets this because its zOffset
+// of 6.5 keeps the denominator at 2.93 or above for the same +/-500 range.
+//
+// So something bounds the ROTATED z that is not yet recovered. Clamping here
+// would be inventing behaviour, so the defect is left visible and measured.
+export const SECTION06_PROJECTION_SINGULARITY = Object.freeze({
+  crossesZeroAtZ: -420, meshZRange: [-500, 500], zOffset: 3, focalLength: 140,
+  measured: 'median r 0.435 against the reference capture, ceiling 0.957',
 });
 
 // The whole section: background, transformed mesh through render mode 9, then
