@@ -263,6 +263,130 @@ export function drawNativePointSprite(
   return true;
 }
 
+// FUN_00404ee0 builds this second 256x256 table at startup, into the 0x10000
+// allocation at 0x004013fd. It is NOT the section-01 falloff above: that one is
+// radial with a 1.17 vertical correction, this one is SEPARABLE -- a product of
+// two cosines, one per axis -- and its FLOOR IS 16, not zero.
+//
+// The floor matters. FUN_00414b2f skips a pixel whose coverage byte is zero, and
+// with a minimum of 16 that branch never fires, so every pixel under the sprite
+// is darkened including the ones at its corners. A table that bottomed out at
+// zero would give the point cloud soft edges the original does not have.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export const SUBTRACT_FALLOFF = (() => {
+  const table = new Uint8Array(256 * 256);
+  const step = 2 * Math.PI / 256;   // 0x0041d3d0
+  for (let row = 0; row < 256; row += 1) {
+    const rowFactor = Math.cos(row * step + Math.PI) + 1;
+    for (let column = 0; column < 256; column += 1) {
+      const columnFactor = Math.cos(column * step + Math.PI) + 1;
+      // 56 at 0x0041d3c0, 16 at 0x0041d3b8, truncated through _ftol.
+      table[row * 256 + column] = Math.trunc(columnFactor * rowFactor * 56 + 16);
+    }
+  }
+  return table;
+})();
+
+// FUN_00414b2f: the point sprite that DARKENS.
+//
+// FUN_00414ec2's twin, and the difference is the whole point. That one takes an
+// `inverse` byte and saturating-ADDS a scaled coverage; this one takes no colour
+// at all and saturating-SUBTRACTS the raw table byte from each of B, G and R,
+// clamping at zero on a borrow. Porting it as "the section-02 sprite with a
+// different table" brightens exactly the pixels the original darkens.
+//
+// The clipping geometry is S2-PC's, carried over rather than re-derived: the
+// extractor compares the two clipped paths' screen-boundary constants and they
+// agree exactly. One rejection test does differ -- `y + r < 0` here against
+// `y + r <= 0` there -- so a sprite whose bottom edge lands on y = 0 is drawn by
+// this routine and dropped by the other.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export function drawNativeSubtractSprite(
+  rgba, width, height, xFixed, yFixed, rFixed, table,
+) {
+  if (rFixed <= 0) return false;
+  const step = Math.trunc(0x01000000 / (2 * rFixed));
+  const xi = xFixed >> 8, yi = yFixed >> 8, ri = rFixed >> 8;
+
+  let x0, y0, columns, rows, uBias = 0, vBias = 0;
+  const contained = (xi - ri) >= 0 && (xi + ri) < 319
+                 && (yi - ri) >= 0 && (yi + ri) < 199;
+  if (contained) {
+    x0 = xi - ri; y0 = yi - ri; columns = 2 * ri; rows = 2 * ri;
+  } else {
+    if ((xi - ri) >= 319) return false;
+    if ((xi + ri) < 0) return false;
+    if ((yi - ri) >= 199) return false;
+    if ((yi + ri) < 0) return false;      // 0x00414cd2 is JL, not JLE
+    x0 = xi - ri; y0 = yi - ri; columns = 2 * ri; rows = 2 * ri;
+    if (x0 < 0) { columns += x0; uBias = Math.trunc(-x0 * step); x0 = 0; }
+    if (x0 + columns >= 319) columns = 320 - x0;
+    if (y0 < 0) { rows += y0; vBias = Math.trunc(-y0 * step); y0 = 0; }
+    if (y0 + rows >= 199) rows = 200 - y0;
+    columns = Math.max(columns, 2);
+    rows = Math.min(Math.max(rows, 2), 250);
+  }
+  if (columns <= 0 || rows <= 0) return false;
+
+  const u0 = uBias + ((((127 - (xFixed & 0xff)) + (rFixed & 0xff)) * step) >>> 8);
+  const v0 = vBias + ((((127 - (yFixed & 0xff)) + (rFixed & 0xff)) * step) >>> 8);
+
+  let v = v0;
+  for (let row = 0; row < rows; row += 1) {
+    const py = y0 + row;
+    let u = u0;
+    for (let column = 0; column < columns; column += 1) {
+      const px = x0 + column;
+      if (px >= 0 && px < width && py >= 0 && py < height) {
+        const coverage = table[((v >>> 8) & 0xff) * 256 + ((u >>> 8) & 0xff)];
+        if (coverage !== 0) {
+          const at = (py * width + px) * 4;
+          rgba[at] = Math.max(0, rgba[at] - coverage);
+          rgba[at + 1] = Math.max(0, rgba[at + 1] - coverage);
+          rgba[at + 2] = Math.max(0, rgba[at + 2] - coverage);
+        }
+      }
+      u += step;
+    }
+    v += step;
+  }
+  return true;
+}
+
+// FUN_0040bec7 and FUN_0040c14f, which are ONE loop with the depth predicate
+// inverted: the far half draws transformed z > 0 and the near half z < 0. The
+// root issues them either side of the mesh-A passes and the ring mesh, so the
+// pair is a painter split, not one pass called twice.
+//
+// The size is scale * the projection's reciprocal depth, and a size of 1.0 or
+// less draws nothing at all. Note which z each test reads: the predicate is on
+// the TRANSFORMED model-space z at +8 of a 12-byte vertex, while the size comes
+// from the separate reciprocal-depth array the projection filled.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export function drawNativePointCloudHalf(
+  rgba, width, height, transformed, projected, table, options = {},
+) {
+  const scale = options.scale ?? 17;
+  const half = options.half === 'near' ? 'near' : 'far';
+  const count = options.count ?? (transformed.length / 3);
+  let drawn = 0;
+  for (let point = 0; point < count; point += 1) {
+    const z = transformed[point * 3 + 2];
+    if (half === 'far' ? !(z > 0) : !(z < 0)) continue;
+    const size = Math.fround(scale) * projected[point * 3 + 2];
+    if (!(size > 1)) continue;
+    const drew = drawNativeSubtractSprite(
+      rgba, width, height,
+      Math.trunc(projected[point * 3] * 256),
+      Math.trunc(projected[point * 3 + 1] * 256),
+      Math.trunc(size * 256),
+      table,
+    );
+    if (drew) drawn += 1;
+  }
+  return drawn;
+}
+
 // FUN_004119d5: a vertical box filter into the secondary framebuffer. Missing
 // samples above and below the picture are zero, but division remains by span.
 // EVIDENCE: zilog.section01.box-filter [PROVEN]

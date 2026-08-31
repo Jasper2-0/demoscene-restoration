@@ -194,6 +194,36 @@
       "timeoutMs": 30000
     },
     {
+      "name": "point-cloud-evidence",
+      "note": "Section 03 mesh B. The load-bearing fact is the BLEND DIRECTION: FUN_00414b2f is FUN_00414ec2 twin down to the boundary constants of its clipped path, and it saturating-SUBTRACTS where the other adds. Porting it as \"the section-02 sprite with a different table\" brightens exactly the pixels the original darkens, which scores worse than drawing nothing while looking like progress. Second: FUN_00404ee0 table floor is 16, not zero, so the sprite zero-coverage skip never fires and the dots have hard edges.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_POINT_CLOUD_SABOTAGE": [
+          "blend",
+          "table",
+          "split",
+          "reject",
+          "scale",
+          "submode"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "point-cloud-state",
+      "note": "The port against the extracted oracles, plus three things an oracle blob cannot state: that no pixel of a subtract sprite ever gets BRIGHTER, that the two depth halves are complementary and a vertex exactly on z = 0 belongs to neither, and that the y + r == 0 case this routine draws is the one the section-02 sprite drops.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/point-cloud.test.mjs"
+      ],
+      "timeoutMs": 30000
+    },
+    {
       "name": "section03-mode7-evidence",
       "note": "Finite-domain FUN_0040b44b mode-7 contract: exact mesh offsets, edge traversal, 16.16 conversion, cdecl argument order, and scalar line target.",
       "cmd": [

@@ -1,0 +1,656 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "domain": "Section 03 mesh B: a mode-9, submode-6 renderer state at scale 17.0f",
+  "table": {
+    "function": "FUN_00404ee0",
+    "builtAt": "0x00401407",
+    "size": "256 x 256 bytes, in the 0x10000 allocation at 0x004013fd",
+    "formula": "trunc((cos(2*pi*column/256 + pi) + 1) * (cos(2*pi*row/256 + pi) + 1) * 56 + 16)",
+    "separable": true,
+    "constants": {
+      "step": {
+        "address": "0x0041d3d0",
+        "type": "double",
+        "value": 0.02454369260617026
+      },
+      "phase": {
+        "address": "0x0041d3c8",
+        "type": "double",
+        "value": 3.141592653589793
+      },
+      "bias": {
+        "address": "0x0041d1b0",
+        "type": "double",
+        "value": 1
+      },
+      "gain": {
+        "address": "0x0041d3c0",
+        "type": "double",
+        "value": 56
+      },
+      "floor": {
+        "address": "0x0041d3b8",
+        "type": "double",
+        "value": 16
+      }
+    },
+    "minimum": 16,
+    "maximum": 240,
+    "minimumIsZero": false,
+    "note": "the minimum is 16, NOT zero, so the sprite loop zero-skip at 0x00414c69 never fires and every pixel under the sprite is darkened, edges included. A table that bottomed out at zero would give the point cloud soft edges it does not have.",
+    "sha256": "d56b21f848e5985618df19c70e27fd5a72936c96eeee45b7559f1a6aea4fd585",
+    "sites": [
+      {
+        "site": "0x00401407",
+        "instruction": "CALL 0x00404ee0",
+        "why": "built once at startup, into the 0x10000 allocation"
+      },
+      {
+        "site": "0x00404ef1",
+        "instruction": "FILD dword ptr [ESP + 0x10]",
+        "why": "the row index, as an integer"
+      },
+      {
+        "site": "0x00404efb",
+        "instruction": "FMUL double ptr [0x0041d3d0]",
+        "why": "row * 2*pi/256"
+      },
+      {
+        "site": "0x00404f01",
+        "instruction": "FADD double ptr [0x0041d3c8]",
+        "why": "+ pi"
+      },
+      {
+        "site": "0x00404f07",
+        "instruction": "FCOS",
+        "why": "cosine of the row phase"
+      },
+      {
+        "site": "0x00404f09",
+        "instruction": "FADD double ptr [0x0041d1b0]",
+        "why": "+ 1, so the row factor is in [0,2]"
+      },
+      {
+        "site": "0x00404f0f",
+        "instruction": "FILD dword ptr [ESP + 0x18]",
+        "why": "the column index"
+      },
+      {
+        "site": "0x00404f27",
+        "instruction": "FMUL ST1",
+        "why": "column factor * row factor — the table is SEPARABLE"
+      },
+      {
+        "site": "0x00404f29",
+        "instruction": "FMUL double ptr [0x0041d3c0]",
+        "why": "* 56"
+      },
+      {
+        "site": "0x00404f2f",
+        "instruction": "FADD double ptr [0x0041d3b8]",
+        "why": "+ 16 — the MINIMUM, and it is not zero"
+      },
+      {
+        "site": "0x00404f35",
+        "instruction": "CALL 0x00407036",
+        "why": "truncate through _ftol"
+      },
+      {
+        "site": "0x00404f3a",
+        "instruction": "MOV byte ptr [EDI + EBX*0x1],AL",
+        "why": "stored as one byte"
+      },
+      {
+        "site": "0x00404f3f",
+        "instruction": "CMP ESI,0x100",
+        "why": "256 columns"
+      },
+      {
+        "site": "0x00404f4c",
+        "instruction": "CMP EBP,0x100",
+        "why": "256 rows"
+      }
+    ]
+  },
+  "sprite": {
+    "function": "FUN_00414b2f",
+    "range": [
+      "0x00414b2f",
+      "0x00414ec2"
+    ],
+    "sliceSha256": "9130c530e99a3fee41b4edf04293fa1f16eea806fa9f5ac814589ae7df05c221",
+    "arguments": [
+      "x8.8",
+      "y8.8",
+      "radius8.8",
+      "table",
+      "destination"
+    ],
+    "blend": "each channel saturating-SUBTRACTS the raw coverage byte, clamped at 0",
+    "blendNote": "no colour, no scaling, no mulInv table: the coverage byte is subtracted from B, G and R directly and a borrow clamps that channel to zero. The pad byte is written back unchanged.",
+    "step": "trunc(0x1000000 / (2 * radius8.8))",
+    "subPixel": "u0 = ((127 - (x & 255)) + (radius & 255)) * step >> 8, and v0 likewise",
+    "rowTail": "(320 - diameter) * 4 bytes",
+    "sites": [
+      {
+        "site": "0x00414b34",
+        "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+        "why": "argument 1: x in 8.8"
+      },
+      {
+        "site": "0x00414b37",
+        "instruction": "MOV ESI,dword ptr [EBP + 0xc]",
+        "why": "argument 2: y in 8.8"
+      },
+      {
+        "site": "0x00414b3a",
+        "instruction": "MOV ECX,dword ptr [EBP + 0x10]",
+        "why": "argument 3: radius in 8.8"
+      },
+      {
+        "site": "0x00414b3d",
+        "instruction": "MOV EBX,dword ptr [EBP + 0x14]",
+        "why": "argument 4: the 256x256 table. FUN_00414ec2 takes an `inverse` BYTE here and the table one slot later; this routine has no such argument at all"
+      },
+      {
+        "site": "0x00414b40",
+        "instruction": "MOV EDX,dword ptr [EBP + 0x18]",
+        "why": "argument 5: the destination"
+      },
+      {
+        "site": "0x00414b56",
+        "instruction": "SAR ECX,0x8",
+        "why": "integer radius"
+      },
+      {
+        "site": "0x00414b59",
+        "instruction": "SAR EDI,0x8",
+        "why": "integer x"
+      },
+      {
+        "site": "0x00414b5c",
+        "instruction": "SAR ESI,0x8",
+        "why": "integer y"
+      },
+      {
+        "site": "0x00414b66",
+        "instruction": "JL 0x00414ca2",
+        "why": "x - r < 0 leaves the contained path"
+      },
+      {
+        "site": "0x00414b6f",
+        "instruction": "CMP EAX,0x13f",
+        "why": "x + r against 319"
+      },
+      {
+        "site": "0x00414b74",
+        "instruction": "JGE 0x00414ca2",
+        "why": "and 319 itself is NOT contained"
+      },
+      {
+        "site": "0x00414b8a",
+        "instruction": "CMP EAX,0xc7",
+        "why": "y + r against 199"
+      },
+      {
+        "site": "0x00414b8f",
+        "instruction": "JGE 0x00414ca2",
+        "why": "and 199 itself is NOT contained"
+      },
+      {
+        "site": "0x00414b99",
+        "instruction": "SHL ESI,0x6",
+        "why": "row * 64"
+      },
+      {
+        "site": "0x00414b9e",
+        "instruction": "SHL ESI,0x2",
+        "why": "then * 4 more, so the stride is 320"
+      },
+      {
+        "site": "0x00414ba3",
+        "instruction": "SHL EDI,0x2",
+        "why": "four bytes per pixel"
+      },
+      {
+        "site": "0x00414bb1",
+        "instruction": "MOV EAX,0x1000000",
+        "why": "the fixed-point numerator"
+      },
+      {
+        "site": "0x00414bc1",
+        "instruction": "IDIV ECX",
+        "why": "step = 0x1000000 / (2 * radius8.8)"
+      },
+      {
+        "site": "0x00414bd8",
+        "instruction": "SUB EAX,ECX",
+        "why": "320 - diameter"
+      },
+      {
+        "site": "0x00414bda",
+        "instruction": "SHL EAX,0x2",
+        "why": "the row tail, in bytes"
+      },
+      {
+        "site": "0x00414be3",
+        "instruction": "MOV EAX,0x7f",
+        "why": "the 127 in the sub-pixel phase"
+      },
+      {
+        "site": "0x00414c04",
+        "instruction": "IMUL dword ptr [0x0041ea30]",
+        "why": "((127 - (x & 255)) + (r & 255)) * step"
+      },
+      {
+        "site": "0x00414c0a",
+        "instruction": "SHR EAX,0x8",
+        "why": "and shifted down by 8"
+      },
+      {
+        "site": "0x00414c65",
+        "instruction": "MOV DH,byte ptr [EBX]",
+        "why": "coverage = table[(v>>8)&255][(u>>8)&255]"
+      },
+      {
+        "site": "0x00414c67",
+        "instruction": "OR DH,DH",
+        "why": "a zero coverage skips the pixel"
+      },
+      {
+        "site": "0x00414c69",
+        "instruction": "JZ 0x00414c85",
+        "why": "...which never happens: the table floor is 16"
+      },
+      {
+        "site": "0x00414c6b",
+        "instruction": "MOV ECX,dword ptr [EDI]",
+        "why": "read the destination pixel"
+      },
+      {
+        "site": "0x00414c6d",
+        "instruction": "SUB CL,DH",
+        "why": "blue -= coverage. SUB, not ADD: this sprite DARKENS"
+      },
+      {
+        "site": "0x00414c6f",
+        "instruction": "JNC 0x00414c73",
+        "why": "no borrow means no clamp"
+      },
+      {
+        "site": "0x00414c71",
+        "instruction": "XOR CL,CL",
+        "why": "a borrow saturates the channel to zero"
+      },
+      {
+        "site": "0x00414c73",
+        "instruction": "SUB CH,DH",
+        "why": "green -= coverage"
+      },
+      {
+        "site": "0x00414c79",
+        "instruction": "BSWAP ECX",
+        "why": "bring the red byte into CH"
+      },
+      {
+        "site": "0x00414c7b",
+        "instruction": "SUB CH,DH",
+        "why": "red -= coverage"
+      },
+      {
+        "site": "0x00414c81",
+        "instruction": "BSWAP ECX",
+        "why": "and put it back"
+      },
+      {
+        "site": "0x00414c83",
+        "instruction": "MOV dword ptr [EDI],ECX",
+        "why": "one write per pixel; the pad byte is untouched"
+      },
+      {
+        "site": "0x00414c85",
+        "instruction": "ADD EDI,0x4",
+        "why": "next pixel"
+      },
+      {
+        "site": "0x00414c8c",
+        "instruction": "DEC BP",
+        "why": "one iteration per column"
+      },
+      {
+        "site": "0x00414c9a",
+        "instruction": "DEC SI",
+        "why": "one iteration per row"
+      },
+      {
+        "site": "0x00414ccf",
+        "instruction": "CMP EAX,0x0",
+        "why": "the clipped path tests y + r against zero"
+      },
+      {
+        "site": "0x00414cd2",
+        "instruction": "JL 0x00414ebe",
+        "why": "with JL. FUN_00414ec2 uses JLE at 0x004150a8 for the same test, so a sprite whose bottom edge lands exactly on y = 0 is DRAWN here and dropped there"
+      }
+    ]
+  },
+  "twin": {
+    "other": "FUN_00414ec2",
+    "otherClaim": "zilog.section02.warp-raster (S2-PC)",
+    "containedInstructions": [
+      118,
+      131
+    ],
+    "clippedInstructions": [
+      155,
+      167
+    ],
+    "boundaryConstantsHere": {
+      "0x00000002": 9,
+      "0x000000c7": 2,
+      "0x000000c8": 1,
+      "0x000000fa": 2,
+      "0x0000013f": 2,
+      "0x00000140": 2
+    },
+    "boundaryConstantsThere": {
+      "0x00000002": 9,
+      "0x000000c7": 2,
+      "0x000000c8": 1,
+      "0x000000fa": 2,
+      "0x0000013f": 2,
+      "0x00000140": 2
+    },
+    "boundaryConstantsAgree": true,
+    "sharedGeometry": "the four clipped-edge recurrences, their point-table biases, the far-edge clamps that gain a pixel, and the post-clip column floor of 2 are carried over from S2-PC rather than re-derived. What supports that is the boundary-constant comparison above, NOT a positional instruction diff: the two paths differ in instruction count from the first clamp onward because one uses self-modified operand slots where the other uses registers, so aligning them line by line proves nothing.",
+    "knownDifferences": [
+      "FUN_00414ec2 takes an `inverse` byte argument and returns early on 0xff; FUN_00414b2f has no such argument",
+      "FUN_00414ec2 holds the clipped quantities in self-modified operand slots; FUN_00414b2f holds them in registers, which is the same arithmetic",
+      "the y + radius rejection is JL here and JLE there",
+      "the blend adds there and subtracts here"
+    ]
+  },
+  "depthSplit": {
+    "far": {
+      "function": "FUN_0040bec7",
+      "callSite": "0x00402401",
+      "predicate": "transformed z > 0"
+    },
+    "near": {
+      "function": "FUN_0040c14f",
+      "callSite": "0x00402530",
+      "predicate": "transformed z < 0"
+    },
+    "limit": {
+      "address": "0x0041d2c0",
+      "type": "float",
+      "value": 0
+    },
+    "sizeLimit": {
+      "address": "0x0041d1c8",
+      "type": "float",
+      "value": 1
+    },
+    "fixedScale": {
+      "address": "0x0041d280",
+      "type": "double",
+      "value": 256
+    },
+    "size": "scale * projectedReciprocalDepth[i], drawn only when strictly above 1.0",
+    "scale": 17,
+    "order": "the far half runs BEFORE the mesh-A passes and the near half AFTER them and after the ring mesh, so the pair is a painter split rather than one pass called twice",
+    "submodes": {
+      "3": "FUN_00415702",
+      "6": "FUN_00414b2f",
+      "default": "FUN_0041479c"
+    },
+    "meshBSubmode": 6,
+    "transformSource": {
+      "function": "FUN_0040ab71",
+      "modeField": "state+0x1c",
+      "inPlaceModes": [
+        0,
+        2
+      ],
+      "inPlaceSource": "mesh+0x08",
+      "otherSource": "mesh+0x04",
+      "destination": "mesh+0x08, for every mode",
+      "consequence": "mesh A (mode 0) chains deformer -> transform; mesh B (mode 9) reads the model and discards the deformer; the generated mesh (mode 7) is never transformed and keeps the deformer output"
+    },
+    "sites": [
+      {
+        "site": "0x0040bed3",
+        "instruction": "CMP dword ptr [ESI + 0x1c],0x9",
+        "why": "far pass runs only for mode 9"
+      },
+      {
+        "site": "0x0040bedf",
+        "instruction": "MOV EBX,dword ptr [ESI + 0x14]",
+        "why": "the table comes from state+0x14"
+      },
+      {
+        "site": "0x0040bf02",
+        "instruction": "MOV EAX,dword ptr [ESI + 0x20]",
+        "why": "the submode selects the sprite"
+      },
+      {
+        "site": "0x0040bf19",
+        "instruction": "FLD float ptr [EAX + ECX*0x1 + 0x8]",
+        "why": "the TRANSFORMED z, at +8 of a 12-byte vertex — not the projected depth"
+      },
+      {
+        "site": "0x0040bf1d",
+        "instruction": "FCOMP float ptr [0x0041d2c0]",
+        "why": "against 0.0f"
+      },
+      {
+        "site": "0x0040bf26",
+        "instruction": "JBE 0x0040bfff",
+        "why": "the FAR pass skips z <= 0"
+      },
+      {
+        "site": "0x0040bf31",
+        "instruction": "FLD float ptr [EBP + 0xc]",
+        "why": "the scale argument"
+      },
+      {
+        "site": "0x0040bf37",
+        "instruction": "FMUL float ptr [ECX + EAX*0x1]",
+        "why": "* the projected reciprocal depth"
+      },
+      {
+        "site": "0x0040bf3a",
+        "instruction": "FCOM float ptr [0x0041d1c8]",
+        "why": "against 1.0f"
+      },
+      {
+        "site": "0x0040bf43",
+        "instruction": "JBE 0x0040bffd",
+        "why": "a size of 1.0 or less draws nothing"
+      },
+      {
+        "site": "0x0040bf49",
+        "instruction": "CMP dword ptr [EBP + -0x8],0x3",
+        "why": "submode 3 takes the colour sprite"
+      },
+      {
+        "site": "0x0040bf99",
+        "instruction": "CMP dword ptr [EBP + -0x8],0x6",
+        "why": "submode 6 takes the subtract sprite"
+      },
+      {
+        "site": "0x0040bfc9",
+        "instruction": "CALL 0x00414b2f",
+        "why": "and that is FUN_00414b2f"
+      },
+      {
+        "site": "0x0040bff3",
+        "instruction": "CALL 0x0041479c",
+        "why": "every other submode takes FUN_0041479c"
+      },
+      {
+        "site": "0x0040c15b",
+        "instruction": "CMP dword ptr [ESI + 0x1c],0x9",
+        "why": "near pass runs only for mode 9"
+      },
+      {
+        "site": "0x0040c1a1",
+        "instruction": "FLD float ptr [EAX + ECX*0x1 + 0x8]",
+        "why": "the same transformed z"
+      },
+      {
+        "site": "0x0040c1a5",
+        "instruction": "FCOMP float ptr [0x0041d2c0]",
+        "why": "against the same 0.0f"
+      },
+      {
+        "site": "0x0040c1ae",
+        "instruction": "JNC 0x0040c28a",
+        "why": "and the NEAR pass skips z >= 0 — the two predicates are complements, which is what makes the pair a painter split rather than a repeat"
+      },
+      {
+        "site": "0x0040c258",
+        "instruction": "CALL 0x00414b2f",
+        "why": "the near pass reaches the same sprite"
+      },
+      {
+        "site": "0x00402401",
+        "instruction": "CALL 0x0040bec7",
+        "why": "root: far half, before the mesh-A passes"
+      },
+      {
+        "site": "0x00402530",
+        "instruction": "CALL 0x0040c14f",
+        "why": "root: near half, after them"
+      },
+      {
+        "site": "0x004023fb",
+        "instruction": "PUSH 0x41880000",
+        "why": "the far pass scale"
+      },
+      {
+        "site": "0x0040ab84",
+        "instruction": "TEST ECX,ECX",
+        "why": "FUN_0040ab71 reads the mode at state+0x1c"
+      },
+      {
+        "site": "0x0040ac28",
+        "instruction": "JZ 0x0040ac36",
+        "why": "mode 0 takes the in-place source"
+      },
+      {
+        "site": "0x0040ac2a",
+        "instruction": "CMP ECX,0x2",
+        "why": "and so does mode 2"
+      },
+      {
+        "site": "0x0040ac31",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x4]",
+        "why": "every OTHER mode, mesh B mode 9 included, reads the MODEL points"
+      },
+      {
+        "site": "0x0040ac38",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x8]",
+        "why": "while modes 0 and 2 read the transformed points the deformer just wrote"
+      },
+      {
+        "site": "0x0040ac3b",
+        "instruction": "MOV ESI,dword ptr [EAX + 0x8]",
+        "why": "the destination is the transformed array for every mode, which is why mesh B's transform DISCARDS the deformer output and mesh A's chains it"
+      },
+      {
+        "site": "0x0040252a",
+        "instruction": "PUSH 0x41880000",
+        "why": "and the near pass gets the same 17.0f"
+      }
+    ]
+  },
+  "blendOracles": [
+    {
+      "pixel": [
+        200,
+        150,
+        100
+      ],
+      "coverage": 40,
+      "expected": [
+        160,
+        110,
+        60
+      ],
+      "applied": [
+        160,
+        110,
+        60
+      ]
+    },
+    {
+      "pixel": [
+        10,
+        20,
+        30
+      ],
+      "coverage": 25,
+      "expected": [
+        0,
+        0,
+        5
+      ],
+      "applied": [
+        0,
+        0,
+        5
+      ]
+    },
+    {
+      "pixel": [
+        255,
+        255,
+        255
+      ],
+      "coverage": 240,
+      "expected": [
+        15,
+        15,
+        15
+      ],
+      "applied": [
+        15,
+        15,
+        15
+      ]
+    },
+    {
+      "pixel": [
+        0,
+        0,
+        0
+      ],
+      "coverage": 16,
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "applied": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "exclusions": [
+    "submode 3 and the default submode, which Section 03 mesh B never selects",
+    "FUN_0040c14f falling through from its submode-3 branch into the submode-6 test, which is recorded but not exercised by this state",
+    "FUN_0041479c and FUN_00415702, which have their own claims",
+    "which mesh each call site passes"
+  ]
+}

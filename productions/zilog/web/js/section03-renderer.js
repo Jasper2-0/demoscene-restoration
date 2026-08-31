@@ -10,7 +10,10 @@
 // (gate `section03-mesh-evidence`) and PIPELINE.md's Section 03 table.
 
 import { applyMaskThresholdNative } from './simulcra-renderer.js';
-import { deformNativeMesh, drawMeshMode7, projectNative } from './software-renderer.js';
+import {
+  SUBTRACT_FALLOFF, deformNativeMesh, drawMeshMode7, drawNativePointCloudHalf,
+  projectNative, rotateNative,
+} from './software-renderer.js';
 
 const DEFAULT_WIDTH = 320;
 const DEFAULT_HEIGHT = 200;
@@ -122,6 +125,30 @@ export const SECTION03_GENERATED_STATE = Object.freeze({
   centerX: 220, centerY: 100, zOffset: 6, focalLength: 100, mode: 7,
 });
 
+// Mesh B is sph1024.mob, and it shares the generated mesh's projection
+// constants but not its mode: 9 with submode 6, which routes its points to the
+// SUBTRACTING sprite. The 17.0f is the scale pushed at both call sites.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export const SECTION03_MESH_B_STATE = Object.freeze({
+  centerX: 220, centerY: 100, zOffset: 6, focalLength: 100, mode: 9, submode: 6,
+});
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export const SECTION03_POINT_SCALE = 17;   // 0x004023fb and 0x0040252a
+
+// THE DEFORMER'S OUTPUT FOR MESH B IS DISCARDED, and that is not an omission.
+// FUN_0040ab71 selects its SOURCE on the mode (0x0040ac28): modes 0 and 2 read
+// mesh+0x08, every other mode reads mesh+0x04, and all of them write mesh+0x08.
+// Mesh B is mode 9, so its transform reads the MODEL points and overwrites what
+// FUN_0040a298 had just written there. Mesh A is mode 0, so its transform reads
+// the deformer's output and the two chain. The generated mesh is never
+// transformed at all and keeps the deformer's output as-is.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export const SECTION03_TRANSFORM_SOURCES = Object.freeze({
+  meshA: 'deformed (mode 0 reads mesh+0x08)',
+  meshB: 'model (mode 9 reads mesh+0x04, discarding the deformer)',
+  generated: 'deformed (never transformed)',
+});
+
 // Packs projectNative's (x, y, 1/z) triples down to the mesh+0x44 layout mode 7
 // actually reads: float32 x and y at an 8-byte stride, with the reciprocal
 // depth living in a separate array at mesh+0x50.
@@ -143,11 +170,10 @@ export function packProjectedXY(projected) {
 // and presentation of A.
 //
 // NOT ported, and therefore missing from every frame this returns: mesh A
-// (b2.mob) and mesh B (sph1024.mob) with their four unrecovered passes
-// FUN_0040bec7 / FUN_0040c2a6 / FUN_0040c40c / FUN_0040c14f, the direct
-// FUN_0041479c sprite, the four axis lines whose endpoint producers are
-// unresolved, and the cue-1 jp09.gfx overlay. Those are named in PIPELINE.md's
-// Section 03 table as U, and nothing here invents them.
+// (b2.mob) with its two unrecovered face passes FUN_0040c2a6 / FUN_0040c40c,
+// the direct FUN_0041479c sprite, the four axis lines whose endpoint producers
+// are unresolved, and the cue-1 jp09.gfx overlay. Those are named in
+// PIPELINE.md's Section 03 table as U, and nothing here invents them.
 // EVIDENCE: zilog.section03.mesh [PROVEN]
 export function renderSection03Native(mesh, options = {}) {
   const width = options.width ?? DEFAULT_WIDTH;
@@ -171,8 +197,38 @@ export function renderSection03Native(mesh, options = {}) {
     zOffset: SECTION03_GENERATED_STATE.zOffset,
     focalLength: SECTION03_GENERATED_STATE.focalLength,
   });
+  // Mesh B, the sph1024 point cloud, in two halves either side of the rings.
+  // Its transform reads the MODEL, not the deformer's output — see
+  // SECTION03_TRANSFORM_SOURCES.
+  let pointsFar = 0;
+  let pointsNear = 0;
+  let meshBProjected = null;
+  let meshBTransformed = null;
+  if (options.meshB) {
+    meshBTransformed = rotateNative(
+      options.meshB.points, camera.angleA, camera.angleB, camera.angleC,
+    );
+    meshBProjected = projectNative(meshBTransformed, {
+      centerX: camera.centerX,
+      centerY: camera.centerY,
+      zOffset: SECTION03_MESH_B_STATE.zOffset,
+      focalLength: SECTION03_MESH_B_STATE.focalLength,
+    });
+    pointsFar = drawNativePointCloudHalf(
+      rgba, width, height, meshBTransformed, meshBProjected, SUBTRACT_FALLOFF,
+      { half: 'far', scale: SECTION03_POINT_SCALE, count: options.meshB.pointCount },
+    );
+  }
+
   const projectedXY = packProjectedXY(projected);
   drawMeshMode7(rgba, width, height, projectedXY, mesh.edges, mesh.edgeCount);
+
+  if (meshBProjected) {
+    pointsNear = drawNativePointCloudHalf(
+      rgba, width, height, meshBTransformed, meshBProjected, SUBTRACT_FALLOFF,
+      { half: 'near', scale: SECTION03_POINT_SCALE, count: options.meshB.pointCount },
+    );
+  }
 
   const maskThreshold = section03MaskThreshold(globalRow);
   const maskApplied = maskThreshold < SECTION03_MASK_LIMIT && Boolean(options.mask);
@@ -180,6 +236,6 @@ export function renderSection03Native(mesh, options = {}) {
 
   return {
     rgba, width, height, camera, maskThreshold, maskApplied,
-    edgesDrawn: mesh.edgeCount,
+    edgesDrawn: mesh.edgeCount, pointsFar, pointsNear,
   };
 }

@@ -7,7 +7,7 @@
 //             section-03 frames falls below the measured floor, or when too few
 //             frames qualify to mean anything. 77 without a golden set.
 //             ITS FLOOR GUARDS A PARTIAL SECTION. Only the generated ring mesh
-//             is ported; b2.mob, sph1024.mob, their four unrecovered passes, the
+//             is ported plus mesh B point cloud; b2.mob and its two face passes, the
 //             four axis lines and the cue-1 overlay are absent by design. A PASS
 //             here means "no worse", never "right".
 // OBSERVABLE  exact RGB bytes: the port's canvas against
@@ -53,16 +53,22 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, 'oracle-sections');
 const sab = process.env.ZILOG_S3_FIDELITY_SABOTAGE ?? '';
 const W = 320, H = 200;
-// MEASURED 2026-08-31 against work/verify/oracle-sections: median 0.5432 over 26
-// lit frames. THIS FLOOR IS NOT AN ADOPTION. Only the generated ring mesh is
-// ported; measured against the same frames, spot.gfx ALONE already scores a mean
-// of 51.04% and the rings add 1.68 points on top -- consistently positive on
-// every frame, which is the part that says the rings land where the original put
-// them rather than merely being present. The remaining 46% is b2.mob and
-// sph1024.mob and their four unrecovered passes. The floor exists so this
-// partial state cannot silently get worse; it is raised in the commit that lands
-// the next pass, never by loosening it.
-const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S3_FLOOR ?? '0.53');
+// MEASURED 2026-08-31 against work/verify/oracle-sections: median 0.5538 over 26
+// lit frames, raised from 0.5432 in the commit that landed the mesh-B point
+// cloud. THIS FLOOR IS NOT AN ADOPTION. Against the same frames spot.gfx ALONE
+// scores a median of 52.02%; the ring mesh adds 2.30 points and the point cloud
+// another 1.06, both positive on every frame -- a misplaced sprite would
+// SUBTRACT, since it would overwrite correct background. Mesh A and its two face
+// passes are still absent. The floor exists so this partial state cannot
+// silently get worse; it is raised in the commit that lands the next pass, never
+// by loosening it.
+//
+// AND IT UNDERSTATES THE PROGRESS, deliberately. The same point cloud moved the
+// sweep's r from 0.6405 to 0.7553 -- eleven points -- while moving this metric
+// by one. They are asking different questions: r rewards getting the structure
+// in the right place, byte-identical punishes every sub-pixel difference in it.
+// Neither is wrong, and the gap between them is the honest picture.
+const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S3_FLOOR ?? '0.55');
 const MIN_FRAMES = Number(process.env.ZILOG_S3_MIN_FRAMES ?? '12');
 
 if (!existsSync(join(dir, 'frames.idx'))) {
@@ -149,6 +155,6 @@ if (!(value >= FLOOR)) {
 }
 if (!failed) {
   console.log(`PASS  section 03 has not regressed below ${(FLOOR * 100).toFixed(2)}% `
-    + '— NOT an adoption: two meshes and four passes are still unported');
+    + '— NOT an adoption: mesh A and its two face passes are still unported');
 }
 process.exit(failed);

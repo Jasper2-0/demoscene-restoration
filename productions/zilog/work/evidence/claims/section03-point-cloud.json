@@ -1,0 +1,107 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.point-cloud",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Section 03 draws mesh B as two depth-split halves of subtracting point sprites sampling a separable cosine table whose floor is 16.",
+    "details": "FUN_0040bec7 and FUN_0040c14f are one loop with the depth predicate inverted: the far pass draws vertices whose TRANSFORMED z is > 0 and the near pass those < 0, and the root issues them either side of the mesh-A passes and the ring mesh, so the pair is a painter split. Both run only for mode 9 and both take the scale 17.0f; size = scale * the projection reciprocal depth, drawn only when strictly above 1.0f, with coordinates and radius reaching the sprite as 8.8 fixed point. The submode at state+0x20 selects the sprite (3 -> FUN_00415702, 6 -> FUN_00414b2f, otherwise FUN_0041479c) and mesh B is submode 6. FUN_00414b2f is FUN_00414ec2 twin: identical 8.8 rejection tests, step = 0x1000000/(2*r), sub-pixel phase, row tail and clipped-edge recurrences, evidenced by the two clipped paths testing against the SAME multiset of screen-boundary constants with identical counts. It differs in three ways: no colour argument, the y + r rejection is < 0 rather than <= 0, and the blend saturating-SUBTRACTS the raw coverage byte from B, G and R instead of adding a scaled one. FUN_00404ee0 builds its 256x256 table as a SEPARABLE product of two cosines with a floor of 16, not zero, so the sprite zero-coverage skip never fires. Also established: FUN_0040ab71 selects its source array on the mode, so mesh B discards the deformer output while mesh A chains it. Excluded: submode 3 and the default submode, FUN_0041479c and FUN_00415702 themselves, and FUN_0040c14f falling through from its submode-3 branch."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/point-cloud-evidence.json",
+      "sha256": "1b2dac5e914e60c74916289df4aaf462b20191af56a5bdb86b2c1565c2824de6",
+      "anchors": [
+        "table formula, constants, minimum 16 and minimumIsZero false",
+        "sprite arguments, step, subPixel and rowTail",
+        "sprite blend saturating subtract",
+        "twin boundaryConstantsAgree true",
+        "twin knownDifferences",
+        "depthSplit far and near predicates",
+        "depthSplit submodes and meshBSubmode",
+        "blendOracles"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
+        "sha256": "db9b2f542f51b1061b1744f02750f5742442af3ef6b457a0b909ce92ca7a09d7",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d5dbc01107d694610d4dea0e92ce245ac991406f8d48d15bb61cdf22cffd870e",
+      "anchors": [
+        "S3-PC01",
+        "S3-PC02",
+        "S3-PC03",
+        "S3-PC04",
+        "S3-PC05",
+        "S3-PC06",
+        "S3-PC07",
+        "S3-T01"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root",
+    "zilog.section02.warp-raster"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "SUBTRACT_FALLOFF",
+      "mode": "authentic",
+      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativeSubtractSprite",
+      "mode": "authentic",
+      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativePointCloudHalf",
+      "mode": "authentic",
+      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_MESH_B_STATE",
+      "mode": "authentic",
+      "sha256": "38c41448ad1780435b56a1452229e6923ed2b290f2819d73c74c93d60517582b"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_POINT_SCALE",
+      "mode": "authentic",
+      "sha256": "38c41448ad1780435b56a1452229e6923ed2b290f2819d73c74c93d60517582b"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_TRANSFORM_SOURCES",
+      "mode": "authentic",
+      "sha256": "38c41448ad1780435b56a1452229e6923ed2b290f2819d73c74c93d60517582b"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/point-cloud.test.mjs",
+      "name": "Zilog subtract sprite darkens, saturating at zero",
+      "kind": "state-oracle",
+      "sha256": "042132cac44d2f7f33448bde2d65988a1adb9a2cc6a6d01b73707abd06f4b659"
+    }
+  ]
+}

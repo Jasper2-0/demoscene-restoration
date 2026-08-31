@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "5603b03fac5ba676bb9b5c4f1bb70dbc2c504d7135024fae0ebb394dae74fb01",
+      "sha256": "d5dbc01107d694610d4dea0e92ce245ac991406f8d48d15bb61cdf22cffd870e",
       "anchors": [
         "G-07 mulInv lookup",
         "S2-08 warp topology",

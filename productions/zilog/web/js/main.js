@@ -318,12 +318,14 @@ try {
       section03Assets = Promise.all([
         pack.get('fullpics/spot.gfx').then(decodeGfxRgba),
         pack.get('fullpics/mask2.gfx').then(decodeGfxRgba),
+        pack.get('3d/sph1024.mob').then(parseMob),
       ]);
     }
-    const [background, mask] = await section03Assets;
+    const [background, mask, meshB] = await section03Assets;
     const frame = renderSection03Native(section03Mesh, {
       background: background.rgba,
       mask: mask.rgba,
+      meshB,
       sectionRow: row,
       ...renderOptions,
     });
@@ -337,6 +339,8 @@ try {
       maskThreshold: frame.maskThreshold,
       maskApplied: frame.maskApplied,
       edgesDrawn: frame.edgesDrawn,
+      pointsFar: frame.pointsFar,
+      pointsNear: frame.pointsNear,
     };
     updateStatus();
     return { ...current };

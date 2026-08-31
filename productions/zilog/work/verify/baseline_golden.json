@@ -1,20 +1,20 @@
 {
   "production": "zilog",
   "tag": null,
-  "blessedAt": "2026-08-30T22:14:42.653Z",
-  "fromRun": "2026-08-30T22:14:11.052Z",
+  "blessedAt": "2026-08-31T04:39:42.769Z",
+  "fromRun": "2026-08-31T04:39:00.471Z",
   "query": "?inspect=1",
   "capture": "productions/zilog/work/reference/zilog_ref.mkv",
   "captureSha256": "1c08645c7228a19d10df4f63e278302ea15a564a98e29cd2f650ab3e8e7c2ac7",
   "step": 2,
   "samples": 38,
-  "medianR": 0.9179,
+  "medianR": 0.9203,
   "medianRmse": 19.93,
   "instrument": {
     "medianCeiling": 0.9574,
     "saturatedParts": 2,
     "partsWithCeiling": 4,
-    "totalReachableGain": 0.8
+    "totalReachableGain": 0.68
   },
   "parts": [
     {
@@ -30,12 +30,12 @@
     {
       "name": "section-03",
       "samples": 9,
-      "medianR": 0.6405,
-      "medianRmse": 60.9,
-      "meanOurs": 94.6,
+      "medianR": 0.7553,
+      "medianRmse": 53.41,
+      "meanOurs": 74.2,
       "meanRef": 89.3,
       "ceiling": 0.9033,
-      "headroom": -0.2628
+      "headroom": -0.148
     },
     {
       "name": "section-01",
