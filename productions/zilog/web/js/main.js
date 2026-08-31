@@ -55,6 +55,17 @@ let frameRenderPending = false;
 let openingHorizontalBlur = 0;
 let simulcraText = null;
 let simulcraTextIntensity = 0;
+// S3-R01: the original captures sectionBase = G on the frame that first crosses
+// into section 03, and every T after that is G minus it. That makes the exact
+// value frame-rate dependent -- two oracle runs at different cadences measured
+// it 8.4 rows apart (ADOPTION.md) -- so this reproduces the FORM, capturing it
+// the same way, rather than pretending there is one authentic number. It is
+// live-playback state only; the inspector adapter derives T from the section
+// start instead, because render() there must stay a pure function.
+let section03Base = null;
+// showSection03 is declared inside the pack-loading block, which is a different
+// scope from the animation loop; this is the module-level handle to it.
+let section03Render = null;
 
 function updateStatus() {
   if (!current) return;
@@ -459,6 +470,7 @@ try {
     window.__demoReady = true;
   }
 
+  section03Render = showSection03;
   window.__zilogReady = true;
 } catch (error) {
   start.textContent = 'pack unavailable';
@@ -478,10 +490,19 @@ function animateStatus() {
   if (document.body.classList.contains('viewing')) {
     updateStatus();
     const tracker = transport?.state();
-    if (playing && tracker && tracker.order < 14 && !frameRenderPending) {
+    const haveRenderer = tracker && (tracker.order < 14 || section03Render);
+    if (playing && tracker && tracker.order < 19 && haveRenderer && !frameRenderPending) {
       const cue = sync.lookup(tracker.order, tracker.row);
       let render;
-      if (tracker.order < 5) {
+      if (tracker.order >= 14) {
+        // Capture the base on the first frame of the section, as the root does.
+        if (section03Base === null) section03Base = tracker.animationRow;
+        const globalRow = tracker.animationRow;
+        render = () => section03Render(globalRow - section03Base, {
+          globalRow, cue: cue.cue,
+        });
+      } else if (tracker.order < 5) {
+        section03Base = null;
         const blurState = advanceOpeningHorizontalBlur(
           openingHorizontalBlur, cue.cue, cue.frameStep,
         );

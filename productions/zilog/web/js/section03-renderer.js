@@ -11,8 +11,8 @@
 
 import { applyMaskThresholdNative } from './simulcra-renderer.js';
 import {
-  SUBTRACT_FALLOFF, deformNativeMesh, drawMeshMode7, drawNativePointCloudHalf,
-  projectNative, rotateNative,
+  POINT_FALLOFF, deformNativeMesh, drawMeshMode7, drawNativeAddSprite,
+  drawNativeGradientLine, drawNativePointCloudHalf, projectNative, rotateNative,
 } from './software-renderer.js';
 
 const DEFAULT_WIDTH = 320;
@@ -135,6 +135,25 @@ export const SECTION03_MESH_B_STATE = Object.freeze({
 // EVIDENCE: zilog.section03.point-cloud [PROVEN]
 export const SECTION03_POINT_SCALE = 17;   // 0x004023fb and 0x0040252a
 
+// The direct FUN_0041479c call at 0x00402441: one radius-70 ADDING sprite at the
+// camera centre, sampling the same table the point cloud does. 0x4600 is 8.8.
+// EVIDENCE: zilog.section03.overlay [PROVEN]
+export const SECTION03_GLOW_RADIUS_FIXED = 0x4600;
+
+// The four FUN_00413fdb calls at 0x0040247d-0x00402511, in issue order. Every
+// one of the eight coordinate loads resolves to the SAME camera centre once ESP
+// is normalised across the root's cdecl pushes, so the four arms are a CROSS
+// through it, each running from a viewport edge to the middle with the lit end
+// alternating. `lit` names which endpoint carries the intensity: the pair is
+// (endpoint1 | endpoint2 << 8), so 0xff00 lights endpoint 2.
+// EVIDENCE: zilog.section03.overlay [PROVEN]
+export const SECTION03_CROSS = Object.freeze([
+  { axis: 'horizontal', from: [0, 'centerY'], to: ['centerX', 'centerY'], lit: 2 },
+  { axis: 'horizontal', from: ['centerX', 'centerY'], to: [319, 'centerY'], lit: 1 },
+  { axis: 'vertical', from: ['centerX', 0], to: ['centerX', 'centerY'], lit: 2 },
+  { axis: 'vertical', from: ['centerX', 'centerY'], to: ['centerX', 199], lit: 1 },
+].map(Object.freeze));
+
 // THE DEFORMER'S OUTPUT FOR MESH B IS DISCARDED, and that is not an omission.
 // FUN_0040ab71 selects its SOURCE on the mode (0x0040ac28): modes 0 and 2 read
 // mesh+0x08, every other mode reads mesh+0x04, and all of them write mesh+0x08.
@@ -171,9 +190,8 @@ export function packProjectedXY(projected) {
 //
 // NOT ported, and therefore missing from every frame this returns: mesh A
 // (b2.mob) with its two unrecovered face passes FUN_0040c2a6 / FUN_0040c40c,
-// the direct FUN_0041479c sprite, the four axis lines whose endpoint producers
-// are unresolved, and the cue-1 jp09.gfx overlay. Those are named in
-// PIPELINE.md's Section 03 table as U, and nothing here invents them.
+// and the cue-1 jp09.gfx overlay. Both are named in PIPELINE.md's Section 03
+// table as U, and nothing here invents them.
 // EVIDENCE: zilog.section03.mesh [PROVEN]
 export function renderSection03Native(mesh, options = {}) {
   const width = options.width ?? DEFAULT_WIDTH;
@@ -188,6 +206,11 @@ export function renderSection03Native(mesh, options = {}) {
   } else {
     for (let at = 3; at < rgba.length; at += 4) rgba[at] = 255;
   }
+
+  // The sprite table both the point cloud and the centre glow sample. It is
+  // base + 0x20000, filled by FUN_00404b80 (0x00401365 pushes it) -- the same
+  // radial falloff section 01 mode 9 uses, not the separable cosine one.
+  const spriteTable = options.spriteTable ?? POINT_FALLOFF;
 
   const camera = section03Camera(sectionRow);
   const deformed = deformNativeMesh(mesh.points, sectionRow);
@@ -215,17 +238,42 @@ export function renderSection03Native(mesh, options = {}) {
       focalLength: SECTION03_MESH_B_STATE.focalLength,
     });
     pointsFar = drawNativePointCloudHalf(
-      rgba, width, height, meshBTransformed, meshBProjected, SUBTRACT_FALLOFF,
+      rgba, width, height, meshBTransformed, meshBProjected, spriteTable,
       { half: 'far', scale: SECTION03_POINT_SCALE, count: options.meshB.pointCount },
     );
   }
 
+  // The centre glow, before the rings and after the mesh-A passes (0x00402441).
+  drawNativeAddSprite(
+    rgba, width, height,
+    Math.trunc(Math.fround(camera.centerX * 256)),
+    Math.trunc(Math.fround(camera.centerY * 256)),
+    SECTION03_GLOW_RADIUS_FIXED, spriteTable,
+  );
+
   const projectedXY = packProjectedXY(projected);
   drawMeshMode7(rgba, width, height, projectedXY, mesh.edges, mesh.edgeCount);
 
+  // The cross, after the rings and before the mesh-A second pass.
+  const FIXED_ONE = 65536;
+  const resolve = (value) => (value === 'centerX' ? camera.centerX
+    : value === 'centerY' ? camera.centerY : value);
+  for (const arm of SECTION03_CROSS) {
+    const x1 = resolve(arm.from[0]);
+    const y1 = resolve(arm.from[1]);
+    const x2 = resolve(arm.to[0]);
+    const y2 = resolve(arm.to[1]);
+    drawNativeGradientLine(
+      rgba,
+      Math.trunc(x1 * FIXED_ONE), Math.trunc(y1 * FIXED_ONE),
+      Math.trunc(x2 * FIXED_ONE), Math.trunc(y2 * FIXED_ONE),
+      arm.lit === 2 ? 0xff00 : 0x00ff, width,
+    );
+  }
+
   if (meshBProjected) {
     pointsNear = drawNativePointCloudHalf(
-      rgba, width, height, meshBTransformed, meshBProjected, SUBTRACT_FALLOFF,
+      rgba, width, height, meshBTransformed, meshBProjected, spriteTable,
       { half: 'near', scale: SECTION03_POINT_SCALE, count: options.meshB.pointCount },
     );
   }

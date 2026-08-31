@@ -53,22 +53,19 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, 'oracle-sections');
 const sab = process.env.ZILOG_S3_FIDELITY_SABOTAGE ?? '';
 const W = 320, H = 200;
-// MEASURED 2026-08-31 against work/verify/oracle-sections: median 0.5538 over 26
-// lit frames, raised from 0.5432 in the commit that landed the mesh-B point
-// cloud. THIS FLOOR IS NOT AN ADOPTION. Against the same frames spot.gfx ALONE
-// scores a median of 52.02%; the ring mesh adds 2.30 points and the point cloud
-// another 1.06, both positive on every frame -- a misplaced sprite would
-// SUBTRACT, since it would overwrite correct background. Mesh A and its two face
-// passes are still absent. The floor exists so this partial state cannot
-// silently get worse; it is raised in the commit that lands the next pass, never
-// by loosening it.
+// MEASURED 2026-08-31 against work/verify/oracle-sections: median 0.8618 over 26
+// lit frames, raised from 0.5538 in the commit that landed the centre glow, the
+// cross, and the CORRECTION to which table the sprites sample. THIS FLOOR IS
+// NOT AN ADOPTION: mesh A and its two face passes FUN_0040c2a6 / FUN_0040c40c
+// are still absent, and so is the cue-1 overlay. It is raised in the commit that
+// lands the next pass, never by loosening it.
 //
-// AND IT UNDERSTATES THE PROGRESS, deliberately. The same point cloud moved the
-// sweep's r from 0.6405 to 0.7553 -- eleven points -- while moving this metric
-// by one. They are asking different questions: r rewards getting the structure
-// in the right place, byte-identical punishes every sub-pixel difference in it.
-// Neither is wrong, and the gap between them is the honest picture.
-const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S3_FLOOR ?? '0.55');
+// For scale, against the same frames: spot.gfx alone scores 52.02%, the ring
+// mesh takes it to 54.32%, the point cloud to 55.38%, and the glow and cross to
+// 86.18%. The last step is that big because it carried a fix -- the sprites
+// sample FUN_00404b80's radial table, not FUN_00404ee0's separable one, and with
+// the wrong table this same code scored 52.81%.
+const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S3_FLOOR ?? '0.85');
 const MIN_FRAMES = Number(process.env.ZILOG_S3_MIN_FRAMES ?? '12');
 
 if (!existsSync(join(dir, 'frames.idx'))) {

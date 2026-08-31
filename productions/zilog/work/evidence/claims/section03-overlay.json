@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.overlay",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Section 03 draws a radius-70 adding sprite at the camera centre and four gradient lines forming a cross through it.",
+    "details": "FUN_0041479c is the third emission of one sprite generator: identical clip geometry to FUN_00414b2f and FUN_00414ec2, evidenced by the three clipped paths testing against the same multiset of screen-boundary constants, and a blend that saturating-ADDS the raw coverage byte to B, G and R, clamping at 255. Section 03 calls it once directly at 0x00402441 with a constant radius of 0x4600 (70 pixels in 8.8), at the animated camera centre, into framebuffer A, sampling the same table the point cloud does. The four FUN_00413fdb calls at 0x0040247d, 0x004024b0, 0x004024df and 0x00402511 enter the raster directly rather than through the clipping wrapper FUN_00413d11, and all eight of their coordinate loads resolve to that same camera centre once ESP is normalised across the root cdecl pushes, so they form a CROSS through it: left horizontal from x = 0 with the pair 0xff00, right horizontal to x = 319 with 0x00ff, top vertical from y = 0 with 0xff00, bottom vertical to y = 199 with 0x00ff. Excluded: the FUN_00413fdb raster itself, which is claimed as zilog.line-primitive, FUN_00413d11 which these calls do not use, and the cue-1 overlay and mask branches that follow them."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/section03-overlay-evidence.json",
+      "sha256": "db2cc8af14d1795eb43f755f4dfdd1f52202b1709dba43a513a29868220dd4e9",
+      "anchors": [
+        "glow blend saturating add",
+        "glow twin boundaryConstantsAgree true",
+        "call radiusFixed, radiusPixels and resolved x/y",
+        "espNormalisation centerXSlot and centerYSlot adjacency",
+        "lines count, target and resolved calls",
+        "lines intensityPair and litEndpoint per arm"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-section03-overlay-evidence.mjs",
+        "sha256": "89e7f258270866340fa7bd5ae90145f0531f7e118e749c7b22b4c04f81063dc6",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-section03-overlay-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "anchors": [
+        "S3-OV01",
+        "S3-OV02",
+        "S3-OV03"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root",
+    "zilog.section03.point-cloud",
+    "zilog.line-primitive"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativeAddSprite",
+      "mode": "authentic",
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_GLOW_RADIUS_FIXED",
+      "mode": "authentic",
+      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "SECTION03_CROSS",
+      "mode": "authentic",
+      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/point-cloud.test.mjs",
+      "name": "Zilog add sprite brightens where the subtract sprite darkens",
+      "kind": "state-oracle",
+      "sha256": "7659e86833e637b746fc60b2e4abb2e84b8da57c24cc747f26c27922f3266365"
+    }
+  ]
+}

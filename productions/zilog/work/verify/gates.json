@@ -195,7 +195,7 @@
     },
     {
       "name": "point-cloud-evidence",
-      "note": "Section 03 mesh B. The load-bearing fact is the BLEND DIRECTION: FUN_00414b2f is FUN_00414ec2 twin down to the boundary constants of its clipped path, and it saturating-SUBTRACTS where the other adds. Porting it as \"the section-02 sprite with a different table\" brightens exactly the pixels the original darkens, which scores worse than drawing nothing while looking like progress. Second: FUN_00404ee0 table floor is 16, not zero, so the sprite zero-coverage skip never fires and the dots have hard edges.",
+      "note": "Section 03 mesh B. Two load-bearing facts, and BOTH were got wrong once. The blend direction: FUN_00414b2f is FUN_00414ec2 twin down to the boundary constants of its clipped path, and it saturating-SUBTRACTS where the other adds. And WHICH TABLE: four routines build tables at startup, and identifying the sprite one by the allocation nearest the caller gives FUN_00404ee0's separable cosine table, which nothing reads. Tracing the pushed argument gives base + 0x20000 and FUN_00404b80, the radial falloff section 01 already uses. Measured against the golden frames the wrong table scored 52.81% and the right one 86.18%, and the 64K alignment the sprite requires settles it independently.",
       "cmd": [
         "node",
         "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
@@ -208,7 +208,8 @@
           "split",
           "reject",
           "scale",
-          "submode"
+          "submode",
+          "align"
         ]
       },
       "timeoutMs": 30000
@@ -221,6 +222,26 @@
         "--test",
         "productions/zilog/work/verify/point-cloud.test.mjs"
       ],
+      "timeoutMs": 30000
+    },
+    {
+      "name": "section03-overlay-evidence",
+      "note": "Section 03's centre glow and the cross through it. FUN_0041479c is the THIRD emission of the sprite generator and the only thing separating a glow from a hole is ADD against SUB, so the direction is pinned at its instruction. The four line calls need ESP NORMALISATION to read at all: the root pushes five cdecl arguments between consecutive calls, so the same [ESP + n] names a different slot at each of them, and only normalised do all eight coordinate loads resolve to the one camera centre. The gate asserts that resolution rather than assuming it, and asserts there are exactly four calls.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-section03-overlay-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_SECTION03_OVERLAY_SABOTAGE": [
+          "blend",
+          "radius",
+          "endpoint",
+          "pair",
+          "axis",
+          "esp"
+        ]
+      },
       "timeoutMs": 30000
     },
     {

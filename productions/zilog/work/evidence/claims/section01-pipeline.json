@@ -58,7 +58,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "d5dbc01107d694610d4dea0e92ce245ac991406f8d48d15bb61cdf22cffd870e",
+      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
       "anchors": [
         "S1-01 through S1-18"
       ]
@@ -72,43 +72,43 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeLine",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeColourSprite",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "rotateNative",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectNative",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "openingCamera",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "advanceOpeningHorizontalBlur",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "renderOpeningNative",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/font.js",
@@ -126,19 +126,19 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showOpening",
       "mode": "authentic",
-      "sha256": "a5dfb4ee98a26082da78d53e9bdcbd6de8fc34cc41e2ecad994a54ee46f7d53b"
+      "sha256": "67015a0a257592d23e3bc77d26f2a1887c086ae5659d4b2ff65a2051fbb0a95c"
     },
     {
       "path": "productions/zilog/web/js/main.js",
       "symbol": "animateStatus",
       "mode": "authentic",
-      "sha256": "a5dfb4ee98a26082da78d53e9bdcbd6de8fc34cc41e2ecad994a54ee46f7d53b"
+      "sha256": "67015a0a257592d23e3bc77d26f2a1887c086ae5659d4b2ff65a2051fbb0a95c"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawMeshMode9",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     }
   ],
   "tests": [

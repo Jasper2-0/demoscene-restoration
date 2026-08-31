@@ -52,7 +52,7 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "projectedBounds",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
@@ -88,7 +88,7 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showSection06",
       "mode": "authentic",
-      "sha256": "a5dfb4ee98a26082da78d53e9bdcbd6de8fc34cc41e2ecad994a54ee46f7d53b"
+      "sha256": "67015a0a257592d23e3bc77d26f2a1887c086ae5659d4b2ff65a2051fbb0a95c"
     }
   ],
   "dependsOn": [

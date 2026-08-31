@@ -1,0 +1,311 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "glow": {
+    "function": "FUN_0041479c",
+    "range": [
+      "0x0041479c",
+      "0x00414b2f"
+    ],
+    "sliceSha256": "1821afe4f21de8676a8e93b2c37cae5b3d6b074d873348122bf97d10dd07246f",
+    "arguments": [
+      "x8.8",
+      "y8.8",
+      "radius8.8",
+      "table",
+      "destination"
+    ],
+    "blend": "each channel saturating-ADDS the raw coverage byte, clamped at 255",
+    "twin": {
+      "other": "FUN_00414b2f",
+      "boundaryConstantsHere": {
+        "0x00000002": 9,
+        "0x000000c7": 2,
+        "0x000000c8": 1,
+        "0x000000fa": 2,
+        "0x0000013f": 2,
+        "0x00000140": 2
+      },
+      "boundaryConstantsThere": {
+        "0x00000002": 9,
+        "0x000000c7": 2,
+        "0x000000c8": 1,
+        "0x000000fa": 2,
+        "0x0000013f": 2,
+        "0x00000140": 2
+      },
+      "boundaryConstantsAgree": true,
+      "note": "the third emission of one generator: identical clip geometry, and the only thing separating a glow from a hole is ADD against SUB"
+    },
+    "sites": [
+      {
+        "site": "0x004147a1",
+        "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+        "why": "argument 1: x in 8.8"
+      },
+      {
+        "site": "0x004147aa",
+        "instruction": "MOV EBX,dword ptr [EBP + 0x14]",
+        "why": "argument 4: the 256x256 table"
+      },
+      {
+        "site": "0x004147ad",
+        "instruction": "MOV EDX,dword ptr [EBP + 0x18]",
+        "why": "argument 5: the destination"
+      },
+      {
+        "site": "0x004147d3",
+        "instruction": "JL 0x0041490f",
+        "why": "the same containment test as its twins"
+      },
+      {
+        "site": "0x0041481e",
+        "instruction": "MOV EAX,0x1000000",
+        "why": "the same fixed-point numerator"
+      },
+      {
+        "site": "0x004148d2",
+        "instruction": "MOV DH,byte ptr [EBX]",
+        "why": "the same table lookup"
+      },
+      {
+        "site": "0x004148da",
+        "instruction": "ADD CL,DH",
+        "why": "blue += coverage. ADD where FUN_00414b2f subtracts — this sprite BRIGHTENS"
+      },
+      {
+        "site": "0x004148dc",
+        "instruction": "JNC 0x004148e0",
+        "why": "no carry means no clamp"
+      },
+      {
+        "site": "0x004148de",
+        "instruction": "MOV CL,0xff",
+        "why": "a carry saturates the channel at 255"
+      },
+      {
+        "site": "0x004148e0",
+        "instruction": "ADD CH,DH",
+        "why": "green += coverage"
+      },
+      {
+        "site": "0x004148e6",
+        "instruction": "BSWAP ECX",
+        "why": "bring red into CH"
+      },
+      {
+        "site": "0x004148e8",
+        "instruction": "ADD CH,DH",
+        "why": "red += coverage"
+      },
+      {
+        "site": "0x004148f0",
+        "instruction": "MOV dword ptr [EDI],ECX",
+        "why": "one write per pixel"
+      }
+    ]
+  },
+  "call": {
+    "site": "0x00402441",
+    "x": "centerX",
+    "y": "centerY",
+    "radiusFixed": 17920,
+    "radiusPixels": 70,
+    "scale": 256,
+    "table": "the same 0x10000 table FUN_00404ee0 builds, read from frame+0x2c",
+    "destination": "framebuffer A at [0x0041f1c4]",
+    "sites": [
+      {
+        "site": "0x00402410",
+        "instruction": "FLD float ptr [ESP + 0x3c]",
+        "why": "the y coordinate"
+      },
+      {
+        "site": "0x0040241e",
+        "instruction": "FMUL float ptr [0x0041d23c]",
+        "why": "to 8.8"
+      },
+      {
+        "site": "0x00402426",
+        "instruction": "PUSH 0x4600",
+        "why": "radius 70 in 8.8, a constant"
+      },
+      {
+        "site": "0x00402430",
+        "instruction": "FLD float ptr [ESP + 0x44]",
+        "why": "the x coordinate"
+      },
+      {
+        "site": "0x00402441",
+        "instruction": "CALL 0x0041479c",
+        "why": "the ADDING sprite"
+      }
+    ]
+  },
+  "espNormalisation": {
+    "origin": "0x00402313",
+    "why": "between consecutive FUN_00413fdb calls the root pushes five cdecl arguments and does not pop, so the same [ESP + n] names a different slot at each call. Only after normalising do all eight coordinate loads resolve to the two camera slots.",
+    "centerXSlot": "0x0000004c",
+    "centerYSlot": "0x00000050",
+    "adjacency": "centerY is exactly 4 bytes above centerX, asserted rather than assumed"
+  },
+  "lines": {
+    "count": 4,
+    "target": "FUN_00413fdb, the raster entry — these calls do not go through the clipping wrapper FUN_00413d11",
+    "shape": "a CROSS through the animated camera centre: each arm runs from a viewport edge to the centre, and the lit end alternates arm by arm",
+    "coordinateScale": 65536,
+    "calls": [
+      {
+        "site": "0x0040247d",
+        "axis": "horizontal",
+        "from": [
+          "0",
+          "centerY"
+        ],
+        "to": [
+          "centerX",
+          "centerY"
+        ],
+        "intensityPair": "0x0000ff00",
+        "litEndpoint": 2,
+        "loadSites": [
+          "0x00402453",
+          "0x00402462"
+        ],
+        "resolvedSlots": [
+          "centerY",
+          "centerX"
+        ],
+        "coordinateScale": 65536
+      },
+      {
+        "site": "0x004024b0",
+        "axis": "horizontal",
+        "from": [
+          "centerX",
+          "centerY"
+        ],
+        "to": [
+          "319",
+          "centerY"
+        ],
+        "intensityPair": "0x000000ff",
+        "litEndpoint": 1,
+        "loadSites": [
+          "0x00402482",
+          "0x004024a0"
+        ],
+        "resolvedSlots": [
+          "centerY",
+          "centerX"
+        ],
+        "coordinateScale": 65536
+      },
+      {
+        "site": "0x004024df",
+        "axis": "vertical",
+        "from": [
+          "centerX",
+          "0"
+        ],
+        "to": [
+          "centerX",
+          "centerY"
+        ],
+        "intensityPair": "0x0000ff00",
+        "litEndpoint": 2,
+        "loadSites": [
+          "0x004024b5",
+          "0x004024c4"
+        ],
+        "resolvedSlots": [
+          "centerX",
+          "centerY"
+        ],
+        "coordinateScale": 65536
+      },
+      {
+        "site": "0x00402511",
+        "axis": "vertical",
+        "from": [
+          "centerX",
+          "centerY"
+        ],
+        "to": [
+          "centerX",
+          "199"
+        ],
+        "intensityPair": "0x000000ff",
+        "litEndpoint": 1,
+        "loadSites": [
+          "0x004024e4",
+          "0x004024f3"
+        ],
+        "resolvedSlots": [
+          "centerX",
+          "centerY"
+        ],
+        "coordinateScale": 65536
+      }
+    ],
+    "sites": [
+      {
+        "site": "0x0040246e",
+        "instruction": "PUSH 0xff00",
+        "why": "line 1 lights endpoint 2"
+      },
+      {
+        "site": "0x0040247b",
+        "instruction": "PUSH 0x0",
+        "why": "line 1 starts at x = 0"
+      },
+      {
+        "site": "0x0040247d",
+        "instruction": "CALL 0x00413fdb",
+        "why": "the raster entry, not the clipped one"
+      },
+      {
+        "site": "0x00402494",
+        "instruction": "PUSH 0xff",
+        "why": "line 2 lights endpoint 1"
+      },
+      {
+        "site": "0x0040249a",
+        "instruction": "PUSH 0x13f0000",
+        "why": "line 2 ends at x = 319"
+      },
+      {
+        "site": "0x004024d0",
+        "instruction": "PUSH 0xff00",
+        "why": "line 3 lights endpoint 2"
+      },
+      {
+        "site": "0x004024dc",
+        "instruction": "PUSH 0x0",
+        "why": "line 3 starts at y = 0"
+      },
+      {
+        "site": "0x004024ff",
+        "instruction": "PUSH 0xff",
+        "why": "line 4 lights endpoint 1"
+      },
+      {
+        "site": "0x00402504",
+        "instruction": "PUSH 0xc70000",
+        "why": "line 4 ends at y = 199"
+      }
+    ]
+  },
+  "exclusions": [
+    "FUN_00413fdb's own raster, claimed as zilog.line-primitive",
+    "FUN_00413d11, which these four calls do not use",
+    "the cue-1 overlay and the mask, which are the root branches after them"
+  ]
+}

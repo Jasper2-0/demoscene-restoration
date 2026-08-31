@@ -50,19 +50,19 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeGradientLine",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeClippedGradientLine",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "NATIVE_LINE_CLIP",
       "mode": "authentic",
-      "sha256": "a68098789452cd7aa953df0f4ec442a841539673b705cf3e0bc94d8e5354bf5f"
+      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
     }
   ],
   "dependsOn": [

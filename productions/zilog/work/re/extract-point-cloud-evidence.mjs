@@ -5,15 +5,15 @@
 //   node productions/zilog/work/re/extract-point-cloud-evidence.mjs [--check]
 // MODE        CHECK — with --check, exits 1 if the committed output no longer
 //             follows from the pinned PE and disassembly.
-// OBSERVABLE  FUN_00404ee0's separable cosine table, FUN_00414b2f's rejection
-//             tests / fixed-point setup / saturating-subtract blend, and the
-//             inverted depth predicate that splits FUN_0040bec7 from
-//             FUN_0040c14f.
+// OBSERVABLE  which 64K-aligned sub-buffer Section 03 reads its sprite table
+//             from and which routine fills it, FUN_00414b2f's rejection tests /
+//             fixed-point setup / saturating-subtract blend, and the inverted
+//             depth predicate that splits FUN_0040bec7 from FUN_0040c14f.
 // UNITS       sprite coordinates and radii are signed 8.8 fixed point; table
 //             entries are unsigned bytes; the depth predicate is on TRANSFORMED
 //             model-space z, not on the projected reciprocal depth.
 // VALIDATION  ZILOG_POINT_CLOUD_SABOTAGE=blend, =table, =split, =reject,
-//             =scale, or =submode must make --check exit 1.
+//             =scale, =submode, or =align must make --check exit 1.
 // PAIRING AND COVERAGE
 //             FUN_00414b2f is compared instruction-for-instruction against
 //             FUN_00414ec2 (already recovered as S2-PC), and the comparison is
@@ -27,9 +27,17 @@
 //             point cloud reads as DARK dots on a bright picture, and an added
 //             one brightens exactly the pixels the original darkens, which
 //             scores worse than drawing nothing while looking like progress.
-//             Second: FUN_00404ee0's table never reaches zero. Its minimum is
-//             16, so the inner loop's zero-skip never fires and every pixel
-//             under the sprite is darkened, edges included.
+//             Second, and this one was made and caught: identifying the sprite
+//             table by the allocation NEAREST the caller instead of by tracing
+//             the argument. There are four table builders and four buffers, and
+//             the tempting answer -- FUN_00404ee0, whose 0x10000 malloc sits
+//             right beside the startup code -- is the wrong one. The argument
+//             pushed at 0x00401365 is base + 0x20000 and the routine that
+//             receives it is FUN_00404b80, the RADIAL falloff section 01 already
+//             uses. The alignment settles it independently: the sprite addresses
+//             its table by overwriting BL and BH of the pointer, which only
+//             works on a 64K-ALIGNED buffer, and a plain malloc is not one.
+//             Measured, the wrong table scored 52.81% and the right one 86.18%.
 // LIMITATIONS the two Section 03 call sites only, both with the scale 17.0f and
 //             a mode-9 submode-6 renderer state. The submode 3 and default
 //             branches are pinned but not exercised, and FUN_0040c14f's
@@ -111,37 +119,58 @@ const slice = (from, to) => ordered
   .map((entry) => `${entry.mnemonic} ${entry.operands}`.trim()
     .replace(/0x0041[45][0-9a-f]{3}/g, '<L>'));
 
-// ---- FUN_00404ee0: the 256x256 separable cosine table --------------------
-const TABLE_STEP = readTyped(0x0041d3d0, 'double', 2 * Math.PI / 256);
-const TABLE_PHASE = readTyped(0x0041d3c8, 'double', Math.PI);
+// ---- which buffer, and who fills it --------------------------------------
+// FOUR TABLE BUILDERS, FOUR BUFFERS, and the sprite reads exactly one of them.
+// The startup code carves five 64K-aligned sub-buffers out of one 1 MB
+// allocation and hands the third to FUN_00404b80. That is the table Section 03
+// samples, and it is the RADIAL falloff section 01 already builds -- not
+// FUN_00404ee0's separable cosine one, which goes to a separate 0x10000 malloc
+// that Section 03 never reads.
+const TABLE_RADIUS_LIMIT = readTyped(0x0041d360, 'float', 127);
+const TABLE_SCALE = readTyped(0x0041d358, 'double', 0.024752475247524754);
 const TABLE_BIAS = readTyped(0x0041d1b0, 'double', 1);
-const TABLE_GAIN = readTyped(0x0041d3c0, 'double', 56);
-const TABLE_FLOOR = readTyped(0x0041d3b8, 'double', 16);
+const TABLE_HALF = readTyped(0x0041d2d8, 'double', 0.5);
+const TABLE_GAIN = readTyped(0x0041d350, 'double', 255);
+const TABLE_ASPECT = readTyped(0x0041d368, 'double', 1.17);
 const tableSites = [
-  expect(0x00401407, 'CALL', '0x00404ee0', 'built once at startup, into the 0x10000 allocation'),
-  expect(0x00404ef1, 'FILD', 'dword ptr [ESP + 0x10]', 'the row index, as an integer'),
-  expect(0x00404efb, 'FMUL', 'double ptr [0x0041d3d0]', 'row * 2*pi/256'),
-  expect(0x00404f01, 'FADD', 'double ptr [0x0041d3c8]', '+ pi'),
-  expect(0x00404f07, 'FCOS', '', 'cosine of the row phase'),
-  expect(0x00404f09, 'FADD', 'double ptr [0x0041d1b0]', '+ 1, so the row factor is in [0,2]'),
-  expect(0x00404f0f, 'FILD', 'dword ptr [ESP + 0x18]', 'the column index'),
-  expect(0x00404f27, 'FMUL', 'ST1', 'column factor * row factor — the table is SEPARABLE'),
-  expect(0x00404f29, 'FMUL', 'double ptr [0x0041d3c0]', '* 56'),
-  expect(0x00404f2f, 'FADD', 'double ptr [0x0041d3b8]', '+ 16 — the MINIMUM, and it is not zero'),
-  expect(0x00404f35, 'CALL', '0x00407036', 'truncate through _ftol'),
-  expect(0x00404f3a, 'MOV', 'byte ptr [EDI + EBX*0x1],AL', 'stored as one byte'),
-  expect(0x00404f3f, 'CMP', 'ESI,0x100', '256 columns'),
-  expect(0x00404f4c, 'CMP', 'EBP,0x100', '256 rows'),
+  expect(0x004012f4, 'CALL', '0x00407030', 'one 0x100000 allocation for every sprite table'),
+  expect(0x004012f9, 'ADD', 'EAX,0x3ffff', 'rounded up...'),
+  expect(0x00401303, 'AND',
+    sabotage === 'align' ? 'EAX,0xfffe0000' : 'EAX,0xfffc0000',
+    '...and aligned. The sprites index their table by overwriting BL and BH of '
+    + 'the pointer, so a table MUST be 64K-aligned; a plain malloc is not'),
+  expect(0x0040130d, 'LEA', 'ECX,[EAX + 0x10000]', 'the second sub-buffer'),
+  expect(0x00401313, 'LEA', 'ESI,[EAX + 0x20000]', 'the THIRD, and the one that matters'),
+  expect(0x00401330, 'MOV', 'dword ptr [ESP + 0x88],ESI',
+    'kept in the root frame slot Section 03 later reads'),
+  expect(0x00401365, 'PUSH', 'ESI', 'and pushed as the argument to...'),
+  expect(0x00401393, 'CALL',
+    sabotage === 'table' ? '0x00404ee0' : '0x00404b80',
+    '...FUN_00404b80, the RADIAL falloff — the same table section 01 mode 9 uses'),
+  expect(0x00404b82, 'MOV', 'EBX,dword ptr [ESP + 0xc]', 'which writes into that argument'),
+  expect(0x00404b9d, 'FMUL', 'double ptr [0x0041d368]', 'the 1.17 vertical correction'),
+  expect(0x00404bb6, 'FSQRT', '', 'the RADIAL distance — this table is not separable'),
+  expect(0x00404bb8, 'FCOM', 'float ptr [0x0041d360]', 'clamped at 127'),
+  expect(0x00404bcd, 'FMUL', 'double ptr [0x0041d358]', '* pi/127'),
+  expect(0x00404bd3, 'FCOS', '', 'cosine of the clamped distance'),
+  expect(0x00404bd5, 'FADD', 'double ptr [0x0041d1b0]', '+ 1'),
+  expect(0x00404bdb, 'FMUL', 'double ptr [0x0041d2d8]', '* 0.5'),
+  expect(0x00404be1, 'FMUL', 'double ptr [0x0041d350]', '* 255 — so it REACHES ZERO at 127'),
+  expect(0x00404bec, 'MOV', 'byte ptr [EDI + EBX*0x1],AL', 'stored as one byte'),
+  expect(0x00401407, 'CALL', '0x00404ee0',
+    'FUN_00404ee0 exists and fills a DIFFERENT buffer, the 0x10000 malloc at '
+    + '0x004013fd, which no Section 03 pass reads'),
 ];
 function buildTable() {
   const table = new Uint8Array(256 * 256);
-  const floor = sabotage === 'table' ? 0 : TABLE_FLOOR.value;
-  for (let row = 0; row < 256; row += 1) {
-    const rowFactor = Math.cos(row * TABLE_STEP.value + TABLE_PHASE.value) + TABLE_BIAS.value;
-    for (let column = 0; column < 256; column += 1) {
-      const columnFactor = Math.cos(column * TABLE_STEP.value + TABLE_PHASE.value)
-        + TABLE_BIAS.value;
-      table[row * 256 + column] = Math.trunc(columnFactor * rowFactor * TABLE_GAIN.value + floor);
+  let at = 0;
+  for (let y = -128; y < 128; y += 1) {
+    const vertical = y * TABLE_ASPECT.value;
+    for (let x = -128; x < 128; x += 1) {
+      const distance = Math.min(TABLE_RADIUS_LIMIT.value, Math.sqrt(x * x + vertical * vertical));
+      table[at] = Math.trunc((Math.cos(distance * TABLE_SCALE.value) + TABLE_BIAS.value)
+        * TABLE_HALF.value * TABLE_GAIN.value);
+      at += 1;
     }
   }
   return table;
@@ -316,22 +345,38 @@ const evidence = {
   },
   domain: 'Section 03 mesh B: a mode-9, submode-6 renderer state at scale 17.0f',
   table: {
-    function: 'FUN_00404ee0',
-    builtAt: hex(0x00401407),
-    size: '256 x 256 bytes, in the 0x10000 allocation at 0x004013fd',
-    formula: 'trunc((cos(2*pi*column/256 + pi) + 1) * (cos(2*pi*row/256 + pi) + 1) * 56 + 16)',
-    separable: true,
+    function: 'FUN_00404b80',
+    buffer: 'base + 0x20000, the third of five 64K-aligned sub-buffers carved '
+      + 'out of one 0x100000 allocation at 0x004012f4',
+    passedAt: hex(0x00401365),
+    builtAt: hex(0x00401393),
+    keptAt: hex(0x00401330),
+    readBySection03At: [hex(0x00402145), hex(0x0040241a)],
+    size: '256 x 256 bytes',
+    formula: 'trunc((cos(min(127, hypot(x, 1.17*y)) * pi/127) + 1) * 0.5 * 255) '
+      + 'for x and y in [-128, 128)',
+    separable: false,
+    radial: true,
     constants: {
-      step: TABLE_STEP, phase: TABLE_PHASE, bias: TABLE_BIAS,
-      gain: TABLE_GAIN, floor: TABLE_FLOOR,
+      radiusLimit: TABLE_RADIUS_LIMIT, scale: TABLE_SCALE, bias: TABLE_BIAS,
+      half: TABLE_HALF, gain: TABLE_GAIN, aspect: TABLE_ASPECT,
     },
     minimum: tableMinimum,
     maximum: tableMaximum,
     minimumIsZero: tableMinimum === 0,
-    note: 'the minimum is 16, NOT zero, so the sprite loop zero-skip at '
-      + '0x00414c69 never fires and every pixel under the sprite is darkened, '
-      + 'edges included. A table that bottomed out at zero would give the point '
-      + 'cloud soft edges it does not have.',
+    note: 'the SAME table section 01 mode 9 samples, so no new table is needed '
+      + 'in the port. It reaches zero at the clamp radius, so the sprite loop '
+      + "zero-skip DOES fire and the dots have soft round edges. FUN_00404ee0's "
+      + 'separable cosine table, which floors at 16, fills a different buffer '
+      + 'and no Section 03 pass reads it.',
+    alignment: '64K, and it is load-bearing: the sprite indexes the table by '
+      + 'overwriting BL and BH of the pointer',
+    notTheOther: {
+      function: 'FUN_00404ee0',
+      buffer: 'a separate 0x10000 malloc at 0x004013fd',
+      measured: 'using it scored 52.81% against the golden frames where the '
+        + 'radial table scores 86.18%',
+    },
     sha256: sha256(Buffer.from(table)),
     sites: tableSites,
   },

@@ -10,113 +10,157 @@
   },
   "domain": "Section 03 mesh B: a mode-9, submode-6 renderer state at scale 17.0f",
   "table": {
-    "function": "FUN_00404ee0",
-    "builtAt": "0x00401407",
-    "size": "256 x 256 bytes, in the 0x10000 allocation at 0x004013fd",
-    "formula": "trunc((cos(2*pi*column/256 + pi) + 1) * (cos(2*pi*row/256 + pi) + 1) * 56 + 16)",
-    "separable": true,
+    "function": "FUN_00404b80",
+    "buffer": "base + 0x20000, the third of five 64K-aligned sub-buffers carved out of one 0x100000 allocation at 0x004012f4",
+    "passedAt": "0x00401365",
+    "builtAt": "0x00401393",
+    "keptAt": "0x00401330",
+    "readBySection03At": [
+      "0x00402145",
+      "0x0040241a"
+    ],
+    "size": "256 x 256 bytes",
+    "formula": "trunc((cos(min(127, hypot(x, 1.17*y)) * pi/127) + 1) * 0.5 * 255) for x and y in [-128, 128)",
+    "separable": false,
+    "radial": true,
     "constants": {
-      "step": {
-        "address": "0x0041d3d0",
-        "type": "double",
-        "value": 0.02454369260617026
+      "radiusLimit": {
+        "address": "0x0041d360",
+        "type": "float",
+        "value": 127
       },
-      "phase": {
-        "address": "0x0041d3c8",
+      "scale": {
+        "address": "0x0041d358",
         "type": "double",
-        "value": 3.141592653589793
+        "value": 0.024752475247524754
       },
       "bias": {
         "address": "0x0041d1b0",
         "type": "double",
         "value": 1
       },
-      "gain": {
-        "address": "0x0041d3c0",
+      "half": {
+        "address": "0x0041d2d8",
         "type": "double",
-        "value": 56
+        "value": 0.5
       },
-      "floor": {
-        "address": "0x0041d3b8",
+      "gain": {
+        "address": "0x0041d350",
         "type": "double",
-        "value": 16
+        "value": 255
+      },
+      "aspect": {
+        "address": "0x0041d368",
+        "type": "double",
+        "value": 1.17
       }
     },
-    "minimum": 16,
-    "maximum": 240,
-    "minimumIsZero": false,
-    "note": "the minimum is 16, NOT zero, so the sprite loop zero-skip at 0x00414c69 never fires and every pixel under the sprite is darkened, edges included. A table that bottomed out at zero would give the point cloud soft edges it does not have.",
-    "sha256": "d56b21f848e5985618df19c70e27fd5a72936c96eeee45b7559f1a6aea4fd585",
+    "minimum": 0,
+    "maximum": 255,
+    "minimumIsZero": true,
+    "note": "the SAME table section 01 mode 9 samples, so no new table is needed in the port. It reaches zero at the clamp radius, so the sprite loop zero-skip DOES fire and the dots have soft round edges. FUN_00404ee0's separable cosine table, which floors at 16, fills a different buffer and no Section 03 pass reads it.",
+    "alignment": "64K, and it is load-bearing: the sprite indexes the table by overwriting BL and BH of the pointer",
+    "notTheOther": {
+      "function": "FUN_00404ee0",
+      "buffer": "a separate 0x10000 malloc at 0x004013fd",
+      "measured": "using it scored 52.81% against the golden frames where the radial table scores 86.18%"
+    },
+    "sha256": "2b6f4f7b4522f69ed1beec57070fd206365f5eed29f9d47eece90992e9885c15",
     "sites": [
       {
-        "site": "0x00401407",
-        "instruction": "CALL 0x00404ee0",
-        "why": "built once at startup, into the 0x10000 allocation"
+        "site": "0x004012f4",
+        "instruction": "CALL 0x00407030",
+        "why": "one 0x100000 allocation for every sprite table"
       },
       {
-        "site": "0x00404ef1",
-        "instruction": "FILD dword ptr [ESP + 0x10]",
-        "why": "the row index, as an integer"
+        "site": "0x004012f9",
+        "instruction": "ADD EAX,0x3ffff",
+        "why": "rounded up..."
       },
       {
-        "site": "0x00404efb",
-        "instruction": "FMUL double ptr [0x0041d3d0]",
-        "why": "row * 2*pi/256"
+        "site": "0x00401303",
+        "instruction": "AND EAX,0xfffc0000",
+        "why": "...and aligned. The sprites index their table by overwriting BL and BH of the pointer, so a table MUST be 64K-aligned; a plain malloc is not"
       },
       {
-        "site": "0x00404f01",
-        "instruction": "FADD double ptr [0x0041d3c8]",
-        "why": "+ pi"
+        "site": "0x0040130d",
+        "instruction": "LEA ECX,[EAX + 0x10000]",
+        "why": "the second sub-buffer"
       },
       {
-        "site": "0x00404f07",
+        "site": "0x00401313",
+        "instruction": "LEA ESI,[EAX + 0x20000]",
+        "why": "the THIRD, and the one that matters"
+      },
+      {
+        "site": "0x00401330",
+        "instruction": "MOV dword ptr [ESP + 0x88],ESI",
+        "why": "kept in the root frame slot Section 03 later reads"
+      },
+      {
+        "site": "0x00401365",
+        "instruction": "PUSH ESI",
+        "why": "and pushed as the argument to..."
+      },
+      {
+        "site": "0x00401393",
+        "instruction": "CALL 0x00404b80",
+        "why": "...FUN_00404b80, the RADIAL falloff — the same table section 01 mode 9 uses"
+      },
+      {
+        "site": "0x00404b82",
+        "instruction": "MOV EBX,dword ptr [ESP + 0xc]",
+        "why": "which writes into that argument"
+      },
+      {
+        "site": "0x00404b9d",
+        "instruction": "FMUL double ptr [0x0041d368]",
+        "why": "the 1.17 vertical correction"
+      },
+      {
+        "site": "0x00404bb6",
+        "instruction": "FSQRT",
+        "why": "the RADIAL distance — this table is not separable"
+      },
+      {
+        "site": "0x00404bb8",
+        "instruction": "FCOM float ptr [0x0041d360]",
+        "why": "clamped at 127"
+      },
+      {
+        "site": "0x00404bcd",
+        "instruction": "FMUL double ptr [0x0041d358]",
+        "why": "* pi/127"
+      },
+      {
+        "site": "0x00404bd3",
         "instruction": "FCOS",
-        "why": "cosine of the row phase"
+        "why": "cosine of the clamped distance"
       },
       {
-        "site": "0x00404f09",
+        "site": "0x00404bd5",
         "instruction": "FADD double ptr [0x0041d1b0]",
-        "why": "+ 1, so the row factor is in [0,2]"
+        "why": "+ 1"
       },
       {
-        "site": "0x00404f0f",
-        "instruction": "FILD dword ptr [ESP + 0x18]",
-        "why": "the column index"
+        "site": "0x00404bdb",
+        "instruction": "FMUL double ptr [0x0041d2d8]",
+        "why": "* 0.5"
       },
       {
-        "site": "0x00404f27",
-        "instruction": "FMUL ST1",
-        "why": "column factor * row factor — the table is SEPARABLE"
+        "site": "0x00404be1",
+        "instruction": "FMUL double ptr [0x0041d350]",
+        "why": "* 255 — so it REACHES ZERO at 127"
       },
       {
-        "site": "0x00404f29",
-        "instruction": "FMUL double ptr [0x0041d3c0]",
-        "why": "* 56"
-      },
-      {
-        "site": "0x00404f2f",
-        "instruction": "FADD double ptr [0x0041d3b8]",
-        "why": "+ 16 — the MINIMUM, and it is not zero"
-      },
-      {
-        "site": "0x00404f35",
-        "instruction": "CALL 0x00407036",
-        "why": "truncate through _ftol"
-      },
-      {
-        "site": "0x00404f3a",
+        "site": "0x00404bec",
         "instruction": "MOV byte ptr [EDI + EBX*0x1],AL",
         "why": "stored as one byte"
       },
       {
-        "site": "0x00404f3f",
-        "instruction": "CMP ESI,0x100",
-        "why": "256 columns"
-      },
-      {
-        "site": "0x00404f4c",
-        "instruction": "CMP EBP,0x100",
-        "why": "256 rows"
+        "site": "0x00401407",
+        "instruction": "CALL 0x00404ee0",
+        "why": "FUN_00404ee0 exists and fills a DIFFERENT buffer, the 0x10000 malloc at 0x004013fd, which no Section 03 pass reads"
       }
     ]
   },

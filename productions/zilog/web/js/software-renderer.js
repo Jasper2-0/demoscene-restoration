@@ -9,8 +9,22 @@ const DEFAULT_HEIGHT = 200;
 const FIXED_ONE = 0x10000;
 const SUBPIXEL_ONE = 0x100;
 
-// FUN_00404b80 builds this table once at startup. The point routines sample it
-// as a 256×256 texture, with a 1.17 vertical correction for the 320×200 mode.
+// FUN_00404b80 builds this table once at startup, into the THIRD of five
+// 64K-aligned sub-buffers carved out of one 0x100000 allocation (0x004012f4,
+// 0x00401313, pushed at 0x00401365). The point routines sample it as a 256x256
+// texture, with a 1.17 vertical correction for the 320x200 mode, and it reaches
+// zero at the clamp radius so the sprites have soft round edges.
+//
+// EVERY sprite in the production reads this one table. There are four table
+// builders in the image and the other three fill other buffers; picking one by
+// proximity to the startup code rather than by tracing the pushed argument gets
+// FUN_00404ee0's separable cosine table, which floors at 16 instead of zero and
+// which nothing reads. Measured against section 03's golden frames, that wrong
+// table scores 52.81% where this one scores 86.18%.
+//
+// The 64K alignment is not incidental: the sprites index the table by
+// overwriting BL and BH of the pointer, which only works on a 64K boundary.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
 export const POINT_FALLOFF = (() => {
   const table = new Uint8Array(256 * 256);
   let at = 0;
@@ -263,47 +277,20 @@ export function drawNativePointSprite(
   return true;
 }
 
-// FUN_00404ee0 builds this second 256x256 table at startup, into the 0x10000
-// allocation at 0x004013fd. It is NOT the section-01 falloff above: that one is
-// radial with a 1.17 vertical correction, this one is SEPARABLE -- a product of
-// two cosines, one per axis -- and its FLOOR IS 16, not zero.
+// FUN_00414b2f and FUN_0041479c: the same sprite, blending opposite ways.
 //
-// The floor matters. FUN_00414b2f skips a pixel whose coverage byte is zero, and
-// with a minimum of 16 that branch never fires, so every pixel under the sprite
-// is darkened including the ones at its corners. A table that bottomed out at
-// zero would give the point cloud soft edges the original does not have.
+// Three emissions of one generator live in this image. FUN_00414ec2 (section 02)
+// takes an `inverse` byte and saturating-ADDS a scaled coverage; FUN_0041479c
+// saturating-ADDS the RAW table byte; FUN_00414b2f saturating-SUBTRACTS it. The
+// clipping geometry is identical in all three -- the extractors compare the
+// clipped paths' screen-boundary constants and they agree exactly -- so it lives
+// here once and each caller supplies only its blend.
+//
+// One rejection test does differ from the section-02 one: `y + r < 0` here
+// against `y + r <= 0` there, so a sprite whose bottom edge lands exactly on
+// y = 0 is drawn by these two and dropped by that one.
 // EVIDENCE: zilog.section03.point-cloud [PROVEN]
-export const SUBTRACT_FALLOFF = (() => {
-  const table = new Uint8Array(256 * 256);
-  const step = 2 * Math.PI / 256;   // 0x0041d3d0
-  for (let row = 0; row < 256; row += 1) {
-    const rowFactor = Math.cos(row * step + Math.PI) + 1;
-    for (let column = 0; column < 256; column += 1) {
-      const columnFactor = Math.cos(column * step + Math.PI) + 1;
-      // 56 at 0x0041d3c0, 16 at 0x0041d3b8, truncated through _ftol.
-      table[row * 256 + column] = Math.trunc(columnFactor * rowFactor * 56 + 16);
-    }
-  }
-  return table;
-})();
-
-// FUN_00414b2f: the point sprite that DARKENS.
-//
-// FUN_00414ec2's twin, and the difference is the whole point. That one takes an
-// `inverse` byte and saturating-ADDS a scaled coverage; this one takes no colour
-// at all and saturating-SUBTRACTS the raw table byte from each of B, G and R,
-// clamping at zero on a borrow. Porting it as "the section-02 sprite with a
-// different table" brightens exactly the pixels the original darkens.
-//
-// The clipping geometry is S2-PC's, carried over rather than re-derived: the
-// extractor compares the two clipped paths' screen-boundary constants and they
-// agree exactly. One rejection test does differ -- `y + r < 0` here against
-// `y + r <= 0` there -- so a sprite whose bottom edge lands on y = 0 is drawn by
-// this routine and dropped by the other.
-// EVIDENCE: zilog.section03.point-cloud [PROVEN]
-export function drawNativeSubtractSprite(
-  rgba, width, height, xFixed, yFixed, rFixed, table,
-) {
+function walkNativeRawSprite(rgba, width, height, xFixed, yFixed, rFixed, table, apply) {
   if (rFixed <= 0) return false;
   const step = Math.trunc(0x01000000 / (2 * rFixed));
   const xi = xFixed >> 8, yi = yFixed >> 8, ri = rFixed >> 8;
@@ -341,9 +328,9 @@ export function drawNativeSubtractSprite(
         const coverage = table[((v >>> 8) & 0xff) * 256 + ((u >>> 8) & 0xff)];
         if (coverage !== 0) {
           const at = (py * width + px) * 4;
-          rgba[at] = Math.max(0, rgba[at] - coverage);
-          rgba[at + 1] = Math.max(0, rgba[at + 1] - coverage);
-          rgba[at + 2] = Math.max(0, rgba[at + 2] - coverage);
+          rgba[at] = apply(rgba[at], coverage);
+          rgba[at + 1] = apply(rgba[at + 1], coverage);
+          rgba[at + 2] = apply(rgba[at + 2], coverage);
         }
       }
       u += step;
@@ -351,6 +338,31 @@ export function drawNativeSubtractSprite(
     v += step;
   }
   return true;
+}
+
+// FUN_00414b2f: SUB with a borrow clamping the channel to zero. This is the
+// section-03 sphere, and it reads as dark dots on a bright picture. Porting it
+// as an add brightens exactly the pixels the original darkens.
+// EVIDENCE: zilog.section03.point-cloud [PROVEN]
+export function drawNativeSubtractSprite(
+  rgba, width, height, xFixed, yFixed, rFixed, table,
+) {
+  return walkNativeRawSprite(
+    rgba, width, height, xFixed, yFixed, rFixed, table,
+    (channel, coverage) => (channel < coverage ? 0 : channel - coverage),
+  );
+}
+
+// FUN_0041479c: ADD with a carry clamping the channel to 255. Section 03 calls
+// it once directly, for a radius-70 glow at the camera centre.
+// EVIDENCE: zilog.section03.overlay [PROVEN]
+export function drawNativeAddSprite(
+  rgba, width, height, xFixed, yFixed, rFixed, table,
+) {
+  return walkNativeRawSprite(
+    rgba, width, height, xFixed, yFixed, rFixed, table,
+    (channel, coverage) => (channel + coverage > 255 ? 255 : channel + coverage),
+  );
 }
 
 // FUN_0040bec7 and FUN_0040c14f, which are ONE loop with the depth predicate
