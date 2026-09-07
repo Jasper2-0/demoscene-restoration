@@ -18,7 +18,7 @@ audio-aligned and therefore supplies no formula claims today.
 |---|---|---|
 | Initialization, assets, two 320×200 framebuffers, scratch allocations | byte-confirmed | asset loading adopted; native memory aliasing represented only where needed |
 | Clock inputs and all eleven section boundaries | byte-confirmed | order/row, effect-row, sync-index and continuous XM clock adopted |
-| Root pass order for sections 01–11 | byte-confirmed | section 01 is adopted; section 02 remains a provisional diagnostic; sections 03–11 are unimplemented |
+| Root pass order for sections 01–11 | byte-confirmed | section 01 is adopted; section 02 is adopted too — `section02-fidelity` measures a median 0.9915 identical over 44 lit frames against the original's own framebuffer and its floor is 0.985, so calling it a provisional diagnostic, as this row did, is stale; section 03 renders partially (median 0.8618 identical over 26 lit frames, `section03-fidelity` floor 0.85); section 06 renders and is known wrong (median 0.5015 over 34 lit frames, `section06-fidelity` floor 0.49); sections 04, 05 and 07–11 are unimplemented |
 | Internal formulas for every root/callee | incomplete by explicit debt | no unresolved routine may be promoted as native |
 | Audio-aligned reference landmarks | unresolved | no matched-frame correctness claim |
 
@@ -48,7 +48,7 @@ a secondary review signal, not proof of the implementation formulas.
 |---|---|---|
 | Reveal/particle/z/exit transitions | S2-01–S2-07 | threshold helpers adopted; complete root state sequencing remains diagnostic |
 | Reveal threshold blend | S2-12 | adopted and formula-tested |
-| 41×26×3 reveal grid | S2-G1 | **adopted** as `createSimulcraRevealGrid`, with the asymmetric f32/x87 boundaries (`sx` rounded while `sy` stays extended; `rowSin` rounded while `rowCos` stays extended) and the 64-bit truncation. Measured against the provisional generator it replaced: **≤3 units out of 2²⁴, and no pixel changes** |
+| 41×26×3 reveal grid | S2-G1 | **adopted** as `createSimulcraRevealGrid`, with the asymmetric f32/x87 boundaries (`sx` rounded while `sy` stays in the register; `rowSin` rounded while `rowCos` stays in the register — a 53-bit double at CW `0x027f`, `zilog.fpu.cw`, not an extended value) and the 64-bit truncation. Measured against the provisional generator it replaced: **≤3 units out of 2²⁴, and no pixel changes** |
 | 40×25-cell fixed-point warp | S2-W | adopted as an isolated helper, including int32 wrap, z interpolation and all three inversion branches; the diagnostic still feeds provisional G1 u/v values, so this does not adopt the reveal frame |
 | Particle root driver | S2-P | **adopted**. Two defects were in the horizontal coordinate: the cosine took `theta - 0.01*T` where the stream takes `P - 0.01*T` (the ring seed, not the angle), and the radial-squared term carried an extra `*T`. Orders 5–9 went 64.84 % → **99.15 %** identical, r 0.9685 → **1.0000** |
 | Point-sprite fully-contained core | S2-P | **adopted** — the rasterizer is `drawNativePointSprite` (S2-PC row) and the driver feeding it is now native too |
@@ -118,7 +118,11 @@ instrument is for.** Every low-scoring frame carries a nonzero cue from
 This is a REPORT, not a gate: it exits 0 whatever it finds, because no threshold
 has been MEASURED yet. It becomes a CHECK when one has been.
 
-## The section rebase is not implemented anywhere in the port
+## The section rebase — how the port got it wrong, and what it does now
+
+*(Section title as of the `zilog.clock.t` unit. It read "the section rebase is
+not implemented anywhere in the port"; the paragraphs below are kept because
+they are the measurements that made the case, and the outcome is at the end.)*
 
 `FORMULAS.md` G-02 and G-05 separate two continuous clocks: `G = seconds *
 18.551218804410908` is **absolute**, and `T = G - sectionBase` is
@@ -189,12 +193,20 @@ recorded at one arbitrary cadence.
 The narrow, checkable version of the claim survives: through section 01 the base
 is exactly zero, and the port's absolute value is right there.
 
-**The live player still has no `sectionBase`.** `audio.js` exposes one global
-`animationRow` derived from the MiniFMOD-style tick counter — that is `G` — and
-`main.js` passes it as *both* arguments: `showOpening(cue.effectRow,
-{ animationRow, globalRow: animationRow, … })`, and `showSimulcra` derives a
-single `animationRow` that feeds both the G-role thresholds (S2-01…S2-07) and
-the T-role particle time (S2-P's `130*T`, `0.013*T`).
+**The live player HAS a `sectionBase` as of the `zilog.clock.t` unit.** It used
+not to: `audio.js` exposed one global `animationRow` derived from the
+MiniFMOD-style tick counter — that is `G` — and `main.js` passed it as *both*
+arguments: `showOpening(cue.effectRow, { animationRow, globalRow: animationRow,
+… })`, and `showSimulcra` derived a single `animationRow` that fed both the
+G-role thresholds (S2-01…S2-07) and the T-role particle time (S2-P's `130*T`,
+`0.013*T`). `main.js` also captured a `section03Base`, on the FIRST frame of
+section 03 — one frame late, and for that one section only.
+
+`ZilogSectionClock` (`audio.js`) now reproduces the root's own mechanism:
+nine writers over eleven sections (G-08), the base taken from the OUTGOING
+section's last sample so `T` restarts one frame of `G` in rather than at zero
+(G-09), and the role split fed section by section (G-10). See the row table at
+the end of this section for what that changed and what it did not.
 
 **Measured, the defect is much narrower than that reading suggested.**
 `section02-probe.mjs` renders every Section 02 golden frame twice — once fed `G`,
@@ -212,26 +224,96 @@ earlier revision of this file claimed Section 02 was "wrong from Section 02
 onward by the whole accumulated show time"; that was inferred from reading and
 the instrument refuted it.
 
-What survives is the narrow claim: the conflation is wrong **only for the T-role
-consumer, S2-P**, which is unadopted anyway. It must be separated before S2-P or
-S2-PC land, and not before.
+What survives is the narrow claim: the conflation is wrong for the **T-role
+consumers**. That sentence used to end "only for S2-P"; the `zilog.clock.t`
+extractor widened it. S2-G1 (`FUN_004161ab`, called at `0x401ce0`) and S2-G2
+(`FUN_00416322`, called at `0x40200f`) read `T` from `[0x0041f190]` **inside the
+callee**, so section 02's T-role set is three consumers, not one. The
+measurement above is unaffected — it is about the G-role thresholds, and they
+still take `G`.
 
 **Section 02 baseline: 64.90 % identical, r 0.9707** with the provisional
-renderer — the number the S2 adoptions have to improve on.
+renderer — the number the S2 adoptions have to improve on. Whether wiring `T`
+moves it is a MEASUREMENT owed against a golden run, not something this row
+asserts.
 
 | Behavior | Recovery evidence | Canvas status |
 |---|---|---|
-| Section-local clock `T = G - sectionBase` | G-05, gated by `clock-sites` | **not implemented**; the port passes `G` for both roles. Correct for the G-role thresholds (measured), wrong only for S2-P |
+| Section-local clock `T = G - sectionBase` | G-05, G-08, G-09, G-10; gated by `clock-sites`, `clock-T-evidence`, `clock-T-state` | **adopted** as `ZilogSectionClock` (`audio.js`), driven once per rendered frame from `main.js`. Replays the executable's own 300-frame recording to the printed precision, rebasing at 5/14/19/23/27/31/35/51 and not at 41/49 |
+| The capture rule: base = the OUTGOING frame's `G` | G-09 | **adopted**. `sample()` returns the pre-rebase view and applies the rebase after it, so the crossing frame is rendered by the outgoing section at the old base and `T` restarts above zero. The previous `section03Base` was one frame late |
+| `f32` boundary on the fifteen `clampMap` arguments | G-06 | **adopted** in all three `mapClamped` copies. MEASURED as frame-neutral, 2026-09-05: section 01 `99.68 %` / r `0.9998` over 40 cue-0 lit frames, section 02 `99.15 %` over 44, section 03 `86.18 %` over 26, section 06 `50.15 %` over 34 — every median identical to the pre-unit tree, and the synthetic-fixture digests in `clock-T.test.mjs` are byte-identical. No floor was moved. What it *did* expose: `clampMap`'s clamped endpoint is now the f32 constant, so `simulcraParticleAmount(424)` is `f32(9.66)` and not the double `9.66` the port used to return |
+| `f32` boundary on the ramp's RESULT, at the CONSUMER | G-06, `clock-T-evidence.json` `roles.gRole.resultBoundary`; gated by `clock-T-evidence` (modes `census`, `store`, `residual`) and `clock-T-state` (mode `resultround`) | **adopted** at five of the six ported sites: `simulcraRevealThreshold` (`0x00401c33`), both `simulcraParticleAmount` branches (`0x00401c6c`, `0x00401ca4`), `simulcraZControl` (`0x00401ffc`) and `section03MaskThreshold` (`0x00402259`) now round their return, because each caller pops through `FSTP float`. **`simulcraExitThreshold` (`0x004020a2`) deliberately does NOT**: `0x004020a7` is `FST`, its stored copy at `[0x0041f174]` is never read anywhere in the image, and the only consumer is the `_ftol` at `0x004020ad`, handed the unrounded 53-bit double. The rounding is at the consumer and NOT inside `mapClamped`, which would corrupt that site and the four unported `FST` ones. MEASURED after the change, 2026-09-06: section 02 `99.15 %` over 44 lit frames and section 03 `86.18 %` over 26 — both medians unchanged, both floors untouched, and `clock-T.test.mjs`'s synthetic-fixture digests still byte-identical. What moved: `shell-boot`'s reveal threshold at `G = 320` is now `15.537614822387695` and not the double `15.537614678899082`, and `simulcraParticleAmount(545)` is `f32(9.66)` — the two lines of `formats.test.mjs` that contradicted each other now agree |
+| Section 06 in the live loop | G-10 | **wired**, at `T`. It renders, and it renders wrong: `section06-fidelity` still guards a broken section (median 0.5015, sweep r 0.435), and `FUN_0040a6e5` — a `T` reader section 06 calls at `0x403030` — is unrecovered and absent |
+| Sections 04, 05, 07–11 | — | **not driven**. The clock samples them so that the rebase they carry is right for the next ported section, and nothing is drawn |
 
 ## Sections 03–11
 
 Their root call order, branches, assets and presentation points are mapped in
-`PIPELINE.md`. Section 03 additionally has a `PROVEN` root-only contract for its
-normalized renderer states, scalar drivers, pass order, line-call structure and
-A routing. It deliberately does not identify the loaded asset slots or prove
-the called geometry/raster behavior. Those internals, later grids,
-callee-local buffer semantics and raster primitives remain explicit adoption
-blockers. Sections 03–05 and 07–11 have no Canvas effect implementation.
+`PIPELINE.md`.
+
+**Section 03 renders partially.** It has `PROVEN` records for its root contract
+(`zilog.section03.root`), the generated ring mesh (`zilog.section03.mesh`), the
+mode-7 edge renderer (`zilog.section03.mode7`), the per-frame spherical deformer
+(`zilog.mesh.deformer`), the two-half point cloud (`zilog.section03.point-cloud`),
+the glow-and-cross overlay (`zilog.section03.overlay`) and the loader asset slots
+(`zilog.assets.slots`). Measured against the executable's own framebuffer:
+**median 0.8618 identical over 26 lit golden frames**, gated by
+`section03-fidelity` at floor **0.85**. The floor guards a partial section — a
+PASS means *no worse*, never *right* — because mesh A (`b2.mob`) with its face
+passes `FUN_0040c2a6` / `FUN_0040c40c` and the cue-1 `jp09.gfx` overlay are still
+absent from every frame.
+
+**Section 06 renders and is known wrong.** Measured at **median 0.5015 identical
+over 34 lit golden frames**, gated by `section06-fidelity` at floor **0.49**.
+That floor is explicitly not an adoption: it guards a broken state against
+getting worse while the mesh defect is open, and is raised in the commit that
+fixes the mesh, never by loosening it.
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| What the mode-0 transform consumes, and whether it accumulates | S6-01, S6-02 (`zilog.s06.accumulate`); gated by `s06-accumulate-evidence` and `s06-accumulate-state` | **nothing to adopt — a refutation, and one measurement kept.** The port's existing `rotateNative` (S1-14, `zilog.section01.pipeline`) is measured against the executable's own arrays at seven captured frames: fed the DEFORMER's output it reproduces all **19,089 stored float32 components** exactly, while the pristine model and last frame's transformed array reproduce **zero**. The accumulation reading PIPELINE.md carried is refuted by an intervention (poisoning `[record+0x8]` before the deformer changes nothing downstream), so **no accumulating buffer was written** and `render()` stays pure. The section's real gap is unchanged: `FUN_0040a6e5` is unrecovered and uncalled |
+| `centerY = f32(100 - v*v)` and the provenance of `v` | S6-03, S6-04 (`zilog.s06.accumulate`) | **implemented, not wired.** `SECTION06_CENTER_Y` / `section06CenterY` in `section06-renderer.js`. The ramp reproduces the three centerY values the executable wrote past its gate, each pinned to a single float32 show row implying a constant ~76-row lag of `G` behind the effect row, and the `-800.0` clamp exactly at 1908. Nothing calls it: applying a vertical camera modulation over geometry that is known wrong would move `section06-fidelity`'s median with nothing to attribute the movement to, so it lands with the deformer, in the commit that re-measures the floor |
+
+**Sections 04, 05 and 07–11 have no Canvas effect implementation.** Their
+internals, later grids, callee-local buffer semantics and raster primitives
+remain explicit adoption blockers. Section 04 now has one *implemented, not
+wired* unit — its field stage, `zilog.s04.field` — which does not change that
+sentence: nothing calls it, no pixel it would produce has been compared against
+the original's framebuffer, and no fidelity floor exists for the section.
+
+### Mesh render-mode dispatcher (`FUN_0040b44b`)
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| Mode 5 silhouette, mode 9 point reveal | S1-15–S1-17 | **adopted**, section 01 |
+| Mode 7 edge renderer | S3-M07 | **adopted** as `drawMeshMode7`, section 03 |
+| Mode 6 silhouette gradient renderer | M6-01–M6-06 (`zilog.mode6`) | **implemented, not wired.** `meshMode6LineArguments` / `drawMeshMode6` in `software-renderer.js`, gated by `mode6-evidence` and `mode6-state`. No section calls it: section 04's submode 5 routes to the unrecovered `FUN_00414257`; sections 09 and 10 have an UNKNOWN submode; section 11 is proven to take the recovered branch but its three input arrays have producers outside the claim |
+| Mode 8 gradient edge renderer | M8-01–M8-06 (`zilog.mode8`) | **implemented, not wired.** `meshMode8LineArguments` / `drawMeshMode8` in `software-renderer.js`, gated by `mode8-evidence` and `mode8-state`. No section calls it: the claim is a pure function of four mesh arrays, and the contents of all four, the projection `FUN_0040b148` that fills `mesh+0x44`, and which mesh object reaches either dispatch (sections 08 and 11) are all outside it |
+| Mode 4 filled-triangle path | M4-01–M4-06 (`zilog.mode4`) | **implemented, not wired, and cannot draw.** `meshFaceAreas` / `meshCullAndDepthSort` / `meshDepthSortAscending` / `meshMode4VertexRecords` / `meshMode4RasterCalls` / `drawMeshMode4` in `software-renderer.js`, gated by `mode4-evidence` and `mode4-state`. The body ends at the raster call boundary and returns the call list: the three rasterizers `FUN_0040d86f` / `FUN_0040dfa4` / `FUN_0040d5dc` have no evidence record, what `state+0x14` points at is unproven, and which meshes have a non-NULL `mesh+0x48` is a caller fact. The one live call site (section 11, `0x00404760`) is measured to use `FUN_0040dfa4` with third argument 320, contradicting the decompiler's submode 0 |
+| Modes 2 and 3, the textured-triangle path | M23-01–M23-06 (`zilog.mode23`) | **implemented, not wired, and cannot draw.** `meshMode23AttributeArray` / `meshMode23VertexBlock` / `meshMode23RasterCalls` / `drawMeshMode2` in `software-renderer.js`, gated by `mode23-evidence` and `mode23-state`. The two values share one body because the value only selects the attribute array (`mesh+0x10` for 2, `mesh+0x14` for anything else), so there is one implementation and mode 3 — which no dispatch site in the image reaches — is that switch and nothing more. **Adopted from `zilog.mode4` rather than reimplemented**: the two pre-passes are the same machine code at different call sites, so `meshFaceAreas` / `meshCullAndDepthSort` / `meshDepthSortAscending` are reused as-is (no `dependsOn` edge is declared, because `zilog.mode4` already declares one to `zilog.mode23` and the checker rejects cycles). The body ends at the raster call boundary and returns the call list: `FUN_0040db5c` (`0x0040db5c–0x0040dfa2`) and its callees `FUN_0040d591` / `FUN_0040e81e` / `FUN_0040f66d` have no evidence record, `k_1.mob`'s arrays and section 07's 256×256 texture are not extracted, and the mode-2 aliasing in `FUN_0040ab71` / `FUN_0040af6b` belongs to the section-07 root. Section 07 draws nothing until the rasteriser has its own obligation |
+| Modes 1 and 0, the environment-parameter triangle path | M1-01–M1-06 (`zilog.mode1`) | **implemented, not wired, and cannot draw.** `meshMode1NormalArray` / `meshMode1VertexRecords` / `meshMode1RasterCalls` / `drawMeshMode1` in `software-renderer.js`, gated by `mode1-evidence` and `mode1-state`. Two values share one body for the same reason modes 2 and 3 do — the value only selects the normal array (`mesh+0x10` for 0, `mesh+0x14` for 1) — so there is one implementation, and mode 0, which no *resolved* dispatch site reaches (section 04's `0x0040292d` does not resolve, which is weaker than dead), is that switch and nothing more. **Adopted from `zilog.mode23` rather than reimplemented**: `meshFaceAreas` / `meshCullAndDepthSort` / `meshDepthSortAscending` are the same machine code at this body's own call sites and are reused as-is, and the `f32((n + 1.0) * 127.0)` double-modelling proof is adopted from the header above `mode23TextureCoordinate` and re-run against this body's function (`dependsOn: ["zilog.mode23"]`). The body ends at the raster call boundary and returns the call list: `FUN_0040d5dc` (`0x0040d5dc–0x0040d86e`) and its span filler `FUN_0040eeac` have no evidence record, `FUN_0040d591`'s clip rectangle is unrecovered while the dumped coordinates span 23.6 to 466.3 against 320×200, the normal generators `FUN_0040b075` / `FUN_0040ad6a` and the projection `FUN_0040b148` are outside the claim, and what the `+0x8`/`+0xc` pair indexes is **not named** — it is a measured f32 pair in `[0.0086, 253.996]`. Submode 1 calls the lone `RET` at `0x0040dfa3` and draws nothing; any other submode issues no call at all; `[descriptor+0x20] == 0` is measured on one frame and stays `HYPOTHESIS` for the rest of section 05. Section 05 draws nothing until the rasteriser has its own obligation |
+
+A "not wired" primitive is deliberately not counted as adopted: the pixels it
+would produce have never been compared against the original's own framebuffer,
+and no fidelity floor has been measured for any section that calls it.
+
+### Cue picture composite (`FUN_004106f2`)
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| The additive picture composite and its three call sites (section 03 cue 1, section 04 low cue bits, section 09 effect rows 2757–2760) | OV-01–OV-08 (`zilog.overlay`) | **implemented, not wired.** `drawNativeOverlay` / `overlayBodyOf` / `SECTION03_OVERLAY_ASSET` / `section03OverlayDraws` / `SECTION04_OVERLAY_ASSETS` / `section04OverlaySlotIndex` / `SECTION09_OVERLAY_ASSETS` / `section09OverlaySlotIndex` in `software-renderer.js`, gated by `overlay-evidence` and `overlay-state`. All four dispatch bodies are implemented, including the two dense ones no committed asset reaches. The 8-bit sparse body — the one section 03 and section 04 actually use — is measured against every one of the 17 committed `smalpics` sparse8 records: each decodes to exactly 64,000 pixels with zero trailing bytes, matching the extractor's independent walk run for run, and neither darkens a pixel nor touches lane +3. **Section 09 cannot be rendered from this claim**: `aph1–4` are raw 24bpp on disk and the sparse32 stream the composite consumes is built at run time by `FUN_00409e04`'s expander and zero-dword-key encoder, which has no record. No section root calls the composite yet, so no picture reaches a frame and section 03's cue-1 `jp09.gfx` is still absent from the fidelity measurement above |
+
+### Cue-0x10 rectangle (`FUN_004114b4`)
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| The colour-matrix rectangle and both call sites (section 04 `0x402a1a`, section 05 `0x402e62`, guarded by bit `0x10` of the synchro byte) | RC-01–RC-05 (`zilog.rect`) | **implemented, not wired.** `applyNativeRect` / `nativeRectSpans` / `buildNativeRectTable` / `NATIVE_RECT_COEFFICIENTS` / `NATIVE_RECT_COLUMNS` / `NATIVE_RECT_BIAS` / `nativeRectDrivers` / `section04RectArguments` / `section05RectArguments` / `rectDrawsOnCue` in `software-renderer.js`, gated by `rect-evidence` and `rect-state`. This is the strongest evidence any zilog primitive has: the generated 9,216-byte table is reproduced bit-for-bit against the block the intercepted CALL itself passed (2,304 of 2,304 entries), and replaying the routine on a captured before-frame reproduces the original's own after-frame in **all 256,000 bytes** — 10,011 changed, 0 outside the rectangle. All 24 logged argument tuples are reproduced exactly from the single sine pair each implies. Two readings that would have shipped as plausible bugs are ruled out by measurement rather than argument: the closed form `c - 0.94*luma + 112` (within ~1e-7 of the coefficients, wrong on the 236 entries that wrap past 2^31) and any saturating or flooring `_ftol`. **Nothing wires it**: sections 04 and 05 have no Canvas effect implementation, so the rectangle has nothing to recolour and no fidelity floor exists for either section. When one is measured, a PASS on this unit will mean *no worse*, never *right* |
+
+### Section 04 field stage (`FUN_004116b0`, `0x40267f`, `FUN_00415f2d`)
+
+| Behavior | Recovery evidence | Canvas status |
+|---|---|---|
+| The 256×256 texture-page composite, the scroll phase the root computes for it, and the 41×26×3 warp grid — the first three things Section 04 does every frame (`0x4026dc`, `0x40267f`, `0x4026e9`) | S4F-01–S4F-05 (`zilog.s04.field`) | **implemented, not wired.** `buildTexturePage` / `sectionPhase` / `buildWarpGrid` in `section04-field.js` — a new file, because none of this belongs to `software-renderer.js`'s primitives — gated by `s04-field-evidence`, `s04-field-state` and `s04-field-oracle`. **The scroll phase truncates ONCE, and it truncates the SUM** (`FADDP` `0x4026bb`, then the only `_ftol` at `0x4026bd`) — derived by the same x87 interpreter that emits the grid's terms, and decided against the executable at a SECOND instant chosen for it: at `T = 159.59613537434711` (order 21, `runtime/s04-field/phase-discriminator/run-a` and `run-b`) the texture page pins `0x56db`, refuting the two-truncation reading's `0x56dc`. The order-20 instant below cannot decide it — both readings give `0xe9be` there, which is exactly how a green runtime check once sat on the wrong reading. Measured against the executable's own state at order 20: **1,066 of 1,066 grid nodes** reproduced with exact integer equality on both 24-bit components, and **262,144 of 262,144 texture-page bytes** reproduced from `pipesd.gfx` + `lites2.gfx` + the dumped word table at the scroll phase `0xe9be`, which is the unique 16-bit value of 65,536 that reproduces the sampled texels. Six rival readings are recomputed against the same dump and each measured to disagree with it, including the one that would have shipped invisibly: `FST` at `0x4160b4` does not pop, so one node squares the EXTENDED `(y + F1)` while the rotation reloads the f32-ROUNDED one, and a port that collapsed the two precisions moves only a fraction of the nodes. **Three things are deliberately absent and named in the file itself**: the CONTENTS of the `0x20000` word table (`FUN_00404e00` is unrecovered — the table is a parameter and must never be generated, so the page can be reproduced from the dump but not built from the originals); `FUN_004120bc`, the cell rasteriser, whose geometry and light paths the record pins but whose six self-patched immediates it does not bind to the per-pixel steps (`rasteriser.selfPatch` carries no `fromArgument`, unlike `composite.selfPatch`); and its lit and saturated paths, which cannot execute here because the grid's light component is measured zero on all 1,066 nodes. **Nothing wires it**: the section-04 root, the `zilog2.gfx` lattice, `kph2.mob`, the `jp0*` overlays and the row filter are a separate unit, so the grid and the page are built and then dropped. Bit-exactness is claimed at the dumped `T` and nowhere else — see S4F's closing note on why float64 reproduces x87 here |
 
 ## Verification contract
 
@@ -260,6 +342,14 @@ blockers. Sections 03–05 and 07–11 have no Canvas effect implementation.
   about them.
 - The SHA-256 assertion for decoded `simulcra.gfx` is an asset-decoder oracle,
   not an effect-frame oracle.
+- `extract-s04-field-evidence.mjs --check` verifies Section 04's field stage
+  against the pinned PE and disassembly: the eight call arguments resolved by
+  ESP normalisation, every self-patched immediate bound to the prologue write
+  that fills it, the 24-term x87 expression tree of `FUN_00415f2d` with its
+  store widths, and both loops' x87-stack neutrality. It exits 77 when the
+  gitignored unpacked executable is absent. `s04-field.test.mjs` re-measures the
+  port against the executable's own order-20 state and against six rival
+  readings that must each disagree with it.
 
 No provisional visual frame hash belongs in a correctness gate. A visual
 behavior moves to `adopted` only after its complete formula/raster dependency

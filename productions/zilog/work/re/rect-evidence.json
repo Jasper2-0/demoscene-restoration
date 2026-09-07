@@ -1,0 +1,774 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_004114b4",
+    "range": [
+      "0x004114b4",
+      "0x004115b9"
+    ],
+    "bytes": 262
+  },
+  "callConvention": {
+    "convention": "cdecl, six dword arguments, caller cleans (ADD ESP,0x18 at both sites)",
+    "signature": "FUN_004114b4(dest, x1, y1, x2, y2, table)",
+    "preserves": "PUSHAD/POPAD and ENTER/LEAVE: every register is restored",
+    "returns": "nothing",
+    "arguments": [
+      {
+        "site": "0x004114b9",
+        "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+        "why": "argument dest",
+        "argument": "dest",
+        "stack": "EBP+0x8",
+        "register": "EDI",
+        "meaning": "destination framebuffer base"
+      },
+      {
+        "site": "0x004114bc",
+        "instruction": "MOV EAX,dword ptr [EBP + 0xc]",
+        "why": "argument x1",
+        "argument": "x1",
+        "stack": "EBP+0xc",
+        "register": "EAX",
+        "meaning": "left column, inclusive"
+      },
+      {
+        "site": "0x004114bf",
+        "instruction": "MOV EBX,dword ptr [EBP + 0x10]",
+        "why": "argument y1",
+        "argument": "y1",
+        "stack": "EBP+0x10",
+        "register": "EBX",
+        "meaning": "top row, inclusive"
+      },
+      {
+        "site": "0x004114c2",
+        "instruction": "MOV ECX,dword ptr [EBP + 0x14]",
+        "why": "argument x2",
+        "argument": "x2",
+        "stack": "EBP+0x14",
+        "register": "ECX",
+        "meaning": "right column, EXCLUSIVE"
+      },
+      {
+        "site": "0x004114c5",
+        "instruction": "MOV EDX,dword ptr [EBP + 0x18]",
+        "why": "argument y2",
+        "argument": "y2",
+        "stack": "EBP+0x18",
+        "register": "EDX",
+        "meaning": "bottom row, EXCLUSIVE"
+      },
+      {
+        "site": "0x004114c8",
+        "instruction": "MOV ESI,dword ptr [EBP + 0x1c]",
+        "why": "argument table",
+        "argument": "table",
+        "stack": "EBP+0x1c",
+        "register": "ESI",
+        "meaning": "0x2400-byte colour table"
+      },
+      {
+        "site": "0x004114cc",
+        "instruction": "MOV EBP,ESI",
+        "why": "the table pointer becomes the index base for every lookup"
+      }
+    ]
+  },
+  "clamps": {
+    "order": "clamped BEFORE the spans are computed, so the spans are of the clamped rectangle",
+    "entries": [
+      {
+        "argument": "x1",
+        "testAt": "0x004114ce",
+        "assignAt": "0x004114d3",
+        "condition": "JGE 0x004114d8",
+        "clampedTo": 0,
+        "direction": "raise to the bound",
+        "note": "x1 is raised to 0. Correct guard, correct axis."
+      },
+      {
+        "argument": "y1",
+        "testAt": "0x004114d8",
+        "assignAt": "0x004114e0",
+        "condition": "JLE 0x004114e5",
+        "clampedTo": 319,
+        "direction": "lower to the bound",
+        "note": "y1 is LOWERED to 319 — the X maximum, on the Y axis, on the wrong side."
+      },
+      {
+        "argument": "x2",
+        "testAt": "0x004114e5",
+        "assignAt": "0x004114ea",
+        "condition": "JGE 0x004114ef",
+        "clampedTo": 0,
+        "direction": "raise to the bound",
+        "note": "x2 is raised to 0, never lowered to 319."
+      },
+      {
+        "argument": "y2",
+        "testAt": "0x004114ef",
+        "assignAt": "0x004114f7",
+        "condition": "JLE 0x004114fc",
+        "clampedTo": 199,
+        "direction": "lower to the bound",
+        "note": "y2 is lowered to 199. Correct guard, correct axis."
+      }
+    ],
+    "rejection": "NONE. Both loops are do-while; a zero or negative span wraps its counter."
+  },
+  "geometry": {
+    "spans": [
+      {
+        "site": "0x004114fc",
+        "instruction": "SUB ECX,EAX",
+        "why": "columns = x2 - x1, AFTER clamping"
+      },
+      {
+        "site": "0x004114fe",
+        "instruction": "MOV dword ptr [0x0041e7f8],ECX",
+        "why": "the column count global"
+      },
+      {
+        "site": "0x00411504",
+        "instruction": "SUB EDX,EBX",
+        "why": "rows = y2 - y1, AFTER clamping"
+      },
+      {
+        "site": "0x00411506",
+        "instruction": "MOV dword ptr [0x0041e7fc],EDX",
+        "why": "the row count global"
+      },
+      {
+        "site": "0x0041151b",
+        "instruction": "MOV EDX,dword ptr [0x0041e7fc]",
+        "why": "the row counter is copied"
+      },
+      {
+        "site": "0x00411521",
+        "instruction": "MOV dword ptr [0x0041e800],EDX",
+        "why": "into its own countdown global"
+      }
+    ],
+    "address": [
+      {
+        "site": "0x0041150c",
+        "instruction": "SHL EBX,0x6",
+        "why": "y1 * 64"
+      },
+      {
+        "site": "0x0041150f",
+        "instruction": "ADD EAX,EBX",
+        "why": "x1 + y1*64"
+      },
+      {
+        "site": "0x00411511",
+        "instruction": "SHL EBX,0x2",
+        "why": "y1 * 256"
+      },
+      {
+        "site": "0x00411514",
+        "instruction": "ADD EAX,EBX",
+        "why": "x1 + y1*320"
+      },
+      {
+        "site": "0x00411516",
+        "instruction": "SHL EAX,0x2",
+        "why": "four bytes per pixel"
+      },
+      {
+        "site": "0x00411519",
+        "instruction": "ADD EDI,EAX",
+        "why": "EDI = dest + (x1 + y1*320)*4"
+      }
+    ],
+    "columns": "x1 .. x2-1 inclusive (half-open)",
+    "rows": "y1 .. y2-1 inclusive (half-open)",
+    "pitchBytes": 1280,
+    "bytesPerPixel": 4,
+    "loop": [
+      {
+        "site": "0x0041152d",
+        "instruction": "MOV ESI,dword ptr [0x0041e7f8]",
+        "why": "the column count is reloaded per row"
+      },
+      {
+        "site": "0x00411594",
+        "instruction": "ADD EDI,0x4",
+        "why": "one pixel forward"
+      },
+      {
+        "site": "0x00411597",
+        "instruction": "DEC ESI",
+        "why": "the column countdown"
+      },
+      {
+        "site": "0x00411598",
+        "instruction": "JNZ 0x00411533",
+        "why": "DO-WHILE: a zero column count wraps to 0xffffffff, it does not draw nothing"
+      },
+      {
+        "site": "0x0041159a",
+        "instruction": "MOV EAX,[0x0041e7f8]",
+        "why": "rewind by the column count"
+      },
+      {
+        "site": "0x0041159f",
+        "instruction": "SHL EAX,0x2",
+        "why": "in bytes"
+      },
+      {
+        "site": "0x004115a2",
+        "instruction": "SUB EDI,EAX",
+        "why": "back to the left edge"
+      },
+      {
+        "site": "0x004115a4",
+        "instruction": "ADD EDI,0x500",
+        "why": "one row down: 320 pixels * 4 bytes"
+      },
+      {
+        "site": "0x004115aa",
+        "instruction": "DEC dword ptr [0x0041e800]",
+        "why": "the row countdown"
+      },
+      {
+        "site": "0x004115b0",
+        "instruction": "JNZ 0x0041152d",
+        "why": "DO-WHILE: a zero row count wraps too. There is no rejection test in this routine."
+      }
+    ]
+  },
+  "perPixel": {
+    "fetch": [
+      {
+        "site": "0x00411533",
+        "instruction": "MOV EAX,dword ptr [EDI]",
+        "why": "the whole destination pixel, once"
+      },
+      {
+        "site": "0x00411535",
+        "instruction": "MOV BL,AL",
+        "why": "byte 0 (blue) indexes with EBX"
+      },
+      {
+        "site": "0x00411537",
+        "instruction": "MOV CL,AH",
+        "why": "byte 1 (green) indexes with ECX"
+      },
+      {
+        "site": "0x00411539",
+        "instruction": "ROR EAX,0x8",
+        "why": "bring byte 2 into AH"
+      },
+      {
+        "site": "0x0041153c",
+        "instruction": "MOV DL,AH",
+        "why": "byte 2 (red) indexes with EDX"
+      }
+    ],
+    "inputBytes": [
+      {
+        "byte": 0,
+        "channel": "blue",
+        "register": "EBX"
+      },
+      {
+        "byte": 1,
+        "channel": "green",
+        "register": "ECX"
+      },
+      {
+        "byte": 2,
+        "channel": "red",
+        "register": "EDX"
+      },
+      {
+        "byte": 3,
+        "channel": "padding",
+        "register": null,
+        "note": "never read, never written"
+      }
+    ],
+    "matrix": [
+      {
+        "outputByte": 0,
+        "channel": "blue",
+        "storeAt": "0x00411556",
+        "terms": [
+          {
+            "site": "0x0041153e",
+            "inputByte": 0,
+            "column": 0,
+            "displacement": "0x0000"
+          },
+          {
+            "site": "0x00411542",
+            "inputByte": 1,
+            "column": 1,
+            "displacement": "0x0400"
+          },
+          {
+            "site": "0x00411549",
+            "inputByte": 2,
+            "column": 2,
+            "displacement": "0x0800"
+          }
+        ]
+      },
+      {
+        "outputByte": 1,
+        "channel": "green",
+        "storeAt": "0x00411573",
+        "terms": [
+          {
+            "site": "0x00411558",
+            "inputByte": 0,
+            "column": 3,
+            "displacement": "0x0c00"
+          },
+          {
+            "site": "0x0041155f",
+            "inputByte": 1,
+            "column": 4,
+            "displacement": "0x1000"
+          },
+          {
+            "site": "0x00411566",
+            "inputByte": 2,
+            "column": 5,
+            "displacement": "0x1400"
+          }
+        ]
+      },
+      {
+        "outputByte": 2,
+        "channel": "red",
+        "storeAt": "0x00411591",
+        "terms": [
+          {
+            "site": "0x00411576",
+            "inputByte": 0,
+            "column": 6,
+            "displacement": "0x1800"
+          },
+          {
+            "site": "0x0041157d",
+            "inputByte": 1,
+            "column": 7,
+            "displacement": "0x1c00"
+          },
+          {
+            "site": "0x00411584",
+            "inputByte": 2,
+            "column": 8,
+            "displacement": "0x2000"
+          }
+        ]
+      }
+    ],
+    "combine": [
+      {
+        "site": "0x00411550",
+        "instruction": "SHR EAX,0x18",
+        "why": "UNSIGNED shift: a negative sum becomes a large positive index, it does not sign-extend"
+      },
+      {
+        "site": "0x00411553",
+        "instruction": "ADD EAX,0x70",
+        "why": "the constant bias, 112"
+      },
+      {
+        "site": "0x0041156d",
+        "instruction": "SHR EAX,0x18",
+        "why": "output byte 1"
+      },
+      {
+        "site": "0x00411570",
+        "instruction": "ADD EAX,0x70",
+        "why": "the same bias"
+      },
+      {
+        "site": "0x0041158b",
+        "instruction": "SHR EAX,0x18",
+        "why": "output byte 2"
+      },
+      {
+        "site": "0x0041158e",
+        "instruction": "ADD EAX,0x70",
+        "why": "the same bias"
+      }
+    ],
+    "formula": "out[c] = (((col[3c][B] + col[3c+1][G] + col[3c+2][R]) | 0) >>> 24) + 0x70, kept modulo 256 by the byte store. The sum is 32-bit wrapping and the shift is UNSIGNED.",
+    "inPlace": "the pixel is read once into EBX/ECX/EDX before any store, so the transform is a pure function of the original pixel"
+  },
+  "table": {
+    "builder": "FUN_00404d20",
+    "allocation": {
+      "site": "0x004013ce",
+      "bytes": 9216,
+      "through": "operator new via the thunk at 0x00407030"
+    },
+    "layout": "9 columns of 256 int32, column k at base + k*0x400",
+    "entry": "column[k][i] = int32(trunc(i * c_k)), kept modulo 2^32",
+    "conversion": {
+      "thunk": "0x00407036",
+      "bytes": "ff2534d04100",
+      "slot": "0x0041d034",
+      "imports": {
+        "dll": "MSVCRT.dll",
+        "name": "_ftol"
+      },
+      "semantics": "truncate toward zero; the qword FISTP means a product above 2^31 wraps rather than becoming the integer indefinite"
+    },
+    "sites": [
+      {
+        "site": "0x004013c5",
+        "instruction": "PUSH 0x2400",
+        "why": "nine columns of 256 int32"
+      },
+      {
+        "site": "0x004013ce",
+        "instruction": "CALL 0x00407030",
+        "why": "operator new, through its jump thunk"
+      },
+      {
+        "site": "0x004013d4",
+        "instruction": "MOV dword ptr [ESP + 0x68],EAX",
+        "why": "the pointer goes to a root frame slot"
+      },
+      {
+        "site": "0x004013d8",
+        "instruction": "CALL 0x00404d20",
+        "why": "and the block is filled immediately"
+      },
+      {
+        "site": "0x00404d2d",
+        "instruction": "LEA ESI,[EAX + 0x800]",
+        "why": "the walking pointer starts at base + 0x800"
+      },
+      {
+        "site": "0x00404d33",
+        "instruction": "FILD dword ptr [ESP + 0x8]",
+        "why": "i, as an integer, once per iteration"
+      },
+      {
+        "site": "0x00404ddc",
+        "instruction": "INC EDI",
+        "why": "i += 1"
+      },
+      {
+        "site": "0x00404ddd",
+        "instruction": "ADD ESI,0x4",
+        "why": "one int32 per column per iteration"
+      },
+      {
+        "site": "0x00404de0",
+        "instruction": "CMP EDI,0x100",
+        "why": "256 entries per column"
+      },
+      {
+        "site": "0x00404dea",
+        "instruction": "JL 0x00404d33",
+        "why": "the fill loop"
+      }
+    ],
+    "columns": [
+      {
+        "column": 0,
+        "storeAt": "0x00404d4c",
+        "storeDisplacement": "ESI-0x800",
+        "baseOffset": "0x0000",
+        "constant": "0x0041d3b0",
+        "value": 12074352.21875
+      },
+      {
+        "column": 1,
+        "storeAt": "0x00404d5f",
+        "storeDisplacement": "ESI-0x400",
+        "baseOffset": "0x0400",
+        "constant": "0x0041d3a8",
+        "value": -9232767.931649923
+      },
+      {
+        "column": 2,
+        "storeAt": "0x00404d72",
+        "storeDisplacement": "ESI+0x0",
+        "baseOffset": "0x0800",
+        "constant": "0x0041d3a0",
+        "value": -1793008.1040375829
+      },
+      {
+        "column": 3,
+        "storeAt": "0x00404d81",
+        "storeDisplacement": "ESI+0x400",
+        "baseOffset": "0x0c00",
+        "constant": "0x0041d398",
+        "value": -4702860.262276858
+      },
+      {
+        "column": 4,
+        "storeAt": "0x00404d94",
+        "storeDisplacement": "ESI+0x800",
+        "baseOffset": "0x1000",
+        "constant": "0x0041d390",
+        "value": 7544556.100040913
+      },
+      {
+        "column": 5,
+        "storeAt": "0x00404da7",
+        "storeDisplacement": "ESI+0xc00",
+        "baseOffset": "0x1400",
+        "constant": "0x0041d388",
+        "value": -1793119.9192190543
+      },
+      {
+        "column": 6,
+        "storeAt": "0x00404dba",
+        "storeDisplacement": "ESI+0x1000",
+        "baseOffset": "0x1800",
+        "constant": "0x0041d380",
+        "value": -4702985.504357517
+      },
+      {
+        "column": 7,
+        "storeAt": "0x00404dcb",
+        "storeDisplacement": "ESI+0x1400",
+        "baseOffset": "0x1c00",
+        "constant": "0x0041d378",
+        "value": -9232589.151892483
+      },
+      {
+        "column": 8,
+        "storeAt": "0x00404dd6",
+        "storeDisplacement": "ESI+0x1800",
+        "baseOffset": "0x2000",
+        "constant": "0x0041d370",
+        "value": 14984150.6640625
+      }
+    ],
+    "precision": {
+      "entriesWhoseExactAndDoubleRoundedProductsDiffer": 0,
+      "note": "zero, so the x87 precision-control setting cannot change any entry and a plain double multiply reproduces the column",
+      "entriesAbove2pow31": 236,
+      "entriesWhereFlooringWouldDiffer": 1530
+    },
+    "sha256": "d1075ca664bed20eed0a4d716701de32c2eb8f95f1c6b2e604991e987139472d"
+  },
+  "callers": [
+    {
+      "site": "0x00402a1a",
+      "section": "04",
+      "guard": {
+        "testAt": "0x00402997",
+        "bit": "0x10",
+        "of": "the synchro byte at 0x0041f1a0",
+        "skipTo": "0x00402a24",
+        "branchAt": "0x004029b5"
+      },
+      "dest": "primaryFramebuffer",
+      "x1": "trunc((order*10 - (sin((T + T)) * 7)))",
+      "y1": "trunc((100 - (sin((T * 1.3)) * 7)))",
+      "x2": "trunc((order*10 + 60 + (sin((T + T)) * 7)))",
+      "y2": "trunc(((sin((T * 1.3)) * 7) + 160))",
+      "table": "frameSlot[ESP+0x58]",
+      "stackDepthAtCall": 0
+    },
+    {
+      "site": "0x00402e62",
+      "section": "05",
+      "guard": {
+        "testAt": "0x00402dfa",
+        "bit": "0x10",
+        "of": "the synchro byte at 0x0041f1a0",
+        "skipTo": "0x00402e6c",
+        "branchAt": "0x00402e18"
+      },
+      "dest": "primaryFramebuffer",
+      "x1": "trunc((20 - (sin((T + T)) * 7)))",
+      "y1": "trunc((20 - (sin((T * 1.3)) * 7)))",
+      "x2": "trunc(((sin((T + T)) * 7) + 300))",
+      "y2": "trunc(((sin((T * 1.3)) * 7) + 40))",
+      "table": "frameSlot[ESP+0x58]",
+      "stackDepthAtCall": 0
+    }
+  ],
+  "x87": {
+    "sites": [
+      {
+        "site": "0x004029eb",
+        "instruction": "FSUB ST0,ST1",
+        "why": "Section 04 y1: NOT reversed, 100.0 - b"
+      },
+      {
+        "site": "0x00402a09",
+        "instruction": "FSUB ST0,ST1",
+        "why": "Section 04 x1: NOT reversed, order*10 - a"
+      },
+      {
+        "site": "0x00402e40",
+        "instruction": "FSUB ST0,ST1",
+        "why": "Section 05 y1: NOT reversed, 20.0 - b"
+      },
+      {
+        "site": "0x00402e50",
+        "instruction": "FSUB ST0,ST1",
+        "why": "Section 05 x1: NOT reversed, 20.0 - a"
+      },
+      {
+        "site": "0x00402995",
+        "instruction": "FADD ST0,ST0",
+        "why": "a is sin(T+T), symmetric"
+      },
+      {
+        "site": "0x004029de",
+        "instruction": "FADD ST0,ST2",
+        "why": "Section 04 x2 adds a, symmetric"
+      },
+      {
+        "site": "0x00402df8",
+        "instruction": "FADD ST0,ST0",
+        "why": "a is sin(T+T), symmetric"
+      }
+    ],
+    "f32Boundaries": "NONE. No FST or FSTP to memory occurs in either caller window, so the two sines and the four coordinate expressions stay in the x87 register from the clock load until _ftol truncates them. Nothing here is rounded to float32.",
+    "note": "FMUL/FADD against a float ptr operand widens the memory operand, it does not narrow the register."
+  },
+  "tablePointerProvenance": {
+    "slot": "root frame slot 52",
+    "derivedBy": "ESP tracking across FUN_00401170",
+    "accesses": [
+      {
+        "site": "0x004013d4",
+        "instruction": "MOV dword ptr [ESP + 0x68],EAX",
+        "espDelta": 52
+      },
+      {
+        "site": "0x004029b7",
+        "instruction": "MOV ECX,dword ptr [ESP + 0x58]",
+        "espDelta": 36
+      },
+      {
+        "site": "0x00402e1a",
+        "instruction": "MOV ECX,dword ptr [ESP + 0x58]",
+        "espDelta": 36
+      },
+      {
+        "site": "0x0040316e",
+        "instruction": "MOV dword ptr [ESP + 0x58],EAX",
+        "espDelta": 36
+      },
+      {
+        "site": "0x0040318a",
+        "instruction": "MOV EDX,dword ptr [ESP + 0x5c]",
+        "espDelta": 40
+      },
+      {
+        "site": "0x0040319c",
+        "instruction": "MOV EAX,dword ptr [ESP + 0x68]",
+        "espDelta": 52
+      },
+      {
+        "site": "0x004031c9",
+        "instruction": "MOV dword ptr [ESP + 0x6c],EAX",
+        "espDelta": 56
+      },
+      {
+        "site": "0x004031e5",
+        "instruction": "MOV ECX,dword ptr [ESP + 0x70]",
+        "espDelta": 60
+      },
+      {
+        "site": "0x004031f6",
+        "instruction": "MOV EDX,dword ptr [ESP + 0x78]",
+        "espDelta": 68
+      }
+    ],
+    "note": "written once at 0x004013d4 with the 0x2400 allocation, read at both call sites, and REUSED by Section 06 at 0x0040316e. The pointer is only the table during Sections 04 and 05, which is all the show needs because orders only increase."
+  },
+  "clock": {
+    "T": {
+      "global": "0x0041f190",
+      "unit": "rows",
+      "scope": "SECTION-LOCAL",
+      "from": "zilog.clock.t"
+    },
+    "order": {
+      "global": "0x0041f1d4",
+      "from": "FUN_004010a0 at 0x004010b4",
+      "note": "the ORDER this record names is the global at 0x0041f1d4; the order and row columns of the logged tuples come from the stub's own FMOD tracker, which is a second reading of the same position and is not asserted to agree with it instruction for instruction. Nothing here rests on that agreement: the order-23 overshoot is pinned by the argument TUPLE the call carried (x1 = 230, x2 = 289), not by the order column beside it."
+    },
+    "cue": {
+      "global": "0x0041f1a0",
+      "from": "synchros[order*100 + row], a byte, zero-extended at 0x00401126",
+      "gate": "bit 0x10"
+    }
+  },
+  "runtime": {
+    "run": "productions/zilog/work/re/runtime/rect/run.json",
+    "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "tableSha256": "d1075ca664bed20eed0a4d716701de32c2eb8f95f1c6b2e604991e987139472d",
+    "patchedCallSites": [
+      "0x00402a1a -> FUN_004114b4",
+      "0x00402e62 -> FUN_004114b4"
+    ],
+    "loggedCalls": 24,
+    "totalCalls": 24,
+    "overflow": 0,
+    "section04Calls": 16,
+    "section05Calls": 8,
+    "pairCapturedAtSite": "0x00402a1a",
+    "pairArguments": {
+      "x1": 196,
+      "y1": 94,
+      "x2": 243,
+      "y2": 165,
+      "order": 19,
+      "row": 23,
+      "cue": 16
+    },
+    "tableMismatches": 0,
+    "tableEntriesWrapped": 236,
+    "tableEntriesWhereFlooringWouldDiffer": 1530,
+    "mismatchedIfFloored": 1530,
+    "mismatchedIfSaturated": 236,
+    "replayMismatchedBytes": 0,
+    "replayTableReads": 30033,
+    "replayWrappedEntryReads": 0,
+    "replayDistinctWrappedEntries": 0,
+    "replayWrapNote": "the before/after pair does not exercise the wrap: of the table reads the replay performs, this many land on one of the entries above 2^31. The wrap is proven at TABLE level -- bit for bit against the 2,304 entries the intercepted CALL passed, against 236 mismatches for a saturating derivation -- and NOT at pixel level on this frame, where a saturating table would replay identically. The frame arm proves the address arithmetic, the clamps, the span and the in-place byte transform.",
+    "bytesChangedByTheCall": 10011,
+    "bytesChangedOutsideTheRectangle": 0,
+    "cueViolations": 0,
+    "windowViolations": 0,
+    "boundaryOvershootCalls": 1,
+    "boundaryOvershootNote": "Section 04 issues its cue-0x10 pass on one frame at order 23, the order Section 05 starts on. The section loop tests the order sampled on the previous frame, so each section runs one frame past its window. A port that dispatches strictly on order < 23 drops that frame.",
+    "spanViolations": 0,
+    "coordinateViolations": 0,
+    "orderRange": [
+      19,
+      25
+    ]
+  },
+  "note": "FUN_004114b4 is a colour-matrix pass over an existing rectangle, not a fill, not an inversion and not a darken. Argument 5 is a 9,216-byte generated table, not a colour. Its clamps guard two sides correctly, clamp y1 against the X maximum, and leave the other two sides open; there is no rejection test at all.",
+  "unresolved": [
+    {
+      "what": "whether either call site can ever produce a span that reaches a clamp",
+      "why": "the derived expressions give x in [10*order-7, 10*order+60+7] for Section 04 and y in [20-a, 40+a] for Section 05, so on the measured orders every clamp is inert — but that is a property of the orders that were sampled, not a proof over the whole show",
+      "nextProbe": "raise ZRECT_MAX_CALLS and lower ZILOG_STEP_NUM to 50 in dump-rect.sh, then assert min/max of each coordinate against the clamp bounds over every row of orders 19-27"
+    },
+    {
+      "what": "what the rectangle is FOR",
+      "why": "the transform is recovered as arithmetic; the closed form it approximates is out[c] = c - 0.94*luma + 112, i.e. a chroma-only mid-grey pass, but that reading is inference from the coefficients and is not needed by, and must not enter, the port",
+      "nextProbe": "compare the after-frame against the aligned reference capture once Section 04 renders"
+    }
+  ]
+}

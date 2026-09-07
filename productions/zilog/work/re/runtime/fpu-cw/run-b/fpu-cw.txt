@@ -1,0 +1,40 @@
+# x87 control and status words, MEASURED inside the running process.
+# columns: site why seq threadId frames order row cw sw
+# cw is FNSTCW, sw is FNSTSW, both 16-bit, hex.
+# cw bits 0..5 = IM DM ZM OM UM PM exception masks (1 = masked).
+# cw bits 8..9  = PC: 0 = 24-bit single, 2 = 53-bit double, 3 = 64-bit extended.
+# cw bits 10..11 = RC: 0 = nearest, 1 = down, 2 = up, 3 = truncate.
+# why: sampled = a scheduled site; changed = this thread's word differs
+#      from its previous reading; new-thread = first reading on this thread.
+# threadId is GetCurrentThreadId. The dllmain row is the thread process
+# init ran on, which is the main loop's thread.
+# order/row are MiniFMOD's latched position, -1 before the mixer has run.
+dllmain sampled 0 36 0 -1 -1 0x027f 0x0020
+waveOutOpen sampled 1 36 0 -1 -1 0x027f 0x0020
+waveOutGetPosition sampled 1 256 0 0 0 0x027f 0x0000
+waveOutGetPosition sampled 2 256 0 0 0 0x027f 0x0000
+present sampled 1 36 1 0 0 0x027f 0x0320
+waveOutGetPosition sampled 3 256 1 0 3 0x027f 0x4320
+present sampled 2 36 2 0 3 0x027f 0x4220
+waveOutGetPosition sampled 4 256 2 0 7 0x027f 0x4320
+present sampled 3 36 3 0 7 0x027f 0x4220
+present sampled 4 36 4 0 11 0x027f 0x4220
+waveOutGetPosition sampled 8 256 5 0 14 0x027f 0x4320
+present sampled 8 36 8 0 26 0x027f 0x4220
+waveOutGetPosition sampled 16 256 8 0 29 0x027f 0x4320
+waveOutGetPosition sampled 32 256 15 0 52 0x027f 0x4320
+present sampled 16 36 16 0 55 0x027f 0x4220
+waveOutGetPosition sampled 64 256 22 1 17 0x027f 0x4320
+waveOutGetPosition sampled 100 256 27 1 36 0x027f 0x4320
+present sampled 32 36 32 1 51 0x027f 0x4220
+waveOutGetPosition sampled 200 256 38 2 13 0x027f 0x4320
+waveOutGetPosition sampled 400 256 54 3 8 0x027f 0x4320
+present sampled 64 36 64 3 41 0x027f 0x0220
+waveOutGetPosition sampled 800 256 77 4 29 0x027f 0x4320
+waveOutGetPosition sampled 1600 256 92 5 21 0x027f 0x4320
+present sampled 100 36 100 5 47 0x027f 0x0320
+waveOutGetPosition sampled 3200 256 102 5 58 0x027f 0x4320
+waveOutGetPosition sampled 6400 256 173 10 1 0x027f 0x4320
+present sampled 200 36 200 11 33 0x027f 0x0320
+waveOutGetPosition sampled 12800 256 206 11 59 0x027f 0x4320
+# rows 28 dropped 0 waveOutGetPosition 12800 threads 2

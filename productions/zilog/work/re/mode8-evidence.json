@@ -1,0 +1,588 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "mode": 8,
+    "range": [
+      "0x0040b6fd",
+      "0x0040b7bd"
+    ],
+    "body": [
+      "0x0040b706",
+      "0x0040b7bd"
+    ],
+    "bytes": 183,
+    "sliceSha256": "16ea8d09aaaec238959e4f965fbc027f4ba0a269e72d97d6668f5b9e66b31e20",
+    "instructionsVisited": 56
+  },
+  "domain": "finite float32 array contents whose _ftol conversions fit signed 32-bit; mesh+0x40, mesh+0x44 and mesh+0x48 all non-null and at least edgeCount / vertex-indexed long",
+  "dispatch": [
+    {
+      "site": "0x0040b453",
+      "instruction": "MOV ESI,dword ptr [EBP + 0x8]",
+      "why": "the single argument is the renderer state"
+    },
+    {
+      "site": "0x0040b457",
+      "instruction": "MOV EAX,dword ptr [ESI + 0x1c]",
+      "why": "the mode word lives at state+0x1c"
+    },
+    {
+      "site": "0x0040b6fd",
+      "instruction": "CMP EAX,0x8",
+      "why": "select mode 8"
+    },
+    {
+      "site": "0x0040b700",
+      "instruction": "JNZ 0x0040b7bd",
+      "why": "fall through to the 4/2/3/1 chain otherwise"
+    }
+  ],
+  "callers": [
+    {
+      "section": 8,
+      "stateBase": "[ESP + 0x30] at 0x004038e5",
+      "site": "0x004038e9",
+      "instruction": "MOV dword ptr [ESP + 0x4c],0x8",
+      "why": "section 08: 0x4c - 0x30 = 0x1c, the mode word"
+    },
+    {
+      "section": 8,
+      "site": "0x004038fc",
+      "instruction": "CALL 0x0040b44b",
+      "why": "section 08 dispatch"
+    },
+    {
+      "section": 11,
+      "stateBase": "[ESP + 0x110] at 0x0040487d",
+      "site": "0x00404884",
+      "instruction": "MOV dword ptr [ESP + 0x12c],0x8",
+      "why": "section 11: 0x12c - 0x110 = 0x1c, the mode word"
+    },
+    {
+      "section": 11,
+      "site": "0x004048a0",
+      "instruction": "CALL 0x0040b44b",
+      "why": "section 11 dispatch"
+    }
+  ],
+  "meshLayout": {
+    "rendererStateMeshPointer": "state+0x00",
+    "modeWord": "state+0x1c",
+    "elementCount": "mesh+0x3c",
+    "elements": "mesh+0x40",
+    "projectedXY": "mesh+0x44",
+    "vertexIntensity": "mesh+0x48",
+    "element": {
+      "strideBytes": 8,
+      "members": [
+        "i0:uint32",
+        "i1:uint32"
+      ]
+    },
+    "projectedPoint": {
+      "strideBytes": 8,
+      "members": [
+        "x:float32",
+        "y:float32"
+      ]
+    },
+    "intensitySlot": {
+      "strideBytes": 8,
+      "members": [
+        "value:float32",
+        "unused:4 bytes"
+      ]
+    }
+  },
+  "prologue": [
+    {
+      "site": "0x0040b706",
+      "instruction": "MOV ESI,dword ptr [ESI]",
+      "why": "the mesh pointer is state+0x00"
+    },
+    {
+      "site": "0x0040b708",
+      "instruction": "MOV EDX,dword ptr [ESI + 0x3c]",
+      "why": "element count at mesh+0x3c"
+    },
+    {
+      "site": "0x0040b70b",
+      "instruction": "MOV ECX,dword ptr [ESI + 0x44]",
+      "why": "projected float32 XY at mesh+0x44"
+    },
+    {
+      "site": "0x0040b70e",
+      "instruction": "MOV EAX,dword ptr [ESI + 0x48]",
+      "why": "per-vertex float32 intensity at mesh+0x48 — dereferenced unconditionally"
+    },
+    {
+      "site": "0x0040b711",
+      "instruction": "MOV ESI,dword ptr [ESI + 0x40]",
+      "why": "element array at mesh+0x40"
+    },
+    {
+      "site": "0x0040b714",
+      "instruction": "TEST EDX,EDX",
+      "why": "test the element count"
+    },
+    {
+      "site": "0x0040b71c",
+      "instruction": "JLE 0x0040bd01",
+      "why": "count <= 0 draws nothing and returns"
+    }
+  ],
+  "loop": [
+    {
+      "site": "0x0040b732",
+      "instruction": "MOV EDX,dword ptr [EAX]",
+      "why": "element word 0 = first vertex index"
+    },
+    {
+      "site": "0x0040b734",
+      "instruction": "MOV EAX,dword ptr [EAX + 0x4]",
+      "why": "element word 1 = second vertex index"
+    },
+    {
+      "site": "0x0040b739",
+      "instruction": "SHL EAX,0x3",
+      "why": "index * 8: both arrays are 8 bytes per vertex"
+    },
+    {
+      "site": "0x0040b73c",
+      "instruction": "SHL ESI,0x3",
+      "why": "index * 8"
+    },
+    {
+      "site": "0x0040b755",
+      "instruction": "SHL EDX,0x8",
+      "why": "endpoint 2 intensity moves into AH — a full 32-bit shift, unmasked"
+    },
+    {
+      "site": "0x0040b76f",
+      "instruction": "OR ECX,EAX",
+      "why": "pack the pair — a full 32-bit OR, unmasked"
+    },
+    {
+      "site": "0x0040b771",
+      "instruction": "PUSH ECX",
+      "why": "the pair is cdecl argument 5, pushed first"
+    },
+    {
+      "site": "0x0040b7a3",
+      "instruction": "CALL 0x00413d11",
+      "why": "the clipped antialiased gradient line"
+    },
+    {
+      "site": "0x0040b7a8",
+      "instruction": "ADD dword ptr [EBP + 0x8],0x8",
+      "why": "the element cursor advances one 8-byte element"
+    },
+    {
+      "site": "0x0040b7ac",
+      "instruction": "ADD ESP,0x14",
+      "why": "release five cdecl arguments"
+    },
+    {
+      "site": "0x0040b7af",
+      "instruction": "DEC dword ptr [EBP + -0x10]",
+      "why": "one iteration per element"
+    },
+    {
+      "site": "0x0040b7b2",
+      "instruction": "JNZ 0x0040b72c",
+      "why": "stored order, no early exit"
+    },
+    {
+      "site": "0x0040b7b8",
+      "instruction": "JMP 0x0040bd01",
+      "why": "straight to the shared epilogue"
+    }
+  ],
+  "conversion": {
+    "scaleAddress": "0x0041d258",
+    "scale": 65536,
+    "coordinateOperation": "trunc32(f32(coordinate) * 65536.0) — signed 16.16 pixels",
+    "intensityOperation": "trunc32(f32(intensity)) — NO scale, NO mask",
+    "target": "imported MSVCRT _ftol thunk at 0x00407036, truncation toward zero",
+    "f32Boundaries": "the FLD float ptr loads are the only float32 rounding boundaries; the product by the exactly-representable 65536.0 introduces none"
+  },
+  "evaluationOrder": [
+    "trunc32(f32[(edge.i1 << 3) + vertexIntensity])  @0x0040b748/0x0040b74b",
+    "trunc32(f32[(edge.i0 << 3) + vertexIntensity])  @0x0040b758/0x0040b75e",
+    "trunc32(f32[(edge.i1 << 3) + projXY + 0x4] * 65536.0)  @0x0040b763/0x0040b772",
+    "trunc32(f32[(edge.i1 << 3) + projXY] * 65536.0)  @0x0040b777/0x0040b780",
+    "trunc32(f32[(edge.i0 << 3) + projXY + 0x4] * 65536.0)  @0x0040b785/0x0040b78f",
+    "trunc32(f32[(edge.i0 << 3) + projXY] * 65536.0)  @0x0040b794/0x0040b79d"
+  ],
+  "call": {
+    "target": "0x00413d11",
+    "site": "0x0040b7a3",
+    "convention": "cdecl, five dword arguments, 20 bytes released by the caller",
+    "arguments": [
+      {
+        "argument": 1,
+        "name": "x1",
+        "offsetInCallee": "0x8",
+        "expression": "trunc32(f32[(edge.i0 << 3) + projXY] * 65536.0)"
+      },
+      {
+        "argument": 2,
+        "name": "y1",
+        "offsetInCallee": "0xc",
+        "expression": "trunc32(f32[(edge.i0 << 3) + projXY + 0x4] * 65536.0)"
+      },
+      {
+        "argument": 3,
+        "name": "x2",
+        "offsetInCallee": "0x10",
+        "expression": "trunc32(f32[(edge.i1 << 3) + projXY] * 65536.0)"
+      },
+      {
+        "argument": 4,
+        "name": "y2",
+        "offsetInCallee": "0x14",
+        "expression": "trunc32(f32[(edge.i1 << 3) + projXY + 0x4] * 65536.0)"
+      },
+      {
+        "argument": 5,
+        "name": "intensityPair",
+        "offsetInCallee": "0x18",
+        "expression": "((trunc32(f32[(edge.i1 << 3) + vertexIntensity]) << 8) | trunc32(f32[(edge.i0 << 3) + vertexIntensity]))"
+      }
+    ],
+    "intensityPair": {
+      "construction": "(trunc32(intensity[i1]) << 8) | trunc32(intensity[i0]) — 32-bit, unmasked",
+      "endpoint1": "AL = pair & 0xff, the endpoint at edge.i0 (the x1/y1 end)",
+      "endpoint2": "AH = (pair >> 8) & 0xff, the endpoint at edge.i1 (the x2/y2 end)",
+      "consumption": [
+        {
+          "site": "0x00413d22",
+          "instruction": "MOV EAX,dword ptr [EBP + 0x18]",
+          "why": "argument 5 arrives whole"
+        },
+        {
+          "site": "0x00413d25",
+          "instruction": "OR AX,AX",
+          "why": "only the low 16 bits are tested — a zero pair returns"
+        },
+        {
+          "site": "0x00413d28",
+          "instruction": "JZ 0x00413fd8",
+          "why": "zero pair draws nothing"
+        },
+        {
+          "site": "0x00413d2e",
+          "instruction": "MOVZX EDX,AH",
+          "why": "AH is endpoint 2, zero-extended"
+        },
+        {
+          "site": "0x00413d3a",
+          "instruction": "MOVZX EAX,AL",
+          "why": "AL is endpoint 1, zero-extended"
+        }
+      ]
+    },
+    "dependency": "zilog.line-primitive proves FUN_00413d11 / FUN_00413fdb"
+  },
+  "negatives": {
+    "counts": {
+      "fmulAgainstScale": 4,
+      "ftolCalls": 6,
+      "lineCalls": 1,
+      "otherCalls": 0,
+      "prePassCalls": 0,
+      "readsOfMeshVisibility": 0,
+      "immediateIntensityPushes": 0
+    },
+    "meaning": {
+      "fmulAgainstScale": "four — the four coordinates. The two intensity operands are not scaled.",
+      "ftolCalls": "six — four coordinates and two intensities.",
+      "lineCalls": "one — exactly one line per element, unconditionally.",
+      "otherCalls": "none — mode 8 runs no pre-pass; modes 5, 6 and 4 call FUN_0040b23b, mode 8 does not.",
+      "readsOfMeshVisibility": "none — mode 8 never reads mesh+0x4c, so there is no per-element visibility or backface rejection. Rejection happens only inside FUN_00413d11: the zero-pair early-out and the parametric clip.",
+      "immediateIntensityPushes": "none — mode 7 pushes the literal 0xff here; mode 8 does not."
+    }
+  },
+  "intensityProducers": [
+    {
+      "site": "0x004038bf",
+      "instruction": "CALL 0x0040c877",
+      "why": "the only call to FUN_0040c877, inside section 08"
+    },
+    {
+      "fn": "FUN_0040c877",
+      "site": "0x0040c881",
+      "instruction": "CMP dword ptr [ESI + 0x48],0x0",
+      "why": "allocate once"
+    },
+    {
+      "fn": "FUN_0040c877",
+      "site": "0x0040c889",
+      "instruction": "SHL EAX,0x3",
+      "why": "mesh+0x00 vertices * 8 bytes"
+    },
+    {
+      "fn": "FUN_0040c877",
+      "site": "0x0040c893",
+      "instruction": "MOV dword ptr [ESI + 0x48],EAX",
+      "why": "publish the array"
+    },
+    {
+      "fn": "FUN_0040c877",
+      "site": "0x0040c948",
+      "instruction": "FSTP float ptr [EDX]",
+      "why": "one float32 per slot"
+    },
+    {
+      "fn": "FUN_0040c877",
+      "site": "0x0040c94a",
+      "instruction": "ADD EDX,0x8",
+      "why": "slots are 8 bytes apart"
+    },
+    {
+      "site": "0x004045ba",
+      "instruction": "CALL 0x0040c780",
+      "why": "the only call to FUN_0040c780, inside section 11"
+    },
+    {
+      "fn": "FUN_0040c780",
+      "site": "0x0040c78b",
+      "instruction": "CMP dword ptr [ESI + 0x48],EDI",
+      "why": "allocate once"
+    },
+    {
+      "fn": "FUN_0040c780",
+      "site": "0x0040c792",
+      "instruction": "SHL EAX,0x3",
+      "why": "mesh+0x00 vertices * 8 bytes"
+    },
+    {
+      "fn": "FUN_0040c780",
+      "site": "0x0040c79c",
+      "instruction": "MOV dword ptr [ESI + 0x48],EAX",
+      "why": "publish the array"
+    },
+    {
+      "fn": "FUN_0040c780",
+      "site": "0x0040c7d7",
+      "instruction": "AND dword ptr [EBP + 0x8],0x0",
+      "why": "negative values clamp to 0"
+    },
+    {
+      "fn": "FUN_0040c780",
+      "site": "0x0040c7e4",
+      "instruction": "FSTP float ptr [EAX + EBX*0x8]",
+      "why": "one float32 per 8-byte slot"
+    }
+  ],
+  "producerCallSites": {
+    "0x0040c877": [
+      "0x004038bf"
+    ],
+    "0x0040c780": [
+      "0x004045ba"
+    ]
+  },
+  "boundary": {
+    "emptyWhen": "element count at mesh+0x3c <= 0 — the body returns before touching any array",
+    "iterations": "exactly elementCount when elementCount > 0",
+    "traversal": "stored order, cursor advancing 8 bytes per element",
+    "perElementRejection": "none in the body",
+    "unconditionalDereference": "mesh+0x48 is loaded at 0x0040b70e before the count test and indexed inside the loop, so a null intensity array is a fault, not a skip. A non-null, vertex-length mesh+0x48 is therefore a PRECONDITION this body does not check. The two routines that can establish it are FUN_0040c877 (single call site 0x004038bf, section 08) and FUN_0040c780 (single call site 0x004045ba, section 11); that each of those acts on the mesh later dispatched is NOT derived here — see unresolved."
+  },
+  "oracles": [
+    {
+      "why": "three edges in stored order over three projected points and three intensities",
+      "input": {
+        "edges": [
+          2,
+          0,
+          1,
+          2,
+          0,
+          1
+        ],
+        "projXY": [
+          -1.25,
+          2.5,
+          3.75,
+          -4.5,
+          7,
+          8
+        ],
+        "vertexIntensity": [
+          255,
+          0,
+          17.75
+        ]
+      },
+      "edgeCount": 3,
+      "calls": [
+        {
+          "x1": 458752,
+          "y1": 524288,
+          "x2": -81920,
+          "y2": 163840,
+          "intensityPair": 65297,
+          "endpoint1Intensity": 17,
+          "endpoint2Intensity": 255,
+          "drawnByPrimitive": true
+        },
+        {
+          "x1": 245760,
+          "y1": -294912,
+          "x2": 458752,
+          "y2": 524288,
+          "intensityPair": 4352,
+          "endpoint1Intensity": 0,
+          "endpoint2Intensity": 17,
+          "drawnByPrimitive": true
+        },
+        {
+          "x1": -81920,
+          "y1": 163840,
+          "x2": 245760,
+          "y2": -294912,
+          "intensityPair": 255,
+          "endpoint1Intensity": 255,
+          "endpoint2Intensity": 0,
+          "drawnByPrimitive": true
+        }
+      ]
+    },
+    {
+      "why": "an intensity above 255 is NOT saturated: it carries into AH",
+      "input": {
+        "edges": [
+          0,
+          1
+        ],
+        "projXY": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "vertexIntensity": [
+          300.5,
+          2
+        ]
+      },
+      "edgeCount": 1,
+      "calls": [
+        {
+          "x1": 0,
+          "y1": 0,
+          "x2": 65536,
+          "y2": 65536,
+          "intensityPair": 812,
+          "endpoint1Intensity": 44,
+          "endpoint2Intensity": 3,
+          "drawnByPrimitive": true
+        }
+      ]
+    },
+    {
+      "why": "a negative intensity truncates toward zero and its sign bits fill the pair",
+      "input": {
+        "edges": [
+          0,
+          1
+        ],
+        "projXY": [
+          0,
+          0,
+          1,
+          1
+        ],
+        "vertexIntensity": [
+          -1.5,
+          4
+        ]
+      },
+      "edgeCount": 1,
+      "calls": [
+        {
+          "x1": 0,
+          "y1": 0,
+          "x2": 65536,
+          "y2": 65536,
+          "intensityPair": -1,
+          "endpoint1Intensity": 255,
+          "endpoint2Intensity": 255,
+          "drawnByPrimitive": true
+        }
+      ]
+    },
+    {
+      "why": "both intensities zero: the primitive returns before drawing",
+      "input": {
+        "edges": [
+          0,
+          1
+        ],
+        "projXY": [
+          0,
+          0,
+          10,
+          10
+        ],
+        "vertexIntensity": [
+          0.5,
+          0.25
+        ]
+      },
+      "edgeCount": 1,
+      "calls": [
+        {
+          "x1": 0,
+          "y1": 0,
+          "x2": 655360,
+          "y2": 655360,
+          "intensityPair": 0,
+          "endpoint1Intensity": 0,
+          "endpoint2Intensity": 0,
+          "drawnByPrimitive": false
+        }
+      ]
+    },
+    {
+      "why": "an empty mesh draws nothing",
+      "input": {
+        "edges": [],
+        "projXY": [],
+        "vertexIntensity": []
+      },
+      "edgeCount": 0,
+      "calls": []
+    }
+  ],
+  "note": "Mode 8 is mode 7 plus a per-vertex gradient. It walks the same element list with the same 8-byte strides and the same 16.16 coordinate conversion, but instead of mode 7's literal 0xff it packs two unscaled per-vertex intensities into the fifth argument — AL from the element's first index, AH from its second. The pack is a plain 32-bit SHL/OR with no masking or clamping, and FUN_00413d11 reads only AX, so intensities outside 0..255 alias across the two bytes rather than saturating. The body has no pre-pass and no visibility test: every element becomes exactly one line call, and all rejection is the primitive's.",
+  "unresolved": [
+    {
+      "what": "the value range of mesh+0x48 at each dispatch. FUN_0040c780 clamps below at 0 (0x0040c7d7) but neither producer clamps above 255, so whether the unmasked pack is ever observable in the show is not established.",
+      "nextProbe": "clone productions/zilog/work/oracle/dump-section03-mesh.sh to dump elementCount*8 bytes of [mesh+0x48] and [mesh+0x44] at return VAs 0x004038c4 (section 08, after FUN_0040c877) and 0x004045bf (section 11, after FUN_0040c780), behind a new ZILOG_DUMP_MODE8 flag in winmmstub.c."
+    },
+    {
+      "what": "the projection FUN_0040b148 that fills mesh+0x44, and the transform FUN_0040ab71 that precedes it. This record treats both arrays as inputs.",
+      "nextProbe": "a separate unit; disassembly of FUN_0040b148 with the same abstract-interpretation extractor."
+    },
+    {
+      "what": "which mesh object reaches each dispatch, and its element count. Both mesh pointers arrive through root-frame slots and are NOT tracked here; in particular it is not derived that the mesh FUN_0040c780 fills at 0x004045ba is the one dispatched at 0x004048a0, only that each producer has exactly one call site and that both sit in their section's address window.",
+      "nextProbe": "the same runtime dump, recording mesh+0x00 and mesh+0x3c at both sites."
+    },
+    {
+      "what": "_ftol behaviour for NaN, infinity, and operands outside signed 64-bit; and signed-index behaviour if an element index were negative.",
+      "nextProbe": "excluded by the stated domain; a distinguishing probe would be a winebox micro-harness calling the thunk with those operands."
+    }
+  ]
+}

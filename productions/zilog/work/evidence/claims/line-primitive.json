@@ -28,7 +28,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-line-primitive-evidence.mjs",
-        "sha256": "ce50ec022a45523d7e7541f4281a4dbb2caa00d7901305a231bdd0c31941542b",
+        "sha256": "45ee902ba999504b11cd566108202f18d37beca07436d5c68d4e8a91e741a29c",
         "command": [
           "node",
           "productions/zilog/work/re/extract-line-primitive-evidence.mjs",
@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "b692edf7f8dc96ad26c99997dd7e579e4c7988d5b39911c67f3d34a3af31b696",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
       "anchors": [
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
       ]
@@ -50,19 +50,19 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeGradientLine",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeClippedGradientLine",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "NATIVE_LINE_CLIP",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     }
   ],
   "dependsOn": [
@@ -73,7 +73,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-L: the gradient line fades between endpoints, antialiases, and clips",
       "kind": "unit",
-      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
+      "sha256": "b501c960af8bacc78c22ff14933560ccb867278b1c781db19e86470e35f5899f"
     }
   ]
 }

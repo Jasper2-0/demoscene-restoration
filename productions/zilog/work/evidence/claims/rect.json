@@ -1,0 +1,288 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.rect",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_004114b4(dest, x1, y1, x2, y2, table) is a colour-matrix pass over an existing rectangle, not a fill, an inversion or a darken. It clamps x1 and x2 UP to 0, y2 DOWN to 199 and y1 DOWN to 0x13f (319 — the X maximum, on the Y axis), computes half-open spans x2-x1 and y2-y1 from the clamped values with NO rejection test, and for every pixel of columns x1..x2-1 and rows y1..y2-1 rewrites bytes 0..2 in place as out[c] = (((col[3c][B] + col[3c+1][G] + col[3c+2][R]) | 0) >>> 24) + 0x70, kept modulo 256 by the byte store. Byte 3 is untouched. Argument 6 is a 9,216-byte generated table of nine 256-entry int32 columns, column k holding int32(trunc(i * c_k)) for the nine doubles at 0x0041d3b0-8k, built by FUN_00404d20 through MSVCRT _ftol. Section 04 calls it at 0x00402a1a with (trunc(order*10 - a), trunc(100 - b), trunc(order*10 + 60 + a), trunc(b + 160)) and Section 05 at 0x00402e62 with (trunc(20 - a), trunc(20 - b), trunc(a + 300), trunc(b + 40)), where a = sin(T + T) * 7 and b = sin(T * 1.3) * 7, both guarded by bit 0x10 of the synchro byte at 0x0041f1a0 and both targeting the primary framebuffer at 0x0041f1c4.",
+    "details": "SCOPE: the routine 0x004114b4-0x004115b9, the table builder FUN_00404d20, and the argument production of the two call sites. NOT the sections these rectangles land on, and NOT the clock that feeds the callers.\n\nTHE CLAMPS ARE ASYMMETRIC AND ONE IS AGAINST THE WRONG AXIS. 0x004114ce raises x1 to 0, 0x004114e5 raises x2 to 0, 0x004114ef lowers y2 to 199, and 0x004114d8 lowers y1 to 0x13f = 319. y1 is guarded against the X maximum, and neither x2 nor y1 is guarded on the side that could matter. There is no rejection test at all: both loops are do-while (DEC ESI / JNZ at 0x00411598, DEC [0x0041e800] / JNZ at 0x004115aa), so a zero or negative span wraps its counter rather than drawing nothing. Over the 24 logged calls every clamp is inert, but that is a property of the sampled orders and not a proof, so the port implements them as written.\n\nNO FLOATING POINT IN THE CALLEE. Nine table loads, two 32-bit ADDs per output byte, one UNSIGNED SHR EAX,0x18, one ADD EAX,0x70, one byte store. The whole pixel is read once into EBX/ECX/EDX before any store, so the transform is a pure function of the original pixel and there is no read-after-write hazard.\n\nTHE TABLE IS GENERATED, SO IT IS DUMPED, NOT ARGUED. 0x00407036 is a six-byte JMP dword ptr [0x0041d034] and the PE import descriptors name that slot MSVCRT.dll!_ftol — read from the descriptors by the extractor. The dumped table settles three things that would otherwise be CRT folklore: truncation toward zero (flooring disagrees with the dump in 1,530 of 2,304 entries), modulo-2^32 overflow rather than saturation or the integer indefinite (saturating disagrees in exactly the 236 entries above 2^31), and precision-control irrelevance (for all 2,304 entries the exact dyadic product and the double-rounded product truncate to the same integer, measured with BigInt). The nine doubles are read from the PE and cross-checked against pipeline-evidence.json; which double feeds which column, and which column feeds which (output byte, input byte) slot, are DERIVED from FUN_00404d20 and from the body at 0x00411533-0x00411598 and then paired — a column built but never read, or read but never built, is a failure.\n\nMEASURED, NOT ARGUED. dump-rect.sh patched both CALL rel32s, each refusing unless the displacement already resolved to FUN_004114b4, and logged 24 calls (16 Section 04, 8 Section 05) over orders 19-25: 0 without cue bit 0x10, 0 off the primary framebuffer, 0 with a non-positive span, 0 whose coordinates admit no sine value in +/-7 consistent with the derived expressions. It dumped the table as the call site passed it — 0 of 2,304 entries disagree with the re-derivation — and one whole-framebuffer before/after pair around a Section 04 call at order 19 row 23, rect (196,94)-(243,165): replaying the derived routine on the before-frame reproduces the after-frame in all 256,000 bytes, 10,011 of which the call changed, 0 of them outside the rectangle. THAT PAIR DOES NOT EXERCISE THE WRAP, and the extractor now measures it rather than leaving it implied: of the 30,033 table reads the replay performs, 0 land on any of the 236 entries above 2^31, because no pixel in that rectangle is bright enough to reach one. So the wrap is proven at TABLE level -- bit for bit against the 2,304 entries the intercepted CALL passed, against 236 mismatches for a saturating derivation -- and NOT at pixel level on this frame, where a saturating table would replay byte for byte identically. What the frame arm proves is the address arithmetic, the clamps, the half-open span and the in-place byte transform.\n\nx87 OPERAND ORDER. The four coordinate subtractions at 0x004029eb, 0x00402a09, 0x00402e40 and 0x00402e50 are FSUB ST0,ST1 — ST(0) - ST(1), NOT the reversed FSUBR — asserted by mnemonic and defended by a sabotage mode. No FST or FSTP to memory occurs anywhere in either caller window, so nothing on the coordinate path is rounded to float32; the sines stay in the register from the clock load until _ftol.\n\nTHE TABLE POINTER'S SLOT IS REUSED. ESP tracking across FUN_00401170 resolves [ESP+0x58] at both call sites and [ESP+0x68] at 0x004013d4 to root frame slot 52, and finds a fourth access: a WRITE at 0x0040316e in Section 06. The slot holds the table only during Sections 04 and 05, which is all the show needs because orders only increase.\n\nTHE SECTION WINDOW OVERSHOOTS BY ONE FRAME. One logged Section 04 call runs at order 23 — the order Section 05 starts on — because the section loop tests the order sampled on the previous frame. A port that dispatches strictly on order < 23 drops that frame.\n\nNOTHING SCHEDULES IT. This claim covers argument production and the routine, and no caller: Sections 04 and 05 are unrecovered, so the port exports applyNativeRect, buildNativeRectTable, section04RectArguments, section05RectArguments and rectDrawsOnCue and NOTHING CALLS THEM in the shipped show. The source says so at software-renderer.js's 'No section dispatcher' bullet; this record said it only there, which left a reader of the registry to infer a wiring that does not exist. In particular nothing tests order < 23 -- see the overshoot above -- and no fidelity number anywhere moves with this unit.\n\nEXCLUDED: what draws underneath the rectangle in either section; the closed form out[c] = c - 0.94*luma + 112, which describes the nine coefficients to within a few times 1e-7 but does not reproduce the 236 wrapped entries and must not replace the table; and any claim that a clamp is unreachable."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/rect-evidence.json",
+      "sha256": "af342a92a884a9acd5e09bf3fd716e33f49b9cc0b5ad0445673a4beefa1f533d",
+      "anchors": [
+        "callConvention.signature FUN_004114b4(dest, x1, y1, x2, y2, table)",
+        "clamps.entries y1 lowered to 319 at 0x004114d8",
+        "clamps.rejection NONE, both loops are do-while",
+        "geometry.columns and geometry.rows are half-open",
+        "perPixel.matrix 3x3 column layout derived from 0x00411533-0x00411598",
+        "perPixel.formula unsigned >>> 24 then + 0x70, modulo 256",
+        "table.conversion MSVCRT.dll!_ftol via 0x00407036 -> 0x0041d034",
+        "table.columns nine doubles at 0x0041d3b0 - 8k, paired with the matrix terms",
+        "table.precision 0 precision-dependent entries, 236 above 2^31",
+        "callers derived expressions for 0x00402a1a and 0x00402e62",
+        "x87.sites four FSUB ST0,ST1, not FSUBR",
+        "x87.f32Boundaries NONE",
+        "tablePointerProvenance root frame slot 52, reused at 0x0040316e",
+        "runtime.tableMismatches 0 of 2304",
+        "runtime.mismatchedIfFloored 1530 and mismatchedIfSaturated 236",
+        "runtime.replayMismatchedBytes 0 of 256000",
+        "runtime.bytesChangedOutsideTheRectangle 0",
+        "runtime.boundaryOvershootCalls 1"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-rect-evidence.mjs",
+        "sha256": "69c37bfcd84ac8b84c41843db9472f2accf930e5c5804462a0a0777ddc68dba4",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-rect-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "disassembly",
+      "path": "productions/zilog/work/re/disasm.asm",
+      "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+      "anchors": [
+        "FUN_004114b4 @ 004114b4",
+        "004114d8 CMP EBX,0x13f",
+        "00411550 SHR EAX,0x18",
+        "00411553 ADD EAX,0x70",
+        "00411598 JNZ 0x00411533",
+        "004115aa DEC dword ptr [0x0041e800]",
+        "FUN_00404d20 @ 00404d20",
+        "004013ce CALL 0x00407030",
+        "00402a1a CALL 0x004114b4",
+        "00402e62 CALL 0x004114b4"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/rect/rect-table.u32",
+      "sha256": "d1075ca664bed20eed0a4d716701de32c2eb8f95f1c6b2e604991e987139472d",
+      "anchors": [
+        "the 0x2400 table as the CALL passed it, 9 columns of 256 int32",
+        "truncation toward zero: flooring differs in 1530 of 2304 entries",
+        "modulo 2^32: saturating differs in the 236 entries above 2^31"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-rect.sh",
+        "sha256": "6bac45bc5b7779ccdfd9cd8909b603497954de00051546858f82b5199f63dc5b",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-rect.sh",
+          "productions/zilog/work/re/runtime/rect"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/rect/rect-calls.u32",
+      "sha256": "a0b25eaf048078233fafbb378f28a9899815d2d87a684db6bc9805992b7bd192",
+      "anchors": [
+        "24 argument tuples over orders 19-25, 16 from 0x00402a1a and 8 from 0x00402e62",
+        "cue bit 0x10 set on every logged call",
+        "one Section 04 call at order 23, the section-boundary overshoot"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-rect.sh",
+        "sha256": "6bac45bc5b7779ccdfd9cd8909b603497954de00051546858f82b5199f63dc5b",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-rect.sh",
+          "productions/zilog/work/re/runtime/rect"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/rect/rect-before.bgra",
+      "sha256": "88a29899df95d4a3dbf13871826a815db4f90a67d905b97112cba7aab4877fbd",
+      "anchors": [
+        "the primary framebuffer immediately before the intercepted call",
+        "320x200x4 little-endian 0x00RRGGBB"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-rect.sh",
+        "sha256": "6bac45bc5b7779ccdfd9cd8909b603497954de00051546858f82b5199f63dc5b",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-rect.sh",
+          "productions/zilog/work/re/runtime/rect"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/rect/rect-after.bgra",
+      "sha256": "482b93b412839a3657b080279c7f652ebeb9ed00413dc1072133aa2fa8b38f39",
+      "anchors": [
+        "the same framebuffer immediately after, 10011 bytes changed",
+        "0 bytes changed outside (196,94)-(243,165)",
+        "a replay of the derived routine matches all 256000 bytes"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-rect.sh",
+        "sha256": "6bac45bc5b7779ccdfd9cd8909b603497954de00051546858f82b5199f63dc5b",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-rect.sh",
+          "productions/zilog/work/re/runtime/rect"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/rect/run.json",
+      "sha256": "05d9cc2faac63ef64e9f3a1ec264995071dd6d26b323d1a572626f2107bf89e7",
+      "anchors": [
+        "exeSha256, dataSha256, stubSourceSha256, stubDllSha256, wineImage",
+        "patchedCallSites 0x00402a1a and 0x00402e62 -> FUN_004114b4",
+        "stepMs 200, framesRequested 600"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/RECT_OBLIGATION.md",
+      "sha256": "6a9446049801806f3b3572cfaeb43a3dd58486a7ff2aadee876e82f5a80b8edb",
+      "anchors": [
+        "Required facts, all six checked",
+        "STOP reason: three things this record does not authorize"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "Section 04 — orders 19–23",
+        "Section 05 — orders 23–27"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.clock.t",
+    "zilog.clock-sites"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "NATIVE_RECT_COEFFICIENTS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "buildNativeRectTable",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "NATIVE_RECT_COLUMNS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "NATIVE_RECT_BIAS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "nativeRectSpans",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "applyNativeRect",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "nativeRectDrivers",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "section04RectArguments",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "section05RectArguments",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "rectDrawsOnCue",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect clamps x1 and x2 up to 0, y2 down to 199 and y1 down to 319",
+      "kind": "micro-oracle",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect spans are half-open and measured on the clamped rectangle",
+      "kind": "micro-oracle",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect builds its table by truncation toward zero, wrapping modulo 2^32",
+      "kind": "differential",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect reproduces the runtime before/after pair in all 256,000 bytes",
+      "kind": "differential",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect leaves byte 3 alone and is a pure function of the pixel it read",
+      "kind": "micro-oracle",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect refuses the spans the original loops 2^32 times on",
+      "kind": "micro-oracle",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect call sites build both rectangles from two sines with FSUB ST0,ST1",
+      "kind": "state-oracle",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    },
+    {
+      "path": "productions/zilog/work/verify/rect.test.mjs",
+      "name": "Zilog rect coordinates reproduce every logged argument tuple exactly",
+      "kind": "differential",
+      "sha256": "cac2117412318094ab9944d0e6c88cb4f33187484eee374f428df6eacecc19d5"
+    }
+  ]
+}

@@ -275,6 +275,202 @@
       "timeoutMs": 30000
     },
     {
+      "name": "mode6-evidence",
+      "note": "FUN_0040b44b mode 6 (body 0x0040b532-0x0040b66f): all 110 body instructions examined, the two lock-step stride-8 arrays kept apart (mesh+0x38 adjacency indexes FACES, mesh+0x40 edges indexes VERTICES), the 3x3 winding rejection table with its zero-always-draws row, the 65536.0 coordinate scale with no float32 store, the unscaled (i2 << 8) | i1 intensity pair, and both call branches -- 0x0040b610 to the PROVEN FUN_00413d11 and 0x0040b64f to the unrecovered FUN_00414257.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mode6-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MODE6_SABOTAGE": [
+          "submode",
+          "primitive",
+          "intensity",
+          "rejection",
+          "scale",
+          "stride",
+          "arrays"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode6-state",
+      "note": "Exact Int32 argument tuples and surviving-edge lists for meshMode6LineArguments against the extractor's three synthetic meshes, plus the five invariants the oracle blob cannot state: a zero winding always draws, the second vertex's intensity is the HIGH byte and is never scaled or masked, the load is the float32 boundary while _ftol truncates toward zero, swapping mesh+0x38 with mesh+0x40 changes the picture, and submode 5 rasterises nothing because FUN_00414257 has no evidence record. ZILOG_MODE6_STATE_SABOTAGE flips one EXPECTED value: intensity (expect the FIRST vertex's shade in the high byte, the reading a port that packed the pair the other way round takes, which still draws a plausible gradient). It must exit 1; an unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mode6.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_MODE6_STATE_SABOTAGE": [
+          "intensity"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode8-evidence",
+      "note": "FUN_0040b44b mode 8 (body 0x0040b706-0x0040b7bd, 183 bytes): all 56 body instructions abstractly interpreted, the four mesh arrays and their 8-byte strides, the five cdecl arguments derived rather than read off the call site, endpoint 1 = the element's first index in x1/y1 AND in AL, the 65536.0 coordinate scale read from the PE against two unscaled intensity operands (four FMULs counted, not asserted), the unmasked 32-bit SHL 8 / OR pack, and the derived negatives that say mode 8 has no pre-pass and no mesh+0x4c visibility test.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mode8-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MODE8_SABOTAGE": [
+          "endpoints",
+          "intensity",
+          "mask",
+          "stride",
+          "reject"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode8-state",
+      "note": "Exact five-argument tuples for meshMode8LineArguments against the extractor's five synthetic meshes, plus the invariants the oracle blob cannot state: the pair is unmasked so 300.5 gives AL=44 and carries into AH while -1.5 fills both bytes, the intensities are unscaled where the coordinates are 16.16, both loads are float32 boundaries and _ftol truncates toward zero, every element becomes exactly one line call with no visibility or degenerate-edge rejection, and drawMeshMode8 issues them through FUN_00413d11 in 16.16 units, and the six operand loads happen in the order the abstract interpreter derived (intensity(i1), intensity(i0), y2, x2, y1, x1), parsed out of mode8-evidence.json rather than transcribed. ZILOG_MODE8_STATE_SABOTAGE flips one EXPECTED value: mask (expect the intensity pair to SATURATE at 255 before the OR, which is what a port that clamped the byte would produce and what the 300.5 oracle exists to distinguish). It must exit 1; an unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mode8.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_MODE8_STATE_SABOTAGE": [
+          "mask"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "fpu-cw-evidence",
+      "note": "The x87 PRECISION this executable's arithmetic actually runs in. zilog.mode4, zilog.mode23 and zilog.mode1 each rest on it, and the manifest is the claim, so it is gated here rather than left to the record. THE FIELD IS NOT IN THE BYTES: precision control lives in a control word that only FLDCW, FNINIT/FINIT, FLDENV, FRSTOR or FNSAVE/FSAVE can write, and there is not one of those in the image. That absence is counted twice over the same section so the two arms partition it -- over all 30,199 listed instructions, with 86 FNSTSW found by the same scanner as the denominator that proves it can see this instruction class at all, and again as raw opcode candidates in the 14,511 .text bytes the listing does not cover, where the single FNSTCW candidate at 0x00417ce4 is classified as jump-table data and an unclassified candidate would FAIL rather than be explained away. So the word is process state, and it is MEASURED: dump-fpu-cw.sh reads FNSTCW/FNSTSW at DllMain, at the first waveOutOpen (inside main, after the C runtime -- the Watcom question prod.json's 'recompiled with Watcom speed optimizations' raises), at scheduled waveOutGetPosition calls and at scheduled presentations, in two independent runs. Every row carries GetCurrentThreadId because the state is per thread and EVERY waveOutGetPosition in this process arrives on the MIXER thread: a word read there is not a fact about the raster code, which is why the present site exists and what the =thread mode re-injects. 0x027F came back at every site on both threads in both runs -- PC = 53-bit double, so the x87 stack IS binary64 and the port's doubles are EXACT rather than an approximation, with the exponent range and the transcendentals deliberately excluded. The instrument is pinned by PROJECTION: winmmstub.c is shared by every zilog probe and grows as units land, so what is asserted is the 52 lines of it that name this probe, recorded from the file that produced the committed dumps; asserting the whole file made an unrelated hook read as a failure of this measurement. Exits 77 without the gitignored unpacked executable.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-fpu-cw-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_FPU_CW_SABOTAGE": [
+          "absence",
+          "pc",
+          "thread",
+          "runs",
+          "gap"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode4-evidence",
+      "note": "FUN_0040b44b mode 4 (body 0x0040b7e9-0x0040b8da): the FILLED-TRIANGLE path, derived by abstract interpretation rather than transcribed -- all twelve vertex-record dwords resolved to (array, component, face slot), the swapped face[0]/face[2]/face[1] winding, the FUN_0040b23b area with its FSUBP direction, the strictly-negative rejection, the -100.0 depth key read out of the PE at 0x0041d590, the unstable Hoare sort, and the three-way submode dispatch with its cdecl argument tuples. The runtime arm re-measures the derivation against the executable's own state at the image's only mode-4 call site: 99 of 210 faces kept, keys ascending, 99 calls to 0x0040dfa4 with arg3 320, and all 1188 argument dwords bit-exact against 756 mismatches for the natural winding. That arm is what caught the decompiler reading section 11's submode as 0, which would have wired mode 4 to FUN_0040d5dc.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mode4-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MODE4_SABOTAGE": [
+          "winding",
+          "callee",
+          "count",
+          "cull",
+          "uvbase",
+          "pitch",
+          "submode"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode4-state",
+      "note": "Exact micro-oracles for meshFaceAreas / meshCullAndDepthSort / meshDepthSortAscending / meshMode4VertexRecords / meshMode4RasterCalls against the committed runtime dump -- all 210 int32 areas reproduced from the dumped projected xy, the kept set equal to the dumped visible list, and all 1188 record dwords bit-identical to mode4-calls.bin -- plus the invariants the dump cannot state: the FSUBP is first product minus second, _ftol truncates toward zero so a -0.5 area is REJECTED where a floor would keep it, the coordinate load is the only f32 boundary, the depth key sums z in (0,2,1) order against the -100.0 scale, the Hoare partition is UNSTABLE so equal keys come out reversed where a library sort leaves them in place, record +0x10 is an output and is poisoned rather than zeroed, state+0x14 and state+0x20 are each read once per frame, a non-positive visible count draws nothing, and a NULL mesh+0x48 or mesh+0x4c is refused because which producer establishes them is a caller fact outside the claim. ZILOG_MODE4_STATE_SABOTAGE flips one EXPECTED value: winding (expect the records in the mesh's stored face order [0, 1, 2], which is what reading the interleaved stores top-to-bottom gives and which hands the rasterizer clockwise triangles). It must exit 1; an unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mode4.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_MODE4_STATE_SABOTAGE": [
+          "winding"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode23-evidence",
+      "note": "FUN_0040b44b modes 2 AND 3 (shared body 0x0040ba99-0x0040bbd4): the TEXTURED-TRIANGLE path, derived by abstract interpretation over a modelled x87 stack rather than transcribed. It answers the unit's question -- the mode value is a SOURCE SELECTOR, not a renderer selector: 0x0040baa9 re-reads state+0x1c and 0x0040babd/0x0040bac2 pick mesh+0x10 (averaged normals) or mesh+0x14 (the rotated copy), and nothing else in the body branches on it. All 18 block stores are resolved to (array, component, slot) with the 7th dword of each 28-byte slot asserted ABSENT because FUN_0040d591 writes the outcode there, the [0,2,1] slot permutation is derived from the two cross products rather than read off the listing, the addend and multiplier are resolved by address against the PE constant table, the six FSTP sites are asserted to be the only f32 boundary and the body asserted to contain no float-to-int conversion at all, and the cdecl arguments are derived from the pushes. It also derives section 04's unpinned first dispatch (0x0040292d) as mode 0 -- an immediate-only tracker parses the letters EAX off that store and reports mode 234.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mode23-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MODE23_SABOTAGE": [
+          "swap",
+          "attrsel",
+          "scale",
+          "f32",
+          "args",
+          "cull",
+          "dispatch"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode23-state",
+      "note": "Exact micro-oracles for meshMode23AttributeArray / meshMode23VertexBlock / meshMode23RasterCalls / drawMeshMode2 over synthetic meshes -- THERE IS NO RUNTIME DUMP for this body and the test says so, because the probe that would produce one has to intercept a call inside the image and the instrument is IAT-only. What it asserts instead is the emitted tuple SEQUENCE and the invariants no dump could state: the mode value changes the attribute array and nothing else, slot 1 takes face index 2 and slot 2 takes face index 1, slot +0x18 is an output and is poisoned rather than zeroed, attribute component 2 is never read, the four coordinates are 32-bit copies with no scale or conversion, the texture coordinate is (n+1.0)*127.0 with the load and the store as its ONLY two f32 boundaries -- the intermediate sum is not one, witnessed by a float32 for which the two chains differ in the last bit -- and modelling that x87 chain with doubles is EXACT rather than an approximation, because the process runs at control word 0x027f, PC = 53-bit double, MEASURED by zilog.fpu.cw; it is re-proven here by a lattice argument plus 20k comparisons against a BigInt single-rounding reference. Plus: a zero area is REJECTED, equal depth keys come out of the unstable Hoare partition reversed and fix the emitted order, mesh+0x28/+0x2c are read only after FUN_0040b364 rebuilds them, mode and texture are each read once in the prologue, a non-positive count emits nothing and dereferences nothing, and a NULL mesh+0x10/+0x14/+0x48 is refused. The call list ends at FUN_0040db5c: the rasteriser has no evidence record and no pixel is produced. ZILOG_MODE23_STATE_SABOTAGE flips one EXPECTED value: swap (expect the block in the mesh's stored winding [0, 1, 2], which flips the sign FUN_0040b23b culled on for every triangle). It must exit 1; an unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mode23.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_MODE23_STATE_SABOTAGE": [
+          "swap"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode1-evidence",
+      "note": "FUN_0040b44b's body at 0x0040bbd9-0x0040bd05, reached by mode value 1 AND by mode value 0 -- render-modes.json lists only 1 because its dispatch walker matches CMP EAX,<imm> and the value-0 edge is a TEST EAX,EAX at 0x0040b7bd, and this extractor asserts that edge instead. Derived by abstract interpretation over four paths (mode 0/1 x submode 0/1/other x empty/non-empty visible list) rather than transcribed: the three 20-byte records are grouped out of the frame offsets EBP-0x58/EBP-0x44/EBP-0x30, giving the REVERSED fill order i0,i2,i1 and the 0x14 stride the CALLEE's own LEA [EDI+0x14]/LEA [EDI+0x28] confirm; the two coordinate fields are MOV dword bit copies and the two parameter fields the only FSTP, so the sum n+1.0 is NOT rounded; the bias 1.0 at 0x0041d1c8 and the scale 127.0 at 0x0041d360 are resolved by address against the PE; both arithmetic sites are symmetric so the body has NO asymmetric x87 op and no float-to-int conversion; and the submode dispatch resolves to FUN_0040d5dc (arity 2) for 0 and to 0x0040dfa3 for 1 -- a LONE 0xc3 RET, one byte, not the FUN_0040dfa4 that starts 0x55 one byte later, so submode 1 draws nothing and any other submode issues no call at all. The runtime arm re-measures the derivation against the executable's own state at section 05's call site (order 23, row 8, captured by dump-mode1.sh with the CALL rel32 at 0x00402ccb and 0x0040bcc6 patched): 1802 calls for 1802 visible faces and 21624 of 21624 f32 fields bit-exact, against 14416 mismatches for the natural face order and 10812 for the object-space normals. Both rival measurements are part of the check, so an oracle that stopped discriminating fails rather than passing quietly.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-mode1-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_MODE1_SABOTAGE": [
+          "winding",
+          "normals",
+          "stride",
+          "submode",
+          "bias",
+          "f32"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "mode1-state",
+      "note": "Exact micro-oracles for meshMode1NormalArray / meshMode1VertexRecords / meshMode1RasterCalls / drawMeshMode1 against the committed runtime dump -- all 21624 argument fields of a real section-05 frame reproduced bit-for-bit as u32 words, with BOTH rival readings recomputed against the same dump (14416 and 10812 mismatches) so a port that regressed to either fails here -- plus the invariants the dump cannot state: mode values 0 and 1 both reach this body and the value selects the normal array and nothing else, record 1 takes face index 2 and record 2 takes face index 1, record +0x10 is an OUTPUT written by FUN_0040d591 inside the callee and is poisoned rather than zeroed, normal component 2 is never read, the two coordinates are 32-bit copies that are not clamped to the viewport (the real frame's records span 23.6 to 466.3 against 320x200), the parameter is (n+1.0)*127.0 with the load and the store as its ONLY two f32 boundaries -- the intermediate sum is not one, witnessed by a float32 for which the two chains differ in the last bit -- modelling that x87 chain with double is EXACT rather than an approximation, because the process runs at control word 0x027f, PC = 53-bit double, MEASURED by zilog.fpu.cw, and it is re-proven here by the lattice argument plus a BigInt single-rounding reference over 20k synthetic components and every one of the frame's 6699 real ones, and the evidence's x87 site list is asserted to contain no FDIVR/FSUBR/FPATAN so no reversed-operand handling may be introduced. Plus: submode 0 calls FUN_0040d5dc(&record0, descriptor+0x14) cdecl one per visible face with the descriptor word forwarded verbatim and never named, submode 1 calls the lone RET at 0x0040dfa3 with arity 0 and NOT FUN_0040dfa4, any other submode still builds every record and issues no call (proven by a NULL normal array that still throws), a non-positive visible count writes no record but the two preamble calls have already rebuilt mesh+0x4c and mesh+0x2c, and the cull and unstable Hoare order adopted from zilog.mode23 fix the emitted tuple sequence. The call list ends at FUN_0040d5dc: the rasteriser has no evidence record and no pixel is produced. ZILOG_MODE1_STATE_SABOTAGE flips one EXPECTED value: winding (expect the records in the mesh's stored face order [0, 1, 2] — the rival reading this file already recomputes against the dump, which misses 14,416 of its 21,624 fields). It must exit 1; an unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/mode1.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_MODE1_STATE_SABOTAGE": [
+          "winding"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "render-modes",
       "cmd": [
         "node",
@@ -330,6 +526,179 @@
           "inset",
           "gate",
           "lines"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s06-accumulate-evidence",
+      "note": "The gate on a REFUTATION. PIPELINE.md, the port's own comments and the section06-fidelity note all said section 06's mode-0 transform is in place 'so rotations ACCUMULATE frame over frame'; the aliasing is real (S3-T01: modes 0 and 2 read [record+0x8] at 0x0040ac38, everything else [record+0x4] at 0x0040ac31, all write [record+0x8] at 0x0040ac3b, and the TEST at 0x0040ab84 is re-derived by scanning all 65 intervening instructions for EFLAGS writes rather than assuming them), and the conclusion is false. One instruction earlier, at 0x00403030, section 06 calls FUN_0040a6e5 with the same record — the compiler defers its stack cleanup, so 0x00402fdd's push is still at [ESP] — and a pointer-provenance model over 0x0040a6f8-0x0040a84c classifies every one of its FPU memory operands: three destination writes, ZERO destination reads, three source reads, covering 9 * ((909 + 8) / 9) = 909 points. So the destination is regenerated before every transform and composes with nothing. This is re-diffed against the committed runtime dump on every run, not argued: two runs of the executable identical but for overwriting all 909 points of [record+0x8] with 0x7f7f7f7f immediately before the deformer (and reading the pattern back, so an intervention that did not land is a failure rather than a matching pair) produce byte-identical transformed arrays, while before(k+1) IS byte-identical to transformed(k) — persistence without dependence, which is why the reading was reasonable. The transform is emulated from x87 opcodes decoded out of the byte column, not transcribed: each component is ((y + p)*(x + q) + z*r) - (x*y + p*q), bit-exact on 512/512 sampled points where a dot product manages 504/512, with twelve prologue locals rounded to float32 and m21/m22 never rounded. That comparison is against a DOUBLE EMULATION of the decoded opcodes and not against the instruction stream itself, which is what this note used to claim: the emulator models the x87 chain with float64 -- exact at the measured control word 0x027f, PC = 53-bit double (zilog.fpu.cw) -- but FSIN and FCOS ignore PC and compute at full extended width, so the two transcendentals are Math.sin/Math.cos and not the executable's own. The centerY term is measured over its gate rather than inferred: v is one frame slot with TWO writers (0 once at 0x00402f39, then FUN_00401040(G, 1893, 1908, 0, 30) at 0x00402f88 past effect row 1968), and the late arm of the dump reads back centerY 94.14989 at effect row 1970 — v = 2.4187, not the saturated 30 the obvious G-equals-the-effect-row inference gives. The unpacked executable and cones3.mob are gitignored, so this exits 77 on a fresh clone rather than reporting the absence as a defect; the runtime dump is committed and is NOT guarded that way, because a missing counterfactual is a missing proof.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-s06-accumulate-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_S06_ACCUMULATE_SABOTAGE": [
+          "source",
+          "flags",
+          "karatsuba",
+          "regen",
+          "vslot",
+          "centery",
+          "runtime"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s06-accumulate-state",
+      "note": "The port against the executable's own arrays at seven captured frames of section 06 (work/re/runtime/s06-accumulate/, arms control/poison/late). Measured: feeding rotateNative the DEFORMER's output with the angles the probe recorded reproduces every one of the 19,089 float32 components the executable stored — 7 frames x 909 points x 3 — with exact equality, while both rival sources (the pristine cones3.mob model at [record+0x4], and last frame's transformed array) reproduce ZERO of them, which is how the mode-0 source selection is measured rather than read. The refutation is asserted as an intervention, not a diff: the poison arm verified its 0x7f7f7f7f pattern on all four frames, the control arm on none, all five arm files are byte-identical, and before(k+1) equals transformed(k) — so the array persists across frames without the output depending on it, and no accumulating buffer may be written. centerY: below the effect-row gate the executable wrote exactly 100.0 on every captured frame and the GATE is what holds it there (a saturated G still leaves 100); above it, the set of float32 show rows that reproduce the stored value is searched exhaustively over the ramp's own span and is a SINGLE row for each unsaturated frame, implying a lag behind the effect row of 75.76 and 75.79 rows and a clamp that starts exactly at 1908 — a ramp with different endpoints would spread those. The trap is exhibited rather than described: driving the ramp from the effect row returns the -800.0 clamp on the very frame the executable wrote 94.14989. Bit-exactness is claimed at the dumped angles and nowhere else — 53-bit precision control (`zilog.fpu.cw`) is what makes float64 reproduce x87 here, and Math.cos/Math.sin are still not FCOS/FSIN. ZILOG_S06_ACCUMULATE_STATE_SABOTAGE=source flips one EXPECTED value: that the transform reads the pristine model at [record+0x4], the reading every mode other than 0 and 2 takes. It must exit 1; an unknown mode is refused rather than run as the clean arm. The dump is committed evidence, so a tree without it FAILS here rather than skipping — and it could not skip anyway, since node --test turns a child's exit(77) into its own exit 1; the gitignored inputs are guarded at 77 by s06-accumulate-evidence instead.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/s06-accumulate.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S06_ACCUMULATE_STATE_SABOTAGE": [
+          "source"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "overlay-evidence",
+      "note": "FUN_004106f2, the cue picture composite: 136 instructions byte-verified against the PE, four dispatch bodies resolved from the branch instructions' own targets and walked with a four-lane symbolic model of EAX and EBX, twelve saturating adds each checked to be ADD followed by JNC over MOV reg,0xff, the sparse grammar's terminator/sign/skip sites, the self-modified dense row advance, the census that asserts the ABSENCE of clipping and of a colour key (six memory writes, seven comparisons, zero floating point) over a range it PARTITIONS -- the listing covers 348 of the function's 356 bytes and the other eight are decoded out of the PE and named, a dead JMP at 0x0041075f and a dead SECOND POPAD/LEAVE/RET at 0x004107b1, each asserted to be the target of no branch anywhere in the listing, so an absence claim cannot be made over the part that happened to be disassembled, the three call sites resolved through ESP normalisation against the gated asset-slots map, and all 21 smalpics records decoded.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-overlay-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_OVERLAY_SABOTAGE": [
+          "lane",
+          "skip",
+          "terminator",
+          "stride",
+          "index",
+          "argorder",
+          "key",
+          "clock"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "overlay-state",
+      "note": "The port composite against micro-oracles over synthetic records, plus the facts an oracle blob cannot state: that +0x0d is an EQUALITY so a flags byte of 3 takes the DENSE path, that lane +3 survives an 8-bit picture and is REPLACED by a 32bpp one, that 200 + 100 lands on 255 exactly, that a skip advances four destination BYTES per pixel and crosses row boundaries because there are no rows, that the -1 terminator is tested before the sign bit and leaves the cursor ON it so a committed record has zero trailing bytes, that a zero-length run is a 2^32 hazard rather than a no-op, that an all-zero 32bpp source pixel is still written (there is no colour key), and that section 04's gate mask 0xf and index mask 0x7 differ, so cue 16 draws nothing while cue 17 draws slot 1. All 17 committed sparse8 pictures are decoded to exactly 64,000 pixels with no trailing bytes when work/unpacked is present, and never darken a pixel or touch lane +3. ZILOG_OVERLAY_STATE_SABOTAGE flips one EXPECTED value: lane (expect the 8-bit bodies to replace lane +3), skip (expect one byte per skipped pixel), clamp (expect a wrap at 256).",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/overlay.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_OVERLAY_STATE_SABOTAGE": [
+          "lane",
+          "skip",
+          "clamp"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "rect-evidence",
+      "note": "FUN_004114b4, the cue-0x10 rectangle of sections 04 and 05. It is NOT a fill, an inversion or a darken and argument 6 is NOT a colour: it is a 3x3 colour-matrix pass over the image already in the rectangle, driven by a 9,216-byte generated table of nine 256-entry int32 columns. Two things would have shipped as plausible bugs. 236 of the 2,304 products exceed 2^31 and are kept modulo 2^32, so any saturating or closed-form re-derivation (the coefficients are within ~1e-7 of c - 0.94*luma + 112) is wrong exactly where the effect is most visible; the gate compares the re-derived table BIT-FOR-BIT against the block the intercepted CALL passed, and records that flooring would disagree in 1530 entries and saturating in exactly the 236. And the clamps are asymmetric with one against the wrong axis: y1 is lowered to 0x13f = 319, the X maximum, while x2 is only ever raised to 0 and there is no rejection test at all, both loops being do-while. The runtime arm replays the derived routine on a captured before-frame and reproduces the after-frame in all 256,000 bytes, 10,011 of them changed and 0 outside the rectangle.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-rect-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_RECT_SABOTAGE": [
+          "clamp",
+          "bias",
+          "column",
+          "caller",
+          "ftol",
+          "fsubr"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "rect-state",
+      "note": "The port of FUN_004114b4 against the runtime dump and against the invariants no dump can state. Measured: the built table equals the dumped table in all 2,304 entries, and replaying the call on the captured before-frame reproduces the original's after-frame in all 256,000 bytes with both the dumped and the built table. Stated: that the y1 clamp (down to 319) can only ever fire on a rectangle whose row span is already negative, since y2 clamps down to 199 — so that clamp cannot produce a drawable rectangle, only the 2^32 row wrap, which the port refuses rather than turning into a no-op the executable lacks; that byte 3 is never read or written and the transform is a pure function of the pixel it read; that the output byte really does wrap modulo 256 rather than saturating; and that no coordinate crosses a float32 boundary, shown by finding a clock where Math.fround would move one. Every one of the 24 logged argument tuples is reproduced EXACTLY from the single sine pair it implies, including the Section 04 call at order 23 that a strict order < 23 dispatcher would drop. Every one of the five dump files it reads is checked against the sha256 that dump's own run.json records, so a silently re-recorded or truncated dump is a failure rather than a new baseline. The frame replay does NOT decide the wrap and this note no longer implies it does: rect-evidence.json measures 0 of the replay's 30,033 table reads landing on an entry above 2^31, so a saturating table would replay byte for byte identically and the TABLE comparison is the arm that settles it. ZILOG_RECT_STATE_SABOTAGE flips one EXPECTED value: clamp (expect y1 to clamp to 199), bias (expect a post-shift bias of 0x71), column (expect output byte 2's red term to read column 7), wrap (expect the table products above 2^31 to saturate). An unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/rect.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_RECT_STATE_SABOTAGE": [
+          "clamp",
+          "bias",
+          "column",
+          "wrap"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s04-field-evidence",
+      "note": "Section 04's field stage: FUN_004116b0 (the 256x256 texture page at scratch+0x40000), the root's scroll phase at 0x0040267f, FUN_00415f2d (the 41x26x3 warp grid) and FUN_004120bc (the 25x40-cell rasteriser). PIPELINE.md called step 1 'generate an 8-bit field'; nothing here is 8-bit, it is not one field, and the third routine is a rasteriser rather than a generator. Nothing is transcribed: the eight call arguments are resolved by ESP-normalised abstract interpretation of the root (four of them arrive through stack slots whose displacement is meaningless without tracking ESP), both self-modifying routines' patched immediates are bound to the prologue writes that fill them by the BYTE OFFSET of the 0x11111111 / 0x11 placeholder inside each encoding (an unbound field or an unbound write is a failure, so a fourth destination displacement cannot be missed), and FUN_00415f2d's 24-term expression tree comes from a symbolic x87 machine that names every f32/f64 store boundary and asserts both loops are x87-stack-neutral across their back edges. Five things that would have shipped as plausible bugs are asserted by site: ADD BP,DX at 0x004116e7 is SIXTEEN-bit so the scroll's low byte carries into the high byte (a 32-bit add reads past lites2); the three reciprocals are FDIVR ST0,ST(i) at 0x00416118 / 0x0041612a / 0x0041613b, which read as FDIV turn the field inside out; the three lobes do NOT share a frequency pair (lobe 3 swaps the two factors at 0x00416032 and uses 0.033/0.036 at 0x00416076, which appear nowhere else); FST at 0x004160b4 does not POP, so one node squares the EXTENDED (y + F1) while the rotation reloads the f32-ROUNDED one; and FUN_004120bc's u and v sign-extend from 24 bits (SHL 8 / SAR 11) while the light delta is a plain SAR 3 on the full 32-bit word. The unpacked executable is gitignored, so this exits 77 on a fresh clone rather than reporting the absence as a defect. THE SCROLL PHASE IS DERIVED, NOT WRITTEN: the same symbolic x87 machine walks 0x0040267f-0x004026bd and reports that of the two _ftol conversions there, the second (0x004026bd) truncates the FADDP result from 0x004026bb rather than an addend — ONE truncation, of the SUM. The record previously carried the two-truncation reading A + trunc(x) as a hand-written literal contradicting its own site list, and a runtime check was green on it because the only dumped instant is one of the 37% at which the two readings coincide. Mode phase2 asserts that rejected reading and fails on the _ftol count, on the operand identity AND, where the dumps are present, on both order-21 pages under runtime/s04-field/phase-discriminator/, which pin 0x56db against its 0x56dc.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-s04-field-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_S04_FIELD_SABOTAGE": [
+          "fdivr",
+          "f32",
+          "scroll",
+          "stride",
+          "light",
+          "argorder",
+          "phase",
+          "phase2"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s04-field-state",
+      "note": "The port of Section 04's field stage — buildTexturePage / sectionPhase / buildWarpGrid in web/js/section04-field.js — against the executable's own state at order 20, dumped under work/re/runtime/s04-field/. Measured: all 1,066 warp-grid nodes reproduced with EXACT integer equality on both 24-bit components (no epsilon: the original truncates through _ftol and masks, so 'close' is a different picture), all 262,144 texture-page bytes reproduced from pipesd.gfx + lites2.gfx + the dumped word table, and the scroll phase 0xe9be shown to be the UNIQUE 16-bit value of 65,536 that reproduces the sampled texels. Six rival readings are recomputed against the same dump by an independent second transcription and each must DISAGREE with it — fdiv (the reciprocals read as FDIV), nofround (the f32 store boundaries dropped), roundedp1 (P1 squaring the rounded rather than the extended y+F1, the subtlest one: it moves few nodes and would look right in a thumbnail), sharedlobe3 (lobe 3 tidied onto lobe 1's frequency pair), addlobe3 (the second FSUBP read as an add), swapaniso (lobe 3's anisotropy pair swapped) — so a frame that stopped discriminating is a finding, not a pass. Stated, because no dump can state it: the grid is 26 rows of 41 nodes written row-major and the generator writes exactly 3,198 int32 and not one more (guard words either side); the light component is zero on all 1,066 nodes, which is why FUN_004120bc's lit and saturated paths are deliberately absent from the port; the composite's scroll index wraps at SIXTEEN bits (decided on a byte table deliberately larger than 16 bits of index, so a 32-bit add reads a different DEFINED value rather than falling off the end); the three channel adds CLAMP at 255 rather than wrapping (200 + 100 lands on 255, not 44) and byte 3 is preserved on every one of the 65,536 texels; and the phase's second _ftol truncates the SUM, once (FADDP 0x004026bb, then the only _ftol at 0x004026bd) — DECIDED, not surfaced. Both readings are compiled out of composite.phase.derivation rather than re-typed; they coincide at the order-20 instant, differ by exactly 1 at 1404 of 1777 instants sampled every 0.125 rows over T = 12..234 (79%, the range section 04 reaches), and the executable settles it at the second, deliberately chosen instant: at T = 159.59613537434711 the order-21 pages under runtime/s04-field/phase-discriminator/run-a and run-b — two independent runs whose grid, texture, warp and clock SHA-256 are identical — pin 0x56db, which is this reading, against the rejected reading's 0x56dc. Every dump file is checked against the sha256 its own run.json records, so a silently re-recorded dump is a failure rather than a new baseline. Bit-exactness is asserted at the DUMPED T and nowhere else: float64 reproducing x87 here is a measurement that survives Math.sin != FSIN only because _ftol's granularity is ~1e7 times the transcendental error. ZILOG_S04_FIELD_STATE_SABOTAGE flips one EXPECTED value: mask (expect the components masked to 23 bits), light (expect some node to carry light), scroll (expect a 32-bit scroll index), saturate (expect the channel adds to wrap at 256), phase (expect the scroll's y term to shift by 16), phase1 (expect the REJECTED two-truncation reading A + trunc(x), which the discriminator pages refute). An unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/s04-field.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S04_FIELD_STATE_SABOTAGE": [
+          "mask",
+          "light",
+          "scroll",
+          "saturate",
+          "phase",
+          "phase1"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s04-field-oracle",
+      "note": "s04-field-evidence.json held against the executable's own state, by COMPILING the two grid expressions and the per-texel rule OUT OF THE RECORD rather than re-typing them: a wrong expression in the record fails here, where a hand-written reimplementation would only prove that two transcriptions agree. Measured at the order-20 dump (T = 61.163368398142893): 1066/1066 warp-grid nodes exact on both 24-bit components (compared as sign-extended 24-bit deltas, so a value right only modulo 2^24 cannot pass), 0 of 1066 lit, 262144/262144 texture-page bytes exact, and the scroll phase shown to be the UNIQUE 16-bit value of 65,536 that reproduces the sampled texels. This gate CANNOT decide the phase's truncation and says so in its header: the one-truncation reading and the rejected two-truncation reading both give 0xe9be at this T, so there is deliberately no phase1 arm here — an arm that cannot fail at the only instant this tool reads is a blind gate. That question belongs to s04-field-evidence mode phase2 and to s04-field-state. The Wine dumps are committed but work/unpacked/data/textures is gitignored, so this exits 77 rather than reporting the absence as a defect. ZILOG_S04_ORACLE_SABOTAGE: fround drops the f32 store boundaries (478/1066 nodes move), sign flips lobe 3 in the field sum (1066/1066), scroll makes the lookup index a 32-bit add (172099 texture bytes), saturate lets the channel adds wrap instead of clamping (1341 bytes), phase shifts the scroll's y term by 16 instead of 8 (192380 bytes). Each was seen to exit 1; an unknown mode is refused with exit 1 rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/s04-field-oracle-check.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S04_ORACLE_SABOTAGE": [
+          "fround",
+          "sign",
+          "scroll",
+          "saturate",
+          "phase"
         ]
       },
       "timeoutMs": 30000
@@ -408,6 +777,45 @@
       "timeoutMs": 30000
     },
     {
+      "name": "clock-T-evidence",
+      "note": "The section-local clock and the clamped ramp's two float32 boundaries. Nine writers over eleven sections — 09 and 10 have none — each storing the OUTGOING section's last G, so T starts a section one frame in, not at zero. All fifteen ramps take G as f32 and store the result as f32; ten pop, five keep the unrounded double for a comparison or MSVCRT _ftol. Cross-checked against a whole-show recording that crosses every boundary.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-clock-T-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_CLOCK_T_SABOTAGE": [
+          "fsub",
+          "writers",
+          "boundary",
+          "carry",
+          "role",
+          "runtime",
+          "census",
+          "store",
+          "residual",
+          "precision"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "clock-T-state",
+      "note": "The live player's ZilogSectionClock against the executable's own per-frame memory: all 300 recorded (order, G) samples must reproduce the recorded sectionBase and showRows, rebasing exactly eight times at orders 5/14/19/23/27/31/35/51 and NOT at 41/49. Also pins the three things an oracle blob cannot state — that the crossing frame belongs to the OUTGOING section at the OLD base, so T restarts one frame of G in rather than at zero; that the fifteen clamped ramps take their clock as float32; and the RESULT side, where the port's five section-02/03 consumers must round the ramp's return to float32 (their callers pop through FSTP float) while simulcraExitThreshold must NOT (0x004020a7 is FST, its stored copy at [0x0041f174] is never read anywhere in the image, and the only consumer is the _ftol at 0x004020ad, handed the unrounded 53-bit double). The result assertions are Object.is over a clock strictly INSIDE the window, since both clamp paths return an f32 parameter verbatim and cannot see the boundary at all. Windows, store mnemonics and the pop flag are read out of clock-T-evidence.json rather than transcribed. ZILOG_CLOCK_T_STATE_SABOTAGE flips one EXPECTED value: resultround expects the exit threshold to be rounded like the other ten, which is exactly what a Math.fround inside the shared mapClamped helper would do. An unknown mode is refused rather than run as the clean arm. Carries a byte-identical digest guard on sections 01 and 02, recorded from the tree before the clock unit landed and unmoved by the result boundary.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/clock-T.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_CLOCK_T_STATE_SABOTAGE": [
+          "resultround"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "iat-slots",
       "note": "The IAT slots the stub patches, derived TWICE — from the PE import descriptors and from the disassembly CALL operands — with the run failing if they disagree. Patching by address rather than by name is forced, not preferred: the UPX-rebuilt import table has OriginalFirstThunk 0 for all four DLLs, so the loader overwrites FirstThunk in place and no name array survives to DllMain. Safe because the image is RELOCS_STRIPPED with no .reloc and is therefore always at 0x400000, which this gate asserts.",
       "cmd": [
@@ -479,7 +887,7 @@
     },
     {
       "name": "section03-fidelity",
-      "note": "Section 03 against the ORIGINAL own framebuffer, exact RGB bytes. THE FLOOR GUARDS A PARTIAL SECTION AND IS NOT AN ADOPTION: measured median 0.5432 over 26 lit frames on 2026-08-31, where spot.gfx alone already scores a mean of 0.5104 on the same frames. What the number is really reporting is the +1.68 points the generated ring mesh adds, positive on EVERY frame -- a misplaced wireframe would subtract, because it would overwrite correct background with white. b2.mob, sph1024.mob and their four unrecovered passes are absent by design, so a PASS means no worse, never right. Both clocks come from the golden set: T from showRows for the deformer and camera, G as showRows + sectionBase for the mask window. Exits 77 without a golden set, which is not committed.",
+      "note": "Section 03 against the ORIGINAL own framebuffer, exact RGB bytes. THE FLOOR GUARDS A PARTIAL SECTION AND IS NOT AN ADOPTION. It was first measured at 0.5432 over 26 lit frames on 2026-08-31, when only the generated ring mesh rendered and spot.gfx alone already scored a mean of 0.5104 on the same frames; the point of that number was the +1.68 points the ring mesh added, positive on EVERY frame -- a misplaced wireframe would subtract, because it would overwrite correct background with white. The floor now stands at 0.85 against a measured median of 0.8618 over the same 26 lit frames, after mesh B's sph1024 point cloud, the centre glow and the four axis lines landed. STILL ABSENT BY DESIGN: mesh A (b2.mob) with its two unrecovered face passes FUN_0040c2a6 / FUN_0040c40c, and the cue-1 jp09.gfx composite, whose body is recovered under zilog.overlay but is not wired into this section. So a PASS means no worse, never right. Both clocks come from the golden set: T from showRows for the deformer and camera, G as showRows + sectionBase for the mask window. Exits 77 without a golden set, which is not committed.",
       "cmd": [
         "node",
         "productions/zilog/work/verify/section03-fidelity-check.mjs"
@@ -496,7 +904,7 @@
     },
     {
       "name": "section06-fidelity",
-      "note": "Section 06 against the ORIGINAL's own framebuffer, exact RGB bytes. THE FLOOR GUARDS A BROKEN SECTION AND IS NOT AN ADOPTION: the measured median is 0.5015 over 34 lit frames on 2026-08-30, where sections 01 and 02 reach 0.9968 and 0.9915. Section 06 renders but is wrong -- the sweep scores it at r 0.435 and the defect is named in PIPELINE.md (mode 0 transforms in place, so rotated z reaches the projection singularity at z = -420). A PASS here means 'no worse', not 'right', and the floor is raised in the commit that fixes the mesh, never by loosening it. Exits 77 without a golden set, which is not committed.",
+      "note": "Section 06 against the ORIGINAL's own framebuffer, exact RGB bytes. THE FLOOR GUARDS A BROKEN SECTION AND IS NOT AN ADOPTION: the measured median is 0.5015 over 34 lit frames on 2026-08-30, where sections 01 and 02 reach 0.9968 and 0.9915. Section 06 renders but is wrong -- the sweep scores it at r 0.435. WHAT IS WRONG IS NOT WHAT THIS NOTE USED TO SAY. It asserted that mode 0 transforms in place 'so rotations ACCUMULATE frame over frame' and that the rotated z therefore reaches the projection singularity at z = -420. zilog.s06.accumulate REFUTED the accumulation: the source/destination aliasing at 0x0040ac38/0x0040ac3b is real, but FUN_0040a6e5 REGENERATES the destination one instruction earlier (three destination writes, zero destination reads, over all 909 points), and two runs of the executable identical but for overwriting every one of those points with 0x7f7f7f7f immediately before the deformer produce byte-identical transformed arrays. The port's rotation is not the defect either: fed the deformer's own output it reproduces all 19,089 float32 components the executable stored across seven captured frames, while both rival sources reproduce zero. What is missing is FUN_0040a6e5 itself -- unrecovered, so the port rotates PRISTINE mob points where the original rotates deformed ones -- and section06CenterY, which is proven and deliberately not wired because moving the median over geometry known to be wrong would attribute the change to nothing. The z = -420 argument was computed for undeformed z in [-500, +500] and has to be redone against deformed geometry before it is acted on; PIPELINE.md now carries it as a candidate rather than the cause. A PASS here means 'no worse', not 'right', and the floor is raised in the commit that lands the deformer, never by loosening it. Exits 77 without a golden set, which is not committed. ONE WEAKNESS, RECORDED RATHER THAN LEFT IMPLIED: of the three sabotage modes, `clock` bites by making the page time out under puppeteer rather than by producing a FAIL line, so it demonstrates that the arm is load-bearing but not that this check would report a clock defect cleanly.",
       "cmd": [
         "node",
         "productions/zilog/work/verify/section06-fidelity-check.mjs"

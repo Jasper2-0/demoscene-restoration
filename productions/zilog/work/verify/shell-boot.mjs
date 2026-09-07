@@ -1,9 +1,53 @@
 #!/usr/bin/env node
 
-// Browser smoke gate for the first Zilog slice. It proves that the production
-// server can reach the ignored original pack, that Chrome's native deflate
-// path agrees with the Node decoder, and that ?frame=1 leaves only the canvas
-// visible for future capture tooling.
+// Browser smoke gate for the first Zilog slice.
+//
+// PURPOSE: prove that the production server can reach the ignored original
+//   pack, that Chrome's native deflate path agrees with the Node decoder, that
+//   ?frame=1 leaves only the canvas visible for capture tooling, and that a
+//   plain click on #start drives the AudioWorklet clock at sub-buffer cadence.
+// INVOCATION: node productions/zilog/work/verify/shell-boot.mjs
+//   ZILOG_SHELL_SABOTAGE=cover|clock re-runs it with an injected defect.
+// MODE: CHECK
+// OBSERVABLE: window.__zilog.current() / .tracker() sampled from the live page,
+//   plus the count of DISTINCT tracker().animationRow values inside one 500 ms
+//   requestAnimationFrame window.
+// UNITS: animationRow is animation rows (ZILOG_ANIMATION_ROWS_PER_SECOND);
+//   the cadence window is 500 wall-clock ms; distinct/frames are counts.
+//
+// LIMITATIONS — the cadence block depends on the HOST's audio output device.
+//   animationRow is a pure function of AudioContext.currentTime (audio.js,
+//   ZilogPlaybackTimeline.advance), and currentTime only advances while Chrome
+//   holds a *platform* output stream. 2026-09-06, Google Chrome 152.0.7977.76
+//   on macOS 15 (darwin 25.6.0): when Chrome cannot create or start that
+//   stream, the AudioContext still reports state 'running' but pins
+//   currentTime at exactly one 256-frame render quantum — 0.005333333333333333
+//   at 48 kHz, with outputLatency 0 — forever, so this gate used to report
+//   "animation clock is still buffer-quantised: 1 states in 500 ms" and blame
+//   the port for a dead host device.
+//   NO LAUNCH FLAG FIXES THAT. Measured against a deterministic reproduction
+//   (open 51 AudioContexts, which exceeds Chromium's per-audio-manager
+//   kMaxOutputStreams = 50; contexts 51+ show the fingerprint above):
+//   --disable-audio-output, --mute-audio, --autoplay-policy=no-user-gesture-
+//   required (already the harness default), --disable-features=AudioService-
+//   OutOfProcess, --use-fake-device-for-media-stream, --disable-gpu and
+//   --headless=old all still freeze. Conversely, when CoreAudio is unreachable
+//   altogether (mach-lookup denied) Chrome falls back to a 44.1 kHz null sink
+//   and the clock DOES advance — so the freeze is specifically "the device
+//   enumerated but the stream would not start" (device held exclusively, an
+//   unopenable virtual output as system default, the stream cap).
+//   So the gate distinguishes instead of guessing. Right after the first load,
+//   BEFORE the port has created any AudioContext of its own, it opens a
+//   throwaway control context and asks whether currentTime moves at all. A
+//   quantised cadence reading — or a clock that never reaches its first
+//   tracker tick, which is how the same fault lands when the freeze precedes
+//   tick 1 — is reported as 77 (platform absent) only when that pre-flight had
+//   already shown this Chrome cannot run an audio clock: no advance AND
+//   outputLatency 0, the "no output stream was ever opened" signature.
+//   Everything else, including a stall under load (real stream,
+//   outputLatency 0.032) or a port that exhausts the streams itself, still
+//   exits 1. Taking the reading before the port runs is the point: a port that
+//   leaked AudioContexts could otherwise launder its own defect into a skip.
 
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -20,7 +64,11 @@ if (!existsSync(dataPath)) {
   process.exit(77);
 }
 
-await withPage({
+// The platform pre-flight's reading, hoisted so the skip message below can
+// quote the numbers it was decided on.
+let hostAudio = null;
+
+const outcome = await withPage({
   root: 'productions/zilog',
   path: '/web/index.html',
   query: 'frame=1',
@@ -28,6 +76,40 @@ await withPage({
   height: 480,
 }, async ({ page, errors, failedRequests }) => {
   await page.waitForFunction('window.__zilogReady === true', { timeout: 30_000 });
+
+  // Platform pre-flight for the cadence assertion far below. main.js does not
+  // build the transport until #start is clicked, so nothing the port does can
+  // colour this reading: it is purely "can this Chrome, on this machine, run
+  // an AudioContext clock at all". See LIMITATIONS at the top of this file.
+  hostAudio = await page.evaluate(async () => {
+    const Ctor = window.AudioContext ?? window.webkitAudioContext;
+    if (!Ctor) return { probe: 'unavailable' };
+    const ctx = new Ctor();
+    try { await ctx.resume(); } catch { /* the numbers below are the report */ }
+    const before = ctx.currentTime;
+    await new Promise((done) => { setTimeout(done, 300); });
+    const out = {
+      probe: 'ok',
+      state: ctx.state,
+      sampleRate: ctx.sampleRate,
+      baseLatency: ctx.baseLatency,
+      outputLatency: ctx.outputLatency,
+      before,
+      after: ctx.currentTime,
+    };
+    try { await ctx.close(); } catch { /* closing is not the measurement */ }
+    return out;
+  });
+  // "No platform output stream": Chrome reports no output latency, because
+  // nothing was ever opened to have latency, AND 300 ms of wall clock bought
+  // at most ten render quanta (~53 ms) of audio time. A healthy context buys
+  // ~300 ms; a frozen one buys either nothing or the single priming quantum.
+  // Requiring outputLatency === 0 as well keeps a mere stall under load — real
+  // stream, outputLatency 0.032 — on the loud path where it belongs.
+  const hostClockRuns = !(hostAudio.probe === 'ok'
+    && hostAudio.outputLatency === 0
+    && hostAudio.after - hostAudio.before <= 10 * hostAudio.baseLatency);
+
   if (sabotage === 'cover') {
     await page.evaluate(() => document.documentElement.classList.remove('headless'));
   }
@@ -73,8 +155,16 @@ await withPage({
     await window.__zilog.simulcra(320);
     return window.__zilog.current();
   });
+  // The FLOAT32 value, not the double 15.537614678899082 this used to expect.
+  // The reveal ramp's caller stores its result with `FSTP float ptr
+  // [0x0041f1b8]` at 0x00401c40, and both back-reads (`FLD float` at 0x00401cc5
+  // and 0x00401cf1) are f32, so the threshold the original compares and
+  // truncates is the rounded one (zilog.clock.t, roles.gRole.resultBoundary).
   assert.ok(Math.abs(simulcraReveal.revealMaskThreshold
-    - 15.537614678899082) < 1e-12);
+    - 15.537614822387695) < 1e-12);
+  // ... while the EXIT threshold below is deliberately still the unrounded
+  // double: 0x004020a7 is FST, its stored f32 at [0x0041f174] is never read,
+  // and the _ftol at 0x004020ad converts the value left in ST(0).
   assert.equal(simulcraReveal.name, 'section-02 native pipeline');
 
   const simulcra = await page.evaluate(async () => {
@@ -105,12 +195,21 @@ await withPage({
   await page.click('#start');
   // A clock that never started does not start at second 9, so the sabotage run
   // is given less patience than the real one. Same observable, cheaper proof.
-  await page.waitForFunction(
-    'window.__zilog.current()?.name === "section-01 native pipeline"'
-      + ' && window.__zilog.current()?.animationRow > 0'
-      + ' && window.__zilog.tracker()?.animationRow > 0',
-    { timeout: sabotage === 'clock' ? 8_000 : 30_000 },
-  );
+  try {
+    await page.waitForFunction(
+      'window.__zilog.current()?.name === "section-01 native pipeline"'
+        + ' && window.__zilog.current()?.animationRow > 0'
+        + ' && window.__zilog.tracker()?.animationRow > 0',
+      { timeout: sabotage === 'clock' ? 8_000 : 30_000 },
+    );
+  } catch (waited) {
+    // A host with no audio output stream sometimes leaves the transport's
+    // context frozen BEFORE the first tracker tick rather than after it, so
+    // the run dies here instead of on the cadence reading below. Same fault,
+    // same evidence, same verdict — but only on the pre-flight's authority.
+    if (!hostClockRuns) return 'platform';
+    throw waited;
+  }
   const live = await page.evaluate(() => ({
     current: window.__zilog.current(),
     tracker: window.__zilog.tracker(),
@@ -143,6 +242,14 @@ await withPage({
     requestAnimationFrame(sample);
   }));
   assert.ok(cadence.frames >= 10, `too few rAF observations: ${cadence.frames}`);
+  // A quantised reading has two possible causes and they are not the same
+  // finding: the port went back to buffer-bound visuals (a defect, exit 1), or
+  // this host's Chrome never started an audio output stream, in which case
+  // currentTime — and therefore animationRow, which is a pure function of it —
+  // cannot move no matter what the port does (platform absent, exit 77). The
+  // pre-flight above already separated them, on a context this page had no
+  // hand in. See LIMITATIONS at the top.
+  if (cadence.distinct < 10 && !hostClockRuns) return 'platform';
   assert.ok(cadence.distinct >= 10,
     `animation clock is still buffer-quantised: ${cadence.distinct} states in 500 ms`);
   console.log(`AudioWorklet clock: ${cadence.distinct} distinct states across `
@@ -151,6 +258,18 @@ await withPage({
   assert.deepEqual(errors, [], 'page errors after live start');
   assert.deepEqual(failedRequests, [], 'failed requests after live start');
   await page.close();
+  return 'checked';
 });
+
+if (outcome === 'platform') {
+  console.log('skip: this Chrome holds no audio output stream — the control '
+    + `AudioContext taken before the port ran reports state=${hostAudio.state}, `
+    + `outputLatency=${hostAudio.outputLatency}, sampleRate=${hostAudio.sampleRate}`
+    + `, and currentTime stuck at ${hostAudio.after} s over 300 ms `
+    + `(one render quantum is ${hostAudio.baseLatency} s). animationRow is a `
+    + 'pure function of currentTime, so its cadence is not measurable on this '
+    + 'host. See LIMITATIONS at the top of this file.');
+  process.exit(77);
+}
 
 console.log('Zilog browser boot exercises adopted assets/XM and the adopted section renderers');

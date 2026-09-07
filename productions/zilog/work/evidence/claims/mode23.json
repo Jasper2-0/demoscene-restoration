@@ -1,0 +1,207 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.mode23",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040b44b's shared mode-2/3 body at 0x0040ba99 culls and depth-sorts the mesh, then per surviving face emits an 84-byte three-vertex block — screen XY and planar UV copied verbatim, two environment-map coordinates f32-rounded from (normal + 1.0) * 127.0 — and calls the triangle rasteriser FUN_0040db5c(block, texture); the mode value selects nothing but which normal array those coordinates come from.",
+    "details": "The value is re-read from renderer state +0x1c at 0x0040baa9: 2 loads [mesh+0x10] at 0x0040babd, anything else loads [mesh+0x14] at 0x0040bac2, and nothing else in the body branches on it. [mesh+0x10] is the averaged vertex-normal array FUN_0040b075 allocates at 0x0040b0a0; [mesh+0x14] is the rotated copy FUN_0040ad6a allocates at 0x0040ae38; both are three floats per vertex and only components 0 and 1 are read. On entry the body calls FUN_0040b23b (per-face signed area (x0-x1)(y2-y1)-(x2-x1)(y0-y1) into [mesh+0x4c] through _ftol) and FUN_0040b364, which keeps only faces whose area is strictly negative (JGE skip at 0x0040b3da), keys each survivor with _ftol((z0+z1+z2) * the pinned -100.0 at 0x0041d590) over the TRANSFORMED vertices at [mesh+0x8], and quicksorts keys and ids together through FUN_0040b2bc, ascending, not stably. Those three routines are NOT owned here: zilog.mode4 derives them against the executable's own mode-4 frame and this record lists zilog.mode4 in its dependsOn for them. What is below is this body's independent derivation from the same bytes, kept because two derivations that agree without sharing code is a cross-check; zilog.mode1 in turn reaches them through this record. The loop then walks [mesh+0x28] for [mesh+0x2c] entries, one int32 per iteration, and for each face id indexes [mesh+0x1c] with a stride of 12. Block slot 0 takes face index 0, slot 1 takes face index 2 and slot 2 takes face index 1 — which is what makes FUN_0040db5c's own cross product at 0x0040db9f-0x0040dbb7 identical to the one the culler tested. Each 28-byte slot is [projX, projY, texU, texV, planarU, planarV] with +0x18 left for the outcode FUN_0040d591 writes inside the callee. The addend at 0x0041d1c8 and the multiplier at 0x0041d360 are loaded once per face and stay on the x87 stack, so the add and the multiply run in the register stack at the MEASURED precision control PC = 53-bit double (cw 0x027F at every site in two runs, zilog.fpu.cw) — IEEE-754 binary64, so a JS double with Math.fround at each FSTP dword site is the bit-exact model and not an approximation of a wider format — and the ONLY f32 rounding is the FSTP into the block; the body performs no float-to-int conversion. mesh+0x2c <= 0 draws nothing and the body rejects no individual face. All 18 block stores, the two cdecl arguments and the mode each dispatch site reaches the body with are derived by abstract interpretation, not transcribed. EXCLUDED: the rasteriser FUN_0040db5c (0x0040db5c-0x0040dfa2) and its callees FUN_0040d591, FUN_0040e81e and FUN_0040f66d; the concrete section-07 inputs (k_1.mob's arrays and the 256x256 texture at renderer state +0x14); the arithmetic of the three attribute producers; and the mode-2 aliasing in FUN_0040ab71 (0x0040ac28) and FUN_0040af6b (0x0040afa0), which is section-07 orchestration. No pixel follows from this record."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/mode23-evidence.json",
+      "sha256": "47b016b338c40fc5e36a32df522833be20f79a9e677752282c07b07da1505211",
+      "anchors": [
+        "modeFlag selects mesh+0x10 for mode 2 and mesh+0x14 for mode 3",
+        "block windingFaceIndexPerSlot [0,2,1]",
+        "block slots 3 x 0x1c bytes, 18 derived stores, +0x18 unwritten",
+        "textureCoordinate f32((attr + 0x0041d1c8) * 0x0041d360), no int conversion",
+        "call FUN_0040db5c cdecl (block, texture)",
+        "rejection: mesh+0x2c <= 0 in body, area < 0 upstream, outcode in callee",
+        "prerequisites FUN_0040b23b, FUN_0040b364, FUN_0040b2bc",
+        "attributeSources for mesh+0x10, mesh+0x14, mesh+0x48, mesh+0x44",
+        "callSites section 07 mode 2 control, section 04 mode 0, mode3Dispatched false"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mode23-evidence.mjs",
+        "sha256": "7a2f8819fdf3e6fc41ab8b852e206dc8941eb86cecbf0215ae8dcf4948b6c9d5",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mode23-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "disassembly",
+      "path": "productions/zilog/work/re/disasm.asm",
+      "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+      "anchors": [
+        "FUN_0040b44b @ 0040b44b",
+        "0040ba99",
+        "0040bbc0",
+        "FUN_0040b364 @ 0040b364",
+        "FUN_0040b23b @ 0040b23b"
+      ]
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/render-modes.json",
+      "sha256": "5e82a3856eb332115b6c6ffee93bbc6677f7cf5b45b5ea370634aa43761d8183",
+      "anchors": [
+        "bodies 0x0040ba99 values [2,3]",
+        "callSites 0x004036ec section-07 mode 2",
+        "modesNeverUsed"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-render-modes.mjs",
+        "sha256": "76184d58968bd34bef51f072337c5d142460bbdc7eb69c911df6fb314b27114e",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-render-modes.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/MODE23_OBLIGATION.md",
+      "sha256": "18a5f09393e02d4cc3a980c48d8849cd8e784c8ee55ea3fd3a9173532fe3093b",
+      "anchors": [
+        "A. The dispatcher body's contract",
+        "B. Section 07 renders in mode 2",
+        "STOP"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section01.pipeline",
+    "zilog.mode4",
+    "zilog.fpu.cw"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE23_TEXCOORD_ADDEND",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE23_TEXCOORD_SCALE",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE23_RASTERIZER",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE23_SLOT_WINDING",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode23AttributeArray",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode23VertexBlock",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode23RasterCalls",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode2",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the mode value selects the attribute array and nothing else",
+      "kind": "micro-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the 84-byte block, its field order and its permuted winding",
+      "kind": "micro-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the texture coordinate is (n + 1.0) * 127.0 with one float32 rounding",
+      "kind": "micro-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the 53-bit double chain matches the exact single rounding",
+      "kind": "differential",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the cull keeps strictly negative areas and rejects zero",
+      "kind": "state-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the unstable depth sort fixes the emitted face order",
+      "kind": "state-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: a non-positive visible count emits no call and dereferences nothing",
+      "kind": "unit",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the call is FUN_0040db5c(block, texture), cdecl, one per surviving face",
+      "kind": "unit",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the visible list is read after FUN_0040b364 rebuilds it",
+      "kind": "state-oracle",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the two unproven caller preconditions are refused",
+      "kind": "unit",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode23.test.mjs",
+      "name": "Zilog mode 2/3: the implementation agrees with the extracted body record",
+      "kind": "differential",
+      "sha256": "3aa570ea085567d599c868b237ad19501e9588796c25b4a28ceb83dcfed7df21"
+    }
+  ]
+}

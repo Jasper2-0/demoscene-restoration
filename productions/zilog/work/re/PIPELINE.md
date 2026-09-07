@@ -91,23 +91,35 @@ behavior:
 - tracker row;
 - `effectRow = order * 64 + row`;
 - `syncIndex = order * 100 + row`;
-- continuous module time, converted to row units and rebased at each section.
+- continuous module time, converted to row units and rebased at **nine of the
+  eleven** section loops — not at each one.
 
-The eleven clock calls are exact and appear once per section loop:
+The eleven clock calls are exact and appear once per section loop. The
+`sectionBase` column is the `FSTP double ptr [0x0041f1f8]` that precedes the
+loop; sections 09 and 10 have none and carry section 08's base for ten orders,
+about 46 s of show (`FORMULAS.md` G-08, gate `clock-T-evidence`):
 
-| Section | Orders `[start,end)` | Clock call | Primary assets visible in root CFG |
-|---|---:|---:|---|
-| 01 | 0–5 | `0x40190e` | `3b_2.mob`, `silh_kol.gfx`, Cupertino |
-| 02 | 5–14 | `0x401c0a` | `simulcra.gfx`, `mask5.gfx`, procedural byte texture, Cupertino |
-| 03 | 14–19 | `0x40221a` | `spot.gfx`, `mask2.gfx`, `jp09.gfx`, `b2.mob`, `sph1024.mob`, generated mesh |
-| 04 | 19–23 | `0x40267a` | `env1`, `pipesd`, `pip_h`, `lites2`, `zilog2`, `jp01/02/03/05`, `kph2.mob` |
-| 05 | 23–27 | `0x402be2` | `truesimu.gfx`, `mask7.gfx`, `jp13/14/15/16`, `q1_.mob` |
-| 06 | 27–31 | `0x402f51` | `circles.gfx`, `cone_kol.gfx`, `cones3.mob` |
-| 07 | 31–35 | `0x40346c` | `circles.gfx`, `cityscap.gfx`, `plzm.gfx`, `dummy.gfx`, `k_1.mob` |
-| 08 | 35–41 | `0x4037b1` | `plzm.gfx`, palette tables, Verdana-small, generated mesh |
-| 09 | 41–49 | `0x403a75` | `handdraw.gfx`, `hmask2.gfx`, `stripe.gfx`, `aph1–4`, `hexp_on2`, `cyl`, `cub_tun2` |
-| 10 | 49–51 | `0x403f63` | `stripe.gfx`, `zilog2.gfx`, `cub_tun2.mob` |
-| 11 | 51–60 | `0x4046a9` | `stripe.gfx`, `cityligh.gfx`, `zilog1`, `zilog1_o`, generated mesh, Verdana |
+| Section | Orders `[start,end)` | Clock call | `sectionBase` writer | Primary assets visible in root CFG |
+|---|---:|---:|---:|---|
+| 01 | 0–5 | `0x40190e` | `0x401902` (base `0.0`) | `3b_2.mob`, `silh_kol.gfx`, Cupertino |
+| 02 | 5–14 | `0x401c0a` | `0x401bc4` | `simulcra.gfx`, `mask5.gfx`, procedural byte texture, Cupertino |
+| 03 | 14–19 | `0x40221a` | `0x40214c` | `spot.gfx`, `mask2.gfx`, `jp09.gfx`, `b2.mob`, `sph1024.mob`, generated mesh |
+| 04 | 19–23 | `0x40267a` | `0x402648` | `env1`, `pipesd`, `pip_h`, `lites2`, `zilog2`, `jp01/02/03/05`, `kph2.mob` |
+| 05 | 23–27 | `0x402be2` | `0x402bc5` | `truesimu.gfx`, `mask7.gfx`, `jp13/14/15/16`, `q1_.mob` |
+| 06 | 27–31 | `0x402f51` | `0x402ee9` | `circles.gfx`, `cone_kol.gfx`, `cones3.mob` |
+| 07 | 31–35 | `0x40346c` | `0x403460` | `circles.gfx`, `cityscap.gfx`, `plzm.gfx`, `dummy.gfx`, `k_1.mob` |
+| 08 | 35–41 | `0x4037b1` | `0x4037a2` | `plzm.gfx`, palette tables, Verdana-small, generated mesh |
+| 09 | 41–49 | `0x403a75` | **none** — carries 08 | `handdraw.gfx`, `hmask2.gfx`, `stripe.gfx`, `aph1–4`, `hexp_on2`, `cyl`, `cub_tun2` |
+| 10 | 49–51 | `0x403f63` | **none** — carries 08 | `stripe.gfx`, `zilog2.gfx`, `cub_tun2.mob` |
+| 11 | 51–60 | `0x4046a9` | `0x404694` | `stripe.gfx`, `cityligh.gfx`, `zilog1`, `zilog1_o`, generated mesh, Verdana |
+
+Each writer sits after the outgoing loop's back edge with no `CALL FUN_004010a0`
+between, so the value it stores is the OUTGOING section's last sample: the frame
+that first crosses a boundary is rendered by the outgoing section at the old
+base, and `T` on the incoming section's first frame is one frame of `G`, not
+zero (`FORMULAS.md` G-09). Section 11 also leaves the show when `order <= 2`
+(`CMP EAX,0x2 ; JLE 0x00404a5c` at `0x4046a0`), which is the module-loop wrap
+and is what actually ends playback.
 
 ## Per-frame pass order
 
@@ -178,7 +190,9 @@ remains provisional until an original-output oracle pins the x87/f32 boundaries.
 3. Execute `FUN_0040bec7`, `FUN_0040c2a6`, `FUN_0041479c`, one mode-dispatch
    call, four `FUN_00413fdb` line calls, `FUN_0040c40c`, and `FUN_0040c14f` in
    that order (`0x402401–0x402530`).
-4. On cue 1, composite `jp09.gfx` with `FUN_004106f2`.
+4. On cue 1, composite `jp09.gfx` with `FUN_004106f2` — **B**, `0x402551` under
+   `zilog.overlay`; the composite body `0x4106f2–0x410856` is byte-verified and
+   adopted as `drawNativeOverlay` (FORMULAS.md OV-01–OV-08).
 5. While the animated threshold is below 260, apply `mask2.gfx` through
    `FUN_004110e0`.
 6. Present (`0x402598`).
@@ -188,24 +202,74 @@ loop gate, three normalized renderer-state objects, scalar drivers, direct pass
 order, four axis-aligned line-call shapes, cue/mask branches, and A presentation
 are mechanically checked by `extract-section03-root-evidence.mjs`. The MOB and
 GFX filenames listed above remain a root-CFG inventory until their startup
-loader slots are traced into the normalized objects. The internal geometry,
-raster meanings, dynamic line endpoints, and frame-to-frame mutation in step 3
-remain **U** and block implementation.
+loader slots are traced into the normalized objects.
+
+Step 3 is no longer wholly **U**. Rendering today, each under its own gate: the
+generated mesh through the deformer (`zilog.mesh.deformer`,
+`zilog.section03.mesh`), its projection and render mode 7
+(`zilog.section03.mode7`), mesh B's `sph1024.mob` point cloud in two depth
+halves (`zilog.section03.point-cloud`), and the centre glow with the four axis
+lines through it (`zilog.section03.overlay`). What remains **U** and still
+blocks implementation is mesh A — `b2.mob` and its two face passes
+`FUN_0040c2a6` / `FUN_0040c40c` — and the cue-1 `jp09.gfx` composite, whose
+body IS recovered under `zilog.overlay` but is not wired into this section.
+`section03-renderer.js` states the same split at its `renderSection03Native`
+header, and `section03-fidelity-check.mjs` guards it as a partial section.
 
 ### Section 04 — orders 19–23
 
-1. Sample clock; generate an 8-bit field through `FUN_004116b0`,
-   `FUN_00415f2d`, and `FUN_004120bc`.
+1. Sample clock, then run the field stage: `FUN_004116b0` (`0x4026dc`),
+   `FUN_00415f2d` (`0x4026e9`), `FUN_004120bc` (`0x4026f6`). The first two and
+   the scroll phase the root computes for them at `0x40267f` are **B** under
+   `zilog.s04.field`, implemented as `buildTexturePage` / `sectionPhase` /
+   `buildWarpGrid` in `section04-field.js` (FORMULAS.md S4F-01–S4F-06).
+   **The earlier text here was wrong on three counts and is corrected by
+   measurement**: nothing in this step is 8-bit output, it is not one field, and
+   `FUN_004120bc` is a rasteriser rather than a generator. `FUN_004116b0`
+   composites the 256×256 32-bit texture page at scratch+`0x40000` out of
+   `pipesd.gfx` plus a 16-bit-scrolled lookup into the 8-bit `lites2.gfx`;
+   `FUN_00415f2d` writes the 41×26×3 warp grid from the section-local clock
+   alone; `FUN_004120bc` maps the first through the second onto framebuffer A in
+   25×40 cells of 8×8 pixels. `FUN_004120bc` itself stays **U** — the record
+   pins its geometry, its 24-bit/32-bit fixed-point asymmetry and its three
+   light paths, but not the arithmetic binding its six self-patched immediates
+   to the per-pixel steps — and so do the CONTENTS of the `0x20000` word table
+   `FUN_00404e00` fills at `0x402618` from `textures/pip_h.gfx`, which is the
+   next probe. Until that table has a record the texture page can be reproduced
+   from the dump but not generated from the originals.
 2. Traverse the root's fixed 2D lattice and call `FUN_004152e2` for non-`0xff`
    bytes read from `zilog2.gfx`.
 3. Transform/project `kph2.mob`; dispatch one pass, call `FUN_0040c7f1`, then
    dispatch a second pass.
-4. Composite one of `jp01/02/03/05` when the low cue bits are set.
-5. When cue bit `0x10` is set, call `FUN_004114b4` on a computed rectangle.
+4. Composite one of `jp01/02/03/05` when the low cue bits are set — the
+   composite itself (`FUN_004106f2` at `0x402982`) is **B** under
+   `zilog.overlay`, adopted as `drawNativeOverlay`. The picture LIST here is a
+   root-CFG inventory and does not survive resolution: the table normalises to
+   frame offset `0x170` (`smalpics/jp01.gfx`), the gate is `cue & 0xf` while the
+   index is only `cue & 7`, and the cues present in orders 19–23 make **jp02,
+   jp03, jp05, jp08, jp10 and jp11** the reachable pictures (FORMULAS.md OV-08).
+5. When cue bit `0x10` is set, call `FUN_004114b4` on a computed rectangle —
+   **B** under `zilog.rect`, adopted as `applyNativeRect` (FORMULAS.md
+   RC-01–RC-05). The call is `0x402a1a`, the guard is `TEST AL,0x10` at
+   `0x402997`, and the rectangle is
+   `(trunc(order*10 - a), trunc(100 - b))`–`(trunc(order*10 + 60 + a), trunc(b + 160))`
+   with `a = sin(T + T) * 7` and `b = sin(T * 1.3) * 7`. It is a colour-matrix
+   pass over the image already there, not a fill: argument 6 is a 9,216-byte
+   generated table. What the rectangle lands ON is still **U**, so this adopts
+   the routine, not the section.
 6. From order 21 onward, build 200 row offsets and call `FUN_00411b87`.
 7. Present (`0x402b06` with the row-offset pass, otherwise `0x402b17`).
 
-The x87 bodies of both grid generators and the lattice coordinates are **U**.
+`FUN_00415f2d`'s x87 body is now **B** (`zilog.s04.field`, FORMULAS.md
+S4F-03–S4F-05): 24 named store boundaries, three FDIVR reciprocals and a lobe 3
+that shares neither frequency pair, reproducing all 1,066 nodes of a real
+order-20 frame exactly. The lattice coordinates of step 2 are still **U**.
+
+The section loop overshoots its order window by one frame, MEASURED rather than
+reasoned about: one cue-`0x10` rectangle was logged from this section at order
+23 — Section 05's first order, frame 406 row 1 — because the loop tests the
+order it sampled on the PREVIOUS frame. A dispatcher written as `order < 23`
+drops that frame (`rect-evidence.json` `runtime.boundaryOvershootCalls`).
 
 ### Section 05 — orders 23–27
 
@@ -214,8 +278,13 @@ The x87 bodies of both grid generators and the lattice coordinates are **U**.
    framebuffer pointer, then dispatch mode 5 into the secondary.
 3. Format and draw the controlled root string at `0x41e564`.
 4. Combine the framebuffers using `mask7.gfx` through `FUN_00411312`.
-5. Composite one of `jp13/14/15/16` for low cue bits; optionally apply
-   `FUN_004114b4` for cue bit `0x10`.
+5. Composite one of `jp13/14/15/16` for low cue bits; when cue bit `0x10` is
+   set, apply `FUN_004114b4` — **B** under `zilog.rect`, the same routine and
+   the same `applyNativeRect` as Section 04, called at `0x402e62` under
+   `TEST AL,0x10` at `0x402dfa`, on the wide band
+   `(trunc(20 - a), trunc(20 - b))`–`(trunc(a + 300), trunc(b + 40))`. The
+   composite `FUN_004109ba` at `0x402de5` is a different routine with no
+   record and stays **U**.
 6. After `E > 1696`, animate the blur span from 0 to 90; when its clamped value
    is greater than 3, call vertical filter `A -> B` through `FUN_004119d5`.
 7. Present B after that filter (`0x402e9c`), otherwise A (`0x402ead`).
@@ -264,7 +333,10 @@ limit). Every instruction-level gate covering it is green. The background
 large saturated wedge where the original shows small delicate forms, which is a
 transform or depth error rather than a shading one.
 
-**The cause is a projection singularity.** Tracking ESP mechanically across
+**A projection singularity is the leading CANDIDATE, and it is not settled** —
+the paragraphs below compute it for UNDEFORMED `z`, and the deformer this port
+does not yet call rewrites `z` before the projection sees it. Tracking ESP
+mechanically across
 `0x00402ec0-0x0040305a` — and cross-checking it against the known mode offset of
 `+0x1c` — gives the mesh field layout, identical in both sections:
 
@@ -283,27 +355,57 @@ crosses zero at **z = -420**: a point at `z = -419` yields a 3640-pixel sprite.
 Section 01 never meets this because 6.5 keeps the denominator at 2.93 or above
 over the same range.
 
-**Section 06 transforms the mesh IN PLACE, and section 01 does not.** The mode
-branch in `FUN_0040ab71` at `0x0040ac28` selects only the SOURCE array: modes 0
-and 2 read `[submesh+0x8]` (`0x0040ac36`), every other mode reads
-`[submesh+0x4]` (`0x0040ac2f`). Both write to `[submesh+0x8]`. So mode 0 is
-source == destination.
+**Section 06 transforms the mesh IN PLACE — and that does NOT make its rotations
+accumulate.** The mode branch in `FUN_0040ab71` at `0x0040ac28` selects only the
+SOURCE array: modes 0 and 2 read `[submesh+0x8]` (`0x0040ac38`), every other mode
+reads `[submesh+0x4]` (`0x0040ac31`). Both write to `[submesh+0x8]`
+(`0x0040ac3b`). So mode 0 is source == destination, and section 06 sets the mode
+to **0** at `0x00403049` purely for the transform, then to 9 at `0x0040305a` for
+the dispatch, while section 01 transforms with mode 5 and never zeroes it. That
+much is S3-T01.
 
-Section 06 sets the mode to **0** at `0x00403049` purely for the transform, then
-to 9 at `0x0040305a` for the dispatch. Section 01 transforms with mode 5 and
-never zeroes it. The port's `rotateNative` implements section 01's semantics —
-absolute angles applied to a pristine source every frame — so section 06's
-camera composes rotations where the original accumulates them. That is a
-different orientation on every frame after the first, and it is the most likely
-reason rotated points reach the `z = -420` singularity at all.
+**The accumulation reading that used to stand here is REFUTED**, statically and at
+runtime (`zilog.s06.accumulate`, gate `s06-accumulate-evidence`). One instruction
+earlier, at `0x00403030`, section 06 calls `FUN_0040a6e5` with the same record —
+the compiler defers that call's stack cleanup, so the pointer `0x00402fdd` pushed
+is still at `[ESP]` — and that routine REGENERATES the destination: three
+destination writes (`0x0040a814`, `0x0040a826`, `0x0040a830`), **zero destination
+reads**, three source reads, over `9 * ((count + 8) / 9)` = 909 points. Measured,
+not only derived: two runs identical but for overwriting all 909 points of
+`[submesh+0x8]` with `0x7f7f7f7f` immediately before the deformer (and reading the
+pattern back, so an intervention that did not land is a failure rather than a
+matching pair) produce **byte-identical** transformed arrays. `before(k+1)` IS
+byte-identical to `transformed(k)` — the array persists between frames without the
+output depending on it, which is exactly why the reading was reasonable. A port
+that grew a per-frame accumulating buffer would be inventing behaviour, and would
+have put state inside a `render()` the inspector adapter requires to be pure.
 
-This is the remaining **U**: whether accumulation alone accounts for the
-observed 0.435, and what the accumulated buffer holds on the section's first
-frame. Clamping the projection would be inventing behaviour.
+**The remaining U is `FUN_0040a6e5` itself.** Only the addresses it touches are
+claimed: its per-group `_ftol(src.z - 500.0)` at `0x0040a726-0x0040a72f`, the
+eight clock-driven scalars built from `[0x0041f190]` at `0x0040a734-0x0040a7ef`
+and the per-point reconstruction at `0x0040a7f1-0x0040a830` are unrecovered
+(`clock-T-evidence.json` already flagged it as an unimplemented `T` reader). The
+port does not call it at all — it rotates pristine mob points where the original
+rotates deformed ones. That, not accumulation, is what section 06 is missing.
+And because the deformer rewrites `z`, the `z = -420` argument above — which was
+computed for UNDEFORMED `z` in `[-500, +500]` — has to be redone against deformed
+geometry before it is acted on. Clamping the projection would still be inventing
+behaviour.
 
-Separately **resolved**: `0x00402fd1` writes `100.0 - v*v` to `mesh+0x08`, i.e.
-it modulates **centerY**. It is a vertical camera movement, not a depth term. The
-formula is recovered; the provenance of `v` is not.
+Also **resolved**, and the provenance of `v` with it: `0x00402fd1` writes
+`f32(100.0 - v*v)` to `mesh+0x08`, i.e. it modulates **centerY** — a vertical
+camera movement, not a depth term, and the section's vertical exit rather than
+dead code. `v` is one frame slot with **two** writers: `0`, written once by the
+entry preamble at `0x00402f39` (the frame loop closes at `0x004033b2` back to
+`0x00402f51`, *past* the preamble), and the clamped ramp
+`FUN_00401040(G, 1893, 1908, 0, 30)` at `0x00402f88`, stored to float32, on every
+frame the effect-row gate at `0x00402f56` is open. The `FSUBR` at `0x00402fde` is
+`mem - ST(0)`. **The ramp runs on `G` and the gate on the absolute effect row, and
+the two are not interchangeable**: measured at effect row 1970 the executable
+wrote centerY `94.14989`, so `v` is 2.4187 and `G` lags the effect row by about 76
+rows at the section's end. See FORMULAS S6-01–S6-04. `section06CenterY` implements
+it and is deliberately **not wired**, because applying it over geometry that is
+known wrong would move the fidelity median with nothing to attribute it to.
 
 ### Section 07 — orders 31–35
 
@@ -334,7 +436,14 @@ formula is recovered; the provenance of `v` is not.
 4. In the alternate branch, run the same palette/warp chain used by section 8,
    draw the controlled text at `0x41e5d4`, update/project `hexp_on2.mob`, call
    `FUN_0040bd06`, and dispatch mode 4.
-5. During `effectRow` 2757–2760, composite `aph1–4` selected by tracker row.
+5. During `effectRow` 2757–2760, composite `aph1–4` selected by tracker row —
+   **B**, `0x403ec9` under `zilog.overlay`: the window is on the ABSOLUTE effect
+   row, the index is `(trackerRow - 1) & 3` from frame offset `0x160`, and the
+   call is reached from BOTH branches (`0x403e3c` joins at `0x403e9e`), so it is
+   not conditional on the visual branch. The composite is adopted; the aph1–4
+   run stream it consumes is **U** — those four files are raw 24bpp on disk and
+   the sparse32 stream is built at run time by `FUN_00409e04`, which has no
+   record. Section 09 cannot be rendered from `zilog.overlay` alone.
 6. Present (`0x403ed8`).
 
 The branch condition is byte-confirmed; descriptive names for the two visual
@@ -366,11 +475,24 @@ branches remain deliberately neutral until capture alignment.
 
 Sections 01 and 02 are pixel-adopted against the oracle (99.68% and 99.15% of
 pixels bit-identical, gated by `section01-fidelity` and `section02-fidelity`).
-That is 48.3 s of 208.9 s, 23.1% of the show. Sections 03-11 render nothing.
+That is 48.3 s of 208.9 s, 23.1% of the show.
+
+Section 03 renders **partially** — the generated ring mesh, the deformer, mode 7,
+the `sph1024.mob` point cloud, the centre glow and the cross — measured at median
+**0.8618** identical over 26 lit golden frames and gated by `section03-fidelity`
+at floor **0.85**. That floor guards a partial section: a PASS means *no worse*,
+never *right*. Section 06 renders and is **known wrong**, measured at median
+**0.5015** identical over 34 lit golden frames and gated by `section06-fidelity`
+at floor **0.49** — a floor that guards a broken state against getting worse and
+is explicitly not an adoption. Sections 04, 05 and 07-11 have no renderer.
+
 The complete root schedule is mapped, but the following are still **U** and
 must be resolved before further effect code is promoted:
 
-- the mesh render-mode dispatcher `FUN_0040b44b` (see below);
+- the rasterisers the mesh render-mode dispatcher `FUN_0040b44b` hands its
+  records to — every one of its eight bodies is now marked **B**, and
+  `FUN_0040d5dc`, `FUN_0040d86f`, `FUN_0040dfa4`, `FUN_0040db5c`,
+  `FUN_00414257` and the span fillers behind them are still **U** (see below);
 - unresolved candidates in `x87-audit.md` after subtracting adopted entries
   S2-G1/S2-G2/S2-P, plus mesh deformers and later grid generators;
 - framebuffer routing after section 2 and in the later multi-buffer sections;
@@ -391,23 +513,144 @@ reach eight bodies, so planning in values overstates the work.
 | body | mode values | status |
 |---|---|---|
 | `0x0040b463` | 5 | **B** S1-15 silhouette (section 01) |
-| `0x0040b532` | 6 | **U** |
+| `0x0040b532` | 6 | **B** M6-01–M6-06 silhouette gradient renderer (sections 04, 09, 10, 11); the submode-5 rasteriser `FUN_00414257` stays **U** |
 | `0x0040b67d` | 7 | **B** S3-M07 edge renderer (Section 03) |
-| `0x0040b706` | 8 | **U** |
-| `0x0040b7e9` | 4 | **U** |
+| `0x0040b706` | 8 | **B** M8-01–M8-06 gradient edge renderer (sections 08, 11) |
+| `0x0040b7e9` | 4 | **B** M4-01–M4-06 filled-triangle path (section 11); the three rasterizers `FUN_0040d86f` / `FUN_0040dfa4` / `FUN_0040d5dc` stay **U** |
 | `0x0040b8e8` | 9 | **B** S1-16 point reveal (section 01) |
-| `0x0040ba99` | 2, 3 | **U** |
-| `0x0040bbd9` | 1 | **U** |
+| `0x0040ba99` | 2, 3 | **B** M23-01–M23-06 textured-triangle path (section 07); the rasteriser `FUN_0040db5c` and its callees stay **U** |
+| `0x0040bbd9` | 0, 1 | **B** M1-01–M1-06 environment-parameter triangle path (section 05); the rasteriser `FUN_0040d5dc` and its span filler `FUN_0040eeac` stay **U** |
 
-Five bodies remain, not six modes. Values 2 and 3 share one body, which
-suggests the value carries a flag the body reads separately rather than
-selecting distinct code; recovering that body should yield both.
+Every body is now marked. The guess recorded here about values 2 and 3 — that
+the value carries a flag the body reads separately rather than selecting
+distinct code — turned out to be right, and the flag is narrower than "a flag":
+see M23-01. **The same shape holds for the last body, and the table above had
+its mode column wrong until `zilog.mode1` measured it**: `0x0040bbd9` is reached
+by value **0** as well as value 1, because the chain tests 0 with
+`TEST EAX,EAX` / `JZ` at `0x0040b7bd`/`0x0040b7bf` while
+`extract-render-modes.mjs` walks it by matching `CMP EAX,<imm>` only. The body
+re-reads the mode at `0x0040bbe9` and uses it solely to pick `mesh+0x10`
+(value 0) over `mesh+0x14` (value 1). `render-modes.json`'s `modesNeverUsed`
+happens to agree because it is computed from the call-site inventory rather than
+from the chain, so the two facts are consistent without the table being right;
+that file belongs to another unit and is untouched, and `mode1-evidence.json`
+asserts the edge instead.
 
 Modes 5 and 9 are already byte-confirmed and gated at 99.68% by
 `section01-fidelity`. Mode 7 is independently byte-confirmed by
 `extract-section03-mode7-evidence.mjs`; its finite-domain implementation still
 cannot be adopted into Section 03 until the generated mesh and projected input
 ranges are proven.
+
+Mode 6 is byte-confirmed by `extract-mode6-evidence.mjs` (M6-01–M6-06) and
+implemented as `meshMode6LineArguments` / `drawMeshMode6`, gated by
+`mode6-evidence` and `mode6-state`. **No section draws it yet**, and the two
+reasons are recorded rather than guessed: section 04 sets submode 5, which
+routes to the unrecovered `FUN_00414257`; sections 09 and 10 write only the mode
+word inside their branch-free windows, so which primitive they use is UNKNOWN
+until the `ZILOG_DUMP_MODE6` hook lands. Only section 11 is proven to take the
+recovered branch, and its mesh inputs (`mesh+0x38`, `mesh+0x44`, `mesh+0x48`)
+belong to producers outside the mode-6 claim.
+
+Mode 8 is byte-confirmed by `extract-mode8-evidence.mjs` (M8-01–M8-06) and
+implemented as `meshMode8LineArguments` / `drawMeshMode8`, gated by
+`mode8-evidence` and `mode8-state`. It is mode 7's edge walk with mode 7's
+literal `0xff` replaced by a per-vertex gradient pair read from a fourth mesh
+array (`mesh+0x48`), and it has **no rejection at all** — no `FUN_0040b23b`
+pre-pass and no `mesh+0x4c` read, both derived by counting over the body range.
+The pack is an **unmasked** 32-bit `SHL`/`OR`, and `FUN_00413d11` reads only
+`AX`, so intensities outside `0..255` alias across the two bytes instead of
+saturating; a port that clamps is a different function. **No section draws it
+yet**: mode 8 is a pure function of four mesh arrays whose contents, producers
+and the projection `FUN_0040b148` that fills `mesh+0x44` are all outside the
+claim, and which mesh object reaches either dispatch is not derived — the
+pointers travel through root-frame slots. The reading in the section 11 ledger
+above that its mesh is `FUN_0040cad8(20, 20, 50)` is analysis, not an extractor
+result. The `ZILOG_DUMP_MODE8` hook named in `mode8-evidence.json` `unresolved`
+would settle both that and whether the unmasked pack is ever observable.
+
+Mode 4 is byte-confirmed by `extract-mode4-evidence.mjs` (M4-01–M4-06) and
+implemented as `meshFaceAreas` / `meshCullAndDepthSort` /
+`meshDepthSortAscending` / `meshMode4VertexRecords` / `meshMode4RasterCalls` /
+`drawMeshMode4`, gated by `mode4-evidence` and `mode4-state`. It is the
+FILLED-TRIANGLE path: it culls on a strictly negative signed area, depth-sorts
+with an **unstable** Hoare quicksort against a `-100.0` key, and hands three
+20-byte vertex records — projected xy and planar uv, copied verbatim — to one of
+three rasterizers. **The implementation stops at that call boundary and produces
+no pixels**: `FUN_0040d86f`, `FUN_0040dfa4` and `FUN_0040d5dc` are 200+
+instruction x87 routines with no evidence record, and neither what `state+0x14`
+points at nor which meshes have a non-NULL `mesh+0x48` is proven. This unit is
+also where the decompiler was caught being wrong about a value the port would
+have depended on: Ghidra reads section 11 as leaving 0 in the submode slot,
+which selects `FUN_0040d5dc`, while the executable calls `FUN_0040dfa4` with a
+third argument of 320 on all 99 elements of the dumped frame. Nothing in a pixel
+gate could have distinguished the two before either rasterizer existed. The next
+probe on this path is a dedicated obligation for `FUN_0040dfa4`
+(`0x0040dfa4–0x0040e250`), the only rasterizer section 11 actually reaches.
+
+Modes 2 and 3 are byte-confirmed by `extract-mode23-evidence.mjs` (M23-01–M23-06)
+and implemented as `meshMode23AttributeArray` / `meshMode23VertexBlock` /
+`meshMode23RasterCalls` / `drawMeshMode2`, gated by `mode23-evidence` and
+`mode23-state`. **The two values share one body because the value is a source
+selector, not a renderer selector**: the body re-reads `state+0x1c` at
+`0x0040baa9` and picks `mesh+0x10` (averaged normals) or `mesh+0x14` (the
+rotated copy) as the array the two environment-map coordinates
+`f32((n + 1.0) * 127.0)` come from, and nothing else in the body branches on it.
+It is the TEXTURED-TRIANGLE path: mode 4's cull and depth sort — the same
+`FUN_0040b23b` and `FUN_0040b364` machine code, so those functions are reused
+rather than reimplemented — then three 28-byte slots of screen xy, environment
+uv and planar uv in the `(0,2,1)` winding, handed to `FUN_0040db5c` with the
+renderer state's texture. **The implementation stops at that call boundary and
+produces no pixels**, and section 07 therefore still draws nothing: the
+rasteriser `FUN_0040db5c` (`0x0040db5c–0x0040dfa2`) with `FUN_0040d591`,
+`FUN_0040e81e` and `FUN_0040f66d` has no evidence record, and neither `k_1.mob`'s
+arrays nor the 256×256 texture the section builds at `0x004033b8–0x004033de` is
+extracted. Two further facts belong to the section-07 root and are deliberately
+NOT in this unit: mode 2 makes `FUN_0040ab71` (`0x0040ac28`) read
+`[submesh+0x8]` as the transform SOURCE, so the transform accumulates frame to
+frame — which is what section 06's 0.435 was traced to — and makes
+`FUN_0040af6b` (`0x0040afa0`) build face normals from `[mesh+0x8]` rather than
+`[mesh+0x4]`. **Mode 3 is unexecuted code**: no dispatch site in the image
+writes 3 into `state+0x1c` (`mode23-evidence.json` derives section 04's
+unpinned `0x0040292d` as mode 0), so the `mesh+0x14` selection is proven from
+the branch and nothing else about mode 3 is invented. The next probe on this
+path is a dedicated obligation for `FUN_0040db5c`, then `dump-mode23.sh`.
+
+Modes 1 and 0 are byte-confirmed by `extract-mode1-evidence.mjs` (M1-01–M1-06)
+and implemented as `meshMode1NormalArray` / `meshMode1VertexRecords` /
+`meshMode1RasterCalls` / `drawMeshMode1`, gated by `mode1-evidence` and
+`mode1-state`. It is the third record-building path out of the same dispatcher
+and the same source-selector shape: the body re-reads `descriptor+0x1c` at
+`0x0040bbe9` and picks `mesh+0x10` (mode 0) or `mesh+0x14` (mode 1) as the
+normal array the pair `f32((n + 1.0) * 127.0)` comes from, and nothing else
+branches on it. Mode 4's cull and depth sort run first — the same
+`FUN_0040b23b` and `FUN_0040b364` machine code, reused rather than
+reimplemented, and **before** the count test — then three **20-byte** records of
+screen xy and that pair, in the reversed `(i0, i2, i1)` fill order, go to
+`FUN_0040d5dc` with `descriptor+0x14` forwarded verbatim. **The implementation
+stops at that call boundary and produces no pixels**, so section 05 still draws
+nothing: `FUN_0040d5dc` (`0x0040d5dc–0x0040d86e`) and its span filler
+`FUN_0040eeac` have no evidence record, `FUN_0040d591`'s clip rectangle is
+unrecovered, and the dumped screen coordinates span 23.6 to 466.3 against a
+320×200 viewport — so a large fraction of these triangles cross the edge and
+what happens to them is the callee's, not this body's. Three further findings
+are recorded rather than smoothed over: the mode column above was wrong (see the
+table note); `CALL 0x0040bcde` targets `0x0040dfa3`, a **lone `0xc3` RET** one
+byte before `FUN_0040dfa4`, so **submode 1 draws nothing** and routing it to
+`FUN_0040dfa4` would add a rasteriser the executable never runs; and
+`dump-mode1.sh` is the code-patching probe `mode23-evidence.json` asked for —
+it patches a `CALL rel32` only after verifying the existing displacement already
+resolves to the named target, so a shifted address is a missing MARK file rather
+than a silently redirected call, and other dispatch units can reuse it. The next
+probe on this path is a dedicated obligation for `FUN_0040d5dc` and
+`FUN_0040eeac`, for which `mode1-records.f32` already supplies 1,802 real input
+tuples; then repeating the capture across orders 23–27 to promote
+`[descriptor+0x20] == 0` from one measured frame to the whole section.
+
+Note also that the ledger line for section 09 above says "dispatch mode 4"; the
+store at `0x00403bca` sets the mode word to **6** immediately before the call at
+`0x00403c04`. The byte and the line disagree, and the byte is recorded here as
+the finding — resolving the section-09 pass list belongs to that section's unit.
 
 ## The line primitive (`FUN_00413d11` / `FUN_00413fdb`)
 

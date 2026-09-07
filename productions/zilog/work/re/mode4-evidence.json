@@ -1,0 +1,688 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "mode": 4,
+    "range": [
+      "0x0040b7e9",
+      "0x0040b8da"
+    ],
+    "exit": "0x0040bd01",
+    "sliceSha256": "54889dab1461c8bdd26b6225ac9741be97e36f1c559da3b825911fc6c5f513bb"
+  },
+  "primitive": "filled triangle",
+  "stateLayout": {
+    "meshPointer": "state+0x00",
+    "rasterArgument2": "state+0x14",
+    "mode": "state+0x1c",
+    "submode": "state+0x20"
+  },
+  "meshLayout": {
+    "vertexCount": "mesh+0x00",
+    "transformedXYZ": "mesh+0x08 (stride 12, f32 x,y,z)",
+    "faceCount": "mesh+0x18",
+    "faceIndices": "mesh+0x1c (stride 12, three uint32)",
+    "depthKeys": "mesh+0x24 (int32, faceCount capacity)",
+    "visibleFaces": "mesh+0x28 (uint32, faceCount capacity)",
+    "visibleCount": "mesh+0x2c",
+    "projectedXY": "mesh+0x44 (stride 8, f32 x,y)",
+    "textureUV": "mesh+0x48 (stride 8, f32 u,v — the planar UV array; mode 4 reads BOTH floats of the slot, unlike mode 8, which reads only the first)",
+    "faceAreas": "mesh+0x4c (int32, faceCount)"
+  },
+  "elementSelection": {
+    "step1": {
+      "callee": "0x0040b23b",
+      "over": "mesh+0x18 faces in stored order",
+      "formula": "area[i] = trunc32((c.y - b.y) * (a.x - b.x) - (c.x - b.x) * (a.y - b.y))",
+      "operands": "a = face[0], b = face[1], c = face[2]; all four differences and both products stay on the x87 stack, and the process control word is 0x027f — PC = 53-bit double, MEASURED by zilog.fpu.cw — so they round to binary64 rather than to a 64-bit significand and rather than to f32; only the final result passes through _ftol, which truncates toward zero",
+      "sites": [
+        {
+          "site": "0x0040b245",
+          "instruction": "MOV EDI,dword ptr [EAX + 0x44]",
+          "why": "areas are computed from PROJECTED xy"
+        },
+        {
+          "site": "0x0040b248",
+          "instruction": "MOV ECX,dword ptr [EAX + 0x1c]",
+          "why": "face index triples"
+        },
+        {
+          "site": "0x0040b24b",
+          "instruction": "MOV EBX,dword ptr [EAX + 0x4c]",
+          "why": "the int32 area array"
+        },
+        {
+          "site": "0x0040b24e",
+          "instruction": "MOV EAX,dword ptr [EAX + 0x18]",
+          "why": "over EVERY face, not the visible ones"
+        },
+        {
+          "site": "0x0040b256",
+          "instruction": "LEA ESI,[ECX + 0x8]",
+          "why": "the cursor starts at face[2]"
+        },
+        {
+          "site": "0x0040b287",
+          "instruction": "FSUB ST0,ST2",
+          "why": "c.y - b.y"
+        },
+        {
+          "site": "0x0040b28b",
+          "instruction": "FSUB ST0,ST4",
+          "why": "a.x - b.x"
+        },
+        {
+          "site": "0x0040b28d",
+          "instruction": "FMULP",
+          "why": "(c.y-b.y) * (a.x-b.x)"
+        },
+        {
+          "site": "0x0040b291",
+          "instruction": "FSUB ST0,ST4",
+          "why": "c.x - b.x"
+        },
+        {
+          "site": "0x0040b295",
+          "instruction": "FSUB ST0,ST4",
+          "why": "a.y - b.y"
+        },
+        {
+          "site": "0x0040b297",
+          "instruction": "FMULP",
+          "why": "(c.x-b.x) * (a.y-b.y)"
+        },
+        {
+          "site": "0x0040b299",
+          "instruction": "FSUBP",
+          "why": "REVERSED-SENSITIVE: ST1 - ST0, the first product minus the second"
+        },
+        {
+          "site": "0x0040b29b",
+          "instruction": "CALL 0x00407036",
+          "why": "truncate toward zero through _ftol"
+        },
+        {
+          "site": "0x0040b2a6",
+          "instruction": "MOV dword ptr [EBX],EAX",
+          "why": "store the int32 area"
+        },
+        {
+          "site": "0x0040b2a8",
+          "instruction": "ADD ESI,0xc",
+          "why": "advance one three-index face"
+        }
+      ]
+    },
+    "step2": {
+      "callee": "0x0040b364",
+      "rejection": "area[i] >= 0 is REJECTED; a face is kept iff area[i] < 0",
+      "key": "key[k] = trunc32((z[face[0]] + z[face[2]] + z[face[1]]) * scale), summed in that order from mesh+0x08 stride 12 offset +8, on the x87 stack at PC = 53-bit double (control word 0x027f, MEASURED by zilog.fpu.cw), so the running sum is binary64",
+      "keyScale": -100,
+      "keyScaleAddress": "0x0041d590",
+      "keyScaleType": "double in .rdata",
+      "publishes": "visibleFaces[k] = i (the mesh face index) and visibleCount = k",
+      "sites": [
+        {
+          "site": "0x0040b370",
+          "instruction": "CMP dword ptr [ESI + 0x24],0x0",
+          "why": "the key array is allocated on first use"
+        },
+        {
+          "site": "0x0040b386",
+          "instruction": "CMP dword ptr [ESI + 0x28],0x0",
+          "why": "the index array is allocated on first use"
+        },
+        {
+          "site": "0x0040b379",
+          "instruction": "SHL EAX,0x2",
+          "why": "faceCount * 4 bytes"
+        },
+        {
+          "site": "0x0040b3ad",
+          "instruction": "MOV EBX,dword ptr [ESI + 0x8]",
+          "why": "depth keys come from TRANSFORMED xyz, stride 12"
+        },
+        {
+          "site": "0x0040b3c9",
+          "instruction": "ADD EDI,0x4",
+          "why": "the face cursor starts at face[1]"
+        },
+        {
+          "site": "0x0040b3d7",
+          "instruction": "CMP dword ptr [ECX],0x0",
+          "why": "test this face's signed area"
+        },
+        {
+          "site": "0x0040b3da",
+          "instruction": "JGE 0x0040b41e",
+          "why": "REJECTION: a face is kept only when its area is strictly negative"
+        },
+        {
+          "site": "0x0040b3e5",
+          "instruction": "FLD float ptr [EBX + ECX*0x4 + 0x8]",
+          "why": "z of face[0]"
+        },
+        {
+          "site": "0x0040b3ec",
+          "instruction": "FADD float ptr [EBX + EAX*0x4 + 0x8]",
+          "why": "plus z of face[2]"
+        },
+        {
+          "site": "0x0040b3f5",
+          "instruction": "FADD float ptr [EBX + EAX*0x4 + 0x8]",
+          "why": "plus z of face[1]"
+        },
+        {
+          "site": "0x0040b3f9",
+          "instruction": "FMUL double ptr [0x0041d590]",
+          "why": "times the depth-key scale"
+        },
+        {
+          "site": "0x0040b3ff",
+          "instruction": "CALL 0x00407036",
+          "why": "truncate the key through _ftol"
+        },
+        {
+          "site": "0x0040b433",
+          "instruction": "MOV dword ptr [ESI + 0x2c],ECX",
+          "why": "publish the visible count"
+        },
+        {
+          "site": "0x0040b43e",
+          "instruction": "CALL 0x0040b2bc",
+          "why": "sort the visible list by key"
+        }
+      ]
+    },
+    "step3": {
+      "callee": "0x0040b2bc",
+      "arguments": "(keys, visibleFaces, 0, visibleCount - 1)",
+      "algorithm": "in-place Hoare-partition quicksort on keys ASCENDING, carrying visibleFaces as a parallel array. Pivot is the VALUE at (lo+hi)>>1 taken once per partition; scans are strict (key[i] < pivot, pivot < key[j]); the low half recurses and the high half tail-iterates. It is NOT stable, so a port that substitutes any other sort produces a different draw order for equal keys and therefore different overdraw.",
+      "emptyCase": "visibleCount == 0 calls it with (0, -1), which returns immediately",
+      "sites": [
+        {
+          "site": "0x0040b2d2",
+          "instruction": "SAR EAX,0x1",
+          "why": "pivot index is (lo+hi) >> 1, arithmetic"
+        },
+        {
+          "site": "0x0040b2d6",
+          "instruction": "MOV EAX,dword ptr [ESI + EAX*0x4]",
+          "why": "the pivot is a key VALUE, taken once"
+        },
+        {
+          "site": "0x0040b2e3",
+          "instruction": "CMP dword ptr [ESI + EDI*0x4],EAX",
+          "why": "advance i while key[i] < pivot"
+        },
+        {
+          "site": "0x0040b2f9",
+          "instruction": "CMP EAX,dword ptr [ECX]",
+          "why": "retreat j while pivot < key[j]"
+        },
+        {
+          "site": "0x0040b303",
+          "instruction": "CMP EDI,EDX",
+          "why": "stop partitioning once i > j"
+        },
+        {
+          "site": "0x0040b313",
+          "instruction": "MOV dword ptr [EDI],EBX",
+          "why": "swap the keys"
+        },
+        {
+          "site": "0x0040b32f",
+          "instruction": "MOV dword ptr [EAX],EBX",
+          "why": "swap the parallel face indices"
+        },
+        {
+          "site": "0x0040b348",
+          "instruction": "CALL 0x0040b2bc",
+          "why": "recurse on the low half"
+        },
+        {
+          "site": "0x0040b35a",
+          "instruction": "JMP 0x0040b2c9",
+          "why": "tail-iterate on the high half"
+        }
+      ]
+    }
+  },
+  "elementLoop": {
+    "countFrom": "mesh+0x2c",
+    "emptyWhen": "visibleCount <= 0",
+    "cursor": "mesh+0x28, advancing 4 bytes per element",
+    "perElement": "faceRecord = mesh+0x1c + visibleFaces[n] * 12",
+    "iterations": "exactly visibleCount when visibleCount > 0"
+  },
+  "vertexRecord": {
+    "strideBytes": 20,
+    "countPerElement": 3,
+    "frameBase": "EBP-0x58",
+    "members": [
+      "+0x00 f32 projected x",
+      "+0x04 f32 projected y",
+      "+0x08 f32 texture u",
+      "+0x0c f32 texture v",
+      "+0x10 int32 clip outcode — WRITTEN BY THE CALLEE, never by the dispatcher"
+    ],
+    "windingIsSwapped": "face[0] , face[2] , face[1]",
+    "layout": [
+      {
+        "record": 0,
+        "offsetInRecord": "0x0",
+        "frameSlot": "EBP-0x58",
+        "site": "0x0040b839",
+        "source": "projected[face[0]].x",
+        "face": "face[0]",
+        "array": "projected",
+        "component": 0
+      },
+      {
+        "record": 0,
+        "offsetInRecord": "0x4",
+        "frameSlot": "EBP-0x54",
+        "site": "0x0040b842",
+        "source": "projected[face[0]].y",
+        "face": "face[0]",
+        "array": "projected",
+        "component": 1
+      },
+      {
+        "record": 0,
+        "offsetInRecord": "0x8",
+        "frameSlot": "EBP-0x50",
+        "site": "0x0040b847",
+        "source": "uv[face[0]].u",
+        "face": "face[0]",
+        "array": "uv",
+        "component": 0
+      },
+      {
+        "record": 0,
+        "offsetInRecord": "0xc",
+        "frameSlot": "EBP-0x4c",
+        "site": "0x0040b84d",
+        "source": "uv[face[0]].v",
+        "face": "face[0]",
+        "array": "uv",
+        "component": 1
+      },
+      {
+        "record": 1,
+        "offsetInRecord": "0x0",
+        "frameSlot": "EBP-0x44",
+        "site": "0x0040b879",
+        "source": "projected[face[2]].x",
+        "face": "face[2]",
+        "array": "projected",
+        "component": 0
+      },
+      {
+        "record": 1,
+        "offsetInRecord": "0x4",
+        "frameSlot": "EBP-0x40",
+        "site": "0x0040b886",
+        "source": "projected[face[2]].y",
+        "face": "face[2]",
+        "array": "projected",
+        "component": 1
+      },
+      {
+        "record": 1,
+        "offsetInRecord": "0x8",
+        "frameSlot": "EBP-0x3c",
+        "site": "0x0040b88b",
+        "source": "uv[face[2]].u",
+        "face": "face[2]",
+        "array": "uv",
+        "component": 0
+      },
+      {
+        "record": 1,
+        "offsetInRecord": "0xc",
+        "frameSlot": "EBP-0x38",
+        "site": "0x0040b891",
+        "source": "uv[face[2]].v",
+        "face": "face[2]",
+        "array": "uv",
+        "component": 1
+      },
+      {
+        "record": 2,
+        "offsetInRecord": "0x0",
+        "frameSlot": "EBP-0x30",
+        "site": "0x0040b859",
+        "source": "projected[face[1]].x",
+        "face": "face[1]",
+        "array": "projected",
+        "component": 0
+      },
+      {
+        "record": 2,
+        "offsetInRecord": "0x4",
+        "frameSlot": "EBP-0x2c",
+        "site": "0x0040b862",
+        "source": "projected[face[1]].y",
+        "face": "face[1]",
+        "array": "projected",
+        "component": 1
+      },
+      {
+        "record": 2,
+        "offsetInRecord": "0x8",
+        "frameSlot": "EBP-0x28",
+        "site": "0x0040b867",
+        "source": "uv[face[1]].u",
+        "face": "face[1]",
+        "array": "uv",
+        "component": 0
+      },
+      {
+        "record": 2,
+        "offsetInRecord": "0xc",
+        "frameSlot": "EBP-0x24",
+        "site": "0x0040b86d",
+        "source": "uv[face[1]].v",
+        "face": "face[1]",
+        "array": "uv",
+        "component": 1
+      }
+    ],
+    "outcodeSites": [
+      {
+        "site": "0x0040d5e9",
+        "instruction": "LEA EBX,[EDI + 0x14]",
+        "why": "record stride is 0x14"
+      },
+      {
+        "site": "0x0040d5ec",
+        "instruction": "LEA ESI,[EDI + 0x28]",
+        "why": "three records"
+      },
+      {
+        "site": "0x0040d5f5",
+        "instruction": "MOV dword ptr [EDI + 0x10],EAX",
+        "why": "record 0 +0x10 is an OUTPUT: the clip outcode"
+      },
+      {
+        "site": "0x0040d5fe",
+        "instruction": "MOV dword ptr [EBX + 0x10],EAX",
+        "why": "record 1 +0x10"
+      },
+      {
+        "site": "0x0040d606",
+        "instruction": "MOV dword ptr [ESI + 0x10],EAX",
+        "why": "record 2 +0x10"
+      }
+    ]
+  },
+  "submodeDispatch": {
+    "readAt": "0x0040b806",
+    "heldIn": "EBP-0x14 for the whole loop",
+    "cases": [
+      {
+        "submode": 2,
+        "callee": "0x0040d86f",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14"
+        ]
+      },
+      {
+        "submode": 4,
+        "callee": "0x0040dfa4",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14",
+          320
+        ]
+      },
+      {
+        "submode": "default",
+        "callee": "0x0040d5dc",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14"
+        ]
+      }
+    ],
+    "derivedCalls": [
+      {
+        "site": "0x0040b89d",
+        "callee": "0x0040d86f",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14"
+        ]
+      },
+      {
+        "site": "0x0040b8b6",
+        "callee": "0x0040dfa4",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14",
+          320
+        ]
+      },
+      {
+        "site": "0x0040b8c7",
+        "callee": "0x0040d5dc",
+        "cdeclArguments": [
+          "vertexRecords",
+          "state+0x14"
+        ]
+      }
+    ]
+  },
+  "dispatch": [
+    {
+      "site": "0x0040b7e0",
+      "instruction": "CMP EAX,0x4",
+      "why": "mode 4 is selected by state+0x1c"
+    },
+    {
+      "site": "0x0040b7e3",
+      "instruction": "JNZ 0x0040b8df",
+      "why": "anything else falls through to the mode-9 test"
+    },
+    {
+      "site": "0x0040b7eb",
+      "instruction": "CALL 0x0040b23b",
+      "why": "per-face signed area into [mesh+0x4c]"
+    },
+    {
+      "site": "0x0040b7f2",
+      "instruction": "CALL 0x0040b364",
+      "why": "reject, key and sort into [mesh+0x28]/[mesh+0x2c]"
+    },
+    {
+      "site": "0x0040b800",
+      "instruction": "MOV EDI,dword ptr [EAX + 0x44]",
+      "why": "the projected xy array base"
+    },
+    {
+      "site": "0x0040b803",
+      "instruction": "MOV EBX,dword ptr [EAX + 0x48]",
+      "why": "the second per-vertex array base — the texture coordinates, NOT a second read of xy"
+    },
+    {
+      "site": "0x0040b806",
+      "instruction": "MOV EDX,dword ptr [ESI + 0x20]",
+      "why": "the submode is read ONCE, before the loop"
+    },
+    {
+      "site": "0x0040b816",
+      "instruction": "MOV EAX,dword ptr [EAX + 0x2c]",
+      "why": "the loop runs over the VISIBLE face count, not the mesh face count"
+    },
+    {
+      "site": "0x0040b819",
+      "instruction": "TEST EAX,EAX",
+      "why": "test the visible count"
+    },
+    {
+      "site": "0x0040b81b",
+      "instruction": "JLE 0x0040bd01",
+      "why": "a non-positive visible count draws nothing"
+    },
+    {
+      "site": "0x0040b882",
+      "instruction": "CMP dword ptr [EBP + -0x14],0x2",
+      "why": "submode 2 selects FUN_0040d86f"
+    },
+    {
+      "site": "0x0040b8a4",
+      "instruction": "CMP dword ptr [EBP + -0x14],0x4",
+      "why": "submode 4 selects FUN_0040dfa4"
+    },
+    {
+      "site": "0x0040b8aa",
+      "instruction": "PUSH 0x140",
+      "why": "FUN_0040dfa4 takes a third argument, pushed first"
+    },
+    {
+      "site": "0x0040b8bb",
+      "instruction": "ADD ESP,0xc",
+      "why": "three cdecl arguments released"
+    },
+    {
+      "site": "0x0040b8cc",
+      "instruction": "POP ECX",
+      "why": "two cdecl arguments released, first"
+    },
+    {
+      "site": "0x0040b8cd",
+      "instruction": "POP ECX",
+      "why": "two cdecl arguments released, second"
+    },
+    {
+      "site": "0x0040b8ce",
+      "instruction": "ADD ESI,0x4",
+      "why": "advance one uint32 visible-face index"
+    },
+    {
+      "site": "0x0040b8d1",
+      "instruction": "DEC dword ptr [EBP + -0x10]",
+      "why": "one iteration per visible face"
+    },
+    {
+      "site": "0x0040b8d4",
+      "instruction": "JNZ 0x0040b826",
+      "why": "the element loop"
+    },
+    {
+      "site": "0x0040b8da",
+      "instruction": "JMP 0x0040bd01",
+      "why": "the shared epilogue"
+    }
+  ],
+  "callSite": {
+    "section": "section-11",
+    "site": "0x00404760",
+    "stateBlock": "ESP+0xbc at 0x00404735",
+    "modeWrittenAt": "0x00404748",
+    "submodeWrittenInSection11": false,
+    "sites": [
+      {
+        "site": "0x00404735",
+        "instruction": "LEA EAX,[ESP + 0xbc]",
+        "why": "section 11 renderer state block"
+      },
+      {
+        "site": "0x00404747",
+        "instruction": "PUSH EAX",
+        "why": "one push between the two LEAs"
+      },
+      {
+        "site": "0x00404748",
+        "instruction": "MOV dword ptr [ESP + 0xdc],0x4",
+        "why": "state+0x1c := 4"
+      },
+      {
+        "site": "0x00404758",
+        "instruction": "LEA ECX,[ESP + 0xc0]",
+        "why": "the same block, one push deeper"
+      },
+      {
+        "site": "0x00404760",
+        "instruction": "CALL 0x0040b44b",
+        "why": "the image's only mode-4 dispatch"
+      }
+    ]
+  },
+  "uvArray": {
+    "filledBy": "FUN_0040c615(mesh, w, h)",
+    "absentAfter": "FUN_0040d3ec — a mesh straight off a .mob load has mesh+0x48 == 0",
+    "sites": [
+      {
+        "site": "0x0040d448",
+        "instruction": "MOV dword ptr [EBX + 0x48],ESI",
+        "why": "FUN_0040d3ec ZEROES mesh+0x48 and never allocates it: a raw .mob has no uv array"
+      },
+      {
+        "site": "0x0040c61f",
+        "instruction": "CMP dword ptr [ESI + 0x48],0x0",
+        "why": "FUN_0040c615 allocates it on first use"
+      },
+      {
+        "site": "0x0040c627",
+        "instruction": "SHL EAX,0x3",
+        "why": "vertexCount * 8 bytes, two floats per vertex"
+      },
+      {
+        "site": "0x0040c631",
+        "instruction": "MOV dword ptr [ESI + 0x48],EAX",
+        "why": "and publishes it to mesh+0x48"
+      }
+    ]
+  },
+  "runtime": {
+    "dump": "productions/zilog/work/re/runtime/mode4/",
+    "producer": "productions/zilog/work/oracle/dump-mode4.sh",
+    "frame": "the first mode-4 dispatch of the run, at the image's only mode-4 call site",
+    "vertexCount": 245,
+    "faceCount": 210,
+    "visibleCount": 99,
+    "rasterCallCount": 99,
+    "calleeThatFired": "0x0040dfa4",
+    "thirdArgument": 320,
+    "secondArgumentConstantAcrossElements": true,
+    "submodeImpliedByCallee": 4,
+    "rejectionReMeasured": "99 of 210 faces have a negative area, and that set is exactly the visible list FUN_0040b364 published",
+    "orderReMeasured": "the published visible list is in ascending depth-key order",
+    "argumentsReMeasured": "all 1188 argument dwords of all 99 calls match the derived (face[0],face[2],face[1]) construction bit-exactly",
+    "contradictsDecompiler": "Ghidra reads section 11 as leaving 0 in the submode slot, which would select FUN_0040d5dc. The executable selects FUN_0040dfa4. The decompiler is wrong here, which is exactly the class of fact AGENTS.md forbids taking from it."
+  },
+  "note": "Mode 4 is the FILLED-TRIANGLE path of FUN_0040b44b. It draws no points and no sprites: it culls, depth-sorts and then hands three-vertex records to one of three rasterizers chosen by the submode at state+0x20. The record carries a texture coordinate per vertex from mesh+0x48 — the array FUN_0040c615(mesh,w,h) allocates and fills — so this is a texture-mapped path, and the mesh must have been through that pass or mesh+0x48 is still the NULL a .mob load leaves (FUN_0040d3ec zeroes it at 0x0040d448 and never allocates it). The same cull-sort-block-rasterize shape, including the [0,2,1] winding, was derived independently for the mode-2/3 body by extract-mode23-evidence.mjs; the two derivations agree without sharing code.",
+  "unresolved": [
+    {
+      "what": "WHERE the submode slot is set to 4. The runtime says section 11 dispatches mode 4 with the submode that selects FUN_0040dfa4, but no write to that slot has been located: the section-11 setup does not touch it, and Ghidra maps the last preceding write to 0 at 0x004039d2, which the executable contradicts. Either that mapping is wrong or a write is unaccounted for. Nothing in this record depends on the answer — the callee is measured, not inferred from a located store — but an implementer who wants to drive the submode from a port of the root schedule rather than pin it needs it.",
+      "nextProbe": "an ESP-tracking abstract interpretation of FUN_00401170 that normalises every [ESP+d] to a frame offset and lists every write to the renderer-state block located at ESP+0xbc at 0x00404735."
+    },
+    {
+      "what": "the three rasterizers FUN_0040d86f, FUN_0040dfa4 and FUN_0040d5dc. Only their call arguments are proven here, not what they draw.",
+      "nextProbe": "a per-rasterizer extractor modelled on this one, starting with FUN_0040d5dc, whose fast path begins at 0x0040d693 and whose clipped path at 0x0040d75d."
+    },
+    {
+      "what": "the contents of the raster argument at state+0x14. The dump proves it is one pointer for the whole frame; it does not say what it points at. The observed planar-UV range (u in [0,320], v in [0,200]) and the 0x140 third argument are consistent with a 320-wide image, but consistency is not proof.",
+      "nextProbe": "extend dump-mode4.sh to copy N bytes from the state+0x14 pointer, or extract the section-11 renderer-state initialisation the way extract-section03-root-evidence.mjs does for section 03."
+    },
+    {
+      "what": "the arguments FUN_0040c615 was called with for this mesh. Ghidra reads them as (0x100,0x100), but the dumped uv array spans [0,320] x [0,200], so either the reading is wrong or a different producer filled mesh+0x48.",
+      "nextProbe": "hook operator new at return VA 0x0040c630 in the same stub and record the (w,h) the caller passed."
+    },
+    {
+      "what": "whether mesh+0x08 z grows with distance, which decides whether the negative key scale sorts far-to-near or near-to-far.",
+      "nextProbe": "read the transform FUN_0040ab71/FUN_0040ad6a, or extend the probe to copy mesh+0x08 alongside the arrays it already dumps."
+    }
+  ]
+}

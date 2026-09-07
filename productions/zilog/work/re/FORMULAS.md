@@ -31,9 +31,12 @@ Notation:
 | G-02 | `G = seconds * 18.551218804410908` | `FUN_004010a0`, `0x41e000` | byte-confirmed |
 | G-03 | `E = order * 64 + row` | `FUN_004010a0` | byte-confirmed |
 | G-04 | `syncIndex = order * 100 + row` | `FUN_004010a0` | byte-confirmed |
-| G-05 | `T = G - sectionBase`; `sectionBase` is reset before every loop | root stores to `0x41f1f8` | byte-confirmed |
-| G-06 | `clampMap` as defined above | `FUN_00401040` | byte-confirmed |
+| G-05 | `T = x87(G) - sectionBase`, stored as a **double** to `0x41f190`. `FSUB double ptr [0x0041f1f8]` at `0x40112e` — the memory operand is the SUBTRAHEND, not FSUBR. `G` is the 53-bit double the non-popping `FST` at `0x40110f` left in ST(0) — PC = 53-bit at CW `0x027f` (`zilog.fpu.cw`), so nothing on this chain is extended and the `FST` to a `double` is lossless (`FMUL ST1` at `0x401124`); nothing here is rounded to f32. **`sectionBase` is NOT reset before every loop** — see G-08. | `FUN_004010a0`, `0x4010e7–0x40114b`; `clock-T-evidence.json` `clocks.T` | byte-confirmed |
+| G-06 | `clampMap(t,t0,t1,v0,v1) = v0` for `t < t0`, `v1` for `t > t1`, else `x87((f32(t) - t0) * (v1 - v0) / (t1 - t0)) + v0`. All five parameters are loaded `float ptr`, and every one of the fifteen call sites pushes its argument through `FSTP float ptr [ESP]`, so **`f32` is the argument boundary**; the divide is `FDIVP` at `0x401082`, `ST(1)/ST(0)`; the quotient is a **53-bit double** (CW `0x027f`, PC = 53-bit — `zilog.fpu.cw`; it is NOT extended) and is rounded by the caller's own store. **The result boundary belongs to the caller**: `FUN_00401040` contains no store instruction at all, and all fifteen sites store through a `float ptr` — ten pop (`FSTP float`, so the consumer sees an f32) and five do not (`FST float`), keeping the unrounded double for an `FCOMP` or an MSVCRT `_ftol`. A `Math.fround` inside the shared helper is therefore wrong at those five. | `FUN_00401040`, `0x401040–0x401096`; `clock-T-evidence.json` `roles.gRole.rampShape`, `roles.gRole.resultBoundary` | byte-confirmed |
 | G-07 | The 256×256 byte table at `0x41f1ac` is `mulInv[a,b] = floor((255-a)*(255-b)/256)` | `FUN_00404cc0`, `0x404cc4–0x404d0f` | byte-confirmed |
+| G-08 | **NINE writers of `sectionBase` over ELEVEN section loops.** `FSTP double ptr [0x0041f1f8]` at `0x401902` (section 01, base exactly `0.0`), `0x401bc4` (02), `0x40214c` (03), `0x402648` (04), `0x402bc5` (05), `0x402ee9` (06), `0x403460` (07), `0x4037a2` (08), `0x404694` (11). **Sections 09 and 10 have no writer** and carry section 08's base across orders 41–51, about 46 s of show. Rebase order boundaries: 5, 14, 19, 23, 27, 31, 35, 51 — never 41 or 49. | `FUN_00401170`; `clock-T-evidence.json` `sectionBase.writers`, cross-checked against `work/re/runtime/clock-T/frames.idx` (8 rebases in 300 frames) | byte-confirmed |
+| G-09 | **The capture rule.** No `CALL FUN_004010a0` lies between a writer and the loop it bases, so the value stored is the moduleSeconds of the OUTGOING section's last sample: `sectionBase_new = G(frame that first crossed)`, and that frame was rendered by the OUTGOING section with the OLD base. Therefore `T` on the incoming section's first frame is `G_new - G_prev` — one frame of `G`, **strictly greater than zero, never zero**. The VALUE is cadence-dependent (no frame limiter; `ptc_update` ends in `Sleep(0)`), so only the form is proven: two recordings measured the section-02 base 8.422 rows apart. | `clock-T-evidence.json` `sectionBase.rule`, `runtimeCheck.transitions` | byte-confirmed (form); value UNKNOWN by construction |
+| G-10 | **Role split.** `T` (`0x41f190`) is read 119 times — 101 in the root across all eleven sections, 18 inside fourteen callees that read the global themselves. `G` is recomputed inline from the double at `0x41f1e8` and is read by exactly the fifteen `clampMap` sites, each `f32`-rounded at the push. `E` (`0x41f1d0`) and `syncIndex` stay ABSOLUTE integers. Callees reached from ported sections: `FUN_004161ab` (S2-G1), `FUN_00416322` (S2-G2), `FUN_0040a298` (MD-01..05), `FUN_0040a6e5` (section 06, **unrecovered**). | `clock-T-evidence.json` `roles` | byte-confirmed |
 
 ## Startup textures
 
@@ -371,7 +374,7 @@ callee.
 | S3-R06 | The four `FUN_00413fdb` calls are axis-aligned and un-clipped at the caller: left horizontal with `0xff00`, right horizontal with `0x00ff`, top vertical with `0xff00`, bottom vertical with `0x00ff`; fixed viewport endpoints are `0`, `319<<16`, `0`, and `199<<16`. Dynamic endpoint producers remain unresolved. | `0x402453–0x402511` | byte-confirmed structure; dynamic values UNKNOWN |
 | S3-R07 | Cue 1 alone calls the overlay helper. The mask helper runs only while threshold is below 260. The root always presents framebuffer A. | `0x402535–0x402598` | byte-confirmed |
 | MD-01 | `FUN_0040a298` is a per-frame SPHERICAL RADIAL-WAVE DEFORMER, not a reset. It reads `pointCount@+0x00`, source`@+0x04` and destination`@+0x08` of one MESH object (not a renderer state) and writes every destination vertex. Called four times: section 03's mesh A, mesh B and generated mesh, and once in section 11. | `0x40a298–0x40a3a2`; call sites `0x4022e1`, `0x40237f`, `0x4023e2`, `0x40485d` | byte-confirmed |
-| MD-02 | Per frame, from `T` at `[0x0041f190]`: `a=f32(0.01*sin(0.03*T))`, `b=f32(0.01*cos(0.04*T+sin(0.1*T)))`, `c=f32(0.0041*T)`, `d=0.0062*T`. **`a`, `b` and `c` are STORED to float32 locals; `d` is not** and stays extended for the whole vertex loop. | `0x40a29e–0x40a2f4`; constants `0x41d1e0`, `0x41d300`, `0x41d2d0`, `0x41d218`, `0x41d478`, `0x41d470` | byte-confirmed |
+| MD-02 | Per frame, from `T` at `[0x0041f190]`: `a=f32(0.01*sin(0.03*T))`, `b=f32(0.01*cos(0.04*T+sin(0.1*T)))`, `c=f32(0.0041*T)`, `d=0.0062*T`. **`a`, `b` and `c` are STORED to float32 locals; `d` is not** and stays in the x87 register — a 53-bit double, not an extended value (CW `0x027f`, `zilog.fpu.cw`) — for the whole vertex loop. | `0x40a29e–0x40a2f4`; constants `0x41d1e0`, `0x41d300`, `0x41d2d0`, `0x41d218`, `0x41d478`, `0x41d470` | byte-confirmed |
 | MD-03 | Per vertex: `phi=f32(atan2(y,x))`, `yy=f32(y*y)`, `theta=f32(atan2(sqrt(x*x+yy),z))`, `r=sqrt(z*z+x*x+yy)`, then `R = r + 140.0f*sin(r*a + c + cos(r*b - d))`. `phi` and `theta` are ROUNDED before the reconstruction reads them; `x*x`, `r` and `R` never are. | `0x40a303–0x40a35d`; amplitude `0x41d46c` | byte-confirmed |
 | MD-04 | Reconstruction: `x'=f32(R*cos(phi)*sin(theta))`, `y'=f32(R*sin(phi)*sin(theta))`, `z'=f32(R*cos(theta))`, stride 12, source and destination advancing independently. | `0x40a35f–0x40a396` | byte-confirmed |
 | MD-05 | The `FSUB ST0,ST2` at `0x40a347` is `r*b - d`, and that operand order is **UNOBSERVABLE**: the difference is consumed by `FCOS`, cosine is even, and IEEE subtraction is exactly antisymmetric, so `d - r*b` yields the same `R`. No gate here distinguishes them and none claims to. The observable neighbour is a sign error on `d` itself (`r*b + d`), which is the sabotage mode. | `0x40a347`, `0x40a349` | byte-confirmed; difference measured as nil |
@@ -399,11 +402,273 @@ scalar micro-oracles, and lists each unresolved callee with its next probe.
 edge-to-line-call micro-oracles; it does not prove the generated mesh or its
 projected coordinate range.
 
+## Mesh dispatcher formulas (`FUN_0040b44b`)
+
+The dispatcher's bodies are not section formulas — one body serves several
+sections — so they live here, one block per mode value. `PIPELINE.md`'s pass
+table carries the per-body recovery mark.
+
+### M6 — mode 6, the silhouette gradient renderer (`0x40b532–0x40b66f`)
+
+Called from sections 04 (`0x402956`), 09 (`0x403c04`), 10 (`0x4040cf`) and 11
+(`0x404850`). `mesh = *renderer`; the mode word is `renderer+0x1c` and the
+submode word `renderer+0x20`. Field roles: `+0x38` adjacency (two adjacent FACE
+indices per edge, stride 8), `+0x3c` edgeCount, `+0x40` edges (two VERTEX
+indices per edge, stride 8), `+0x44` projected float32 XY (stride 8), `+0x48`
+per-point record (stride 8, only the float32 at `+0` read), `+0x4c` int32
+winding per face.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| M6-01 | The body refills `mesh+0x4c` through `FUN_0040b23b`, then runs exactly `edgeCount` iterations in stored order; `edgeCount <= 0` draws nothing. Both cursors advance 8 bytes per iteration. No f32 boundary. Verified by `mode6-evidence` (110/110 body instructions examined) and by the `edgeCount <= 0` case in `mode6-state`. | `0x40b53b` (`CALL FUN_0040b23b`), `0x40b55b`/`0x40b560` (`TEST`/`JLE`), `0x40b65d`, `0x40b661`, `0x40b664`/`0x40b667` | byte-confirmed |
+| M6-02 | **Rejection.** With `w1 = faceWinding[adj[2i]]` and `w2 = faceWinding[adj[2i+1]]`, the edge is SKIPPED iff `(w1 > 0 && w2 > 0) || (w1 < 0 && w2 < 0)` — a **zero winding always draws**, on either side. Derived by walking the `TEST`/`Jcc` chain with concrete sign classes, and the same walk over mode 5's chain at `0x40b4ab` yields the identical 3×3 table. Integers throughout; no f32 boundary. Verified by the nine-entry table replay in `mode6-state`. | `0x40b591–0x40b5a3`; mode 5 at `0x40b4ab` | byte-confirmed |
+| M6-03 | **Coordinate conversion.** Each of the four coordinates is `trunc32(f32(projected[v].c) * 65536.0)`. The multiplier is the pinned double at `0x41d258`, pushed ONCE before the loop and applied as `FMUL ST(0),ST(1)` — the memory operand is not re-loaded per coordinate. **The f32 boundary is the array LOAD only**: no `FSTP dword` appears in the body, so the product stays in the register — a 53-bit double at CW `0x027f` (`zilog.fpu.cw`), not an extended value — until `_ftol`, and re-rounding it to float32 is wrong. `_ftol` truncates toward zero (not the `SHRD`-style floor the line primitive itself uses). Verified by the float32-boundary and toward-zero cases in `mode6-state`. | `0x40b566`, `0x40b654` (`FLD [0x41d258]`); `FMUL ST0,ST1` at `0x40b5e6`, `0x40b5f0`, `0x40b5fb`, `0x40b605`; `_ftol` thunk `0x407036` | byte-confirmed |
+| M6-04 | **Intensity pair.** `intensityPair = i32((trunc32(f32(shade[edge[2i+1]])) << 8) \| trunc32(f32(shade[edge[2i]])))` — endpoint 2 in the HIGH byte, endpoint 1 in the low one, matching the primitive's `AH`/`AL`. The shades are truncated **first**, before any coordinate, and pass through **without** the 65536 multiply, without a clamp and without a byte mask: `SHL EAX,0x8` shifts the whole register, so a negative shade reaches the callee as a negative pair. f32 boundary: the load only. Verified by the packing and unscaled-shade cases in `mode6-state`. | `0x40b5b6`/`0x40b5b9` and `0x40b5c7`/`0x40b5ca` (`FLD`/`_ftol`); `SHL` `0x40b5e0`; `OR` `0x40b5e3` | byte-confirmed |
+| M6-05 | **Primitive selection.** `renderer+0x20 != 5` calls `FUN_00413d11` (`PROVEN` as `zilog.line-primitive`); `renderer+0x20 == 5` calls `FUN_00414257` (`0x414257–0x41479a`, 1348 bytes, sole call site), which has **no evidence record**. The five cdecl arguments are derived independently for each branch and are identical, and `ADD ESP,0x14` confirms five of them. Section 04 sets submode 5 at `0x40294e`; section 11 sets 0 at `0x404834`; sections 09 and 10 write only the mode word inside their branch-free windows, so their submode is **UNKNOWN**. | `CMP` `0x40b5cf`, `JZ` `0x40b5d6`, calls `0x40b610` / `0x40b64f`, `ADD ESP,0x14` `0x40b65a` | byte-confirmed; the submode-5 rasteriser and two call-site submodes UNKNOWN |
+| M6-06 | **The two arrays are not interchangeable.** `mesh+0x38` and `mesh+0x40` are both `edgeCount` int32 pairs at stride 8 walked by one cursor, and the adjacency load is written `[p + EBX]` with `p = adjacency - edges` (`0x40b572`) and `EBX = edges + 4` (`0x40b575`), which **folds to `adjacency + 4 + 8i`** — an edges access only if the fold is not performed. Adjacency indexes FACES into `mesh+0x4c`; edges indexes VERTICES into `mesh+0x44`/`mesh+0x48`. Swapping them renders a plausible wrong picture and nothing errs. Verified by the swap case in `mode6-state`. | `0x40b572`, `0x40b575`, `0x40b586–0x40b58e`, `0x40b5a9`, `0x40b5ac` | byte-confirmed |
+
+`extract-mode6-evidence.mjs` tracks every address in the body as a linear form
+over the six field pointers and the loop counter, so the field roles above are
+folded rather than read from a comment; it emits the exact Int32 argument tuples
+for three synthetic meshes and refuses to answer where a linear ESP model is
+unsound. It does **not** prove the contents or producers of `mesh+0x38`,
+`mesh+0x44` or `mesh+0x48` — those are inputs — nor `FUN_00414257`.
+
+### M8 — mode 8, the gradient edge renderer (`0x40b706–0x40b7bd`)
+
+Selected by `CMP EAX,0x8` at `0x40b6fd`; called from sections 08 (`0x4038fc`)
+and 11 (`0x4048a0`), each writing `8` into the mode word `renderer+0x1c`
+(`0x4038e9`, `0x404884`). `mesh = *renderer` (`0x40b706`). Field roles:
+`+0x3c` elementCount, `+0x40` elements (two `uint32` VERTEX indices, stride 8),
+`+0x44` projected float32 XY (stride 8), `+0x48` per-vertex record (stride 8,
+only the float32 at `+0` read). Mode 8 is mode 7's edge walk with mode 7's
+literal `PUSH 0xff` replaced by a per-vertex gradient pair.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| M8-01 | `elementCount <= 0` returns before touching any array; otherwise the loop runs exactly `elementCount` times in stored order, the element cursor advancing 8 bytes per iteration and the counter decrementing. One `FUN_00413d11` call per element, unconditionally. No f32 boundary. Verified by `mode8-evidence` (56/56 body instructions interpreted) and the empty/negative-count cases in `mode8-state`. | `0x40b714`/`0x40b71c` (`TEST`/`JLE`), `0x40b7a8`, `0x40b7af`, `0x40b7b2`, `0x40b7b8` | byte-confirmed |
+| M8-02 | **Coordinate conversion.** Each of the four coordinates is `trunc32(f32(projected[v].c) * 65536.0)`, `v` being the element's first index for `x1`/`y1` and its second for `x2`/`y2`. Both float arrays are addressed `index << 3`. The multiplier is the double at `0x41d258`, read from the PE and cross-checked against `pipeline-evidence.json`; `65536.0` is exactly representable, so the product introduces no rounding and **the `FLD float ptr` load is the only f32 boundary**. `_ftol` truncates toward zero. Verified by the float32-boundary and toward-zero cases in `mode8-state`. | `0x40b739`, `0x40b73c`; `FMUL [0x41d258]` ×4; `_ftol` thunk `0x407036` | byte-confirmed |
+| M8-03 | **Intensity pair, unmasked.** `intensityPair = i32((trunc32(f32(intensity[element[2i+1]])) << 8) \| trunc32(f32(intensity[element[2i]])))` — endpoint 2 in the HIGH byte, endpoint 1 in the low one, matching the primitive's `AH`/`AL`. The two operands are the only `FLD`s in the body with **no** `FMUL` (four FMULs against `0x41d258`, counted, all coordinates), and the pack is a full 32-bit `SHL`/`OR` with **no mask, no clamp and no saturation**. `FUN_00413d11` reads only `AX` and zero-extends `AH` and `AL` separately, so `300` gives `AL=0x2c` and carries `0x01` into `AH`, and `-1.5` gives a pair of `-1` with both bytes `0xff`. Neither producer of `+0x48` clamps above 255. f32 boundary: the load only. Verified by the above-255, negative and unscaled cases in `mode8-state`. | `FLD`/`_ftol` `0x40b748`/`0x40b74b` and `0x40b758`/`0x40b75e`; `SHL EDX,0x8` `0x40b755`; `OR ECX,EAX` `0x40b76f` | byte-confirmed |
+| M8-04 | **No rejection.** Mode 8 runs **no pre-pass** (`otherCalls = 0`; modes 4, 5 and 6 call `FUN_0040b23b`) and **never reads `mesh+0x4c`** (`readsOfMeshVisibility = 0`), so there is no visibility, backface, z or degenerate-edge test, and no dedupe. All rejection belongs to `FUN_00413d11`: the `OR AX,AX` zero-pair early-out and the parametric clip. Both counts are derived over the body range, not argued from a listing, and the `=reject` sabotage mode defends them. Verified by the degenerate/duplicate/self-edge case in `mode8-state`. | derived over `0x40b706–0x40b7bd`; primitive `0x413d25`, `0x413d28` | byte-confirmed |
+| M8-05 | **Evaluation and push order.** `intensity(i1)`, `intensity(i0)`, `y2`, `x2`, `y1`, `x1`; the pushes run argument 5 first and argument 1 last, so the cdecl frame arrives in signature order and `ADD ESP,0x14` releases five dwords. Four of the five arguments arrive in `EAX` from separate `_ftol` calls and the fifth through the `EBP-0x18` spill slot, so none can be read off the call site — they are derived by abstract interpretation. | `0x40b748`…`0x40b79d`; `PUSH ECX` `0x40b771`; `CALL` `0x40b7a3`; `ADD ESP,0x14` `0x40b7ac` | byte-confirmed |
+| M8-06 | **`mesh+0x48` is a precondition, not a check.** It is loaded at `0x40b70e` before the count test and indexed inside the loop, so a null intensity array faults rather than skipping. The two routines that can establish it each have exactly one derived call site — `FUN_0040c877` at `0x4038bf` (section 08) and `FUN_0040c780` at `0x4045ba` (section 11) — and both allocate `mesh+0x00 * 8` bytes and store one float32 per 8-byte slot, corroborating the stride independently of this reader. `FUN_0040c780` clamps below at 0; **neither clamps above 255**, so whether the unmasked pack is observable in the show is UNKNOWN. | `0x40b70e`; `0x40c889`/`0x40c893`/`0x40c948`/`0x40c94a`; `0x40c792`/`0x40c79c`/`0x40c7d7`/`0x40c7e4` | byte-confirmed layout; the value range UNKNOWN |
+
+`extract-mode8-evidence.mjs` interprets all 56 instructions in the body range,
+tracking integer registers, `EBP` spill slots, the x87 top and the push list,
+and asserts 45 sites; it emits exact five-argument tuples for five synthetic
+meshes. It does **not** prove the contents of any of the four arrays, the
+projection `FUN_0040b148` that fills `mesh+0x44`, which mesh object reaches
+either dispatch, or `_ftol` outside signed 64 bits.
+
+### M4 — mode 4, the filled-triangle path (`0x40b7e9–0x40b8da`)
+
+Selected by `CMP EAX,0x4` at `0x40b7e0` / `JNZ 0x40b8df` at `0x40b7e3` on the
+mode word `renderer+0x1c`; exit through the shared epilogue `0x40bd01`. The
+image has **exactly one** mode-4 call site, section 11 at `0x00404760`
+(`render-modes.json`) — `0x00403e2d` in section 09 is mode **9**. Field roles:
+`+0x00` mesh, `+0x14` the second rasterizer argument, `+0x20` submode; on the
+mesh, `+0x08` transformed xyz (stride 12, f32), `+0x18` faceCount, `+0x1c` face
+triples (stride 12, three `uint32`), `+0x24` int32 depth keys, `+0x28` uint32
+visible face ids, `+0x2c` visible count, `+0x44` projected f32 xy (stride 8),
+`+0x48` planar f32 uv (stride 8 — mode 4 reads **both** floats of the slot where
+mode 8 reads only the first), `+0x4c` int32 signed area per face.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| M4-01 | **Signed area** (`FUN_0040b23b`, called at `0x40b7eb`), for every face in `[0, mesh+0x18)` in stored order, from the PROJECTED xy at `mesh+0x44` into `mesh+0x4c`: `area[i] = trunc32((c.y - b.y) * (a.x - b.x) - (c.x - b.x) * (a.y - b.y))` with `a,b,c = face[0],face[1],face[2]`. The `FSUBP` is `ST1 - ST0` — the FIRST product minus the SECOND; the other direction negates every area and inverts every cull. f32 boundaries: the six `FLD float ptr` loads ONLY — the four differences and both products stay on the x87 stack, which runs at the MEASURED `PC = 53-bit double` (cw `0x027F`, no `FLDCW` in `.text`, `zilog.fpu.cw`), so the stack **is** binary64 and a JS double is the bit-exact model rather than an approximation of a wider format. (Each intermediate is in any case exactly representable in a double, ≤24 and ≤48 significant bits.) One `_ftol`, toward zero. Verified by the 210-face dump replay and the direction/toward-zero cases in `mode4-state`. | `0x40b245`, `0x40b287`, `0x40b28b`, `0x40b28d`, `0x40b291`, `0x40b295`, `0x40b297`, `FSUBP` `0x40b299`, `_ftol` `0x407036` at `0x40b29b`, store `0x40b2a6`, cursor `0x40b2a8` | byte-confirmed |
+| M4-02 | **Rejection** (`FUN_0040b364`, called at `0x40b7f2`): a face is kept **iff `area[i] < 0`, strictly**. `CMP dword ptr [ECX],0x0` / `JGE` skips, so a **zero area is rejected**. `mesh+0x24` and `mesh+0x28` are allocated at `faceCount * 4` bytes on FIRST USE only, so later frames reuse them. Integers only; no f32 boundary. Verified against the dumped 99-of-210 visible list in `mode4-state`. | `0x40b3d7`/`0x40b3da`; `0x40b370`, `0x40b379`, `0x40b386`, `0x40b38f` | byte-confirmed |
+| M4-03 | **Depth key**, for a kept face: `key = trunc32((z[face[0]] + z[face[2]] + z[face[1]]) * -100.0)`, `z` read f32 from `mesh+0x08 + index*12 + 8` and summed in **that** order. The multiplier is the double in `.rdata` at `0x41d590`, read out of the PE by the extractor. The sum accumulates on the x87 stack with no float32 store, at the MEASURED `PC = 53-bit double` (`zilog.fpu.cw`), so a JS double sum reproduces it bit-exactly; floating addition is not associative, so the `(0,2,1)` order is part of the formula (`mode4-state` witnesses it with `z = 2^53, -2^53, 1`, which separates the two orders only because the 53-bit `FADD` rounds `2^53 + 1` back down). Whether `-100.0` sorts far-to-near or near-to-far depends on the sign convention of `mesh+0x08` z, which is a producer fact **outside** this claim: **no painter's-algorithm direction is asserted**. Verified by the summation-order case in `mode4-state`. | `FLD` `0x40b3e5`, `FADD` `0x40b3ec`, `FADD` `0x40b3f5`, `FMUL [0x41d590]` `0x40b3f9`, `_ftol` `0x40b3ff`; publish `0x40b40d`/`0x40b413`, count `0x40b433` | byte-confirmed |
+| M4-04 | **Order** (`FUN_0040b2bc`, called at `0x40b43e` as `(keys, visibleFaces, 0, count-1)`): keys ASCENDING, in place, carrying the face-id array. It is an **UNSTABLE Hoare partition** whose pivot is the VALUE at `(lo+hi)>>1` (arithmetic shift) taken once per partition; the scans are strict (`key[i] < pivot`, `pivot < key[j]`), the partition stops at `i > j`, the swap is followed by `i++`/`j--`, then it recurses on the low half and tail-iterates on the high half. `count == 0` calls it with `(0,-1)`, which loads a pivot before the array and returns. **A library sort is not a substitute**: any other sort changes the element order — and therefore the overdraw — whenever two faces share a key. Verified by the two hand-derived traces in `mode4-state`, one of which a stable sort fails. | `0x40b2d2`, `0x40b2d6`, `0x40b2e3`, `0x40b2f1`, `0x40b2f9`, `0x40b303`, `0x40b313`, `0x40b32f`, `0x40b329`/`0x40b32a`, `0x40b339`, `0x40b348`, `0x40b35a` | byte-confirmed |
+| M4-05 | **The element loop and the vertex records.** The count is `mesh+0x2c`, **not** `mesh+0x18`; `visibleCount <= 0` draws nothing. Otherwise the loop runs exactly `visibleCount` times over `mesh+0x28` at 4 bytes per element, and each element's face record is `mesh+0x1c + visibleFaces[n]*12`. It builds three contiguous 20-byte records based at `EBP-0x58`: `+0x00` f32 projected x, `+0x04` f32 projected y, `+0x08` f32 planar u, `+0x0c` f32 planar v — all four **copied verbatim as 32-bit words**, with **no** float conversion, scaling, rounding or integer conversion anywhere in the body. `+0x10` is an **OUTPUT**: the dispatcher never writes it and the callee stores `FUN_0040d591`'s 4-bit clip outcode there, so treating it as an input reads uninitialised stack. **THE WINDING IS SWAPPED**: record 0 ← `face[0]`, record 1 ← `face[2]`, record 2 ← `face[1]`. That is derived, not transcribed — the three assignments are interleaved, so reading the body top to bottom gives the natural order and the wrong orientation — and the runtime dump measures **0** argument mismatches for `(0,2,1)` against **756** for `(0,1,2)`. Verified bit for bit against all 1,188 dumped argument dwords in `mode4-state`. | count `0x40b816`, `TEST`/`JLE` `0x40b819`/`0x40b81b`, cursor `0x40b8ce`, `DEC`/`JNZ` `0x40b8d1`/`0x40b8d4`, `LEA`×2 `0x40b82b`/`0x40b82e`, stores `0x40b839`–`0x40b891`; outcode `0x40d5f5`/`0x40d5fe`/`0x40d606` | byte-confirmed |
+| M4-06 | **Rasterizer selection**, cdecl, caller cleans. `submode == 2` → `FUN_0040d86f(records, state+0x14)`; `submode == 4` → `FUN_0040dfa4(records, state+0x14, 0x140)`; anything else → `FUN_0040d5dc(records, state+0x14)`. `state+0x14` and `state+0x20` are each read **once**, before the loop, and spilled, so the submode cannot change between elements. **At section 11 the live callee is `FUN_0040dfa4` with third argument 320** — MEASURED by `dump-mode4.sh` (99 calls, one constant second argument), and it CONTRADICTS the decompiler, which reads the section-11 submode slot as 0 and would have wired mode 4 to `FUN_0040d5dc`. No store of 4 into that slot has been located, so the measured value is pinned and no submode *derivation* is ported. | `0x40b7f9`/`0x40b7fd`, `0x40b806`/`0x40b80d`; `CMP` `0x40b882`, `0x40b8a4`; calls `0x40b89d`, `0x40b8b6`, `0x40b8c7`; `PUSH 0x140` `0x40b8aa`; `POP`/`POP` `0x40b8cc`, `ADD ESP,0xc` `0x40b8bb` | byte-confirmed; where the submode becomes 4 UNKNOWN |
+
+`extract-mode4-evidence.mjs` resolves all twelve record dwords to
+`(array, component, face slot)` by abstract interpretation and fails if a slot
+is unresolved or the slot set is not three `0x14`-strided groups of four; its
+runtime arm re-measures the rejection set, the key order, the callee, the third
+argument and every argument dword against `work/re/runtime/mode4/`. It proves
+**nothing** about the three rasterizers themselves (only which is called with
+what), about what `state+0x14` points at (the measured uv range `[0,320]×[0,200]`
+and the `320` argument are *consistent* with a 320-wide image; Ghidra's reading
+of the same section is `FUN_0040c615(mesh,0x100,0x100)`, a 256×256 space, and
+consistency is not proof), about the projection `FUN_0040b148` that fills
+`mesh+0x44` or the pass that fills `mesh+0x48`, about submodes other than the
+one section 11 uses, or about `_ftol` outside the finite signed-32 domain.
+
+### M23 — modes 2 and 3, the textured-triangle path (`0x40ba99–0x40bbd4`)
+
+Reached by `CMP EAX,0x2` / `JZ` at `0x40b7ce`/`0x40b7d1` **and** by `CMP EAX,0x3`
+/ `JZ` at `0x40b7d7`/`0x40b7da` — two mode values, one body; exit through the
+shared epilogue `0x40bd01`–`0x40bd05`. The image has exactly one call site that
+reaches it, section 07 at `0x004036ec` with mode **2** (`render-modes.json`,
+mode written at `0x0040342a`, camera `(220.0, 100.0, 6.0, 140.0)`). Fields, over
+and above those M4 names: on the mesh `+0x10` averaged vertex normals (f32,
+stride 3) and `+0x14` the rotated copy (f32, stride 3); on the renderer state
+`+0x14` the texture pointer and `+0x1c` the mode.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| M23-01 | **What the mode value distinguishes: exactly one thing.** The body RE-READS the mode word and selects the per-vertex attribute array the texture coordinates come from — value 2 takes `mesh+0x10`, every other value that reaches the body (i.e. 3) takes `mesh+0x14`. **No other instruction in `0x40ba99–0x40bbd4` branches on it**, which is derived by interpreting both mode paths separately and requiring them to differ in exactly the attribute base. `mesh+0x10` is written by `FUN_0040b075` (allocated `0x40b09f`/`0x40b0a0`, `count*12`), `mesh+0x14` by `FUN_0040ad6a` (allocated `0x40ae38`, `count*12`); their arithmetic is **outside** this claim. Verified by the mode-switch case in `mode23-state`. | `CMP` `0x40baa9`, `JNZ` `0x40babb`, `MOV ECX,[EAX+0x10]` `0x40babd`, `MOV ECX,[EAX+0x14]` `0x40bac2` | byte-confirmed |
+| M23-02 | **The two pre-passes are the same machine code mode 4 uses**, at this body's own call sites: `FUN_0040b23b` (M4-01, the signed area into `mesh+0x4c`) then `FUN_0040b364` (M4-02/M4-03/M4-04, the strictly-negative cull, the `-100.0` key at `0x41d590` and the unstable Hoare sort). `mesh+0x28` and `mesh+0x2c` are OUTPUTS of the second and are read only after it. No f32 boundary is added here; the `_ftol` sites in the chain are `0x40b29b` and `0x40b3ff` and **there is no third one**. Verified by the stale-list and cull cases in `mode23-state`. | `PUSH`/`CALL` `0x40ba99`/`0x40ba9b`, `PUSH`/`CALL` `0x40baa0`/`0x40baa2`; `0x40b3d7`/`0x40b3da`; `0x40b3f9`, `0x40b3ff`; `0x40b43e` | byte-confirmed |
+| M23-03 | **The element loop and the 84-byte block.** The count is `mesh+0x2c`; `count <= 0` draws nothing. Otherwise the loop runs exactly `count` times over `mesh+0x28` at 4 bytes per element, and each element's face record is `mesh+0x1c + faceId*12`. It builds three contiguous **28-byte** slots based at `EBP-0x70`: `+0x00` f32 projected x, `+0x04` f32 projected y, `+0x08` f32 texture u, `+0x0c` f32 texture v, `+0x10` f32 planar u, `+0x14` f32 planar v. The four screen/planar values are **copied verbatim as 32-bit words** and never enter the FPU. `+0x18` is an **OUTPUT**: the dispatcher never writes it and `FUN_0040d591` stores the clip outcode there from inside the callee. **THE SLOT ORDER IS PERMUTED**: slot 0 ← face index 0, slot 1 ← face index **2**, slot 2 ← face index **1** — derived, not transcribed (all 18 stores are resolved to `(array, component, slot)` and the 7th dword of each slot asserted absent), and derivable independently: substituting the permutation makes `FUN_0040db5c`'s own cross product identical to the one `FUN_0040b23b` culled on, so the rasteriser sees the sign the culler tested. Attribute component 2 is never read. Verified by the block, winding and copy cases in `mode23-state`. | count `0x40bad1`/`JLE` `0x40bad6`, loop head `0x40bae2`, cursor `0x40bbc5`, `JNZ` `0x40bbce`, `JMP` `0x40bbd4`; stores `0x40bb25`–`0x40bbaa`; callee outcode `0x40d591` | byte-confirmed |
+| M23-04 | **The texture coordinate**, the body's only arithmetic: `texCoord = f32((f32(attribute) + 1.0) * 127.0)` for components 0 and 1 of the selected attribute record — a spherical environment map into a 256-wide axis (`-1 → 0`, `0 → 127`, `+1 → 254`), **not** clamped, wrapped or converted to an integer. The addend (float at `0x41d1c8`) and the multiplier (float at `0x41d360`) are resolved by address against the PE constant table and are `FLD`'d **once per face**, staying on the x87 stack for all six coordinates, so the `FADD` and the `FMUL` run at the MEASURED `PC = 53-bit double` (`zilog.fpu.cw`) — binary64, so a JS double with `Math.fround` only at the store is the bit-exact model. **f32 boundaries: the six `FLD float ptr` loads and the six `FSTP float ptr` stores, and nothing between them** — re-rounding the intermediate sum changes the stored word (`mode23-state` names a float32 witness for which the two chains differ in the last bit). **This body performs no float-to-int conversion at all.** What still needs proving is narrower than it used to read: that the two roundings the chain really performs (53 bits at the `FMUL`, then 24 at the `FSTP`) never differ from rounding the exact product to float32 once — proven rather than assumed: `1 + attr` is exact in a double for `\|attr\| >= 2^-29` and irrelevant below it, and the double rounding of the product can only bite within `2^-47` of a float32 midpoint, which needs `\|127m - j*2^(29+q)\| <= 2^q` for odd `j` and `q in [0,5]` — impossible because `2^7 = 1 (mod 127)`. `mode23-state` re-runs that lattice argument and compares 20k attributes against a BigInt single-rounding reference. | `FLD [0x41d1c8]` `0x40bae8`, `FLD [0x41d360]` `0x40baf3`; `FSTP` `0x40bb25`, `0x40bb2f`, `0x40bb64`, `0x40bb6e`, `0x40bb9d`, `0x40bbaa`; stack rebalance `0x40bbbb`/`0x40bbbe` | byte-confirmed |
+| M23-05 | **Rejection.** In the body: `mesh+0x2c <= 0` only — **it rejects no individual face**. Backface rejection is upstream (`area < 0` in `FUN_0040b364`); the combined-outcode reject and the zero-cross degenerate reject are inside the callee and belong to the rasteriser, not here. | `0x40bad1`/`0x40bad6`; upstream `0x40b3da`; callee `0x40db97`, `0x40dbb9`/`0x40dbc2` | byte-confirmed |
+| M23-06 | **The call**, cdecl with the caller cleaning up: `FUN_0040db5c(blockPointer, texture)` **in that argument order**, even though the texture is the earlier `PUSH`. `texture` is renderer state `+0x14`, carried through opaquely: what it points at is section 07's 256×256 build at `0x4033b8–0x4033de`, which is **not** extracted. Both the texture and the mode are read once, in the prologue. | `PUSH [EBP-0x18]` `0x40baf0`, `PUSH` `0x40bbbd`, `CALL` `0x40bbc0`, `POP`/`POP` `0x40bbcc`/`0x40bbcd`; texture store `0x00403426` | byte-confirmed; the callee itself UNKNOWN |
+
+`extract-mode23-evidence.mjs` interprets the whole range over linear integer
+forms and a modelled x87 stack, resolves all 18 block stores and both cdecl
+arguments, and derives the mode each dispatch site reaches the body with —
+including section 04's unpinned `0x0040292d`, which resolves to mode **0** (a
+tracker that reads immediates off the store instruction parses the letters
+`EAX` as `0xea` and reports mode 234). It proves **nothing** about the
+rasteriser `FUN_0040db5c` (`0x40db5c–0x40dfa2`) or its callees `FUN_0040d591`,
+`FUN_0040e81e` and `FUN_0040f66d`, nothing about `k_1.mob`'s arrays or the
+texture, nothing about the arithmetic of the three attribute producers, and
+nothing about the mode-2 aliasing in `FUN_0040ab71` (`0x40ac28`) and
+`FUN_0040af6b` (`0x40afa0`), which is section-07 orchestration. **Mode 3 is
+unexecuted code**: no site in the image writes 3 into `state+0x1c`, so the
+`mesh+0x14` selection is proven from the branch but no frame could contradict a
+wrong implementation of it.
+
+### M1 — modes 1 and 0, the third record-building path (`0x40bbd9–0x40bd05`)
+
+Reached by `TEST EAX,EAX` / `JZ` at `0x40b7bd`/`0x40b7bf` (**value 0**) and by
+`CMP EAX,0x1` / `JZ` at `0x40b7c5`/`0x40b7c8` (**value 1**) — two mode values,
+one body, 301 bytes, exit through the shared epilogue `0x40bd01`–`0x40bd05`.
+`render-modes.json` lists value 1 alone because `extract-render-modes.mjs`
+walks the chain by matching `CMP EAX,<imm>`; the `TEST` edge is asserted in
+`mode1-evidence.json` instead and the correction is written up in
+`MODE1_OBLIGATION.md`. The one call site whose mode resolves is section 05's
+`0x00402ccb` with mode **1**; section 04's `0x0040292d` does not resolve, so
+mode 0 is *unselected by the static inventory*, which is weaker than dead.
+Fields, over and above those M4 and M23 name: on the descriptor `+0x14` the
+word forwarded to the rasteriser, `+0x1c` the mode and `+0x20` the submode.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| M1-01 | **What the mode value distinguishes: exactly one thing.** The body RE-READS the mode at `0x40bbe9` and the `JNZ` picks the per-vertex normal array — fall-through takes `mesh+0x10` (mode 0, the object-space normals `FUN_0040b075` builds), `JNZ` takes `mesh+0x14` (mode 1, the rotated copy `FUN_0040ad6a` builds). **Nothing else in `0x40bbd9–0x40bd05` branches on it**, derived by interpreting all four paths (mode 0/1 × submode 0/1/other × empty/non-empty visible list) and requiring them to differ in exactly the normal base. Both generators are **outside** this claim. Verified by the mode-switch case in `mode1-state`. | `CMP dword ptr [ESI+0x1c],0x0` `0x40bbe9`; `MOV EDI,[EAX+0x10]` `0x40bbfa`, `MOV EDI,[EAX+0x14]` `0x40bbff`; dispatch `0x40b457`, `0x40b7bd`/`0x40b7bf`, `0x40b7c5`/`0x40b7c8` | byte-confirmed |
+| M1-02 | **The two pre-passes are the same machine code modes 2/3 and 4 use**, at this body's own call sites: `FUN_0040b23b` (M4-01, the signed area into `mesh+0x4c`) then `FUN_0040b364` (M4-02/M4-03/M4-04, the strictly-negative cull, the `-100.0` key at `0x41d590` and the **unstable** Hoare sort `FUN_0040b2bc`). Both arity 1 with the mesh. `mesh+0x28`/`mesh+0x2c` are OUTPUTS of the second and are read only after it, and **the calls happen before the count test**, so an empty frame still rebuilds them. No f32 boundary and no `_ftol` is added here. Verified by the stale-list and preamble cases in `mode1-state`. | `PUSH [ESI]`/`CALL` `0x40bbd9`/`0x40bbdb`, `PUSH [ESI]`/`CALL` `0x40bbe0`/`0x40bbe2`; upstream `0x40b3da`, `0x40b3f9`, `0x40b3ff`, `0x40b43e` | byte-confirmed |
+| M1-03 | **The element loop and the 60-byte block.** The count is `mesh+0x2c` and a non-positive one returns having written no record. Otherwise the loop runs exactly that many times over `mesh+0x28` at 4 bytes per element, and each element's face record is `mesh+0x1c + faceId*12` (three int32 indices `i0,i1,i2`). It builds three contiguous **20-byte** records based at `EBP-0x58`: `+0x00` f32 projected x, `+0x04` f32 projected y, `+0x08` f32 parameter u, `+0x0c` f32 parameter v. The two coordinates are **copied verbatim as 32-bit words** and never enter the FPU; normal component 2 is never read. `+0x10` is an **OUTPUT**: the dispatcher never writes it and `FUN_0040d591` stores the clip outcode there from inside the callee, which is also where the `0x14` stride is independently confirmed. **THE FILL ORDER IS REVERSED**: record 0 ← `i0`, record 1 ← `i2`, record 2 ← `i1` — derived from the three frame bases, not transcribed, and **refuted-alternative-wise measured**: the natural order `i0,i1,i2` misses **14,416** of 21,624 f32 fields of a real section-05 frame. Verified bit for bit against all 21,624 dumped fields in `mode1-state`. | count `0x40bc11`/`JLE` `0x40bc16`, loop head `0x40bc2d`, cursor `ADD ESI,0x4` `0x40bcf1`, `DEC`/`JNZ` `0x40bcf4`/`0x40bcf7`; stores `0x40bc41`, `0x40bc4b`, `0x40bc58`, `0x40bc62`, `0x40bc6b`, `0x40bc75`, `0x40bc82`, `0x40bc8c`, `0x40bc95`, `0x40bc9f`, `0x40bcac`, `0x40bcb6`; callee `LEA [EDI+0x14]` `0x40d5e9`, `LEA [EDI+0x28]` `0x40d5ec`, outcode `0x40d5f5`/`0x40d5fe`/`0x40d606` | byte-confirmed |
+| M1-04 | **The parameter pair**, the body's only arithmetic: `parameter = f32((f32(n) + 1.0) * 127.0)` for components 0 and 1 of the selected normal record. The bias (float at `0x41d1c8`) and the scale (float at `0x41d360`) are resolved by address against the PE and are `FLD`'d **once before the loop** — not once per face as in M23-04 — living in ST2/ST1 for every face, dropped by two `FSTP ST0` before each call and reloaded after it. **f32 boundaries: the `FLD float ptr` of the component and the single `FSTP float ptr`, and nothing between them** — the sum `n + 1.0` is **not** rounded (`mode1-state` names a float32 witness for which the two chains differ in the last bit). **Both arithmetic ops are symmetric** (`FADD ST0,ST2`, `FMUL ST1`): there is **no `FDIVR`, `FSUBR` or `FPATAN` anywhere in this body**, so no `shared/fp/x87.mjs` call belongs here and the test asserts the site list contains none. **This body performs no float-to-int conversion at all.** The `FADD`/`FMUL` pair runs at the MEASURED `PC = 53-bit double` (`zilog.fpu.cw`), so the port's doubles are this chain's own arithmetic; that its two roundings never differ from a single exact rounding to float32 is the same expression and the same lattice proof as M23-04, adopted rather than re-argued and re-run against this function over 20k synthetic components plus all 6,699 real ones. **What the pair indexes is NOT recovered**: it is a measured f32 pair in `[0.0086, 253.996]`, and calling it a texture coordinate is inference from that range and from the 256×256 buffer section 05 copies into `descriptor+0x14` at `0x00402b44`. | `FLD [0x41d1c8]` `0x40bc1c`, `FLD [0x41d360]` `0x40bc22`; `FADD ST0,ST2` `0x40bc54`, `FMUL ST1` `0x40bc56`; `FSTP` `0x40bc58`, `0x40bc62`, `0x40bc82`, `0x40bc8c`, `0x40bcac`, `0x40bcb6`; drop `0x40bcc1`/`0x40bcc4`, reload `0x40bce3`/`0x40bce9`, final drop `0x40bcfd` | byte-confirmed; what the pair indexes UNKNOWN |
+| M1-05 | **Rejection, all three.** (1) `mesh+0x2c <= 0` returns without writing a record — but **after** the two preamble calls. (2) The submode at `descriptor+0x20` is compared to 0 and to 1 **inside the loop** (the test is loop-invariant but re-evaluated every iteration, and the records are built **before** it): any other value builds every record and issues **no call at all**. (3) Submode 1's callee `0x0040dfa3` is a **lone `0xc3` RET**, one byte, verified in the PE between `FUN_0040db5c`'s terminating `0xc3` at `0x40dfa2` and `FUN_0040dfa4`'s `0x55 PUSH EBP` at `0x40dfa4` — so submode 1 draws nothing either. Its arity is **0**, derived from its own absent frame reads. Two further sites (`0x40c3df`, `0x40c545`) call it, so it is not a disassembly artefact; reading it as an off-by-one for `FUN_0040dfa4` — which `0x40b8b6` really does call from the mode-4 body — would put a second rasteriser into the port that the executable never runs. The body rejects **no individual face**: the backface test is upstream in `FUN_0040b364` and the clip outcode is inside the callee. | `TEST`/`JLE` `0x40bc11`/`0x40bc16`; `CMP [EBP+0x8],0x0` `0x40bc32`, `CMP` `0x40bcd1`, `JNZ` `0x40bcf1`; `CALL 0x0040dfa3` `0x40bcde`; PE bytes `0x40dfa2`/`0x40dfa3`/`0x40dfa4` | byte-confirmed |
+| M1-06 | **The call**, cdecl with the caller cleaning up: `FUN_0040d5dc(&record0, descriptor+0x14)` **in that argument order**, even though the descriptor word is the earlier `PUSH`. Arity 2, derived from the callee's own frame reads. `descriptor+0x14` is forwarded **verbatim** and is **not named**: what it points at is section 05's `memcpy` at `0x00402b44`, which is not extracted. The mode is read once and both the pushed word and the submode come out of frame slots, so neither can change between elements. **`[descriptor+0x20] == 0` is MEASURED on one frame only** (order 23, row 8) — `HYPOTHESIS` for the rest of section 05, so the port reads the slot and honours all three branches. | `PUSH [EBP-0x14]` `0x40bcbb`, `LEA [EBP-0x58]`/`PUSH EAX` `0x40bcc3`, `CALL 0x0040d5dc` `0x40bcc6`, `POP`/`POP` `0x40bcef`/`0x40bcf0`; callee frame `0x40d5e5`; descriptor copy `0x00402b44` | byte-confirmed; the callee itself UNKNOWN |
+
+`extract-mode1-evidence.mjs` interprets the whole range over affine integer
+forms, a modelled x87 stack, the frame slots and the pending call stack on all
+four paths, resolves every record store to `(array, component, face slot)`, and
+asserts the fifth dword of each record **absent**. Its runtime arm replays the
+closed form against the executable's own state at section 05's call site —
+`dump-mode1.sh` patches the `CALL rel32` at `0x00402ccb` and at `0x40bcc6`, each
+patch refusing unless the existing displacement already resolves to the named
+target — and matches **21,624 of 21,624** f32 fields by bit pattern while
+refuting both rival readings (14,416 and 10,812 mismatches). It proves
+**nothing** about the rasteriser `FUN_0040d5dc` (`0x40d5dc–0x40d86e`, 659 bytes)
+or its span filler `FUN_0040eeac`, nothing about `FUN_0040d591`'s clip rectangle
+(`0x41ffe0`/`0x41e7d8` x, `0x41ffe4`/`0x41e7dc` y), nothing about the normal
+generators `FUN_0040b075` and `FUN_0040ad6a`, nothing about the projection
+`FUN_0040b148` that fills `mesh+0x44`, and nothing about section 05's
+orchestration. The dumped screen coordinates span **23.6 to 466.3** against a
+320×200 viewport, so a large fraction of these triangles cross the edge and what
+happens to them lives in the unrecovered callee — **a port that clamps them here
+is a different function**.
+
 ## Later recovered framebuffer formulas
 
 These entries do not imply that Sections 04, 05, 08, or 09 are pixel-adopted.
 They close self-contained framebuffer helpers and root transitions discovered
 while tracing the whole-show A/B pipeline.
+
+### Section 04 field stage (`FUN_004116b0`, `0x40267f`, `FUN_00415f2d`)
+
+The three routines called back to back at `0x4026dc` / `0x4026e9` / `0x4026f6`,
+plus the scroll phase the root computes for the first at `0x40267f`. `T` is the
+**section-local** clock at `0x41f190`, in rows, rebased at `0x402648` — not
+seconds and not absolute rows. The process runs with x87 control word `0x027F`,
+PC = 53-bit double (`zilog.fpu.cw`), so every `x87(...)` below is a plain double
+and `f32(...)` marks a store through `FST`/`FSTP dword` and nothing else.
+
+```text
+# S4F-02, the scroll phase, argument 5 of the call at 0x4026dc
+# ONE truncation, and it truncates the SUM.
+A       = int32(trunc(cos(T*0.074) * 120.0f) << 8)   # _ftol 0x402693, SHL 0x402698
+phase16 = int32(trunc(A + sin(T*0.061) * 120.0f)) & 0xffff   # _ftol 0x4026bd, ONCE
+
+# S4F-01, per texel i in 0..0xffff
+k        = uint16(wordTable[i] + phase16)        # SIXTEEN-bit, ADD BP,DX
+a        = byteTable[k]
+dst[i].b = min(255, src[i].b + a)                # clamp, not wrap
+dst[i].g = min(255, src[i].g + a)
+dst[i].r = min(255, src[i].r + a)
+dst[i].3 = src[i].3                              # never touched
+
+# S4F-03, loop-invariant in T (term names are the record's, in program order)
+t1  = x87(T*0.013)
+B   = x87(3 * sin(x87(sin(x87(T*0.013)) + T*0.012)))
+t2  = f32(cos(B))                 t3  = f32(sin(B))
+t4  = x87(sin(T*0.02))            t6  = x87(sin(T*0.026))
+t5  = f32(14*sin(x87(T*0.01 - t4)))
+t11 = f32(14*sin(x87(T*0.01 + 0.3 - t4)))
+t16 = f32(14*sin(x87(T*0.02 + 0.3 - sin(x87(T*0.01)))))   <- factors SWAPPED
+t7  = f32(11*cos(x87(t1 - t6)))
+t12 = f32(11*cos(x87(t1 + 0.3 - t6)))
+t17 = f32(11*cos(x87(T*0.033 + 0.3 - sin(x87(T*0.036)))))  <- 0.033/0.036 only
+t8  = f32(1 + 0.5*sin(T*0.09))    t9,t10 = f32(1 + 0.5*sin(T*0.07))
+t13,t14 = f32(1 + 0.5*sin(T*0.05))                t15 = f32(1 + 0.5*sin(T*0.03))
+
+# S4F-04, per row r = -13..12 and column c = -20..20
+y    = x87(r * 1.2)
+yF1  = x87(y + t7)                # EXTENDED: FST at 0x4160b4 does NOT pop
+t18  = f32(yF1)                   # the ROUNDED one
+t19  = f32(yF1*yF1*t10)           t20 = f32(x87(y+t12)*x87(y+t12)*t15)
+t21  = f32(t18*t2)                p3  = x87(y+t17)*x87(y+t17)*t13   # never f32
+t22  = f32(c + t5)                t23 = f32(c + t5)   t24 = f32(c + t11)
+s3   = x87(c + t16)                                   # never f32
+
+L1 = x87(1.0f / x87(0.0010000000474974513f * x87(t23*t23*t8  + t19) + 0.2f))
+L2 = x87(1.0f / x87(0.0010000000474974513f * x87(t24*t24*t14 + t20) + 0.2f))
+L3 = x87(1.0f / x87(0.0010000000474974513f * x87(s3*s3*t9    + p3 ) + 0.2f))
+V  = x87(x87(L1 - L2) - L3)
+
+# S4F-05, the three components of node (r,c)
+u     = low32(trunc64(x87(x87(t22*t2 - x87(t18*t3)) * V * 196608))) & 0x00ffffff
+v     = low32(trunc64(x87(x87(t22*t3 + t21)         * V * 196608))) & 0x00ffffff
+light = 0
+```
+
+The anisotropy coefficients are **reused across lobes, not paired**: the pairs
+are `(t8,t10)`, `(t14,t15)`, `(t9,t13)`. `t9`/`t10` and `t13`/`t14` are separate
+stores of the same value into different slots, and the routine copies the two it
+still needs to `EBP-0x54` / `EBP-0x30` at `0x41603c–0x416048` before the column
+loop reuses `EBP-0x8`/`-0xc`/`-0x10`. Collapsing them by name silently corrupts
+lobe 3.
+
+| ID | Range | Formula / behavior (operand direction; f32 boundaries) | Evidence | Verification target |
+|---|---|---|---|---|
+| S4F-01 | `0x4116b0–0x41171e` | The per-texel rule above. **`ADD BP,DX` at `0x4116e7` is SIXTEEN-BIT**: `EBP` is zeroed once at `0x4116d8` and only `BP` is written afterwards, so the index wraps at 65,536 and the scroll's low byte carries into its high byte — that carry is how one addend scrolls the table in both axes, and a 32-bit add reads past `lites2`. The three channel adds **clamp** at `0xff` on carry (`JNC` over `MOV reg,0xff` at `0x4116f9`/`0x4116ff`/`0x411708`); they do not wrap. Byte 3 is never touched: `ROR EAX,0x8` at `0x411703` and `ROL EAX,0x8` at `0x41170c` rotate channel 2 through `AH` and back, and the store at `0x41170f` is the source dword with three bytes modified. Argument order is fixed by the **self-patched immediates**, not by the call site: arg1 dst (`EDI` at `0x4116b5`), arg2 src dwords (field `0x4116f3`), arg3 byte table (field `0x4116ec`), arg4 word table (field `0x4116e3`), arg5 phase (`EDX`). No f32 | `s04-field-evidence.json` `composite.perTexel`, `composite.selfPatch` (each field bound to its prologue write by placeholder byte offset), `composite.saturation`, `composite.scrollIsSixteenBit`; wiring at `0x4026dc` resolved to scratch+`0x40000`, `pipesd.gfx`+`0x16`, `lites2.gfx`+`0x16`, `new(0x20000)` | `s04-field-evidence` modes `scroll` and `argorder`; `s04-field-state` (“scrolls sixteen-bit, clamps at 255 and keeps byte 3”, and all 262,144 dumped texture-page bytes reproduced) |
+| S4F-02 | `0x40267f–0x4026bd` | The phase above. **`cos` for the y term and `sin` for the x term, at DIFFERENT rates**: `0.074@0x41d230` and `0.061@0x41d220`, amplitude `120.0f@0x41d228`. The `<< 8` at `0x402698` round-trips through a 32-bit stack slot (`MOV [ESP+0x74],EAX` at `0x40269b`, `FILD dword` at `0x40269f`), so a negative y term stays negative rather than becoming an unsigned scroll. The `FXCH` pair at `0x4026b1`/`0x4026b3` is an identity. One f32 boundary, the amplitude load. **ONE TRUNCATION, AND IT TRUNCATES THE SUM**: `FADDP` at `0x4026bb` runs immediately before the only `_ftol` in `0x40269f–0x4026bd`, so the x term is never rounded on its own, and the `<< 8` round trip has already made the y term an exact integer — which is the only reason the two readings can differ at all. The formula is DERIVED by the same symbolic x87 interpreter that emits `gridGenerator.terms` (`composite.phase.derivation`, `truncationsOfTheSum: 1`), not written beside it; the rejected reading `A + trunc(x)` is kept in `composite.phase.rejected`. The two differ by exactly 1 whenever `cos(0.074T)` and `sin(0.061T)` have opposite signs — 1404 of 1777 instants (79%) sampled every 0.125 rows over `T = 12..234`, the range section 04 reaches, first at `T = 21.375` — and they COINCIDE at `T = 61.163368398142893`, the order-20 dump, which is why a green runtime check once sat on the wrong reading. Decided by the executable at `runtime/s04-field/phase-discriminator/run-a` and `run-b` (order 21, `T = 159.59613537434711`, two independent runs with identical grid/texture/warp/clock SHA-256): the texture page pins `0x56db`, this reading, against the rejected reading's `0x56dc`. This code belongs to the section-04 root (`s04-field-evidence.json` `unresolved[1]`) | `s04-field-evidence.json` `composite.phase.sites`, `.constants`, `.derivation`, `.formula`, `.rejected` | `s04-field-evidence` modes `phase` and `phase2` (the two-truncation reading, refuted on the `_ftol` count, on the operand identity and on both discriminator dumps); `s04-field-state` (“is the 0xe9be the dumped texture page pins”, unique among 65,536 candidates; “readings coincide at the dumped T and diverge elsewhere”; “discriminator dumps are reproducible and separate the two readings”; “phase at the discriminator instant is the 0x56db both dumped pages pin”), mode `phase1`; `s04-field-oracle` cannot decide it and says so |
+| S4F-03 | `0x415f2d–0x416099` (setup; the row loop head is `0x41609f`) | The loop-invariant terms above, each named by its store site and width. Three asymmetries that must not be tidied: **the three lobes do not share a frequency pair** — lobe 3 adds `0.3` to `0.02T` rather than to `0.01T` (`0x416032`) and uses `0.033`/`0.036` (`0x416076`), which appear nowhere else in the routine; the anisotropy coefficients are **reused, not paired**; and `t9`/`t10`, `t13`/`t14` are two stores of one value into two slots (`FST` then `FSTP` at `0x415fd8`/`0x415fdb` and `0x416015`/`0x416018`). f32 at every `FSTP float` site listed above; `t1`, `t4`, `t6` stay f64 | `s04-field-evidence.json` `gridGenerator.terms` (24 stores with widths), `.lobePhases` | `s04-field-evidence` mode `f32`; `s04-field-state` (readings `sharedlobe3`, `swapaniso` and `nofround` each measured to DISAGREE with the dump) |
+| S4F-04 | `0x41609f–0x41613d` (row head `0x41609f`, column head `0x4160ef`) | The per-row and per-column terms and the three lobes. **The reciprocals are `FDIVR ST0,ST(i)` = ST(i)/ST(0)** at `0x416118`/`0x41612a`/`0x41613b` — `1.0f` over the denominator, not its reciprocal ordering; read as `FDIV` the field turns inside out. **`FST float [EBP-0x8]` at `0x4160b4` does not POP**, so `t19` squares the EXTENDED `(y + F1)` while the rotation reloads the f32-ROUNDED `t18`: same value, two precisions, inside one node. `V` is `(L1 - L2) - L3`, two `FSUBP`s at `0x41612c` and `0x41613d` in that order. `p3` and `s3` are never stored and so never rounded | `s04-field-evidence.json` `gridGenerator.shape`, `.terms`, `.loopStackNeutrality` (both loops asserted x87-stack-neutral across their back edges) | `s04-field-evidence` modes `fdivr` and `f32`; `s04-field-state` (readings `fdiv`, `roundedp1` and `addlobe3` each measured to DISAGREE; `roundedp1` moves a named, non-zero, non-total count of nodes) |
+| S4F-05 | `0x41613f–0x4161aa`; loop bounds `0x41604b`/`0x416193` and `0x4160a2`/`0x416184` | 26 rows (`r = -13..12`, `0x41604b`/`0x416193`) × 41 columns (`c = -20..20`, `0x4160a2`/`0x416184`), three int32 per node, stride 12, row-major, `0x31f8` bytes. Both outputs pass through `_ftol` (**truncate toward zero**) and are masked with `MOV EDI,0xffffff` at `0x416052`, which is what forces the texture-PAGE byte — the top byte of component 0, read by the rasteriser at `0x412205` — to zero on every node. `196608@0x41d600` is `3 << 16`, so components are **8.16 fixed point in texels** of a 256×256 page. The third component is written zero outright by `AND dword ptr [ESI+0x4],0x0` at `0x416177`. The column counter reuses the **argument slot** `[EBP+0x8]`, so the grid pointer is consumed into `ESI` first (`0x41603f`) | `s04-field-evidence.json` `gridGenerator.componentWrites`, `.shape`, `.scaleConstant`, `.rows`, `.columns` | `s04-field-evidence` mode `light`; `s04-field-state` (all 1,066 dumped nodes reproduced with EXACT integer equality on both components; “writes a zero light component on every node”, 0 of 1,066; “26 rows of 41 nodes written row-major and nothing else”, with guard words either side) |
+| S4F-06 | `0x4120bc–0x4124b8` | **Recovery only — deliberately NOT implemented.** 25×40 cells of 8×8 pixels; grid node stride 12, row stride `0x1ec` = 492 = 41 nodes (`MOV ECX,dword ptr [ESI + 0x1ec]` at `0x41216a` reads the node below, so the grid is 41 WIDE and the 41st column is the right edge of the last cell); destination 320×200×4 with `+0x20` per cell, `+0x4e0` per pixel row, `+0x2300` per cell row. `du`/`dv` sign-extend from **24** bits (`SHL 8` at `0x412107`/`0x41210d` then `SAR 11` at `0x41210a`/`0x412110`) but `dlight` is a plain `SAR EDI,0x3` on the full 32-bit word at `0x412113` — the three components are not treated alike. The texel index is `(v_int << 8) | u_int` into a `0x40000`-aligned page with `ADD`/`ADC` fraction-carry stepping. **In section 04 the light is always zero**, so the `OR AL,AL` at `0x412255` never fires and only the UNLIT path at `0x41238e` (a verbatim texel copy, `MOV [EDI],EAX` at `0x4123bf`) can execute; the lit path at `0x41226a` and the saturated path at `0x41245f` are dead here and no runtime state exercises them. The record does **not** bind the six self-patched immediates (`0x412295`, `0x4122a1`, `0x4122b7`, `0x4122bd`, `0x4123b1`, `0x4123b9`) to the per-pixel and per-row steps — `rasteriser.selfPatch` carries no `fromArgument`, unlike `composite.selfPatch` — nor say how the diagonal node at `[ESI+0x1f8]` enters the interpolation, so the inner loop is not written | `s04-field-evidence.json` `rasteriser.cells`, `.grid`, `.destination`, `.layout`, `.fixedPoint`, `.paths`, `.lightPaths`, `.selfPatch` | `s04-field-evidence` mode `stride`; `s04-field-state` (“writes a zero light component on every node”, which is the fact that makes the two unwritten paths dead rather than skipped) |
+
+Measured against the original running, not argued: one order-20 section-04 frame
+at `T = 61.163368398142893`, dumped by hooking `operator new` for the unique
+`0x31f8` and `0x20000` allocations (`work/oracle/dump-s04-field.sh`). **1,066 of
+1,066 grid nodes and 262,144 of 262,144 texture-page bytes reproduce exactly.**
+Bit-exactness is claimed at that instant and nowhere else: float64 reproducing
+x87 here is a measurement, consistent with the 53-bit precision control
+`zilog.fpu.cw` pins, that survives `Math.sin` ≠ `FSIN` only because `_ftol`'s
+granularity is ~10⁷ times the transcendental error. A ±1 disagreement in a
+component's last unit (1/65536 of a texel) at some other `T` would not be a
+defect in this record.
+
+Not recovered by these rows, and deliberately not implemented: the CONTENTS of
+the `0x20000` word table (`FUN_00404e00`, `0x404e00–0x404ed9`, called at
+`0x402618` with `pip_h.gfx`+`0x16`) — it is an opaque input here, so the texture
+page can be reproduced from the dump but not generated from the originals; the
+lit and saturated paths of `FUN_004120bc` and its interpolator; and everything
+Section 04 does after `FUN_004120bc` returns, including the `zilog2.gfx`
+lattice, `kph2.mob`, the `jp0*` overlays and the row filter.
 
 ### Section 04 per-row filter
 
@@ -427,6 +692,22 @@ otherwise:
 |---|---|---|---|
 | S5-01 | The mask formula above; A is the destination, B the second source | root caller `0x402d62–0x402d6b`; `FUN_00411312`, `0x411312–0x411392` | byte-confirmed |
 | S5-02 | Initialize `blurSpan=0`. Once `E>1696`, set `blurSpan=clampMap(G,1636,1658,0,90)` and cap it at 90. If `blurSpan>3`, apply vertical S1-12 filter `A -> B` and present B; otherwise present A. | `0x402d78–0x402dad`, `0x402e70–0x402ead` | byte-confirmed |
+
+### Section 06 transform source and centerY (`0x402ec0–0x403051`, `FUN_0040a6e5`)
+
+These rows record what Section 06 feeds `FUN_0040ab71` and what it writes to
+`mesh+0x08`. The SOURCE-selection rule itself is **S3-T01** and is not restated
+here; S6-01 is the caller fact that changes what S3-T01 means for this section.
+
+| ID | Formula / behavior | Evidence | Status |
+|---|---|---|---|
+| S6-01 | **Mode 0 in place does NOT accumulate.** Section 06 sets mode 0 at `0x403049` for the transform and 9 at `0x40305a` for the dispatch, so by S3-T01 source == destination == `[record+0x8]`. One instruction earlier, at `0x403030`, it calls `FUN_0040a6e5` with the SAME record (the compiler defers that call's stack cleanup, so `0x402fdd`'s push is still at `[ESP]`), and that routine REGENERATES the destination: 3 destination writes (`0x40a814`, `0x40a826`, `0x40a830`), **0 destination reads**, 3 source reads, over `9*((count+8)/9)` = 909 points. The destination array does persist across frames — `before(k+1)` is byte-identical to `transformed(k)` — but poisoning all 909 points with `0x7f7f7f7f` immediately before the deformer leaves the transformed array byte-identical. Persistence, not dependence. **No accumulating buffer may be written.** | `0x40ab84`, `0x40ac28–0x40ac3b`; `0x403030`, `0x40a6f8–0x40a84c`; `s06-accumulate-evidence.json` `regeneration`, `runtime`; `work/re/runtime/s06-accumulate/{control,poison}` | byte-confirmed; refutation measured against the runtime |
+| S6-02 | **The transform is Karatsuba, and the order is part of the spec.** Each component of `FUN_0040ab71` is `dest = f32(((y + p)*(x + q) + z*r) - (x*y + c))` with `(p,q,r,c)` = `(m00,m01,m02,c0)`, `(m10,m11,m12,c1)`, `(m20,m21,m22,c2)` and `c_k = f32(m_k1 * m_k0)` — algebraically S1-14's dot product and numerically not: 512/512 sampled points are bit-exact against the emulated instruction stream where a dot product manages 504/512. `x*y` is computed ONCE per point and reused by all three rows. `f32` at the named `FSTP`: `cosB` `0x40ab90`, `sinB` `0x40ab98`, `cosC` `0x40aba0`, `m00` `0x40abad`, `m01` `0x40abb5`, `m10` `0x40abc8`, `m11` `0x40abd4`, `m12` `0x40abde`, `m20` `0x40abf1`, `c0` `0x40ac14`, `c1` `0x40ac1d`, `c2` `0x40ac25`. NOT rounded, register-resident for the whole loop: `cosA`, `sinA`, `sinC`, `m21` (`0x40abfe`, parked by `FSTP ST4` at `0x40ac00`) and `m22 = cosC*cosB` (`0x40ac0b`). The masked body at `0x40acd3` computes the identical formula and skips points whose mask byte is zero; `[record+0xc]` is measured NULL here, so the unmasked body at `0x40ac4e` is the one that runs | `0x40ab71–0x40ad69`; `s06-accumulate-evidence.json` `transform`; refines S1-14 | byte-confirmed; form measured 512/512 |
+| S6-03 | **`centerY = f32(100.0 - v*v)`**, `FSUBR` at `0x402fde` = `mem - ST(0)`, stored to `mesh+0x08` at `0x402fe4`. `v` is ONE frame slot with TWO writers: `0`, written once by the entry preamble at `0x402f39`, and — only while the gate at `0x402f56` (`E > 1968`) is open — `f32(clampMap(G,1893,1908,0,30))` at `0x402f88`. `v*v` is never stored and stays at working precision. **The ramp runs on `G`, the gate on the absolute effect row `E`, and they are NOT interchangeable**: measured at effect row 1970 the executable wrote `94.14989`, i.e. `v = 2.4187` and `G ≈ 1894.21` — `G` lags `E` by about 76 rows at the section's end, so a port that fed `E` to the ramp would snap to the `-800.0` clamp where the original is a fifth of the way up it. Measured centerY: `100.0` at `E` = 1740/1747/1755/1762, `94.14989` at 1970, `-171.60585` at 1977, `-800.0` (= `100 - 30²`, clamped) at 1984 | `0x402f39`, `0x402f56–0x402f88`, `0x402fd1–0x402fe4`; `FUN_00401040` (G-06); `s06-accumulate-evidence.json` `sectionFrame`; `work/re/runtime/s06-accumulate/late` | byte-confirmed; values measured |
+| S6-04 | **Entry once, loop many.** Section 05 falls into Section 06 at `0x402ec2` (`JG` at `0x402bcb`) and the frame loop is closed by the `JLE` at `0x4033b2`, which jumps to `0x402f51` — *past* the preamble. So `0x402f0d` (centerY 100.0), `0x402f29` (mode 9), `0x402f39` (`v` = 0) and `0x402f41` (frame intensity 255.0) each run exactly ONCE per section entry. Reading them as per-frame code leaves the intensity unable to decay, which is the cross-check that catches the mistake | `0x402bcb`, `0x402ec2`, `0x402f0d–0x402f41`, `0x4033b2`; `s06-accumulate-evidence.json` `sectionFrame.entryPreamble` | byte-confirmed |
+
+`FUN_0040a6e5`'s own ARITHMETIC is **not** in these rows and is not recovered:
+only the addresses it touches are claimed. It stays in the debt table below.
 
 ### Section 08 palette conversion
 
@@ -463,6 +744,72 @@ be an error.
 |---|---|---|---|
 | S9-01 | Threshold expression and A/B/mask routing above | root `0x403c1a–0x403c5b`; `FUN_00411142`, `0x411142–0x4111d2` | byte-confirmed |
 
+### Cue picture composite (`FUN_004106f2`)
+
+`FUN_004106f2(destination, picture)` — cdecl, **destination first** (`EDI` from
+`[EBP+0x8]` at `0x4106f7`, `ESI` from `[EBP+0xc]` at `0x4106fa`). All three call
+sites pass framebuffer A's base from `[0x41f1c4]`. **There is no placement
+argument**: the picture's position lives in its own run stream. **There is no
+floating point in the range** — the extractor asserts zero `F*` instructions in
+`0x4106f2–0x410856` — so no row below has an `f32` boundary, an `x87` operand
+order, or a rounding mode. `sat8(a,b)` below is the unsigned 8-bit saturating
+add the carry flag produces: `ADD`, then `JNC` over `MOV reg,0xff`, at all
+twelve add sites. Lane indices are byte positions inside the little-endian
+destination dword; lane 0 is the lowest address.
+
+| ID | Range | Formula / behavior (operand direction; f32 boundaries) | Evidence | Verification target |
+|---|---|---|---|---|
+| OV-01 | `0x4106fd–0x41070b`, `0x4107b4–0x4107b8` | Body select: `sparse = (header[+0x0d] == 1)` — an **equality**, not a mask, so a flags byte of 3 takes the DENSE path even though bit 0 is set (the loader masks the same byte with `AND AL,0x1` at `0x409fb7`); `bpp32 = (header[+0x0c] == 0x20)`. No f32 | `CMP byte ptr [ESI + 0xd],0x1` at `0x4106fd`; `CMP byte ptr [ESI + 0xc],0x20` at `0x410707` and `0x4107b4`; `overlay-evidence.json` `dispatch` | `overlay-evidence`; `overlay-state` (“dispatch is an equality on +0x0d”) |
+| OV-02 | `0x41082c–0x410848` (sparse8), `0x41077e–0x41079a` (dense8) | 8-bit bodies, `EAX` seeded from the **DESTINATION**: `out[+0]=sat8(d0,s)`, `out[+1]=sat8(d1,s)`, `out[+2]=sat8(d2,s)`, `out[+3]=d3` **preserved**. One source byte feeds all three channels; source advances 1 (`INC ESI` at `0x41084a` / `0x41079c`), destination 4. No f32 | `MOV EAX,dword ptr [EDI]` at `0x41082c` / `0x41077e`; `MOV BL,byte ptr [ESI]` at `0x41082e` / `0x410780`; `overlay-evidence.json` `bodies.sparse8`, `bodies.dense8` | `overlay-state` (“sparse8 … keeps lane +3”, and lane +3 unchanged across all 64,000 pixels of every committed picture) |
+| OV-03 | `0x4107dc–0x4107fb` (sparse32), `0x410727–0x410746` (dense32) | 32bpp bodies, `EAX` seeded from the **SOURCE**: `out[+0]=sat8(s0,d0)`, `out[+1]=sat8(s1,d1)`, `out[+2]=sat8(s2,d2)`, `out[+3]=s3` — lane +3 is **replaced**, including when the whole source pixel is zero. Both cursors advance 4. No f32 | `MOV EAX,dword ptr [ESI]` at `0x4107dc` / `0x410727`; `overlay-evidence.json` `bodies.sparse32`, `bodies.dense32` | `overlay-state` (“sparse32 … REPLACES lane +3”, “no colour key”) |
+| OV-04 | `0x410830–0x410845` and the other three add triples | `sat8(a,b) = a + b > 255 ? 255 : a + b`. The clamp is the **carry flag**, so it is 255 exactly — never a wrap, never a shift, never `>>8`. Addition commutes, so operand order is unobservable here; the **seed** (OV-02 vs OV-03) is not | `ADD` + `JNC` over `MOV reg,0xff` at all twelve sites; `overlay-evidence.json` `blend.saturation` | `overlay-state` (200 + 100 lands on 255, not 44) |
+| OV-05 | `0x4107bd–0x4107d6`, `0x41080d–0x410826` | Sparse grammar. Read `int32LE` at the cursor; **`-1` ends the stream and is tested BEFORE the sign bit**, so `0xffffffff` is never a literal run of `0x7fffffff`, and the cursor stops ON the terminator. Otherwise advance 4; if `(run & 0x80000000) == 0` advance the **destination** by `run * 4 BYTES` (`SHL ECX,0x2`, four — *not* the source element size) and continue; else composite `run & 0x7fffffff` elements. No width, no height, no row structure: a skip is linear over the whole 64,000-pixel destination and may cross any number of rows | `CMP ECX,-0x1` at `0x4107bf` / `0x41080f`; `TEST ECX,0x80000000` at `0x4107c7` / `0x410817`; `SHL ECX,0x2` at `0x4107cf` / `0x41081f`; `AND ECX,0x7fffffff` at `0x4107d6` / `0x410826` | `overlay-state` (“skip runs advance four destination BYTES … and cross rows”, “ends on -1 … with no trailing bytes”); `overlay-evidence` modes `skip` and `terminator` |
+| OV-06 | `0x41070d–0x41071d`, `0x410764–0x410774` | Dense bodies read `width` at `+0x04` and `height` at `+0x08` and walk `width` pixels per row, then advance the destination by `(320 - width) * 4` **bytes** — a value the routine patches into the imm32 of its own `ADD EDI,0x11111111` (`0x410751`/`0x410753`, `0x4107a3`/`0x4107a5`). `width > 320` makes it negative and nothing rejects it. No committed asset reaches these bodies. No f32 | `MOV EAX,0x140` at `0x410713` / `0x41076a`; `SUB EAX,EBP`; `SHL EAX,0x2` at `0x41071a` / `0x410771`; `overlay-evidence.json` `bodies.*.rowAdvance` | `overlay-state` (“dense bodies walk width by height…”, and every committed asset asserted `sparse*`) |
+| OV-07 | whole function | **Absences, asserted by census rather than by reading**: six memory writes (four per-pixel stores plus the two self-modifying patches) and seven comparisons (three header tests, two terminators, two sign tests) in 136 instructions. No clipping, no viewport bound, no colour key, no zero-source rejection — the sibling font blitter `FUN_00410605` keys on a zero source byte at `0x410667` and this routine contains no such instruction. Every per-pixel loop is `DEC ECX / JNZ`, so a zero-length run is a 2^32 hazard, not a case | `overlay-evidence.json` `safety`, `boundaries`, `siblings` | `overlay-state` (“no colour key…”, “refuses the zero-length run…”) |
+| OV-08 | `0x402551`, `0x402982`, `0x403ec9` | Scheduling. Section 03: draw the slot at frame offset `0x14c` when `cue == 1` (`CMP EAX,0x1` at `0x40253d`). Section 04: gate on `(cue & 0xf) != 0` (`TEST AL,0xf` at `0x402965`) but index with `cue & 7` (`AND EAX,0x7` at `0x402971`) into the table based at frame offset `0x170` — **the two masks differ**, so cue 16 draws nothing and cue 17 draws the same slot as cue 1. Section 09: `2757 <= E <= 2760` (`0xac5`/`0xac8` at `0x403ea3`/`0x403eaa`) indexed by `(trackerRow - 1) & 3` from frame offset `0x160`, reached from **both** section-09 branches (`0x403e3c` joins at `0x403e9e`). `E = order * 64 + row` and `cue = synchros[order * 100 + row]` are G-03/G-04, absolute | `overlay-evidence.json` `callSites`, resolved by ESP normalisation against the gated `asset-slots-evidence.json` slot map | `overlay-state` (“call sites select the pictures the slot map owns”); `overlay-evidence` modes `index` and `argorder` |
+
+Not recovered by these rows, and deliberately not implemented: how the runtime
+sparse32 stream for `aph1–4` is BUILT (`FUN_00409e04`'s 24→32 expansion and its
+zero-dword-key encoder, `overlay-evidence.json` `unresolved[0]`), so section 09
+cannot be rendered from `zilog.overlay` alone; and the section-05 composite,
+which is `FUN_004109ba` at `0x402de5` — a different routine with no record.
+
+### Cue-0x10 rectangle (`FUN_004114b4`, `0x4114b4–0x4115b9`)
+
+`FUN_004114b4(dest, x1, y1, x2, y2, table)` — cdecl, six dwords, **destination
+first** (`EBP+0x8/0xc/0x10/0x14/0x18/0x1c` at `0x4114b9`–`0x4114c8`), caller
+cleans (`ADD ESP,0x18`). Sections 04 and 05 call it when bit `0x10` of the
+synchro byte at `0x41f1a0` is set. **It is not a fill, an inversion or a
+darken, and argument 6 is not a colour**: it is a 3×3 colour-matrix pass over
+the image already in the rectangle, and argument 6 points at 9,216 bytes of
+generated `int32` columns. **There is no floating point in the callee** — nine
+table loads, two 32-bit `ADD`s per output byte, one unsigned `SHR`, one `ADD`,
+one byte store — so no row below has an `f32` boundary or an operand-order
+question; the callers do, and RC-05 names them. Byte indices are positions
+inside the little-endian destination dword, so byte 0 is blue, 1 green, 2 red
+and 3 padding.
+
+| ID | Range | Formula / behavior (operand direction; f32 boundaries) | Evidence | Verification target |
+|---|---|---|---|---|
+| RC-01 | `0x4114ce–0x411506` | Clamps, applied **BEFORE** the spans, so the spans are of the clamped rectangle — and asymmetric, with one against the wrong axis: `x1 = max(x1, 0)`, **`y1 = min(y1, 0x13f)` = 319, the X maximum, on the Y axis**, `x2 = max(x2, 0)` (raised to 0, never lowered to 319), `y2 = min(y2, 0xc7)` = 199. Then `columns = x2 - x1`, `rows = y2 - y1`, **half-open**: columns `x1..x2-1`, rows `y1..y2-1`. No f32 | `CMP EAX,0x0` at `0x4114ce`; `CMP EBX,0x13f` / `MOV EBX,0x13f` at `0x4114d8`/`0x4114e0`; `CMP ECX,0x0` at `0x4114e5`; `CMP EDX,0xc7` at `0x4114ef`; `SUB ECX,EAX` at `0x4114fc`; `SUB EDX,EBX` at `0x411504`; `rect-evidence.json` `clamps` | `rect-evidence` mode `clamp`; `rect-state` (“clamps x1 and x2 up to 0, y2 down to 199 and y1 down to 319”, including the invariant that the `y1` clamp can only ever leave a negative row span) |
+| RC-02 | `0x41150c–0x411521`, `0x411594–0x4115b0` | Addressing and loop shape. `base = dest + (x1 + y1*320)*4`, `+4` per column, then rewind by `columns*4` and `+0x500` per row — **linear**, so an unguarded `x2` past 320 spills into the following row. **There is NO rejection test**: both loops are do-while (`DEC ESI` / `JNZ`, `DEC [0x41e800]` / `JNZ`), so a zero or negative span wraps its counter and runs 2^32 iterations rather than drawing nothing. No f32 | `SHL EBX,0x6` / `ADD EAX,EBX` / `SHL EBX,0x2` / `SHL EAX,0x2` / `ADD EDI,EAX` at `0x41150c`–`0x411519`; `ADD EDI,0x4` at `0x411594`; `JNZ 0x411533` at `0x411598`; `ADD EDI,0x500` at `0x4115a4`; `JNZ 0x41152d` at `0x4115b0`; `rect-evidence.json` `geometry` | `rect-state` (“refuses the spans the original loops 2^32 times on”; the port refuses rather than inventing a no-op the executable lacks) |
+| RC-03 | `0x411533–0x411591` | Per pixel, in place: read `b = p[0]`, `g = p[1]`, `r = p[2]` **once, before any store** (so the transform is a pure function of the original pixel), then for each output byte `c` in 0,1,2: `out[c] = ((((col[3c+0][b] + col[3c+1][g] + col[3c+2][r]) | 0) >>> 24) + 0x70) & 0xff`. The two adds are 32-bit **wrapping**, the shift is **UNSIGNED** (a negative sum becomes a large positive value, it does not sign-extend), the bias is `0x70` = 112, and the byte store is the only thing that bounds the result — **there is no clamping anywhere**. Byte 3 is never read and never written. No f32 | `MOV EAX,dword ptr [EDI]` at `0x411533`; `MOV BL,AL` / `MOV CL,AH` / `ROR EAX,0x8` / `MOV DL,AH` at `0x411535`–`0x41153c`; `SHR EAX,0x18` at `0x411550`/`0x41156d`/`0x41158b`; `ADD EAX,0x70` at `0x411553`/`0x411570`/`0x41158e`; column displacements `0x0000`–`0x2000` at `0x41153e`–`0x411584`; `rect-evidence.json` `perPixel` | `rect-evidence` modes `bias` and `column`; `rect-state` (“leaves byte 3 alone and is a pure function of the pixel it read”, and the modulo-256 store measured to actually wrap) |
+| RC-04 | `0x4013c5–0x4013d8`, `FUN_00404d20` `0x404d20–0x404dea` | The table: 9 columns × 256 `int32` at `base + k*0x400`, `column[k][i] = int32(trunc(i * c_k))` for the nine doubles at `0x41d3b0 - 8k`. The conversion is MSVCRT `_ftol` (`0x407036` is `JMP dword ptr [0x41d034]`, named by the import descriptors): **truncate toward zero**, then keep the **low 32 bits** — the qword `FISTP` means a product above 2^31 wraps rather than saturating or becoming the integer indefinite. Both halves are measured, not read off the CRT contract: against the dumped table flooring disagrees in **1,530** of 2,304 entries and saturating in exactly the **236** entries above 2^31. No entry depends on the x87 precision-control setting (0 of 2,304, checked with exact dyadic arithmetic), so a plain double multiply reproduces the column. **The closed form `out[c] = c - 0.94*luma + 112` describes these coefficients to a few times 1e-7 and must not replace the table**: it does not reproduce the wrapped entries, which is where the effect is most visible | `PUSH 0x2400` at `0x4013c5`; `CALL 0x404d20` at `0x4013d8`; `LEA ESI,[EAX + 0x800]` at `0x404d2d`; `FILD dword ptr [ESP + 0x8]` at `0x404d33`; the nine `FSTP`/store sites `0x404d4c`–`0x404dd6`; `rect-evidence.json` `table`; `runtime/rect/rect-table.u32` | `rect-evidence` mode `ftol`; `rect-state` (“builds its table by truncation toward zero, wrapping modulo 2^32” — bit-exact against the block the intercepted CALL passed, all 2,304 entries) |
+| RC-05 | `0x40298f–0x402a1a`, `0x402df2–0x402e62` | The two call sites. `a = sin(T + T) * 7` (`FADD ST0,ST0`) and `b = sin(T * 1.3) * 7`, computed once and reused; `T` is the **section-local** clock at `0x41f190`, in rows. Section 04 (`0x402a1a`): `x1 = trunc(order*10 - a)`, `y1 = trunc(100 - b)`, `x2 = trunc(order*10 + 60 + a)`, `y2 = trunc(b + 160)`. Section 05 (`0x402e62`): `x1 = trunc(20 - a)`, `y1 = trunc(20 - b)`, `x2 = trunc(a + 300)`, `y2 = trunc(b + 40)`. **All four subtractions are `FSUB ST0,ST1` = ST(0) − ST(1), NOT `FSUBR`.** `order*10` and `order*10+60` are integer (`LEA [ESI + ESI*4 (+0x1e)]` / `SHL 1`). **No f32 boundary exists on this path**: there is no `FST`/`FSTP` to memory in either window, so nothing is rounded to float32 and the only conversion is the final `_ftol`. Guard: bit `0x10` of the synchro byte, a bit test and not an equality. The table pointer is root frame slot 52, which Section 06 overwrites at `0x40316e`, so it is passed in rather than held | `FSUB ST0,ST1` at `0x4029eb`, `0x402a09`, `0x402e40`, `0x402e50`; `FADD ST0,ST0` at `0x402995`/`0x402df8`; `FADD ST0,ST2` at `0x4029de`; `TEST AL,0x10` at `0x402997`/`0x402dfa`; float constants `7.0f@0x41d2c8`, `1.3@0x41d1d0`, `160.0f@0x41d270`, `100.0f@0x41d2e0`, `40.0f@0x41d188`, `300.0f@0x41d184`, `20.0f@0x41d180`; `rect-evidence.json` `callers`, `x87` | `rect-evidence` modes `caller` and `fsubr`; `rect-state` (“call sites build both rectangles from two sines with FSUB ST0,ST1”, with a clock exhibited where `Math.fround` would move a coordinate; “coordinates reproduce every logged argument tuple exactly”, all 24) |
+
+Measured against the original running, not argued: one whole-framebuffer
+before/after pair around the Section 04 call at order 19 row 23, rectangle
+`(196,94)`–`(243,165)`. Replaying RC-01–RC-04 on the before-frame reproduces
+the after-frame in **all 256,000 bytes**; the call changed 10,011 of them and
+**0 outside the rectangle**.
+
+Not recovered by these rows, and deliberately not implemented: what the
+rectangle sits ON — Sections 04 and 05 are unrecovered, so a fidelity
+comparison of this unit can only mean *no worse*, never *right* — and whether
+either call site can ever produce a span that reaches a clamp
+(`rect-evidence.json` `unresolved[0]`; on the 24 sampled calls every clamp is
+inert, which is a property of the orders sampled and not a proof).
+
 ## Explicit unresolved formula debt
 
 These are not absent from the executable; they are absent from the recovered
@@ -476,7 +823,8 @@ status.
 |---|---|
 | Section 01 primitives | `FUN_0040b23b`, `FUN_0040b44b` |
 | Sections 03–11 geometry | `FUN_0040a5e7`, `FUN_0040a6e5`, `FUN_0040a84d`, `FUN_0040c877`, and related mesh routines |
-| Later byte grids | `FUN_00415f2d`, `FUN_004136e6`, `FUN_00413827` |
+| Later byte grids | `FUN_004136e6`, `FUN_00413827` (`FUN_00415f2d` is recovered as S4F-03–S4F-05 under `zilog.s04.field`) |
+| Section 04 field stage, still open | `FUN_00404e00` (the `0x20000` word table, S4F-01's opaque input) and `FUN_004120bc`'s interpolator and two dead light paths (S4F-06) |
 | Procedural mesh creation | `FUN_0040cc9c` and dependent routines |
 
 No inferred expression should be added to this file. A new formula needs its

@@ -1,0 +1,166 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.mode8",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040b44b mode 8 (body 0x0040b706-0x0040b7bd) walks every stored mesh element in order and emits exactly one FUN_00413d11 call per element: the two projected endpoints converted to signed 16.16, plus a fifth argument that packs two unscaled per-vertex intensities into AL (the element's first index) and AH (its second).",
+    "details": "Reads elementCount at mesh+0x3c, uint32 index pairs at 8-byte stride from mesh+0x40, float32 XY at 8-byte stride from mesh+0x44, and one float32 per vertex at 8-byte stride from mesh+0x48. Coordinates are FMULed by the mechanically read double 65536.0 at 0x0041d258 and truncated toward zero through the _ftol thunk at 0x00407036; the two intensity operands are NOT scaled (the body contains exactly four FMULs against that constant, counted, not asserted) and are packed by a full 32-bit SHL 8 / OR with no mask and no clamp, so values outside 0..255 alias across the two bytes instead of saturating — FUN_00413d11 reads only AX and zero-extends AH and AL separately. There is no pre-pass (modes 4/5/6 call FUN_0040b23b; mode 8 calls nothing) and no per-element rejection (mesh+0x4c is never read); all rejection is the primitive's zero-pair early-out and parametric clip. elementCount <= 0 returns before touching any array; otherwise the cursor advances 8 bytes per element for exactly elementCount iterations. mesh+0x48 is dereferenced unconditionally, so a non-null vertex-length intensity array is a precondition this body does not check; the two routines that fill mesh+0x48 (each with exactly one derived call site: FUN_0040c877 at 0x004038bf and FUN_0040c780 at 0x004045ba) allocate mesh+0x00 * 8 bytes and store one float32 per 8-byte slot, which corroborates the stride independently of this reader. The dispatch sites are 0x004038fc and 0x004048a0, each preceded by a write of 8 into state+0x1c. This is a pure-function claim over the four arrays: it excludes their contents and ranges, the projection FUN_0040b148 that fills mesh+0x44, which mesh object reaches either dispatch, and _ftol behaviour for NaN, infinity and operands outside signed 64-bit."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/mode8-evidence.json",
+      "sha256": "203adfe5bcfb51e5424ff653e734fe8865600aae50a4b6d6c0ee55c6da731a3e",
+      "anchors": [
+        "function mode 8 body range 0x0040b706-0x0040b7bd and executable slice hash",
+        "dispatch CMP EAX,0x8 at 0x0040b6fd and the two callers writing 8 into state+0x1c",
+        "meshLayout element/projectedXY/vertexIntensity offsets and 8-byte strides",
+        "call.arguments five cdecl expressions derived by abstract interpretation",
+        "call.intensityPair AL = edge.i0, AH = edge.i1, unmasked 32-bit pack",
+        "conversion coordinate scale 65536.0 versus unscaled intensity operands",
+        "negatives.counts four FMULs, six _ftol calls, one line call, zero pre-pass calls, zero mesh+0x4c reads",
+        "intensityProducers FUN_0040c877 and FUN_0040c780 fill mesh+0x48 at 8-byte stride",
+        "boundary elementCount <= 0, stored order, no per-element rejection",
+        "oracles exact five-argument tuples including the above-255 and negative intensity cases"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mode8-evidence.mjs",
+        "sha256": "62612a63511cea7540e0d406ae972abb1ac7d787d44d96c668f4012312fe4b54",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mode8-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/mode8-evidence.json",
+      "sha256": "203adfe5bcfb51e5424ff653e734fe8865600aae50a4b6d6c0ee55c6da731a3e",
+      "anchors": [
+        "oracles[0] three edges in stored order",
+        "oracles[1] intensity 300.5 yields AL=44 AH=3, not a saturated 255",
+        "oracles[2] intensity -1.5 yields pair -1, AL=255 AH=255",
+        "oracles[3] both intensities truncate to zero and the primitive returns before drawing",
+        "oracles[4] an empty mesh draws nothing"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mode8-evidence.mjs",
+        "sha256": "62612a63511cea7540e0d406ae972abb1ac7d787d44d96c668f4012312fe4b54",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mode8-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/MODE8_OBLIGATION.md",
+      "sha256": "d2bc338c325e7333c61e466f4340454893eddd3aa52b3b9b4d86fa53155488d3",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "The mesh render-mode dispatcher (FUN_0040b44b)",
+        "The line primitive (FUN_00413d11 / FUN_00413fdb)",
+        "Section 08 — orders 35–41",
+        "Section 11 — orders 51–60"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "M8 - mode 8, the gradient edge renderer",
+        "M8-01",
+        "M8-02",
+        "M8-03",
+        "M8-04",
+        "M8-05",
+        "M8-06"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.line-primitive"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode8LineArguments",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode8",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 matches extracted element-to-line state oracles",
+      "kind": "state-oracle",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 packs the pair unmasked: values outside 0..255 alias, never saturate",
+      "kind": "micro-oracle",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 scales the four coordinates by 65536 and the two intensities by nothing",
+      "kind": "micro-oracle",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 rounds every load to float32 and truncates toward zero",
+      "kind": "micro-oracle",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 emits one call per element with no visibility, backface or degenerate test",
+      "kind": "unit",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 draws every element through the clipped gradient line, in 16.16",
+      "kind": "differential",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 draws nothing for a non-positive element count",
+      "kind": "unit",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode8.test.mjs",
+      "name": "Zilog mode 8 evaluates its six conversions in the derived order",
+      "kind": "state-oracle",
+      "sha256": "6c07c721909f1412ae66302e8cac01c434e7685c5dbed2aecb9bc30609ab5945"
+    }
+  ]
+}

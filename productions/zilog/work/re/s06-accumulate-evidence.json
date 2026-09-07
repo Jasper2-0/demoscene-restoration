@@ -1,0 +1,899 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "mesh": {
+    "path": "productions/zilog/work/unpacked/data/3d/cones3.mob",
+    "sha256": "651f887ae35aa0d6be444f6e7194102f50890125f6fa799b2cc299eb4e28b926",
+    "pointCount": 909
+  },
+  "functions": {
+    "transform": {
+      "name": "FUN_0040ab71",
+      "range": [
+        "0x0040ab71",
+        "0x0040ad69"
+      ]
+    },
+    "regenerate": {
+      "name": "FUN_0040a6e5",
+      "range": [
+        "0x0040a6e5",
+        "0x0040a84c"
+      ]
+    },
+    "sectionRange": {
+      "name": "FUN_00401170 section 06",
+      "range": [
+        "0x00402ec2",
+        "0x00403080"
+      ]
+    }
+  },
+  "recordLayout": {
+    "+0x0": "point count",
+    "+0x4": "source vertex array, 3 x float32 per point",
+    "+0x8": "transformed vertex array, 3 x float32 per point",
+    "+0xc": "per-point mask byte array, or null",
+    "reachedThrough": "mesh+0x00 holds the record pointer"
+  },
+  "modeBranch": {
+    "sites": [
+      {
+        "site": "0x0040ab81",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x1c]",
+        "why": "the mode field, mesh+0x1c"
+      },
+      {
+        "site": "0x0040ab84",
+        "instruction": "TEST ECX,ECX",
+        "why": "mode == 0 is decided HERE, 164 bytes early"
+      },
+      {
+        "site": "0x0040ac28",
+        "instruction": "JZ 0x0040ac36",
+        "why": "mode 0 takes the [record+0x8] source"
+      },
+      {
+        "site": "0x0040ac2a",
+        "instruction": "CMP ECX,0x2",
+        "why": "and so does mode 2"
+      },
+      {
+        "site": "0x0040ac2d",
+        "instruction": "JZ 0x0040ac36",
+        "why": ""
+      },
+      {
+        "site": "0x0040ac2f",
+        "instruction": "MOV EAX,dword ptr [EAX]",
+        "why": "every other mode: record = [mesh+0x0]"
+      },
+      {
+        "site": "0x0040ac31",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x4]",
+        "why": "source array for modes other than 0 and 2"
+      },
+      {
+        "site": "0x0040ac36",
+        "instruction": "MOV EAX,dword ptr [EAX]",
+        "why": "modes 0 and 2: record = [mesh+0x0]"
+      },
+      {
+        "site": "0x0040ac38",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x8]",
+        "why": "SOURCE == DESTINATION for modes 0 and 2"
+      },
+      {
+        "site": "0x0040ac3b",
+        "instruction": "MOV ESI,dword ptr [EAX + 0x8]",
+        "why": "destination, for every mode"
+      },
+      {
+        "site": "0x0040ac3e",
+        "instruction": "MOV EBX,dword ptr [EAX]",
+        "why": "point count, record+0x0"
+      },
+      {
+        "site": "0x0040ac40",
+        "instruction": "MOV EAX,dword ptr [EAX + 0xc]",
+        "why": "per-point mask, record+0xc"
+      },
+      {
+        "site": "0x0040ac48",
+        "instruction": "JNZ 0x0040acd3",
+        "why": "a non-null mask takes the second loop"
+      }
+    ],
+    "flagsPreservedBetween": [
+      "0x0040ab84",
+      "0x0040ac28"
+    ],
+    "instructionsScanned": 65,
+    "source": {
+      "0": "+0x8",
+      "2": "+0x8",
+      "default": "+0x4"
+    },
+    "destination": "+0x8",
+    "consequence": "modes 0 and 2 transform the array in place; every other mode reads the pristine source at +0x4"
+  },
+  "transform": {
+    "prologueLocals": [
+      {
+        "site": "0x0040ab90",
+        "key": "ebp-4",
+        "role": "cosB",
+        "float32": true
+      },
+      {
+        "site": "0x0040ab98",
+        "key": "ebp+16",
+        "role": "sinB (overwrites angle 2)",
+        "float32": true
+      },
+      {
+        "site": "0x0040aba0",
+        "key": "ebp+12",
+        "role": "cosC (overwrites angle 1)",
+        "float32": true
+      },
+      {
+        "site": "0x0040abad",
+        "key": "ebp+20",
+        "role": "m00 = cosA*cosB (overwrites angle 3)",
+        "float32": true
+      },
+      {
+        "site": "0x0040abb5",
+        "key": "ebp-8",
+        "role": "m01 = sinA*cosB",
+        "float32": true
+      },
+      {
+        "site": "0x0040abc8",
+        "key": "ebp-12",
+        "role": "m10 = sinB*sinC*cosA + cosC*sinA",
+        "float32": true
+      },
+      {
+        "site": "0x0040abd4",
+        "key": "ebp-16",
+        "role": "m11 = sinA*sinB*sinC - cosA*cosC",
+        "float32": true
+      },
+      {
+        "site": "0x0040abde",
+        "key": "ebp-24",
+        "role": "m12 = -(sinC*cosB)",
+        "float32": true
+      },
+      {
+        "site": "0x0040abf1",
+        "key": "ebp-20",
+        "role": "m20 = sinA*sinC - cosA*cosC*sinB",
+        "float32": true
+      },
+      {
+        "site": "0x0040ac14",
+        "key": "ebp+12",
+        "role": "c0 = m01*m00 (Karatsuba correction, row 0)",
+        "float32": true
+      },
+      {
+        "site": "0x0040ac1d",
+        "key": "ebp-4",
+        "role": "c1 = m11*m10 (Karatsuba correction, row 1)",
+        "float32": true
+      },
+      {
+        "site": "0x0040ac25",
+        "key": "ebp-28",
+        "role": "c2 = m21*m20 (Karatsuba correction, row 2)",
+        "float32": true
+      }
+    ],
+    "registerResident": [
+      {
+        "element": "m21",
+        "expression": "-(cosA*sinC) - sinA*sinB*cosC",
+        "computedAt": "0x0040abfe",
+        "keptIn": "ST after FSTP ST4 at 0x0040ac00",
+        "float32": false
+      },
+      {
+        "element": "m22",
+        "expression": "cosC*cosB",
+        "computedAt": "0x0040ac0b",
+        "keptIn": "ST0 across the whole point loop",
+        "float32": false
+      }
+    ],
+    "matrix": {
+      "row0": [
+        "cosA*cosB",
+        "sinA*cosB",
+        "sinB"
+      ],
+      "row1": [
+        "sinB*sinC*cosA + cosC*sinA",
+        "sinA*sinB*sinC - cosA*cosC",
+        "-(sinC*cosB)"
+      ],
+      "row2": [
+        "sinA*sinC - cosA*cosC*sinB",
+        "-(cosA*sinC) - sinA*sinB*cosC",
+        "cosC*cosB"
+      ],
+      "angles": {
+        "A": "argument 2, EBP+0xc",
+        "B": "argument 3, EBP+0x10",
+        "C": "argument 4, EBP+0x14"
+      }
+    },
+    "perComponentForm": "((y + p)*(x + q) + z*r) - (x*y + p*q), with p the x coefficient, q the y coefficient and r the z coefficient of the row",
+    "formEquivalence": {
+      "samples": 512,
+      "karatsubaBitExact": 512,
+      "dotProductBitExact": 504,
+      "what": "the closed form must be evaluated in the instruction stream's own order; a dot product is algebraically identical and numerically is not"
+    },
+    "loopBodies": {
+      "unmasked": {
+        "range": [
+          "0x0040ac56",
+          "0x0040acbd"
+        ],
+        "agreedSamples": 512
+      },
+      "masked": {
+        "range": [
+          "0x0040acdd",
+          "0x0040ad4b"
+        ],
+        "agreedSamples": 512
+      },
+      "identicalResults": true
+    },
+    "destinationWrites": [
+      "0x0040ac83->dst+0/4",
+      "0x0040aca2->dst+4/4",
+      "0x0040acbd->dst+8/4"
+    ],
+    "memoryReads": [
+      "0x0040ac5d<-src+0/4",
+      "0x0040ac60<-src+4/4",
+      "0x0040ac63<-src+8/4",
+      "0x0040ac6b<-ebp+20/4",
+      "0x0040ac70<-ebp-8/4",
+      "0x0040ac77<-ebp+16/4",
+      "0x0040ac7e<-ebp+12/4",
+      "0x0040ac87<-ebp-12/4",
+      "0x0040ac8c<-ebp-16/4",
+      "0x0040ac96<-ebp-24/4",
+      "0x0040ac9d<-ebp-4/4",
+      "0x0040aca7<-ebp-20/4",
+      "0x0040acb8<-ebp-28/4"
+    ]
+  },
+  "regeneration": {
+    "sites": [
+      {
+        "site": "0x00403030",
+        "instruction": "CALL 0x0040a6e5",
+        "why": "Section 06 calls it immediately before the transform"
+      },
+      {
+        "site": "0x0040a6eb",
+        "instruction": "MOV ECX,dword ptr [EBP + 0x8]",
+        "why": "argument 1 is the record"
+      },
+      {
+        "site": "0x0040a6f0",
+        "instruction": "MOV EAX,dword ptr [ECX]",
+        "why": "point count, record+0x0"
+      },
+      {
+        "site": "0x0040a6f2",
+        "instruction": "MOV ESI,dword ptr [ECX + 0x4]",
+        "why": "SOURCE array, record+0x4"
+      },
+      {
+        "site": "0x0040a6f5",
+        "instruction": "MOV EBX,dword ptr [ECX + 0x8]",
+        "why": "DESTINATION array, record+0x8"
+      },
+      {
+        "site": "0x0040a704",
+        "instruction": "PUSH 0x9",
+        "why": "nine points per group"
+      },
+      {
+        "site": "0x0040a706",
+        "instruction": "ADD EAX,0x8",
+        "why": "count + 8, so the division rounds up"
+      },
+      {
+        "site": "0x0040a70f",
+        "instruction": "DIV ECX",
+        "why": "groups = (count + 8) / 9, unsigned"
+      },
+      {
+        "site": "0x0040a744",
+        "instruction": "PUSH 0x9",
+        "why": "the inner loop is nine iterations"
+      },
+      {
+        "site": "0x0040a82b",
+        "instruction": "DEC EDX",
+        "why": "inner counter"
+      },
+      {
+        "site": "0x0040a833",
+        "instruction": "JNZ 0x0040a7f1",
+        "why": "the per-point loop"
+      },
+      {
+        "site": "0x0040a835",
+        "instruction": "DEC dword ptr [EBP + -0x10]",
+        "why": "outer counter"
+      },
+      {
+        "site": "0x0040a83c",
+        "instruction": "JNZ 0x0040a726",
+        "why": "the per-group loop"
+      }
+    ],
+    "calledAt": "0x00403030",
+    "argument": "the record pointer, the value mesh+0x00 was given at 0x00402ef3",
+    "writes": [
+      {
+        "site": "0x0040a814",
+        "target": "dst+0"
+      },
+      {
+        "site": "0x0040a826",
+        "target": "dst+4"
+      },
+      {
+        "site": "0x0040a830",
+        "target": "dst+8"
+      }
+    ],
+    "reads": [
+      {
+        "site": "0x0040a711",
+        "target": "abs:0x0041d300"
+      },
+      {
+        "site": "0x0040a717",
+        "target": "abs:0x0041d218"
+      },
+      {
+        "site": "0x0040a71d",
+        "target": "abs:0x0041d530"
+      },
+      {
+        "site": "0x0040a726",
+        "target": "src+8"
+      },
+      {
+        "site": "0x0040a729",
+        "target": "abs:0x0041d528"
+      },
+      {
+        "site": "0x0040a734",
+        "target": "abs:0x0041f190"
+      },
+      {
+        "site": "0x0040a74e",
+        "target": "ebp+8"
+      },
+      {
+        "site": "0x0040a753",
+        "target": "abs:0x0041d208"
+      },
+      {
+        "site": "0x0040a75d",
+        "target": "abs:0x0041d2e8"
+      },
+      {
+        "site": "0x0040a767",
+        "target": "ebp-32"
+      },
+      {
+        "site": "0x0040a780",
+        "target": "abs:0x0041d4f8"
+      },
+      {
+        "site": "0x0040a788",
+        "target": "ebp-32"
+      },
+      {
+        "site": "0x0040a798",
+        "target": "abs:0x0041d4e8"
+      },
+      {
+        "site": "0x0040a7a9",
+        "target": "abs:0x0041d520"
+      },
+      {
+        "site": "0x0040a7b1",
+        "target": "abs:0x0041d518"
+      },
+      {
+        "site": "0x0040a7c4",
+        "target": "abs:0x0041d510"
+      },
+      {
+        "site": "0x0040a7dd",
+        "target": "abs:0x0041d340"
+      },
+      {
+        "site": "0x0040a7e7",
+        "target": "abs:0x0041d4b8"
+      },
+      {
+        "site": "0x0040a7f1",
+        "target": "src+0"
+      },
+      {
+        "site": "0x0040a7f3",
+        "target": "ebp+8"
+      },
+      {
+        "site": "0x0040a7f9",
+        "target": "ebp-24"
+      },
+      {
+        "site": "0x0040a7fc",
+        "target": "src+4"
+      },
+      {
+        "site": "0x0040a7ff",
+        "target": "ebp-8"
+      },
+      {
+        "site": "0x0040a802",
+        "target": "ebp-28"
+      },
+      {
+        "site": "0x0040a807",
+        "target": "ebp-12"
+      },
+      {
+        "site": "0x0040a80c",
+        "target": "ebp-4"
+      },
+      {
+        "site": "0x0040a811",
+        "target": "ebp+8"
+      },
+      {
+        "site": "0x0040a819",
+        "target": "ebp-4"
+      },
+      {
+        "site": "0x0040a81c",
+        "target": "ebp-8"
+      },
+      {
+        "site": "0x0040a821",
+        "target": "ebp-12"
+      }
+    ],
+    "destinationReads": 0,
+    "inductionRegisters": [
+      {
+        "register": "EAX",
+        "form": "dst+16",
+        "singleBase": true
+      },
+      {
+        "register": "ESI",
+        "form": "src+12",
+        "singleBase": true
+      },
+      {
+        "register": "EDX",
+        "form": "const:-1",
+        "singleBase": true
+      },
+      {
+        "register": "EDI",
+        "form": "dst+16",
+        "singleBase": true
+      }
+    ],
+    "coverage": {
+      "groups": "(count + 8) / 9 = 101 for 909 points",
+      "pointsWritten": 909,
+      "componentsPerPoint": [
+        "dst+0",
+        "dst+4",
+        "dst+8"
+      ],
+      "complete": true
+    },
+    "consequence": "the destination array is fully rewritten from the source and the clock before every transform, so the mode-0 in-place transform composes with nothing across frames"
+  },
+  "runtime": {
+    "present": true,
+    "producer": "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+    "arms": [
+      "control",
+      "poison"
+    ],
+    "pointCount": 909,
+    "events": 4,
+    "maskNonNull": 0,
+    "sourceIsNotDestination": 1,
+    "poisonWord": "0x7f7f7f7f",
+    "poisonVerifiedEvents": {
+      "control": 0,
+      "poison": 4
+    },
+    "identicalUnderPoison": [
+      "s06-accum-source.f32",
+      "s06-accum-before.f32",
+      "s06-accum-deformed.f32",
+      "s06-accum-transformed.f32",
+      "s06-accum-calls.f32"
+    ],
+    "sourceMatchesAsset": true,
+    "destinationPersistsBetweenFrames": true,
+    "controlEvents": [
+      {
+        "mode": 0,
+        "centreY": 100,
+        "effectRow": 1740,
+        "order": 27,
+        "row": 12
+      },
+      {
+        "mode": 0,
+        "centreY": 100,
+        "effectRow": 1747,
+        "order": 27,
+        "row": 19
+      },
+      {
+        "mode": 0,
+        "centreY": 100,
+        "effectRow": 1755,
+        "order": 27,
+        "row": 27
+      },
+      {
+        "mode": 0,
+        "centreY": 100,
+        "effectRow": 1762,
+        "order": 27,
+        "row": 34
+      }
+    ],
+    "late": {
+      "fromEffectRow": 1969,
+      "poisonVerifiedEvents": 0,
+      "events": [
+        {
+          "mode": 0,
+          "centreY": 94.14988708496094,
+          "effectRow": 1970,
+          "order": 30,
+          "row": 50
+        },
+        {
+          "mode": 0,
+          "centreY": -171.60585021972656,
+          "effectRow": 1977,
+          "order": 30,
+          "row": 57
+        },
+        {
+          "mode": 0,
+          "centreY": -800,
+          "effectRow": 1984,
+          "order": 31,
+          "row": 0
+        }
+      ],
+      "centreYPastGate": [
+        94.14988708496094,
+        -171.60585021972656,
+        -800
+      ],
+      "what": "mesh+0x08 measured past the effect-row-1968 gate, where the ramp has run. Below the gate every captured frame has centerY exactly 100.0."
+    },
+    "what": "the transformed array is carried from frame to frame — before(k+1) is byte-identical to transformed(k) — and overwriting it with 0x7f7f7f7f before the deformer changes NOTHING downstream. Persistence without dependence: the reading was reasonable and it is still wrong."
+  },
+  "sectionFrame": {
+    "origin": "ESP at 0x00402ec2",
+    "entryPreamble": {
+      "range": [
+        "0x00402ec2",
+        "0x00402f4b"
+      ],
+      "runsOncePerSectionEntry": true
+    },
+    "frameLoop": {
+      "range": [
+        "0x00402f51",
+        "0x004033b2"
+      ],
+      "sites": [
+        {
+          "site": "0x00402bcb",
+          "instruction": "JG 0x00402ec2",
+          "why": "section 05 falls into section 06 HERE"
+        },
+        {
+          "site": "0x004033ac",
+          "instruction": "ADD ESP,0x2c",
+          "why": "the per-frame deferred cleanup"
+        },
+        {
+          "site": "0x004033b2",
+          "instruction": "JLE 0x00402f51",
+          "why": "the frame loop closes past the preamble"
+        }
+      ]
+    },
+    "entryOnlyWrites": [
+      {
+        "site": "0x00402f0d",
+        "runsOncePerSectionEntry": true
+      },
+      {
+        "site": "0x00402f29",
+        "runsOncePerSectionEntry": true
+      },
+      {
+        "site": "0x00402f39",
+        "runsOncePerSectionEntry": true
+      },
+      {
+        "site": "0x00402f41",
+        "runsOncePerSectionEntry": true
+      }
+    ],
+    "meshBaseSlot": 24,
+    "modeSlot": "mesh+0x1c (frame slot 52)",
+    "modeWrites": [
+      "0x00402f29=imm:0x9",
+      "0x00403049=imm:0x0",
+      "0x0040305a=imm:0x9"
+    ],
+    "centreY": {
+      "sites": [
+        {
+          "site": "0x00402f0d",
+          "instruction": "MOV dword ptr [ESP + 0x20],0x42c80000",
+          "why": "centerY := 100.0, once on entry"
+        },
+        {
+          "site": "0x00402f39",
+          "instruction": "MOV dword ptr [ESP + 0x48],0x0",
+          "why": "and v := 0, once on entry"
+        },
+        {
+          "site": "0x00402fd1",
+          "instruction": "FLD float ptr [ESP + 0x50]",
+          "why": "v, the SAME slot"
+        },
+        {
+          "site": "0x00402fd5",
+          "instruction": "FMUL float ptr [ESP + 0x50]",
+          "why": "v*v"
+        },
+        {
+          "site": "0x00402fde",
+          "instruction": "FSUBR float ptr [0x0041d2e0]",
+          "why": "REVERSED: 100.0 - v*v, not v*v - 100.0"
+        },
+        {
+          "site": "0x00402fe4",
+          "instruction": "FSTP float ptr [ESP + 0x2c]",
+          "why": "stored to mesh+0x08"
+        }
+      ],
+      "constant": {
+        "address": "0x0041d2e0",
+        "type": "float",
+        "value": 100
+      },
+      "vSlot": "frame slot 72",
+      "vWrittenBy": [
+        "0x00402f39=imm:0x0",
+        "0x00402f88=f32@0x00402f88"
+      ],
+      "v": {
+        "gate": "effect row [0x0041f1d0] > 1968 (0x7b0)",
+        "belowGate": 0,
+        "belowGateWhy": "the slot is zeroed ONCE, at 0x00402f39 in the entry preamble, and nothing inside the frame loop rewrites it until the gate opens",
+        "aboveGate": "FUN_00401040(G, 1893.0, 1908.0, 0.0, 30.0)",
+        "ramp": {
+          "sites": [
+            {
+              "site": "0x00402f56",
+              "instruction": "CMP dword ptr [0x0041f1d0],0x7b0",
+              "why": "effect row 1968 gates the ramp"
+            },
+            {
+              "site": "0x00402f60",
+              "instruction": "JLE 0x00402fbe",
+              "why": "at or below it, v keeps whatever it holds"
+            },
+            {
+              "site": "0x00402f62",
+              "instruction": "FLD double ptr [0x0041f1e8]",
+              "why": "module seconds"
+            },
+            {
+              "site": "0x00402f68",
+              "instruction": "FMUL double ptr [0x0041e000]",
+              "why": "times rows per second: showRows"
+            },
+            {
+              "site": "0x00402f80",
+              "instruction": "FSTP float ptr [ESP]",
+              "why": "argument 1, rounded to float32"
+            },
+            {
+              "site": "0x00402f83",
+              "instruction": "CALL 0x00401040",
+              "why": "the clamped ramp"
+            },
+            {
+              "site": "0x00402f88",
+              "instruction": "FSTP float ptr [ESP + 0x5c]",
+              "why": "the result IS v"
+            }
+          ],
+          "body": [
+            {
+              "site": "0x00401044",
+              "instruction": "FCOMP float ptr [ESP + 0x8]",
+              "why": "t against the ramp start"
+            },
+            {
+              "site": "0x0040104f",
+              "instruction": "FLD float ptr [ESP + 0x10]",
+              "why": "below the start: the low value"
+            },
+            {
+              "site": "0x00401058",
+              "instruction": "FCOMP float ptr [ESP + 0xc]",
+              "why": "t against the ramp end"
+            },
+            {
+              "site": "0x00401063",
+              "instruction": "FLD float ptr [ESP + 0x14]",
+              "why": "above the end: the high value"
+            },
+            {
+              "site": "0x0040106c",
+              "instruction": "FSUB float ptr [ESP + 0x8]",
+              "why": "t - start"
+            },
+            {
+              "site": "0x00401074",
+              "instruction": "FSUB float ptr [ESP + 0x10]",
+              "why": "high - low"
+            },
+            {
+              "site": "0x00401078",
+              "instruction": "FMULP",
+              "why": ""
+            },
+            {
+              "site": "0x0040107e",
+              "instruction": "FSUB float ptr [ESP + 0x8]",
+              "why": "end - start"
+            },
+            {
+              "site": "0x00401082",
+              "instruction": "FDIVP",
+              "why": "divide, ST(1)/ST(0), not reversed"
+            },
+            {
+              "site": "0x00401084",
+              "instruction": "FADD float ptr [ESP + 0x10]",
+              "why": "+ low"
+            }
+          ],
+          "arguments": [
+            "f32@0x00402f80",
+            1893,
+            1908,
+            0,
+            30
+          ],
+          "form": "t <= 1893 -> 0; t >= 1908 -> 30; otherwise ((t - 1893) * (30 - 0)) / (1908 - 1893) + 0",
+          "clock": "G = moduleSeconds [0x0041f1e8] * rowsPerSecond [0x0041e000], the ABSOLUTE show row of clock-T-evidence.json, rounded to float32 by the FSTP at 0x00402f80 — not T, which the camera angles use"
+        }
+      },
+      "value": "mesh+0x08 = 100.0 - v*v: the constant 100.0 while the gate is shut, and 100.0 minus the square of the ramp once it opens",
+      "measured": "centerY = 94.14988708496094, -171.60585021972656, -800 past effect row 1968, and exactly 100.0 below it"
+    },
+    "recordPointer": {
+      "slot": 24,
+      "writtenBy": [
+        "0x00402ef3=slot:124"
+      ]
+    },
+    "calls": [
+      {
+        "site": "0x00402f51",
+        "target": "0x004010a0",
+        "argument0": null
+      },
+      {
+        "site": "0x00402f83",
+        "target": "0x00401040",
+        "argument0": "f32@0x00402f80"
+      },
+      {
+        "site": "0x00402fcc",
+        "target": "0x004106a4",
+        "argument0": "reg:EAX"
+      },
+      {
+        "site": "0x00403030",
+        "target": "0x0040a6e5",
+        "argument0": "slot:124"
+      },
+      {
+        "site": "0x00403051",
+        "target": "0x0040ab71",
+        "argument0": "&slot:24"
+      },
+      {
+        "site": "0x00403063",
+        "target": "0x0040b148",
+        "argument0": "&slot:24"
+      },
+      {
+        "site": "0x0040306d",
+        "target": "0x0040b44b",
+        "argument0": "&slot:24"
+      },
+      {
+        "site": "0x00403077",
+        "target": "0x0040d0f3",
+        "argument0": "slot:124"
+      }
+    ]
+  },
+  "note": "PIPELINE.md names accumulation as Section 06's remaining U and as the likely cause of its score. The mode-0 source/destination aliasing is real and is re-derived here, but it is NOT accumulation: FUN_0040a6e5, called one instruction earlier with the same record, rewrites all three components of all 909 points of [record+0x8] from [record+0x4] and the clock, and reads no destination address at all. What the port is missing is that routine, not a persistent buffer. Separately, v in `100.0 - v*v` is one frame slot with TWO writers: the zero written ONCE by the entry preamble at 0x00402f39, and, inside the effect-row-1968 gate, the clamped ramp FUN_00401040(G, 1893, 1908, 0, 30) at 0x00402f88. centerY is therefore 100.0 for the body of the section and dives as the square of that ramp at its end.",
+  "unresolved": [
+    {
+      "what": "FUN_0040a6e5's arithmetic: the per-group ftol of (src.z - 500.0) at 0x0040a726-0x0040a72f, the eight time-driven scalars, and the per-point reconstruction at 0x0040a7f1-0x0040a830.",
+      "why": "this unit answers whether the destination is regenerated, not what it is regenerated INTO. Recovering the formula is a separate obligation with its own x87 operand-order and f32-boundary work.",
+      "nextProbe": "an extractor modelled on extract-mesh-deformer-evidence.mjs over 0x0040a6e5-0x0040a84c, plus a runtime dump of [record+0x8] after the call to compare against it point by point."
+    },
+    {
+      "what": "whether [record+0xc] (the per-point mask) is null for this record.",
+      "why": "a non-null mask sends FUN_0040ab71 down the second loop at 0x0040acd3, which skips masked-out points and leaves them holding the deformer's untransformed output. Both bodies compute the same formula (measured above), so this changes WHICH points move, not how. The DISASSEMBLY cannot settle it; the pointer is filled by the loader.",
+      "resolvedBy": "the committed dump: maskNonNull = 0, so the unmasked body at 0x0040ac4e is the one that runs",
+      "nextProbe": "productions/zilog/work/oracle/dump-s06-accumulate.sh reports [record+0xc] in its layout record."
+    },
+    {
+      "what": "the identity of the record as cones3.mob.",
+      "why": "the point count is read from the asset here, not derived from the root's asset slot for [ESP+0x7c] at 0x00402ec6, which this extractor does not normalise.",
+      "resolvedBy": "the committed dump: the live source array is byte-identical to cones3.mob's PNTS payload",
+      "nextProbe": "the runtime dump records [record+0x0] and the source array, which can be compared byte for byte against cones3.mob's PNTS payload."
+    },
+    {
+      "what": "whether removing the accumulation hypothesis and adding the deformer accounts for the measured median of 0.5015.",
+      "why": "the projection singularity at z = -420 (PIPELINE.md) was reasoned about for UNDEFORMED z in [-500, +500]; the deformer rewrites z, so the singularity analysis has to be redone against deformed geometry.",
+      "nextProbe": "once FUN_0040a6e5 is recovered, re-run productions/zilog/work/verify/section06-fidelity-check.mjs and compare the median against the floor in its header."
+    }
+  ]
+}

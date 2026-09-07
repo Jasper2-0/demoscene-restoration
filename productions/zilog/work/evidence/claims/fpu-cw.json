@@ -1,0 +1,142 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.fpu.cw",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "zilog's x87 arithmetic runs at PC = 53-bit double precision, not extended: the control word measured inside the running process is 0x027F at every site on every thread in two independent runs, and no instruction anywhere in .text can install a different one.",
+    "details": "THE FIELD IS NOT IN THE BYTES. x87 precision control lives in the control word, which only FLDCW, FNINIT/FINIT, FLDENV, FRSTOR or FNSAVE/FSAVE can write. The extractor counts those mnemonics over all 30,199 instructions of work/re/disasm.asm and finds 0, with 86 FNSTSW in the same listing as the denominator that proves the scanner can see this instruction class. The listing is known incomplete (work/oracle/README.md: the converter at 0x00405e30 is missing), so the listing's own instruction extents are used to partition .text (0x00401000, 110,710 bytes) into 96,199 covered bytes and 14,511 uncovered bytes in 107 gaps, and the gaps are scanned for raw opcode candidates. There is exactly one, FNSTCW @ 0x00417ce4, and it is jump-table data: the aligned dword there is 0x00417bd9 and its four neighbours 0x004179c6, 0x00417ba1, 0x00417c16 and 0x00417c4f are all valid .text addresses. Zero installer candidates in the whole section. Whatever word the process holds entering main is therefore the word every x87 instruction in this executable runs under for the whole show. FNSTCW is also 0 in the listing, so this build's _ftol does not use the textbook FNSTCW/FLDCW truncation dance.\n\nTHE WORD IS MEASURED, NOT ARGUED. prod.json records this build as recompiled with Watcom speed optimizations, and a Watcom startup is the kind of runtime that installs 0x037F (PC = 64-bit extended) over Win32's 0x027F (PC = 53-bit double). Documentation cannot choose between them. dump-fpu-cw.sh runs the pinned unpacked executable under the pinned Wine image with ZILOG_DUMP_FPUCW=1, and the injected WINMM stub executes FNSTCW and FNSTSW at five sites: DllMain (process init, before the executable's C runtime), the first waveOutOpen (inside main, AFTER it -- the Watcom question), the first and scheduled later waveOutGetPosition calls, and scheduled presentations. Every row carries GetCurrentThreadId, and besides the scheduled samples the probe compares against the previous word ON THE SAME THREAD at every one of the 12,800 waveOutGetPosition calls, so an unscheduled change would still be recorded. THAT WATCH IS ON THE MIXER THREAD, and this record used to leave that unsaid: waveOutGetPosition is where the comparison runs and every one of those calls arrives on thread 256. The RASTER thread is sampled at twelve instants -- DllMain, the first waveOutOpen, and ten scheduled presentations -- and those stop at presented frame 200, module order 11. Sections 05, 07 and 11, whose mode-1, mode-2/3 and mode-4 bodies are what zilog.mode1, zilog.mode23 and zilog.mode4 are about, run past that point and are covered by the ABSENCE arm rather than by a reading; fpu-cw-evidence.json carries it as unresolved with `dump-fpu-cw.sh <out> 400 900` as the next probe. The probe restores with FLDCW the word it observed and formats no float, because CRT float paths install control words of their own.\n\nTHREAD IDENTITY IS LOAD-BEARING. Every waveOutGetPosition in the process arrives on the MIXER thread (256), not the main loop's (36); a reading taken there is not a fact about the raster code. The `present` site exists for that reason -- presentation is the main loop's own thread and is downstream of the frame's triangles -- and its rows come back on thread 36, the thread process init ran on. The =thread sabotage mode re-injects the mistake and the check fails.\n\nWHAT CAME BACK. cw = 0x027F in all 28 rows of run-a and all 28 of run-b, on both threads, at every site, with no row labelled `changed`. The two runs agree on the main-thread word and on exeSha256, dataSha256, stubSourceSha256 and the Wine image id. 0x027F decodes as PC = 2 (53-bit double), RC = 0 (round to nearest even), IM DM ZM OM UM PM all masked, IC = 0. Both dumps were re-recorded on 2026-09-07 with winmmstub.c as it now stands, after other units had extended the shared stub; the extractor pins the instrument by the 52 lines of that file which name this probe rather than by the whole-file hash, so a later unit's hook does not read as a failure of this measurement while a change to the probe itself does. Main-thread readings reach frame 200 at module order 11 in both runs.\n\nCONSEQUENCE FOR THE PORT. FADD/FSUB/FMUL/FDIV/FSQRT round the significand to the width PC names, so at PC = 53 the x87 stack IS IEEE-754 binary64 -- a JavaScript number. Modelling these chains with doubles and applying Math.fround only where the original stores through a `float ptr` is EXACT, not an approximation, and no 80-bit software float is warranted. This is what makes mode1.test.mjs and mode23.test.mjs pass; they were not lucky over their swept domains.\n\nEXCLUDED, DELIBERATELY. Overflow and underflow: PC narrows the significand and not the exponent, which stays 15-bit, so binary64 overflow/subnormal cases are NOT covered. The transcendentals (FPATAN, FSIN, FCOS, F2XM1) ignore PC and compute at full extended width internally, so no unit porting one may cite this record. _ftol's own conversion semantics belong to the unit that owns FUN_00401170. And no reading is taken INSIDE FUN_0040b23b or FUN_0040b364; that those run under the measured word follows from the absence arm, which is an inference from a measured absence rather than a direct reading -- fpu-cw-evidence.json records it as unresolved with its next probe."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/fpu-cw-evidence.json",
+      "sha256": "369a5651faf7886f8a2b58835d84e4a9563c08f94406b6f182f9fef20a7e3875",
+      "anchors": [
+        "absence.installerOccurrencesInListing all zero over 30199 instructions",
+        "absence.readerOccurrencesInListing FNSTSW 86 as the liveness denominator",
+        "absence .text partitioned 96199 covered / 14511 uncovered in 107 gaps",
+        "absence.rawScanOfUncoveredBytes one candidate, classified as jump-table data",
+        "runtime main thread 36 holds 0x027f at dllmain, waveOutOpen and present",
+        "runtime every waveOutGetPosition arrives on the mixer thread 256",
+        "measured PC 2 = 53-bit double, RC 0 = nearest even, all exceptions masked",
+        "consequence.forThePort doubles with f32 rounding at FSTP dword are exact"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-fpu-cw-evidence.mjs",
+        "sha256": "7ced0bce42592422e42c26c4a9aaba4084b7f1d3ca82124d83a35c74f963b79f",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-fpu-cw-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/fpu-cw/run-a/fpu-cw.txt",
+      "sha256": "eb48ce083c83cc8815808077315186a65fe68cb848c8b99063b3dd7994472c71",
+      "anchors": [
+        "dllmain sampled 0 36 0 -1 -1 0x027f",
+        "waveOutOpen sampled 1 36 0 -1 -1 0x027f",
+        "waveOutGetPosition sampled 200 256 37 2 9 0x027f",
+        "present sampled 200 36 200 11 34 0x027f",
+        "no row labelled changed in 12800 watched calls"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-fpu-cw.sh",
+        "sha256": "51c49272fe312b8edad4204a213f28cded8ebcb5ff4449bd62c26dc25720ed91",
+        "command": [
+          "productions/zilog/work/oracle/dump-fpu-cw.sh",
+          "productions/zilog/work/re/runtime/fpu-cw/run-a",
+          "200",
+          "300",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/fpu-cw/run-b/fpu-cw.txt",
+      "sha256": "c59cc3707f3dc2bb6b06afef9ef960e806a2b5609cd13e70555adb42fc2afd54",
+      "anchors": [
+        "the second, independent run",
+        "dllmain sampled 0 36 0 -1 -1 0x027f",
+        "present sampled 200 36 200 11 34 0x027f",
+        "identical main-thread word to run-a"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-fpu-cw.sh",
+        "sha256": "51c49272fe312b8edad4204a213f28cded8ebcb5ff4449bd62c26dc25720ed91",
+        "command": [
+          "productions/zilog/work/oracle/dump-fpu-cw.sh",
+          "productions/zilog/work/re/runtime/fpu-cw/run-b",
+          "200",
+          "300",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/fpu-cw/run-a/run.json",
+      "sha256": "d0659625f8450507c862d09489c68851d0f79e5cd6c7ea837ba6b42ec1e126e8",
+      "anchors": [
+        "exeSha256 of the pinned unpacked executable",
+        "stubSourceSha256 of the winmmstub.c that produced the readings",
+        "wineImage id of haujobb-winebox:latest"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/fpu-cw/run-b/run.json",
+      "sha256": "9726160955eff7abb6a8f548ed23fee6be2ed3229a2564a80852eba6e9d9a354",
+      "anchors": [
+        "the second run's provenance, required to match run-a's on exe, data, stub and image"
+      ]
+    },
+    {
+      "kind": "disassembly",
+      "path": "productions/zilog/work/re/disasm.asm",
+      "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+      "anchors": [
+        "no FLDCW anywhere in the listing",
+        "no FNINIT / FINIT anywhere in the listing",
+        "no FLDENV / FRSTOR / FNSAVE anywhere in the listing",
+        "86 FNSTSW occurrences, the first at 0x00401048"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-fpu-cw-evidence.mjs",
+        "sha256": "7ced0bce42592422e42c26c4a9aaba4084b7f1d3ca82124d83a35c74f963b79f",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-fpu-cw-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FPU_CW_OBLIGATION.md",
+      "sha256": "5de0fc36ecd414eb8ac6a4fa5e2298264f8c9d79824d215533249c8a90f285e1",
+      "anchors": [
+        "The question",
+        "Arm 1 — the absence, over the whole image",
+        "Arm 2 — the measurement",
+        "The thread trap, which this unit walked into",
+        "What this settles for mode1 / mode23 / mode4",
+        "What the `mode4-rescope` implementer is authorized to change",
+        "What this does not licence"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": []
+}

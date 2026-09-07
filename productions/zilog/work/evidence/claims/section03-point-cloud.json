@@ -30,7 +30,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
-        "sha256": "4aa0ba4fc926ba62110e9aafb22d9877f2b2b1528f0a34e0211c0c72eb0906a1",
+        "sha256": "93ce539325ca7808d164a508e11475ffa83655b13c505527ac50b1cfa485bd64",
         "command": [
           "node",
           "productions/zilog/work/re/extract-point-cloud-evidence.mjs",
@@ -41,7 +41,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
       "anchors": [
         "S3-PC01",
         "S3-PC02",
@@ -63,37 +63,37 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "POINT_FALLOFF",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativeSubtractSprite",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawNativePointCloudHalf",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "SECTION03_MESH_B_STATE",
       "mode": "authentic",
-      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
     },
     {
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "SECTION03_POINT_SCALE",
       "mode": "authentic",
-      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
     },
     {
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "SECTION03_TRANSFORM_SOURCES",
       "mode": "authentic",
-      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
     }
   ],
   "tests": [

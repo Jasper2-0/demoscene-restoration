@@ -31,7 +31,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-section03-mesh-evidence.mjs",
-        "sha256": "c0d90fecb4722346be1ce8161c47e950afde7408e3ba570a95da84001b3b77ea",
+        "sha256": "f9e356c901670b9e9dd84a1160f0857d75094e9a242a6b9a684835172bab0524",
         "command": [
           "node",
           "productions/zilog/work/re/extract-section03-mesh-evidence.mjs",
@@ -66,7 +66,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
       "anchors": [
         "S3-G01",
         "S3-G02",
@@ -92,19 +92,19 @@
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "createSection03RingMesh",
       "mode": "authentic",
-      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
     },
     {
       "path": "productions/zilog/web/js/section03-renderer.js",
       "symbol": "renderSection03Native",
       "mode": "authentic",
-      "sha256": "04747541f49e84b4b76b6a27eb27ecd9c6eda23a938b5862230c73778e75436b"
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
     },
     {
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showSection03",
       "mode": "authentic",
-      "sha256": "67015a0a257592d23e3bc77d26f2a1887c086ae5659d4b2ff65a2051fbb0a95c"
+      "sha256": "ac3a512b129796190f99895a1a1f7a1ea1ebc307d7c07bfdbe52f1b2246cf063"
     }
   ],
   "tests": [

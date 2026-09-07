@@ -1,0 +1,21 @@
+{
+  "tool": "productions/zilog/work/oracle/dump-s04-field.sh",
+  "exe": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+  "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+  "data": "productions/zilog/work/src/win32/data.dat",
+  "dataSha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598",
+  "stubSource": "productions/zilog/work/oracle/winmmstub/winmmstub.c",
+  "stubSourceSha256": "e46c2fcac7bcf86a65d27528b1c0ec347ca8d13efd59d61c7733d081807d0be8",
+  "stubDllSha256": "18fbe2f6f597592aead696c593374f57d7dcb3a1d1870b01a0886ae92cbbc8df",
+  "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+  "stepMs": 700,
+  "framesRequested": 120,
+  "cpus": "4",
+  "tMinRequested": 150,
+  "order": 21,
+  "T": 159.59613537434711,
+  "gridSha256": "b24ae93b40d0b5a2acee0796333e74b7c3abb015e8137b04772ec0249c2bfa98",
+  "warpSha256": "ae2faa5821ce00a9e828b70ea98f6536c5615db62df2a05bbb7dfaa3087d9380",
+  "textureSha256": "1efe1a14e4134ead3209be01e341c870d4d424e7bad1d0a53a3abcc4f498591e",
+  "clockSha256": "6380c953dc3d9d59caa5d60e104d40d0bd0eb61061cdd453a571d4571a51608e"
+}

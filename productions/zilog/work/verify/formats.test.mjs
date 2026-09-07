@@ -198,9 +198,22 @@ test('native mask threshold retains its 31-level dark feather', () => {
   assert.equal(simulcraRevealThreshold(303), -32);
   assert.equal(simulcraRevealThreshold(848), 1492);
   assert.equal(simulcraParticleAmount(303), 0);
-  assert.equal(simulcraParticleAmount(424), 9.66);
-  assert.equal(simulcraParticleAmount(545), 9.66);
-  assert.equal(simulcraParticleAmount(575), 9.66);
+  // FUN_00401040 loads all five parameters as `float ptr`, so the ramp's own
+  // endpoint is the float32 constant and not the double this used to expect:
+  // 9.66 is not representable in binary32 and the original never holds it.
+  assert.equal(simulcraParticleAmount(424), Math.fround(9.66));
+  // The orders 7-8 branch is the port's model of a frame where NEITHER ramp
+  // runs and [0x0041f1cc] simply keeps what the site at 0x00401c6c last stored
+  // through `FSTP float ptr` at 0x00401c71 — an f32. This line used to expect
+  // the double literal 9.66, which contradicted the line above and is a value
+  // that address cannot hold: zilog.clock.t sweeps every reference to
+  // [0x0041f1cc] image-wide and finds an f32 access or an f32-bit-pattern MOV
+  // at every one, never a `double ptr`. The f32 reading is the one the
+  // instructions support. (That the retained value is exactly v1 is the port's
+  // model and is NOT proven — it holds only if G had passed 424 on order 6's
+  // last frame — but whatever is retained is an f32.)
+  assert.equal(simulcraParticleAmount(545), Math.fround(9.66));
+  assert.equal(simulcraParticleAmount(575), Math.fround(9.66));
   assert.ok(simulcraParticleAmount(576) < 9.66);
   assert.equal(simulcraParticleAmount(787), 0);
 });

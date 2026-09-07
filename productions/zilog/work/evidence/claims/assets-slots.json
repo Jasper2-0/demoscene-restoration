@@ -28,7 +28,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-asset-slots-evidence.mjs",
-        "sha256": "aebe3066c01db0aa23a5f6bd74535c87eb4cf6f23fbb61d101528b41d333db64",
+        "sha256": "216ec612dd12f4d70321888878b9434452a3ef21892ddfe456fe06d0c5a63e2e",
         "command": [
           "node",
           "productions/zilog/work/re/extract-asset-slots-evidence.mjs",

@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "question": "In which x87 precision does zilog run FUN_0040b23b, FUN_0040b364 and the triangle setup? The claims say extended; the bytes cannot say, because the precision-control field is process state and not an instruction.",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7",
+    "instructions": 30199
+  },
+  "absence": {
+    "what": "no instruction anywhere in .text can install an x87 control word",
+    "installers": [
+      "FLDCW",
+      "FNINIT",
+      "FINIT",
+      "FLDENV",
+      "FRSTOR",
+      "FNSAVE",
+      "FSAVE"
+    ],
+    "installerOccurrencesInListing": {
+      "FLDCW": 0,
+      "FNINIT": 0,
+      "FINIT": 0,
+      "FLDENV": 0,
+      "FRSTOR": 0,
+      "FNSAVE": 0,
+      "FSAVE": 0
+    },
+    "readerOccurrencesInListing": {
+      "FNSTCW": 0,
+      "FSTCW": 0,
+      "FNSTSW": 86,
+      "FSTSW": 0,
+      "FNSTENV": 0,
+      "FSTENV": 0
+    },
+    "livenessNote": "the reader counts are the denominator that makes the installer zeros an absence: the same scanner sees 86 control/status reads in the same listing",
+    "textSection": {
+      "address": "0x00401000",
+      "size": 110710,
+      "coveredByListing": 96199,
+      "notCoveredByListing": 14511,
+      "gapRanges": 107
+    },
+    "rawScanOfUncoveredBytes": {
+      "why": "work/oracle/README.md records that the listing is incomplete — the converter at 0x00405e30 is not in it — so a zero over the listing is not yet a zero over the image",
+      "candidates": [
+        {
+          "name": "FNSTCW",
+          "address": "0x00417ce4",
+          "installs": false,
+          "classification": "jump-table data"
+        }
+      ],
+      "unresolved": 0,
+      "unresolvedInstallers": 0
+    },
+    "consequence": "whatever control word the process starts main() with is the one every x87 instruction in this executable runs under, for the whole show"
+  },
+  "runtime": {
+    "producer": "productions/zilog/work/oracle/dump-fpu-cw.sh",
+    "runs": [
+      {
+        "name": "run-a",
+        "readings": "productions/zilog/work/re/runtime/fpu-cw/run-a/fpu-cw.txt",
+        "readingsSha256": "eb48ce083c83cc8815808077315186a65fe68cb848c8b99063b3dd7994472c71",
+        "manifest": "productions/zilog/work/re/runtime/fpu-cw/run-a/run.json",
+        "manifestSha256": "d0659625f8450507c862d09489c68851d0f79e5cd6c7ea837ba6b42ec1e126e8",
+        "rows": 28
+      },
+      {
+        "name": "run-b",
+        "readings": "productions/zilog/work/re/runtime/fpu-cw/run-b/fpu-cw.txt",
+        "readingsSha256": "c59cc3707f3dc2bb6b06afef9ef960e806a2b5609cd13e70555adb42fc2afd54",
+        "manifest": "productions/zilog/work/re/runtime/fpu-cw/run-b/run.json",
+        "manifestSha256": "9726160955eff7abb6a8f548ed23fee6be2ed3229a2564a80852eba6e9d9a354",
+        "rows": 28
+      }
+    ],
+    "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "dataSha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598",
+    "stubSourceSha256": "e46c2fcac7bcf86a65d27528b1c0ec347ca8d13efd59d61c7733d081807d0be8",
+    "stubProbeLines": 52,
+    "stubProbeSha256": "9065486e059a0509efab01a707d88fc08bca6bc1220e40bd363bb0d20be34187",
+    "stubProbeNote": "winmmstub.c is shared by every zilog probe and grows as units land, so what is ASSERTED against the file on disk is its projection onto this probe — the lines naming zcw/g_cw/ZILOG_DUMP_FPUCW/fpu-cw.txt/FNSTCW/FNSTSW, in order — and not the whole file, whose hash is recorded above as the provenance of these two runs.",
+    "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+    "summaries": [
+      {
+        "run": "run-a",
+        "mainThread": 36,
+        "threads": [
+          36,
+          256
+        ],
+        "rowsBySite": {
+          "dllmain": 1,
+          "waveOutOpen": 1,
+          "waveOutGetPosition": 16,
+          "present": 10
+        },
+        "mainThreadSites": [
+          "dllmain",
+          "waveOutOpen",
+          "present"
+        ],
+        "mainThreadWord": 639,
+        "otherThreadWords": [
+          639
+        ],
+        "lastMainThreadReading": {
+          "site": "present",
+          "frames": 200,
+          "order": 11,
+          "row": 33
+        },
+        "statusWords": [
+          "0x0020",
+          "0x0000",
+          "0x0320",
+          "0x4320",
+          "0x4220",
+          "0x0220"
+        ]
+      },
+      {
+        "run": "run-b",
+        "mainThread": 36,
+        "threads": [
+          36,
+          256
+        ],
+        "rowsBySite": {
+          "dllmain": 1,
+          "waveOutOpen": 1,
+          "waveOutGetPosition": 16,
+          "present": 10
+        },
+        "mainThreadSites": [
+          "dllmain",
+          "waveOutOpen",
+          "present"
+        ],
+        "mainThreadWord": 639,
+        "otherThreadWords": [
+          639
+        ],
+        "lastMainThreadReading": {
+          "site": "present",
+          "frames": 200,
+          "order": 11,
+          "row": 33
+        },
+        "statusWords": [
+          "0x0020",
+          "0x0000",
+          "0x0320",
+          "0x4320",
+          "0x4220",
+          "0x0220"
+        ]
+      }
+    ],
+    "threadNote": "EVERY waveOutGetPosition in the process arrives on the MIXER thread. The main loop — and therefore the raster code — is the thread process init ran on, and it is measured at DllMain, at the first waveOutOpen (inside main, after the C runtime), and at presentation, which is downstream of the frame's triangles.",
+    "watchNote": "the every-call watch — comparing each reading against the previous one on the SAME thread, so an unscheduled change cannot hide between samples — runs at waveOutGetPosition and therefore covers the MIXER thread only. On the main thread the readings are the two startup sites plus the ten scheduled `present` rows, and they stop at presented frame 200 / module order 11. That the word is still 0x027f while sections 05, 07 and 11 run — the sections whose mode-1, mode-2/3 and mode-4 bodies these claims are about — rests on the ABSENCE arm (nothing in .text can install a control word), not on a reading taken there.",
+    "agreement": "both runs, both threads, every site: one control word"
+  },
+  "measured": {
+    "word": "0x027f",
+    "precisionControl": 2,
+    "precision": "53-bit double",
+    "roundingControl": 0,
+    "rounding": "nearest even",
+    "masks": {
+      "invalidOperation": true,
+      "denormalOperand": true,
+      "zeroDivide": true,
+      "overflow": true,
+      "underflow": true,
+      "precision": true
+    },
+    "allExceptionsMasked": true,
+    "infinityControl": false
+  },
+  "consequence": {
+    "precision": "53-bit double",
+    "forThePort": "x87 add, subtract, multiply, divide and square root round their significands to 53 bits, which is IEEE-754 binary64 — a JavaScript number. Modelling these chains with doubles and rounding to f32 only where the original stores through a `float ptr` is therefore EXACT, not an approximation, and no 80-bit software float is warranted.",
+    "notCovered": "the exponent range stays 15-bit whatever PC says, so results that overflow or go subnormal in binary64 are NOT covered by this record; nor are the transcendentals, which ignore PC and compute to full extended internally.",
+    "claimsToRescope": [
+      "zilog.mode4",
+      "zilog.mode23",
+      "zilog.mode1"
+    ]
+  },
+  "unresolved": [
+    {
+      "what": "a main-thread reading past module order 11, where sections 05, 07 and 11 run.",
+      "why": "the main-thread rows end at presented frame 200 / order 11 in both runs, because the probe schedules presentations geometrically and the run stops at 300 frames. The every-call watch that would catch a change between samples runs at waveOutGetPosition, which is the mixer thread, so the raster thread is watched at ten instants and inferred elsewhere.",
+      "nextProbe": "sh productions/zilog/work/oracle/dump-fpu-cw.sh <out> 400 900 — a slower step and three times the frames put scheduled `present` rows past order 11; diff the resulting cw column against these two runs."
+    },
+    {
+      "what": "whether real Windows agrees with Wine on the word at these sites.",
+      "why": "the readings are of the process as Wine runs it. Both hosts document 0x027f as the initial word, and the absence arm proves the demo cannot change it, so the only way the two could differ is if Wine and Windows seeded the thread differently in the first place.",
+      "nextProbe": "run the same stub under Windows, or under a second Wine major version, and diff the fpu-cw.txt rows."
+    },
+    {
+      "what": "the word INSIDE FUN_0040b23b and FUN_0040b364 rather than around them.",
+      "why": "no instruction in .text can install a control word, so a reading taken at presentation on the same thread is the same word — but that is an inference from the absence arm, not a direct reading.",
+      "nextProbe": "ZILOG_DUMP_MODE4 already patches the four internal CALL rel32s of the mode-4 body; a control-word row taken in one of those trampolines would read it in the middle of the chain."
+    }
+  ]
+}

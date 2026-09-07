@@ -241,3 +241,9 @@ productions/tribes/work/oracle/*/
 productions/zilog/work/verify/oracle/
 productions/zilog/work/verify/oracle-sections/
 productions/zilog/work/verify/oracle-s2/
+# zilog: golden frames for tracker orders 49-60 (sections 10 and 11), the tail
+# of the show. Regenerate with
+#   sh productions/zilog/work/oracle/record-frames.sh \
+#      productions/zilog/work/verify/oracle-s10-11 300 1 720 170000 212000 2
+# — run.json inside it records the exe/data/stub hashes the frames came from.
+productions/zilog/work/verify/oracle-s10-11/

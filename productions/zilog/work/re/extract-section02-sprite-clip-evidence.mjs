@@ -32,7 +32,7 @@
 // STATUS:     active
 
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -40,10 +40,28 @@ const here = dirname(fileURLToPath(import.meta.url));
 const executablePath = resolve(here, '..', 'unpacked', 'win32', 'zilog_win32.unpacked.exe');
 const disassemblyPath = resolve(here, 'disasm.asm');
 const outputPath = resolve(here, 'section02-sprite-clip-evidence.json');
+// The unpacked executable is gitignored (.gitignore
+// productions/zilog/work/unpacked/), so a fresh clone SKIPS this gate rather
+// than reporting the absence as a defect -- or, as this file used to, throwing
+// ENOENT, which a runner cannot tell from a real failure.
+if (!existsSync(executablePath)) {
+  console.error(`section02-sprite-clip: the unpacked executable is absent at ${executablePath}; `
+    + 'run node tools/fetch/originals.mjs zilog, then node productions/zilog/work/unpack.mjs');
+  process.exit(77);
+}
 const executable = readFileSync(executablePath);
 const disassembly = readFileSync(disassemblyPath, 'utf8');
 const check = process.argv.includes('--check');
 const sabotage = process.env.ZILOG_SPRITE_CLIP_SABOTAGE ?? '';
+// An unknown mode is REFUSED, not run as the clean arm. A typo in a sabotage
+// name that silently produces a green run is how a mode goes blind without
+// anyone editing it, and `--sabotage` would report the pass as coverage.
+const KNOWN_SABOTAGE = new Set(['', 'clip', 'bias', 'floor']);
+if (!KNOWN_SABOTAGE.has(sabotage)) {
+  console.error(`section02-sprite-clip: unknown sabotage mode "${sabotage}"; known: `
+    + `${[...KNOWN_SABOTAGE].filter(Boolean).join(', ')}`);
+  process.exit(1);
+}
 
 const sha256 = (value) => createHash('sha256').update(value).digest('hex');
 const peOffset = executable.readUInt32LE(0x3c);

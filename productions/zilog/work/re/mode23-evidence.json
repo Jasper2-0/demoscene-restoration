@@ -1,0 +1,560 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "body": "mode 2 and mode 3",
+    "range": [
+      "0x0040ba99",
+      "0x0040bbd4"
+    ],
+    "exit": [
+      "0x0040bd01",
+      "0x0040bd05"
+    ],
+    "bytes": 320
+  },
+  "modeFlag": {
+    "readAt": "0x0040baa9",
+    "field": "renderer-state +0x1c",
+    "selects": "the per-vertex attribute array the texture coordinates are read from",
+    "mode2": {
+      "attributeArray": "mesh+0x10",
+      "loadedAt": "0x0040babd"
+    },
+    "mode3": {
+      "attributeArray": "mesh+0x14",
+      "loadedAt": "0x0040bac2"
+    },
+    "nothingElseBranches": true
+  },
+  "dispatch": [
+    {
+      "site": "0x0040b7ce",
+      "instruction": "CMP EAX,0x2",
+      "why": "mode 2 reaches this body"
+    },
+    {
+      "site": "0x0040b7d1",
+      "instruction": "JZ 0x0040ba99",
+      "why": "mode 2 target"
+    },
+    {
+      "site": "0x0040b7d7",
+      "instruction": "CMP EAX,0x3",
+      "why": "mode 3 reaches the same body"
+    },
+    {
+      "site": "0x0040b7da",
+      "instruction": "JZ 0x0040ba99",
+      "why": "mode 3 target"
+    },
+    {
+      "site": "0x0040b457",
+      "instruction": "MOV EAX,dword ptr [ESI + 0x1c]",
+      "why": "the mode is renderer-state at +0x1c, not an argument"
+    },
+    {
+      "site": "0x0040baa9",
+      "instruction": "CMP dword ptr [ESI + 0x1c],0x2",
+      "why": "the body re-reads the mode: this is the flag the shared body branches on"
+    },
+    {
+      "site": "0x0040babb",
+      "instruction": "JNZ 0x0040bac2",
+      "why": "anything but 2 takes the other array"
+    },
+    {
+      "site": "0x0040babd",
+      "instruction": "MOV ECX,dword ptr [EAX + 0x10]",
+      "why": "mode 2 attribute base"
+    },
+    {
+      "site": "0x0040bac2",
+      "instruction": "MOV ECX,dword ptr [EAX + 0x14]",
+      "why": "mode 3 attribute base"
+    },
+    {
+      "site": "0x0040bad6",
+      "instruction": "JLE 0x0040bd01",
+      "why": "visibleFaceCount <= 0 draws nothing"
+    },
+    {
+      "site": "0x0040bbce",
+      "instruction": "JNZ 0x0040bae2",
+      "why": "one iteration per visible face"
+    },
+    {
+      "site": "0x0040bbd4",
+      "instruction": "JMP 0x0040bd01",
+      "why": "the body has one exit"
+    },
+    {
+      "site": "0x0040bd05",
+      "instruction": "RET",
+      "why": "the shared epilogue"
+    }
+  ],
+  "meshFields": {
+    "+0x08": "transformed vertices, 3 floats each; the depth key sums their z",
+    "+0x10": "averaged vertex normals, 3 floats each (mode 2 source)",
+    "+0x14": "rotated vertex normals, 3 floats each (mode 3 source)",
+    "+0x18": "total face count",
+    "+0x1c": "face table, three int32 vertex indices per face, stride 12",
+    "+0x28": "visible face ids, int32, rebuilt by FUN_0040b364 every call",
+    "+0x2c": "visible face count, rebuilt by FUN_0040b364 every call",
+    "+0x44": "projected screen XY, 2 floats each, stride 8",
+    "+0x48": "planar UV, 2 floats each, stride 8",
+    "+0x4c": "per-face signed area, int32, rebuilt by FUN_0040b23b every call"
+  },
+  "rendererStateFields": {
+    "+0x00": "mesh",
+    "+0x04": "centerX",
+    "+0x08": "centerY",
+    "+0x0c": "zOffset",
+    "+0x10": "focalLength",
+    "+0x14": "texture pointer, passed straight through as the rasteriser's second argument",
+    "+0x1c": "mode"
+  },
+  "constants": [
+    {
+      "address": "0x0041d1c8",
+      "type": "float",
+      "value": 1,
+      "role": "texture-coordinate addend, FLD at 0x0040bae8"
+    },
+    {
+      "address": "0x0041d360",
+      "type": "float",
+      "value": 127,
+      "role": "texture-coordinate multiplier, FLD at 0x0040baf3"
+    },
+    {
+      "address": "0x0041d590",
+      "type": "double",
+      "value": -100,
+      "role": "depth-key multiplier in FUN_0040b364, FMUL at 0x0040b3f9"
+    }
+  ],
+  "textureCoordinate": {
+    "formula": "f32((attr + [0x0041d1c8]) * [0x0041d360])",
+    "perComponent": "components 0 and 1 of the selected 3-float attribute record; component 2 is never read",
+    "precision": "the add and the multiply happen on the x87 stack at PC = 53-bit double (control word 0x027f, MEASURED by zilog.fpu.cw), so the intermediate sum is binary64 and not a 64-bit significand; the ONLY f32 rounding is the FSTP into the block, one per coordinate",
+    "conversions": "none — this body contains no float-to-int conversion",
+    "loadedOncePerFace": [
+      "0x0040bae8",
+      "0x0040baf3"
+    ]
+  },
+  "block": {
+    "base": "EBP-0x70",
+    "slotStride": 28,
+    "bytes": 84,
+    "windingFaceIndexPerSlot": [
+      0,
+      2,
+      1
+    ],
+    "windingNote": "slot 1 takes face index 2 and slot 2 takes face index 1, which makes FUN_0040db5c's own cross product identical to the one FUN_0040b23b culled on",
+    "outcodeSlot": "+0x18, left unwritten; FUN_0040d591 fills it inside the callee",
+    "slots": [
+      {
+        "slot": 0,
+        "offset": "EBP-112",
+        "fromFaceIndex": 0,
+        "fields": {
+          "+0x00": {
+            "expr": "projX[i0]",
+            "f32": false
+          },
+          "+0x04": {
+            "expr": "projY[i0]",
+            "f32": false
+          },
+          "+0x08": {
+            "expr": "((attr0[i0] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x0c": {
+            "expr": "((attr1[i0] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x10": {
+            "expr": "planarU[i0]",
+            "f32": false
+          },
+          "+0x14": {
+            "expr": "planarV[i0]",
+            "f32": false
+          }
+        }
+      },
+      {
+        "slot": 1,
+        "offset": "EBP-84",
+        "fromFaceIndex": 2,
+        "fields": {
+          "+0x00": {
+            "expr": "projX[i2]",
+            "f32": false
+          },
+          "+0x04": {
+            "expr": "projY[i2]",
+            "f32": false
+          },
+          "+0x08": {
+            "expr": "((attr0[i2] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x0c": {
+            "expr": "((attr1[i2] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x10": {
+            "expr": "planarU[i2]",
+            "f32": false
+          },
+          "+0x14": {
+            "expr": "planarV[i2]",
+            "f32": false
+          }
+        }
+      },
+      {
+        "slot": 2,
+        "offset": "EBP-56",
+        "fromFaceIndex": 1,
+        "fields": {
+          "+0x00": {
+            "expr": "projX[i1]",
+            "f32": false
+          },
+          "+0x04": {
+            "expr": "projY[i1]",
+            "f32": false
+          },
+          "+0x08": {
+            "expr": "((attr0[i1] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x0c": {
+            "expr": "((attr1[i1] + const[0x41d1c8]) * const[0x41d360])",
+            "f32": true
+          },
+          "+0x10": {
+            "expr": "planarU[i1]",
+            "f32": false
+          },
+          "+0x14": {
+            "expr": "planarV[i1]",
+            "f32": false
+          }
+        }
+      }
+    ]
+  },
+  "call": {
+    "callee": "FUN_0040db5c",
+    "site": "0x0040bbc0",
+    "convention": "cdecl, two arguments, both popped by the two POP ECX at 0x0040bbcc/0x0040bbcd",
+    "args": [
+      "frame-0x70",
+      "texture"
+    ],
+    "argumentMeaning": [
+      "pointer to the 84-byte three-vertex block",
+      "renderer-state +0x14, the texture"
+    ],
+    "calleeRange": [
+      "0x0040db5c",
+      "0x0040dfa2"
+    ],
+    "calleeCallees": [
+      "0x0040d591",
+      "0x00407036",
+      "0x0040e81e",
+      "0x0040f66d"
+    ],
+    "recovered": false
+  },
+  "rejection": {
+    "inBody": "only [mesh+0x2c] <= 0 at 0x0040bad1/0x0040bad6; the body rejects no individual face",
+    "upstream": "FUN_0040b364 keeps a face only when its FUN_0040b23b signed area is < 0 (JGE skip at 0x0040b3da)",
+    "inCallee": "FUN_0040db5c rejects on the combined outcodes (0x0040db97) and on a zero cross product (0x0040dbb9/0x0040dbc2); both belong to the rasteriser, not here"
+  },
+  "prerequisites": [
+    {
+      "callee": "FUN_0040b23b",
+      "calledAt": "0x0040ba9b",
+      "argument": "mesh",
+      "role": "per-face signed area into [mesh+0x4c], one int32 per face of [mesh+0x18]",
+      "sites": [
+        {
+          "site": "0x0040b24b",
+          "instruction": "MOV EBX,dword ptr [EAX + 0x4c]",
+          "why": "the area array"
+        },
+        {
+          "site": "0x0040b287",
+          "instruction": "FSUB ST0,ST2",
+          "why": "y2 - y1"
+        },
+        {
+          "site": "0x0040b299",
+          "instruction": "FSUBP",
+          "why": "(x0-x1)(y2-y1) - (x2-x1)(y0-y1)"
+        },
+        {
+          "site": "0x0040b29b",
+          "instruction": "CALL 0x00407036",
+          "why": "truncated to int32 through _ftol"
+        },
+        {
+          "site": "0x0040b2a6",
+          "instruction": "MOV dword ptr [EBX],EAX",
+          "why": "stored per face, in stored order"
+        }
+      ]
+    },
+    {
+      "callee": "FUN_0040b364",
+      "calledAt": "0x0040baa2",
+      "argument": "mesh",
+      "role": "culls, keys and sorts; writes [mesh+0x28] (visible face ids) and [mesh+0x2c] (their count)",
+      "sites": [
+        {
+          "site": "0x0040b3d7",
+          "instruction": "CMP dword ptr [ECX],0x0",
+          "why": "the culling test reads the area"
+        },
+        {
+          "site": "0x0040b3da",
+          "instruction": "JGE 0x0040b41e",
+          "why": "ONLY faces whose signed area is negative survive; the jump skips the rest"
+        },
+        {
+          "site": "0x0040b3e5",
+          "instruction": "FLD float ptr [EBX + ECX*0x4 + 0x8]",
+          "why": "the key sums z from [mesh+0x8], the TRANSFORMED vertices, stride 12"
+        },
+        {
+          "site": "0x0040b3f9",
+          "instruction": "FMUL double ptr [0x0041d590]",
+          "why": "times the pinned depth-key constant"
+        },
+        {
+          "site": "0x0040b3ff",
+          "instruction": "CALL 0x00407036",
+          "why": "the key is an int32 through _ftol"
+        },
+        {
+          "site": "0x0040b433",
+          "instruction": "MOV dword ptr [ESI + 0x2c],ECX",
+          "why": "the surviving count"
+        },
+        {
+          "site": "0x0040b43e",
+          "instruction": "CALL 0x0040b2bc",
+          "why": "quicksort, keys and ids permuted together"
+        }
+      ]
+    },
+    {
+      "callee": "FUN_0040b2bc",
+      "calledAt": "0x0040b43e",
+      "argument": "keys, ids, 0, count-1",
+      "role": "in-place quicksort, ASCENDING on the int32 key; not stable, so the order of equal keys is defined by this exact partition code and must be ported literally",
+      "sites": [
+        {
+          "site": "0x0040b2d2",
+          "instruction": "SAR EAX,0x1",
+          "why": "the pivot index is (lo+hi)>>1, arithmetic"
+        },
+        {
+          "site": "0x0040b2e3",
+          "instruction": "CMP dword ptr [ESI + EDI*0x4],EAX",
+          "why": "scan up while key < pivot"
+        },
+        {
+          "site": "0x0040b2f9",
+          "instruction": "CMP EAX,dword ptr [ECX]",
+          "why": "scan down while pivot < key"
+        },
+        {
+          "site": "0x0040b348",
+          "instruction": "CALL 0x0040b2bc",
+          "why": "recurse on the low partition"
+        }
+      ]
+    }
+  ],
+  "attributeSources": [
+    {
+      "field": "+0x10",
+      "name": "normals",
+      "usedByMode": 2,
+      "producer": "FUN_0040b075",
+      "allocatedAt": "0x0040b0a0",
+      "bytes": "vertexCount * 12",
+      "sites": [
+        {
+          "site": "0x0040b093",
+          "instruction": "LEA EAX,[EAX + EAX*0x2]",
+          "why": "three floats per vertex"
+        },
+        {
+          "site": "0x0040b0a0",
+          "instruction": "MOV dword ptr [ESI + 0x10],EAX",
+          "why": "stored at mesh+0x10"
+        },
+        {
+          "site": "0x0040b110",
+          "instruction": "FDIVR double ptr [0x0041d1b0]",
+          "why": "REVERSED: mem / ST(0), the reciprocal of the length"
+        }
+      ]
+    },
+    {
+      "field": "+0x14",
+      "name": "rotatedNormals",
+      "usedByMode": 3,
+      "producer": "FUN_0040ad6a",
+      "allocatedAt": "0x0040ae38",
+      "bytes": "vertexCount * 12",
+      "sites": [
+        {
+          "site": "0x0040ad7a",
+          "instruction": "CMP dword ptr [ESI + 0x14],0x0",
+          "why": "allocated on first use"
+        },
+        {
+          "site": "0x0040ae38",
+          "instruction": "MOV dword ptr [ESI + 0x14],EAX",
+          "why": "stored at mesh+0x14"
+        },
+        {
+          "site": "0x0040ae3b",
+          "instruction": "MOV ECX,dword ptr [ESI + 0x10]",
+          "why": "the source is mesh+0x10"
+        }
+      ]
+    },
+    {
+      "field": "+0x48",
+      "name": "planarUV",
+      "usedByMode": "both",
+      "producer": "FUN_0040c615",
+      "allocatedAt": "0x0040c631",
+      "bytes": "vertexCount * 8",
+      "sites": [
+        {
+          "site": "0x0040c627",
+          "instruction": "SHL EAX,0x3",
+          "why": "two floats per vertex"
+        },
+        {
+          "site": "0x0040c631",
+          "instruction": "MOV dword ptr [ESI + 0x48],EAX",
+          "why": "stored at mesh+0x48"
+        },
+        {
+          "site": "0x0040c699",
+          "instruction": "FILD dword ptr [EBP + 0xc]",
+          "why": "the two integer scale arguments"
+        }
+      ]
+    },
+    {
+      "field": "+0x44",
+      "name": "projectedXY",
+      "usedByMode": "both",
+      "producer": "FUN_0040b148",
+      "allocatedAt": "0x0040d4be",
+      "bytes": "vertexCount * 8",
+      "sites": [
+        {
+          "site": "0x0040b1b8",
+          "instruction": "FDIVR float ptr [0x0041d1c8]",
+          "why": "REVERSED: 1.0 / (z/focal + zOffset), no near-plane guard"
+        },
+        {
+          "site": "0x0040b1ca",
+          "instruction": "FSTP float ptr [EDX]",
+          "why": "screen x"
+        },
+        {
+          "site": "0x0040b1db",
+          "instruction": "FSTP float ptr [EDX + -0x4]",
+          "why": "screen y, written second"
+        }
+      ]
+    }
+  ],
+  "callSites": {
+    "derivationNote": "the renderer-state frame is located by its four float32 camera immediates at +0x4/+0x8/+0xc/+0x10 and the mode read at +0x1c of the same base",
+    "control": {
+      "label": "section 07 first dispatch (0x004036ec)",
+      "modeStoredAt": "0x0040342a",
+      "mode": 2,
+      "camera": {
+        "centerX": 220,
+        "centerY": 100,
+        "zOffset": 6,
+        "focal": 140
+      }
+    },
+    "section04": {
+      "label": "section 04 first dispatch (0x0040292d)",
+      "modeStoredAt": "0x004025e4",
+      "mode": 0,
+      "camera": {
+        "centerX": 30,
+        "centerY": 100,
+        "zOffset": 4,
+        "focal": 140
+      }
+    },
+    "modeValuesDispatchedAnywhere": [
+      0,
+      1,
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "mode3Dispatched": false
+  },
+  "note": "Modes 2 and 3 share one body because the value is a source selector, not a renderer selector: 2 reads the vertex normals at mesh+0x10, 3 reads the rotated copy at mesh+0x14, and every other instruction is identical. The body culls and depth-sorts through FUN_0040b23b and FUN_0040b364, then per surviving face emits an 84-byte three-vertex block — screen XY copied verbatim, two environment-map coordinates f32-rounded from (n+1.0)*127.0, and two planar UVs copied verbatim — with slots 1 and 2 taking face indices 2 and 1, and hands it to FUN_0040db5c together with the renderer state's texture pointer. No pixel is written here, and no float becomes an integer here. Section 07 is the only caller that reaches this body; no site in the image dispatches mode 3.",
+  "unresolved": [
+    {
+      "id": "raster",
+      "what": "FUN_0040db5c (0x0040db5c-0x0040dfa2) and its callees FUN_0040d591 (outcodes), FUN_0040e81e and FUN_0040f66d (the scanline fill), plus the interpolator globals at 0x0041f4a0 and 0x0041f4ac. Nothing this record proves can produce a pixel.",
+      "nextProbe": "a dedicated extractor for FUN_0040db5c on the model of extract-line-primitive-evidence.mjs, then a micro-oracle over the FUN_0040f66d span writer"
+    },
+    {
+      "id": "section07-inputs",
+      "what": "the concrete arrays this body reads for k_1.mob: mesh+0x08/+0x10/+0x1c/+0x44/+0x48 and the 256x256 32-bit texture the section builds at 0x004033b8-0x004033de and stores into renderer-state +0x14 at 0x00403426.",
+      "nextProbe": "a dump-mode23.sh cloned from dump-section03-mesh.sh, hooking operator new by (return VA, size): 0x0040d40e size 0x54 for the mesh object, 0x0040b09f for mesh+0x10, 0x0040c630 for mesh+0x48, 0x0040b382/0x0040b398 for the sort arrays; dump at the first presentation after order 31"
+    },
+    {
+      "id": "mode3-reachability",
+      "what": "no dispatch site in the image writes 3 into renderer-state +0x1c, so the mode-3 path is unexecuted code. This is derived from render-modes.json plus the frame derivation above, which together resolve all 18 call sites — but only sites that write the field with an immediate in their own frame.",
+      "nextProbe": "record the value of [ESI+0x1c] at 0x0040b44b entry from a run; the current IAT-only instrument cannot see it, so this needs a code-patching probe"
+    },
+    {
+      "id": "transform-aliasing",
+      "what": "mode 2 also changes two routines OUTSIDE this body: FUN_0040ab71 at 0x0040ac28 makes modes 0 and 2 read [submesh+0x8] as the transform SOURCE (source == destination, so the transform accumulates), and FUN_0040af6b at 0x0040afa0 makes modes 0 and 2 compute face normals from [mesh+0x8] rather than [mesh+0x4].",
+      "nextProbe": "fold both into the section-07 root unit; they are orchestration, not dispatcher behaviour, and this record deliberately does not claim them"
+    }
+  ]
+}

@@ -6,10 +6,13 @@
 // MODE        CHECK — exits 1 when the median identical-pixel fraction over LIT
 //             section-03 frames falls below the measured floor, or when too few
 //             frames qualify to mean anything. 77 without a golden set.
-//             ITS FLOOR GUARDS A PARTIAL SECTION. Only the generated ring mesh
-//             is ported plus mesh B point cloud; b2.mob and its two face passes, the
-//             four axis lines and the cue-1 overlay are absent by design. A PASS
-//             here means "no worse", never "right".
+//             ITS FLOOR GUARDS A PARTIAL SECTION. Ported: the generated ring
+//             mesh, mesh B's sph1024 point cloud, the centre glow and the four
+//             axis lines through it. Absent by design: mesh A (b2.mob) with its
+//             two unrecovered face passes FUN_0040c2a6 / FUN_0040c40c, and the
+//             cue-1 jp09.gfx overlay — the composite body is recovered under
+//             zilog.overlay but is not wired into this section. A PASS here
+//             means "no worse", never "right".
 // OBSERVABLE  exact RGB bytes: the port's canvas against
 //             work/verify/oracle-sections/f*.bgra, paired by the module position
 //             each golden frame recorded.

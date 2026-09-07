@@ -1,0 +1,148 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.mode6",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040b44b mode 6 refills the per-face windings, keeps every edge whose two adjacent faces are not both front-facing and not both back-facing, and emits one five-argument 16.16 line call per surviving edge with a per-endpoint intensity gradient.",
+    "details": "Body 0x0040b532-0x0040b66f, exit 0x0040bd01. mesh = *renderer; the mode word is renderer+0x1c and the submode word renderer+0x20. The body calls FUN_0040b23b to refill mesh+0x4c (one int32 winding per face), then walks edgeCount (mesh+0x3c) entries of TWO lock-step 8-byte arrays: adjacent-FACE index pairs at mesh+0x38 and VERTEX index pairs at mesh+0x40. Rejection: skip iff (w1 > 0 && w2 > 0) || (w1 < 0 && w2 < 0), where w1 = faceWinding[adj[2i]] and w2 = faceWinding[adj[2i+1]]; a zero winding always draws. The identical table is derived from mode 5's chain at 0x0040b4ab. The five cdecl arguments are (ftol(f32(projected[edge[2i]].x)*65536), ftol(f32(projected[edge[2i]].y)*65536), ftol(f32(projected[edge[2i+1]].x)*65536), ftol(f32(projected[edge[2i+1]].y)*65536), ((ftol(f32(shade[edge[2i+1]]))<<8) | ftol(f32(shade[edge[2i]])))), evaluated endpoint 2 first and y before x, with the two shade values truncated before any coordinate. projected is mesh+0x44 (float32 pair, stride 8); shade is the float32 at offset 0 of the stride-8 record at mesh+0x48, truncated WITHOUT the 65536 multiply. The multiplier is the pinned double 65536.0 at 0x0041d258, cached in ST(1) and applied as FMUL ST(0),ST(1); no intermediate is ever stored back to float32, and every integer conversion is the imported MSVCRT _ftol at 0x00407036 (truncation toward zero). edgeCount <= 0 draws nothing; otherwise the loop runs exactly edgeCount times in stored order with both cursors advancing 8 bytes. 0x0040b5cf selects the callee: renderer+0x20 != 5 calls FUN_00413d11 (PROVEN as zilog.line-primitive) at 0x0040b610, renderer+0x20 == 5 calls FUN_00414257 at 0x0040b64f. The argument tuple is byte-identical on both branches, derived independently for each. EXCLUDED: the rasterisation of FUN_00414257, which has no evidence record; the contents and producers of mesh+0x38, mesh+0x44 and mesh+0x48; the value of renderer+0x20 at the section-09 and section-10 call sites; NaN, infinity and signed-32-bit _ftol overflow."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/mode6-evidence.json",
+      "sha256": "6cad1926f44a59258ce00270aa87a5638ff56371f2aac733644a208f7987e737",
+      "anchors": [
+        "function mode 6 range, byte count and executable slice hash",
+        "coverage 110 of 110 body instructions examined",
+        "meshLayout field roles with the FUN_0040b23b / FUN_0040c572 / FUN_0040c615 / FUN_0040d327 corroboration",
+        "cursors derivedLoopInvariant, adjacency - edges folding to adjacency + 4 + 8i",
+        "rejection 3x3 sign table, closed form, and agreement with mode 5 at 0x0040b4ab",
+        "conversion scale 65536.0 and the no-float32-store x87 note",
+        "call derived five cdecl arguments and argumentsIdenticalOnBothBranches",
+        "call branches: 0x0040b610 to FUN_00413d11, 0x0040b64f to FUN_00414257",
+        "callSites branch-free windows and the submode words they write",
+        "oracles exact Int32 argument tuples over three synthetic meshes",
+        "unresolved entries with their next probes"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mode6-evidence.mjs",
+        "sha256": "2bbda7ed74cd262d597517773c1a4976588eb461fc7cc48d7fd77aa8fc000813",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mode6-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/MODE6_OBLIGATION.md",
+      "sha256": "8b0b6627d12d339b7ab45c86743fd927ba285d666c42914fe882d993aa83e2a6",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any",
+        "Facts required before mode 6 can be adopted into a section"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "The mesh render-mode dispatcher (FUN_0040b44b)",
+        "The line primitive (FUN_00413d11 / FUN_00413fdb)"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "M6 — mode 6, the silhouette gradient renderer",
+        "M6-01",
+        "M6-02",
+        "M6-03",
+        "M6-04",
+        "M6-05",
+        "M6-06"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.line-primitive",
+    "zilog.section01.pipeline",
+    "zilog.section03.mesh"
+  ],
+  "nextProbe": "A ZILOG_DUMP_MODE6 hook in productions/zilog/work/oracle/winmmstub keyed on the return VA 0x0040b5d3, recording [EBP-0x1c] per dispatch, settles renderer+0x20 for sections 09 and 10 and re-measures 04 and 11 independently of the ESP walk. An extractor over FUN_00414257 (0x00414257-0x0041479a) modelled on extract-line-primitive-evidence.mjs, paired with an apitrace capture of section 04, is required before the submode-5 branch may be rasterised.",
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode6LineArguments",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode6",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 matches extracted edge-to-line state oracles",
+      "kind": "state-oracle",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 rejects an edge only when both windings share a strict sign",
+      "kind": "micro-oracle",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 packs the second vertex intensity into the high byte, unscaled",
+      "kind": "micro-oracle",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 rounds the load to float32 and truncates the product toward zero",
+      "kind": "micro-oracle",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 indexes windings by the adjacency pair and points by the edge pair",
+      "kind": "unit",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 draws every surviving edge through the clipped gradient line",
+      "kind": "differential",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 rasterises nothing at submode 5, and says so identically",
+      "kind": "unit",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode6.test.mjs",
+      "name": "Zilog mode 6 draws nothing for a non-positive edge count",
+      "kind": "unit",
+      "sha256": "98a1df974e86a922023565bd5395a56c81bf584ead7c4080cc118a03b5d48ee9"
+    }
+  ]
+}

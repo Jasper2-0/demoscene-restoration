@@ -34,9 +34,10 @@
 //             =clock feeds the GLOBAL row where the section-local one belongs,
 //             which moves the camera by a whole section. Each must exit 1.
 // FALSE FINDING PREVENTED  a section 06 that draws a plausible frame around the
-//             wrong projection. The unresolved 100.0 - v*v term at 0x00402fd1 is
-//             not applied in the port, and this is the instrument that can say
-//             whether that omission matters.
+//             wrong projection. The 100.0 - v*v centerY term at 0x00402fd1 is now
+//             recovered, ramp and all (FORMULAS S6-03, zilog.s06.accumulate), and
+//             is still deliberately NOT applied in the port; this is the
+//             instrument that can say whether that omission matters.
 // LIMITATIONS  the golden set is not committed; it is reproducible from
 //             work/oracle/record-frames.sh and this exits 77 without it.
 // STATUS      active
@@ -58,6 +59,16 @@ const W = 320, H = 200, RPS = 18.551218804410908;
 // frame matching is the background, not the mesh. The floor exists so the broken
 // state cannot silently get worse while the defect is open; it is raised to a
 // real one in the commit that fixes the mesh, never by loosening it.
+//
+// WHICH DEFECT, since this note used to point at the wrong one. It is NOT that
+// the mode-0 transform accumulates rotations frame over frame: that reading is
+// REFUTED, statically and by a runtime intervention (zilog.s06.accumulate, gate
+// s06-accumulate-evidence -- FUN_0040a6e5 regenerates the destination array
+// before every transform, and poisoning it changes nothing downstream). It is
+// that same routine's ARITHMETIC, which is unrecovered: section 06 calls it at
+// 0x00403030 every frame and the port does not implement it, so the port rotates
+// pristine mob points where the original rotates deformed ones. This median does
+// not move until that lands, and neither does the floor.
 const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S6_FLOOR ?? '0.49');
 const MIN_FRAMES = Number(process.env.ZILOG_S6_MIN_FRAMES ?? '12');
 

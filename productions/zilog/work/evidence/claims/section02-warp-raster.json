@@ -28,7 +28,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-section02-warp-evidence.mjs",
-        "sha256": "b0eb2aa9a28a407a521cb9e32b9565397c4b444ceb2e5aeb8ec77825ea294dfe",
+        "sha256": "02649f2949cbf020525fc5357b73aa17e4105995d752dce91baa9ea05d9e2e0f",
         "command": [
           "node",
           "productions/zilog/work/re/extract-section02-warp-evidence.mjs",
@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
       "anchors": [
         "G-07 mulInv lookup",
         "S2-08 warp topology",
@@ -55,13 +55,13 @@
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "nativeWarpEighthDelta",
       "mode": "authentic",
-      "sha256": "1c0f3fcc007c4824f983b0c626dcb897248258f0795c675956ad08943ac1e948"
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
     },
     {
       "path": "productions/zilog/web/js/simulcra-renderer.js",
       "symbol": "warpSimulcraMaskNative",
       "mode": "authentic",
-      "sha256": "1c0f3fcc007c4824f983b0c626dcb897248258f0795c675956ad08943ac1e948"
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
     }
   ],
   "tests": [
@@ -69,7 +69,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog 41x26x3 warp preserves native fixed-point inversion branches",
       "kind": "unit",
-      "sha256": "3a5740680de4dc182350ab98df65e1d10ab249d6fb285d0ff23a8166e8312d72"
+      "sha256": "b501c960af8bacc78c22ff14933560ccb867278b1c781db19e86470e35f5899f"
     }
   ]
 }

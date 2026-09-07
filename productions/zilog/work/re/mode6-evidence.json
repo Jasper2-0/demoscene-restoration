@@ -1,0 +1,582 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "mode": 6,
+    "range": [
+      "0x0040b532",
+      "0x0040b674"
+    ],
+    "bytes": 322,
+    "sliceSha256": "942e7299cef2620460996076e83b9170b5e6de9714bfc18ca9a1f7abb4bd6864",
+    "exit": "0x0040bd01"
+  },
+  "domain": "finite float32 projected coordinates whose products by 65536.0 fit signed int32; the mesh arrays are inputs, not outputs, of this claim",
+  "dispatch": {
+    "modeWord": "renderer+0x1c",
+    "submodeWord": "renderer+0x20",
+    "meshPointer": "renderer+0x00",
+    "test": "0x0040b529",
+    "body": "0x0040b532",
+    "sites": [
+      {
+        "site": "0x0040b453",
+        "instruction": "MOV ESI,dword ptr [EBP + 0x8]",
+        "why": "the single argument is the renderer state"
+      },
+      {
+        "site": "0x0040b457",
+        "instruction": "MOV EAX,dword ptr [ESI + 0x1c]",
+        "why": "the mode word lives at renderer+0x1c"
+      },
+      {
+        "site": "0x0040b529",
+        "instruction": "CMP EAX,0x6",
+        "why": "mode 6 is tested after mode 5"
+      },
+      {
+        "site": "0x0040b52c",
+        "instruction": "JNZ 0x0040b674",
+        "why": "anything else falls through to the mode-7 test"
+      },
+      {
+        "site": "0x0040b532",
+        "instruction": "MOV EAX,dword ptr [ESI]",
+        "why": "the mesh pointer lives at renderer+0x00"
+      },
+      {
+        "site": "0x0040b542",
+        "instruction": "MOV ESI,dword ptr [ESI + 0x20]",
+        "why": "the submode word lives at renderer+0x20"
+      }
+    ]
+  },
+  "meshLayout": {
+    "faceCount": "mesh+0x18",
+    "faceIndices": "mesh+0x1c (three uint32 per face, stride 12)",
+    "adjacency": "mesh+0x38 (two adjacent FACE indices per edge, stride 8)",
+    "edgeCount": "mesh+0x3c",
+    "edges": "mesh+0x40 (two VERTEX indices per edge, stride 8)",
+    "projected": "mesh+0x44 (float32 x,y per point, stride 8)",
+    "shade": "mesh+0x48 (per-point record, stride 8; only the float32 at +0 is read)",
+    "faceWinding": "mesh+0x4c (int32 per face)",
+    "corroboration": [
+      "FUN_0040b23b writes mesh+0x4c[face] for mesh+0x18 faces from mesh+0x1c triples",
+      "FUN_0040c572 indexes mesh+0x44 and mesh+0x48 with the same vertexIndex*8",
+      "FUN_0040c615 allocates mesh+0x48 as pointCount*8",
+      "FUN_0040d327 fills mesh+0x38 with two face indices per edge"
+    ],
+    "sites": [
+      {
+        "site": "0x0040b535",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x44]",
+        "why": "projected XY pairs"
+      },
+      {
+        "site": "0x0040b53b",
+        "instruction": "CALL 0x0040b23b",
+        "why": "refill the per-face winding array before testing it"
+      },
+      {
+        "site": "0x0040b549",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x48]",
+        "why": "per-point shade records"
+      },
+      {
+        "site": "0x0040b54c",
+        "instruction": "MOV EDX,dword ptr [EAX + 0x3c]",
+        "why": "edge count"
+      },
+      {
+        "site": "0x0040b54f",
+        "instruction": "MOV EDI,dword ptr [EAX + 0x4c]",
+        "why": "per-face winding words"
+      },
+      {
+        "site": "0x0040b555",
+        "instruction": "MOV ECX,dword ptr [EAX + 0x40]",
+        "why": "edge vertex-index pairs"
+      },
+      {
+        "site": "0x0040b558",
+        "instruction": "MOV EAX,dword ptr [EAX + 0x38]",
+        "why": "edge adjacent-face index pairs"
+      },
+      {
+        "site": "0x0040b55b",
+        "instruction": "TEST EDX,EDX",
+        "why": "the empty-mesh boundary"
+      },
+      {
+        "site": "0x0040b560",
+        "instruction": "JLE 0x0040bd01",
+        "why": "edgeCount <= 0 draws nothing"
+      },
+      {
+        "site": "0x0040b572",
+        "instruction": "SUB dword ptr [EBP + 0x8],ECX",
+        "why": "p = adjacency - edges"
+      },
+      {
+        "site": "0x0040b575",
+        "instruction": "LEA EBX,[ECX + 0x4]",
+        "why": "the edge cursor starts one dword into the pair"
+      },
+      {
+        "site": "0x0040b65d",
+        "instruction": "ADD dword ptr [EBP + -0x4],0x8",
+        "why": "the adjacency cursor advances one pair"
+      },
+      {
+        "site": "0x0040b661",
+        "instruction": "ADD EBX,0x8",
+        "why": "the edge cursor advances one pair"
+      },
+      {
+        "site": "0x0040b664",
+        "instruction": "DEC dword ptr [EBP + -0x14]",
+        "why": "one iteration per edge"
+      },
+      {
+        "site": "0x0040b667",
+        "instruction": "JNZ 0x0040b57d",
+        "why": "the edge loop"
+      },
+      {
+        "site": "0x0040b66d",
+        "instruction": "FSTP ST0",
+        "why": "the cached multiplier leaves the x87 stack on exit"
+      }
+    ]
+  },
+  "cursors": {
+    "note": "the body walks two 8-byte arrays in lock step; [p + EBX] with p = adjacency - edges folds to adjacency + 4 + 8i, NOT to an edges access",
+    "derivedLoopInvariant": {
+      "slots -0x4": "adjacency",
+      "slots +0x8": "adjacency + -1*edges",
+      "EBX": "edges + 4",
+      "slots -0x14": "edgeCount",
+      "slots -0x18": "faceWinding",
+      "slots -0x8": "shade",
+      "slots -0xc": "projected",
+      "slots -0x1c": "submode"
+    },
+    "adjacencyElement": "adjacency + 8*i",
+    "edgeElement": "edges + 8*i + 4",
+    "strideBytes": 8,
+    "iterations": "exactly edgeCount when edgeCount > 0, in stored order"
+  },
+  "rejection": {
+    "inputs": [
+      "w1 = faceWinding[adj[2i]]",
+      "w2 = faceWinding[adj[2i+1]]"
+    ],
+    "table": {
+      "-1,-1": "skip",
+      "-1,0": "draw",
+      "-1,1": "draw",
+      "0,-1": "draw",
+      "0,0": "draw",
+      "0,1": "draw",
+      "1,-1": "draw",
+      "1,0": "draw",
+      "1,1": "skip"
+    },
+    "closedForm": "draw unless (w1 > 0 && w2 > 0) || (w1 < 0 && w2 < 0)",
+    "agreesWithMode5At": "0x0040b4ab",
+    "sites": [
+      {
+        "site": "0x0040b591",
+        "instruction": "TEST EAX,EAX",
+        "why": "first adjacent face winding"
+      },
+      {
+        "site": "0x0040b593",
+        "instruction": "JG 0x0040b5a1",
+        "why": ""
+      },
+      {
+        "site": "0x0040b595",
+        "instruction": "TEST ECX,ECX",
+        "why": "second adjacent face winding"
+      },
+      {
+        "site": "0x0040b597",
+        "instruction": "JGE 0x0040b5a9",
+        "why": ""
+      },
+      {
+        "site": "0x0040b599",
+        "instruction": "TEST EAX,EAX",
+        "why": ""
+      },
+      {
+        "site": "0x0040b59b",
+        "instruction": "JL 0x0040b65d",
+        "why": ""
+      },
+      {
+        "site": "0x0040b5a1",
+        "instruction": "TEST ECX,ECX",
+        "why": ""
+      },
+      {
+        "site": "0x0040b5a3",
+        "instruction": "JG 0x0040b65d",
+        "why": ""
+      }
+    ]
+  },
+  "conversion": {
+    "scale": 65536,
+    "scaleAddress": "0x0041d258",
+    "coordinate": "trunc(float32Coordinate * 65536.0) through the imported _ftol at 0x00407036",
+    "intensity": "trunc(float32 shade) through the same _ftol, WITHOUT the 65536 multiply",
+    "x87": "the multiplier is loaded once per iteration into ST(1) and applied as FMUL ST(0),ST(1); no product is ever stored back to float32"
+  },
+  "call": {
+    "cdeclArguments": [
+      "x1",
+      "y1",
+      "x2",
+      "y2",
+      "intensityPair"
+    ],
+    "derived": {
+      "x1": "ftol((f32(projected[edge[2i]].x) * 65536))",
+      "y1": "ftol((f32(projected[edge[2i]].y) * 65536))",
+      "x2": "ftol((f32(projected[edge[2i+1]].x) * 65536))",
+      "y2": "ftol((f32(projected[edge[2i+1]].y) * 65536))",
+      "intensityPair": "((ftol(f32(shade[edge[2i+1]])) << 8) | ftol(f32(shade[edge[2i]])))"
+    },
+    "evaluationOrder": [
+      "shade[v1]",
+      "shade[v2]",
+      "projected[v2].y",
+      "projected[v2].x",
+      "projected[v1].y",
+      "projected[v1].x"
+    ],
+    "intensityPair": "AL is endpoint 1 (the mesh+0x40 first index), AH endpoint 2",
+    "stackCleanupBytes": 20,
+    "branches": [
+      {
+        "when": "renderer+0x20 != 5",
+        "site": "0x0040b610",
+        "target": "0x00413d11",
+        "evidence": "zilog.line-primitive"
+      },
+      {
+        "when": "renderer+0x20 == 5",
+        "site": "0x0040b64f",
+        "target": "0x00414257",
+        "evidence": null
+      }
+    ],
+    "argumentsIdenticalOnBothBranches": true,
+    "sites": [
+      {
+        "site": "0x0040b5cf",
+        "instruction": "CMP dword ptr [EBP + -0x1c],0x5",
+        "why": "the submode word selects the primitive"
+      },
+      {
+        "site": "0x0040b5d6",
+        "instruction": "JZ 0x0040b617",
+        "why": "submode 5 takes the second branch"
+      },
+      {
+        "site": "0x0040b5e0",
+        "instruction": "SHL EAX,0x8",
+        "why": "the endpoint-2 intensity moves into AH"
+      },
+      {
+        "site": "0x0040b5e3",
+        "instruction": "OR EAX,dword ptr [EBP + -0x10]",
+        "why": "the endpoint-1 intensity stays in AL"
+      },
+      {
+        "site": "0x0040b610",
+        "instruction": "CALL 0x00413d11",
+        "why": "submode != 5 draws through the proven clipped gradient line"
+      },
+      {
+        "site": "0x0040b64f",
+        "instruction": "CALL 0x00414257",
+        "why": "submode == 5 draws through the unrecovered sibling primitive"
+      },
+      {
+        "site": "0x0040b60e",
+        "instruction": "FSTP ST0",
+        "why": "the multiplier is popped before the call, reloaded after"
+      },
+      {
+        "site": "0x0040b654",
+        "instruction": "FLD double ptr [0x0041d258]",
+        "why": "the multiplier is reloaded per drawn edge"
+      },
+      {
+        "site": "0x0040b65a",
+        "instruction": "ADD ESP,0x14",
+        "why": "five cdecl arguments"
+      },
+      {
+        "site": "0x0040b615",
+        "instruction": "JMP 0x0040b654",
+        "why": "both branches rejoin at the latch"
+      },
+      {
+        "site": "0x0040b66f",
+        "instruction": "JMP 0x0040bd01",
+        "why": "the body leaves through the shared epilogue"
+      }
+    ]
+  },
+  "reads": [
+    "adj[2i+1]",
+    "adj[2i]",
+    "edge[2i+1]",
+    "edge[2i]",
+    "f32(projected[edge[2i+1]].x)",
+    "f32(projected[edge[2i+1]].y)",
+    "f32(projected[edge[2i]].x)",
+    "f32(projected[edge[2i]].y)",
+    "f32(shade[edge[2i+1]])",
+    "f32(shade[edge[2i]])",
+    "faceWinding[adj[2i+1]]",
+    "faceWinding[adj[2i]]"
+  ],
+  "coverage": {
+    "bodyInstructions": 110,
+    "examined": 110,
+    "method": "abstract interpretation, the rejection-chain walk, and assertSite; an instruction reached by none of the three is a failure"
+  },
+  "callSites": [
+    {
+      "section": "04",
+      "site": "0x00402956",
+      "window": [
+        "0x00402941",
+        "0x00402956"
+      ],
+      "branchFree": true,
+      "mode": 6,
+      "submode": 5
+    },
+    {
+      "section": "09",
+      "site": "0x00403c04",
+      "window": [
+        "0x00403ba8",
+        "0x00403c04"
+      ],
+      "branchFree": true,
+      "mode": 6,
+      "submode": null
+    },
+    {
+      "section": "10",
+      "site": "0x004040cf",
+      "window": [
+        "0x00404099",
+        "0x004040cf"
+      ],
+      "branchFree": true,
+      "mode": 6,
+      "submode": null
+    },
+    {
+      "section": "11",
+      "site": "0x00404850",
+      "window": [
+        "0x0040480b",
+        "0x00404850"
+      ],
+      "branchFree": true,
+      "mode": 6,
+      "submode": 0
+    }
+  ],
+  "oracles": [
+    {
+      "input": {
+        "note": "both windings positive rejects; a zero winding always draws; negative coordinates and the byte pair exercise the packing",
+        "projected": [
+          -1.25,
+          2.5,
+          3.75,
+          -4.5,
+          7,
+          8,
+          0.5,
+          -0.5
+        ],
+        "shade": [
+          200,
+          0,
+          17,
+          0,
+          255,
+          0,
+          1,
+          0
+        ],
+        "edges": [
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          0
+        ],
+        "adjacency": [
+          0,
+          1,
+          1,
+          2,
+          2,
+          3,
+          3,
+          0
+        ],
+        "faceWinding": [
+          5,
+          -3,
+          0,
+          9
+        ],
+        "edgeCount": 4
+      },
+      "drawnEdges": [
+        0,
+        1,
+        2
+      ],
+      "calls": [
+        [
+          -81920,
+          163840,
+          245760,
+          -294912,
+          4552
+        ],
+        [
+          245760,
+          -294912,
+          458752,
+          524288,
+          65297
+        ],
+        [
+          458752,
+          524288,
+          32768,
+          -32768,
+          511
+        ]
+      ]
+    },
+    {
+      "input": {
+        "note": "both windings negative rejects; edgeCount 0 draws nothing",
+        "projected": [],
+        "shade": [],
+        "edges": [],
+        "adjacency": [],
+        "faceWinding": [],
+        "edgeCount": 0
+      },
+      "drawnEdges": [],
+      "calls": []
+    },
+    {
+      "input": {
+        "note": "the adjacency pair and the vertex pair are different arrays",
+        "projected": [
+          0,
+          0,
+          10,
+          0,
+          10,
+          10
+        ],
+        "shade": [
+          64,
+          0,
+          128,
+          0,
+          192,
+          0
+        ],
+        "edges": [
+          0,
+          1,
+          1,
+          2
+        ],
+        "adjacency": [
+          2,
+          0,
+          0,
+          1
+        ],
+        "faceWinding": [
+          3,
+          4,
+          -1
+        ],
+        "edgeCount": 2
+      },
+      "drawnEdges": [
+        0
+      ],
+      "calls": [
+        [
+          0,
+          0,
+          655360,
+          0,
+          32832
+        ]
+      ]
+    }
+  ],
+  "note": "Mode 6 is the silhouette renderer with a per-endpoint intensity gradient. It refills the face windings (FUN_0040b23b), keeps every edge whose two adjacent faces are not both front-facing and not both back-facing, and draws it as a 16.16 line whose two endpoint intensities come from the first float of the per-point record at mesh+0x48. Only the renderer+0x20 != 5 branch is implementable today: the submode-5 branch calls FUN_00414257, which has no evidence record.",
+  "unresolved": [
+    {
+      "what": "the rasterisation of FUN_00414257 (0x00414257-0x0041479a, 1348 bytes), the only callee of the submode-5 branch",
+      "known": "the same five cdecl arguments, the same AL/AH pair decode into 0x0041e9f4 / 0x0041ea08, and the same clip-rect globals as FUN_00413d11; it is self-contained rather than tail-jumping into FUN_00413fdb",
+      "nextProbe": "an extractor modelled on extract-line-primitive-evidence.mjs over 0x00414257-0x0041479a, paired with an apitrace/framebuffer capture of section 04 through tools/winebox"
+    },
+    {
+      "what": "the value of renderer+0x20 at the section-09 call site 0x00403c04",
+      "known": "the branch-free window 0x00403ba8-0x00403c04 sets the mode word to 6 but never writes +0x20; every wider window contains conditional jumps, so a linear ESP walk cannot resolve it",
+      "nextProbe": "a ZILOG_DUMP_MODE6 hook in productions/zilog/work/oracle/winmmstub, keyed on the return VA 0x0040b5d3, recording [EBP-0x1c] per dispatch"
+    },
+    {
+      "what": "the value of renderer+0x20 at the section-10 call site 0x004040cf",
+      "known": "same shape as section 09: the branch-free window writes only the mode word",
+      "nextProbe": "the same ZILOG_DUMP_MODE6 hook"
+    },
+    {
+      "what": "the contents of the per-point shade array at mesh+0x48",
+      "known": "allocated as pointCount*8 by FUN_0040c615 at 0x0040c62b and filled by the loop at 0x0040c649; mode 6 reads only the float32 at record+0",
+      "nextProbe": "an extractor over FUN_0040c615 (0x0040c615-0x0040c6b?) plus a dump of the array for one section-11 frame"
+    },
+    {
+      "what": "the construction of the adjacency array at mesh+0x38",
+      "known": "written by FUN_0040d327 at 0x0040d3e5; the loop at 0x0040d3a5-0x0040d3d5 fills [pair+0] then [pair+4] from a per-edge face list at mesh+0x30, terminated by -1",
+      "nextProbe": "an extractor over FUN_0040d327, in particular what a boundary edge with a single adjacent face leaves in the second slot"
+    }
+  ]
+}

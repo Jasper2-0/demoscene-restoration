@@ -31,7 +31,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-mesh-deformer-evidence.mjs",
-        "sha256": "aab3818d06f1908ca328307a8acd2798ca6b04b55ee25c43c3da5ad6ff35a45c",
+        "sha256": "235d300570e9d716d3a8f7ee40938a4f7fb01b4b25c645a0e856d64423c961cd",
         "command": [
           "node",
           "productions/zilog/work/re/extract-mesh-deformer-evidence.mjs",
@@ -42,7 +42,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
       "anchors": [
         "MD-01",
         "MD-02",
@@ -60,13 +60,13 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "meshDeformerDrivers",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "deformNativeMesh",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     }
   ],
   "tests": [

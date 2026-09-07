@@ -1,0 +1,23 @@
+{
+  "tool": "productions/zilog/work/oracle/dump-rect.sh",
+  "exe": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+  "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+  "data": "productions/zilog/work/src/win32/data.dat",
+  "dataSha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598",
+  "stubSource": "productions/zilog/work/oracle/winmmstub/winmmstub.c",
+  "stubSourceSha256": "c6068b33c0547a73541f3736d40062ef111c21c3e4e1cebef6441f5e0e0ef7a4",
+  "stubDllSha256": "4b04952865d246cacbd953ca2a1e4ff50b1b562d0c23c60485b920a5013a901b",
+  "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+  "stepMs": 200,
+  "framesRequested": 600,
+  "cpus": "4",
+  "patchedCallSites": [
+    "0x00402a1a -> FUN_004114b4",
+    "0x00402e62 -> FUN_004114b4"
+  ],
+  "tableSha256": "d1075ca664bed20eed0a4d716701de32c2eb8f95f1c6b2e604991e987139472d",
+  "callsSha256": "a0b25eaf048078233fafbb378f28a9899815d2d87a684db6bc9805992b7bd192",
+  "layoutSha256": "072d9f72c23b9da36265e7eb83af79274d03af5e31761e76028bdd8dc9f7839d",
+  "beforeSha256": "88a29899df95d4a3dbf13871826a815db4f90a67d905b97112cba7aab4877fbd",
+  "afterSha256": "482b93b412839a3657b080279c7f652ebeb9ed00413dc1072133aa2fa8b38f39"
+}

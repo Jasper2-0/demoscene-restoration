@@ -1,0 +1,1088 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "functions": {
+    "composite": {
+      "name": "FUN_004116b0",
+      "range": [
+        "0x004116b0",
+        "0x0041171e"
+      ],
+      "calledAt": "0x004026dc",
+      "instructions": 37,
+      "x87Instructions": 0
+    },
+    "gridGenerator": {
+      "name": "FUN_00415f2d",
+      "range": [
+        "0x00415f2d",
+        "0x004161aa"
+      ],
+      "calledAt": "0x004026e9",
+      "instructions": 213,
+      "x87Instructions": 180
+    },
+    "rasteriser": {
+      "name": "FUN_004120bc",
+      "range": [
+        "0x004120bc",
+        "0x004124b8"
+      ],
+      "calledAt": "0x004026f6",
+      "instructions": 229,
+      "x87Instructions": 0
+    }
+  },
+  "clock": {
+    "global": "0x0041f190",
+    "name": "T",
+    "unit": "rows, SECTION-LOCAL (T = G - sectionBase)",
+    "rebasedAt": "0x00402648",
+    "source": "productions/zilog/work/re/clock-T-evidence.json"
+  },
+  "buffers": {
+    "scratchBaseGlobal": "0x0041f1a4",
+    "alignmentSite": {
+      "site": "0x00401303",
+      "instruction": "AND EAX,0xfffc0000",
+      "why": "the 1 MiB scratch is aligned to 0x40000, which is what lets FUN_004120bc overwrite BL and BH of the texel index and still land inside the page"
+    },
+    "split": {
+      "site": "0x0040131f",
+      "instruction": "LEA EBP,[EAX + 0x40000]",
+      "why": "the texture page"
+    },
+    "ebpIsLoopInvariant": [
+      {
+        "site": "0x004020e9",
+        "instruction": "MOV EBP,dword ptr [ESP + 0xbc]",
+        "why": "EBP holds the 256x256 texture page for the whole of sections 03 and 04",
+        "frameOffset": "0x00000098"
+      },
+      {
+        "site": "0x00402b24",
+        "instruction": "MOV EBP,dword ptr [ESP + 0xbc]",
+        "why": "EBP holds the 256x256 texture page for the whole of sections 03 and 04",
+        "frameOffset": "0x00000098"
+      }
+    ],
+    "slots": {
+      "grid": {
+        "frameOffset": "0x00000048",
+        "holds": "new(0x31f8)"
+      },
+      "source": {
+        "frameOffset": "0x00000050",
+        "holds": "gfx:textures/pipesd.gfx"
+      },
+      "byteTable": {
+        "frameOffset": "0x000000e0",
+        "holds": "gfx:textures/lites2.gfx"
+      },
+      "wordTable": {
+        "frameOffset": "0x00000100",
+        "holds": "new(0x20000)"
+      },
+      "texture": {
+        "frameOffset": "0x00000098",
+        "holds": "scratch+0x40000"
+      },
+      "envCopy": {
+        "frameOffset": "0x00000094",
+        "holds": "scratch+0x80000"
+      }
+    }
+  },
+  "wiring": [
+    {
+      "site": "0x004026dc",
+      "callee": "0x004116b0",
+      "arguments": [
+        {
+          "index": 1,
+          "role": "destination texture",
+          "value": "scratch+0x40000"
+        },
+        {
+          "index": 2,
+          "role": "source texels",
+          "value": "gfx:textures/pipesd.gfx+0x16"
+        },
+        {
+          "index": 3,
+          "role": "byte table",
+          "value": "gfx:textures/lites2.gfx+0x16"
+        },
+        {
+          "index": 4,
+          "role": "word table",
+          "value": "new(0x20000)"
+        },
+        {
+          "index": 5,
+          "role": "phase16",
+          "value": null
+        }
+      ]
+    },
+    {
+      "site": "0x004026e9",
+      "callee": "0x00415f2d",
+      "arguments": [
+        {
+          "index": 1,
+          "role": "warp grid",
+          "value": "new(0x31f8)"
+        }
+      ]
+    },
+    {
+      "site": "0x004026f6",
+      "callee": "0x004120bc",
+      "arguments": [
+        {
+          "index": 1,
+          "role": "framebuffer",
+          "value": "[0x0041f1c4]"
+        },
+        {
+          "index": 2,
+          "role": "texture page base",
+          "value": "scratch+0x40000"
+        },
+        {
+          "index": 3,
+          "role": "warp grid",
+          "value": "new(0x31f8)"
+        }
+      ]
+    }
+  ],
+  "composite": {
+    "texels": 65536,
+    "layout": "256x256, 4 bytes per texel, 0x00RRGGBB with the top byte untouched",
+    "prologue": [
+      {
+        "site": "0x004116b5",
+        "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+        "why": "argument 1: destination texels"
+      },
+      {
+        "site": "0x004116b8",
+        "instruction": "MOV EAX,dword ptr [EBP + 0xc]",
+        "why": "argument 2: source texels"
+      },
+      {
+        "site": "0x004116bb",
+        "instruction": "MOV EBX,dword ptr [EBP + 0x10]",
+        "why": "argument 3: 8-bit table base"
+      },
+      {
+        "site": "0x004116be",
+        "instruction": "MOV ESI,dword ptr [EBP + 0x14]",
+        "why": "argument 4: 16-bit index table"
+      },
+      {
+        "site": "0x004116c1",
+        "instruction": "MOV EDX,dword ptr [EBP + 0x18]",
+        "why": "argument 5: the 16-bit scroll phase"
+      }
+    ],
+    "selfPatch": [
+      {
+        "writtenAt": "0x004116c5",
+        "field": "0x004116ec",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004116ea",
+          "instruction": "MOV BL,byte ptr [EBP + 0x11111111]"
+        },
+        "fromArgument": 3
+      },
+      {
+        "writtenAt": "0x004116cb",
+        "field": "0x004116f3",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004116f0",
+          "instruction": "MOV EAX,dword ptr [ECX*0x4 + 0x11111111]"
+        },
+        "fromArgument": 2
+      },
+      {
+        "writtenAt": "0x004116d0",
+        "field": "0x004116e3",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004116df",
+          "instruction": "MOV BP,word ptr [ECX*0x2 + 0x11111111]"
+        },
+        "fromArgument": 4
+      }
+    ],
+    "body": [
+      {
+        "site": "0x004116d8",
+        "instruction": "XOR EBP,EBP",
+        "why": "EBP is zeroed once; only BP is written afterwards, so the byte-table index is a ZERO-EXTENDED 16-bit value"
+      },
+      {
+        "site": "0x004116df",
+        "instruction": "MOV BP,word ptr [ECX*0x2 + 0x11111111]",
+        "why": "wordTable[i], 16-bit"
+      },
+      {
+        "site": "0x004116e7",
+        "instruction": "ADD BP,DX",
+        "why": "SIXTEEN-BIT add: the scroll wraps at 65536 and the low byte carries into the high byte"
+      },
+      {
+        "site": "0x004116ea",
+        "instruction": "MOV BL,byte ptr [EBP + 0x11111111]",
+        "why": "byteTable[(uint16)(wordTable[i] + phase)]"
+      },
+      {
+        "site": "0x004116f0",
+        "instruction": "MOV EAX,dword ptr [ECX*0x4 + 0x11111111]",
+        "why": "source texel, 32-bit"
+      },
+      {
+        "site": "0x004116f7",
+        "instruction": "ADD AL,BL",
+        "why": "channel 0 (blue in 0x00RRGGBB)"
+      },
+      {
+        "site": "0x004116f9",
+        "instruction": "JNC 0x004116fd",
+        "why": "saturate on carry, not wrap"
+      },
+      {
+        "site": "0x004116fb",
+        "instruction": "MOV AL,0xff",
+        "why": "saturated"
+      },
+      {
+        "site": "0x004116fd",
+        "instruction": "ADD AH,BL",
+        "why": "channel 1 (green)"
+      },
+      {
+        "site": "0x00411703",
+        "instruction": "ROR EAX,0x8",
+        "why": "rotate channel 2 into AH"
+      },
+      {
+        "site": "0x00411706",
+        "instruction": "ADD AH,BL",
+        "why": "channel 2 (red)"
+      },
+      {
+        "site": "0x0041170c",
+        "instruction": "ROL EAX,0x8",
+        "why": "rotate back; the TOP byte is never touched"
+      },
+      {
+        "site": "0x0041170f",
+        "instruction": "MOV dword ptr [EDI + ECX*0x4],EAX",
+        "why": "destination texel"
+      },
+      {
+        "site": "0x00411713",
+        "instruction": "CMP ECX,0x10000",
+        "why": "65,536 texels = one 256x256 page"
+      }
+    ],
+    "perTexel": "dst[i] = satRGB(src[i] + byteTable[(uint16)(wordTable[i] + phase16)])",
+    "phase": {
+      "sites": [
+        {
+          "site": "0x0040267f",
+          "instruction": "FLD double ptr [0x0041f190]",
+          "why": "T, section-local rows"
+        },
+        {
+          "site": "0x00402685",
+          "instruction": "FMUL double ptr [0x0041d230]",
+          "why": "the y rate"
+        },
+        {
+          "site": "0x0040268b",
+          "instruction": "FCOS",
+          "why": "the y term is a COSINE"
+        },
+        {
+          "site": "0x0040268d",
+          "instruction": "FMUL float ptr [0x0041d228]",
+          "why": "amplitude, as an f32 constant"
+        },
+        {
+          "site": "0x00402693",
+          "instruction": "CALL 0x00407036",
+          "why": "_ftol: truncate toward zero"
+        },
+        {
+          "site": "0x00402698",
+          "instruction": "SHL EAX,0x8",
+          "why": "the y term scrolls by whole rows of 256 bytes"
+        },
+        {
+          "site": "0x0040269b",
+          "instruction": "MOV dword ptr [ESP + 0x74],EAX",
+          "why": "ROUND-TRIPPED THROUGH A 32-BIT SLOT: the shifted value is re-read as a SIGNED int32, so a negative y term stays negative"
+        },
+        {
+          "site": "0x0040269f",
+          "instruction": "FILD dword ptr [ESP + 0x74]",
+          "why": "back onto the FPU"
+        },
+        {
+          "site": "0x004026a3",
+          "instruction": "FLD double ptr [0x0041f190]",
+          "why": "T again"
+        },
+        {
+          "site": "0x004026a9",
+          "instruction": "FMUL double ptr [0x0041d220]",
+          "why": "the x rate, which is NOT the y rate"
+        },
+        {
+          "site": "0x004026af",
+          "instruction": "FSIN",
+          "why": "the x term is a SINE"
+        },
+        {
+          "site": "0x004026b1",
+          "instruction": "FXCH",
+          "why": "FXCH twice in a row is identity; it changes nothing"
+        },
+        {
+          "site": "0x004026b3",
+          "instruction": "FXCH",
+          "why": "the second half of that identity"
+        },
+        {
+          "site": "0x004026b5",
+          "instruction": "FMUL float ptr [0x0041d228]",
+          "why": "the same amplitude"
+        },
+        {
+          "site": "0x004026bb",
+          "instruction": "FADDP",
+          "why": "x term + (y term << 8)"
+        },
+        {
+          "site": "0x004026bd",
+          "instruction": "CALL 0x00407036",
+          "why": "_ftol again; only AX reaches the callee"
+        }
+      ],
+      "constants": {
+        "cosRate": {
+          "address": "0x0041d230",
+          "value": 0.074
+        },
+        "sinRate": {
+          "address": "0x0041d220",
+          "value": 0.061
+        },
+        "amplitude": {
+          "address": "0x0041d228",
+          "type": "float",
+          "value": 120
+        }
+      },
+      "meaning": "the low byte scrolls the lookup in x, the high byte in y, and the 16-bit add at 0x004116e7 lets x carry into y",
+      "derivation": {
+        "window": [
+          "0x0040267f",
+          "0x004026bd"
+        ],
+        "method": "symbolic x87 abstract interpretation, the same machine as gridGenerator.terms",
+        "ftolCalls": [
+          {
+            "site": "0x00402693",
+            "truncates": "(cos((T * 0.074)) * 120)"
+          },
+          {
+            "site": "0x004026bd",
+            "truncates": "((double)(int32)(trunc((cos((T * 0.074)) * 120)) << 8) + (sin((T * 0.061)) * 120))"
+          }
+        ],
+        "truncationsOfTheSum": 1,
+        "addends": {
+          "yTermIntegral": "(double)(int32)(trunc((cos((T * 0.074)) * 120)) << 8)",
+          "xTerm": "(sin((T * 0.061)) * 120)"
+        },
+        "sum": "((double)(int32)(trunc((cos((T * 0.074)) * 120)) << 8) + (sin((T * 0.061)) * 120))"
+      },
+      "formula": "phase16 = (trunc(((double)(int32)(trunc((cos((T * 0.074)) * 120)) << 8) + (sin((T * 0.061)) * 120)))) & 0xffff",
+      "rejected": {
+        "formula": "phase16 = (((double)(int32)(trunc((cos((T * 0.074)) * 120)) << 8) + trunc((sin((T * 0.061)) * 120)))) & 0xffff",
+        "why": "truncates the x term separately and adds an already-integral y term: TWO truncations, when 0x004026bb FADDP precedes the single _ftol at 0x004026bd",
+        "differsWhen": "the x term and the sum have opposite signs, i.e. cos(T*0.074) and sin(T*0.061) do — then the two readings differ by exactly 1"
+      }
+    },
+    "saturation": "each of the three low bytes adds independently and clamps to 0xff on carry",
+    "scrollIsSixteenBit": true
+  },
+  "gridGenerator": {
+    "argument": "the 0x31f8 warp grid",
+    "rows": {
+      "from": -13,
+      "toExclusive": 13,
+      "count": 26
+    },
+    "columns": {
+      "from": -20,
+      "toExclusive": 21,
+      "count": 41
+    },
+    "nodeStrideBytes": 12,
+    "componentWrites": [
+      {
+        "site": "0x0041615e",
+        "offset": 0,
+        "value": "(trunc(((((f32(t22) * f32(t2)) - (f32(t18) * f32(t3))) * (((1 / (((((f32(t23) * f32(t23)) * f32(t8)) + f32(t19)) * 0.0010000000474974513) + 0.20000000298023224)) - (1 / (((((f32(t24) * f32(t24)) * f32(t14)) + f32(t20)) * 0.0010000000474974513) + 0.20000000298023224))) - (1 / (((((((double)col + f32(t16)) * ((double)col + f32(t16))) * f32(t9)) + (((((double)row * 1.2) + f32(t17)) * (((double)row * 1.2) + f32(t17))) * f32(t13))) * 0.0010000000474974513) + 0.20000000298023224)))) * 196608)) & 0xffffff)"
+      },
+      {
+        "site": "0x00416175",
+        "offset": 4,
+        "value": "(trunc(((((f32(t22) * f32(t3)) + f32(t21)) * (((1 / (((((f32(t23) * f32(t23)) * f32(t8)) + f32(t19)) * 0.0010000000474974513) + 0.20000000298023224)) - (1 / (((((f32(t24) * f32(t24)) * f32(t14)) + f32(t20)) * 0.0010000000474974513) + 0.20000000298023224))) - (1 / (((((((double)col + f32(t16)) * ((double)col + f32(t16))) * f32(t9)) + (((((double)row * 1.2) + f32(t17)) * (((double)row * 1.2) + f32(t17))) * f32(t13))) * 0.0010000000474974513) + 0.20000000298023224)))) * 196608)) & 0xffffff)"
+      },
+      {
+        "site": "0x00416177",
+        "offset": 8,
+        "value": "0"
+      }
+    ],
+    "shape": [
+      {
+        "site": "0x00415f2d",
+        "instruction": "PUSH EBP",
+        "why": "FUN_00415f2d takes ONE argument: the grid pointer"
+      },
+      {
+        "site": "0x0041603f",
+        "instruction": "MOV ESI,dword ptr [EBP + 0x8]",
+        "why": "the grid write cursor"
+      },
+      {
+        "site": "0x0041604b",
+        "instruction": "MOV dword ptr [EBP + -0x4],0xfffffff3",
+        "why": "row starts at -13"
+      },
+      {
+        "site": "0x00416193",
+        "instruction": "CMP dword ptr [EBP + -0x4],0xd",
+        "why": "row runs while < 13, i.e. 26 rows"
+      },
+      {
+        "site": "0x004160a2",
+        "instruction": "MOV dword ptr [EBP + 0x8],0xffffffec",
+        "why": "the ARGUMENT SLOT is reused as the column counter, starting at -20"
+      },
+      {
+        "site": "0x00416184",
+        "instruction": "CMP dword ptr [EBP + 0x8],0x15",
+        "why": "column runs while < 21, i.e. 41 columns"
+      },
+      {
+        "site": "0x00416052",
+        "instruction": "MOV EDI,0xffffff",
+        "why": "both outputs are masked to 24 bits: the texture-page byte of every grid node is therefore ZERO"
+      },
+      {
+        "site": "0x00416177",
+        "instruction": "AND dword ptr [ESI + 0x4],0x0",
+        "why": "the third component is written as ZERO on every node"
+      },
+      {
+        "site": "0x004160b4",
+        "instruction": "FST float ptr [EBP + -0x8]",
+        "why": "FST, NOT FSTP: the squared term keeps the EXTENDED (y + F1) while the rotation reloads the f32-ROUNDED one"
+      },
+      {
+        "site": "0x00416118",
+        "instruction": "FDIVR ST0,ST4",
+        "why": "REVERSED: ST0 = ST4 / ST0 = 1.0 / lobe1"
+      },
+      {
+        "site": "0x0041612a",
+        "instruction": "FDIVR ST0,ST5",
+        "why": "REVERSED: 1.0 / lobe2"
+      },
+      {
+        "site": "0x0041613b",
+        "instruction": "FDIVR ST0,ST5",
+        "why": "REVERSED: 1.0 / lobe3"
+      },
+      {
+        "site": "0x0041612c",
+        "instruction": "FSUBP",
+        "why": "lobe1 - lobe2"
+      },
+      {
+        "site": "0x0041613d",
+        "instruction": "FSUBP",
+        "why": "(lobe1 - lobe2) - lobe3"
+      },
+      {
+        "site": "0x0041614b",
+        "instruction": "FMUL double ptr [0x0041d600]",
+        "why": "u scaled to 8.16 texels"
+      },
+      {
+        "site": "0x00416168",
+        "instruction": "FMUL double ptr [0x0041d600]",
+        "why": "v scaled to 8.16 texels"
+      }
+    ],
+    "lobePhases": [
+      {
+        "site": "0x00415f85",
+        "instruction": "FSUB double ptr [EBP + -0x58]",
+        "why": "lobe 1 x-centre: 14*sin(0.01T - sin(0.02T))"
+      },
+      {
+        "site": "0x00415f9f",
+        "instruction": "FSUB double ptr [EBP + -0x50]",
+        "why": "lobe 1 y-centre: 11*cos(0.013T - sin(0.026T))"
+      },
+      {
+        "site": "0x00415fe0",
+        "instruction": "FADD double ptr [0x0041d2b8]",
+        "why": "lobe 2 x-centre adds 0.3"
+      },
+      {
+        "site": "0x00415ff3",
+        "instruction": "FADD double ptr [0x0041d2b8]",
+        "why": "lobe 2 y-centre adds 0.3"
+      },
+      {
+        "site": "0x00416032",
+        "instruction": "FADD double ptr [0x0041d2b8]",
+        "why": "lobe 3 x-centre adds 0.3 to 0.02T, NOT to 0.01T: the two factors are swapped against lobes 1 and 2"
+      },
+      {
+        "site": "0x00416076",
+        "instruction": "FMUL double ptr [0x0041d610]",
+        "why": "lobe 3 y-centre uses 0.036T, a frequency that appears nowhere else"
+      }
+    ],
+    "scaleConstant": {
+      "address": "0x0041d600",
+      "value": 196608,
+      "meaning": "3 << 16: 8.16 texels, three repeats per unit"
+    },
+    "terms": [
+      {
+        "name": "t1",
+        "site": "0x00415f43",
+        "slot": "EBP-0x60",
+        "width": "f64",
+        "expr": "(T * 0.013)"
+      },
+      {
+        "name": "t2",
+        "site": "0x00415f5e",
+        "slot": "EBP-0x14",
+        "width": "f32",
+        "expr": "cos((sin((sin((T * 0.013)) + (T * 0.012))) * 3))"
+      },
+      {
+        "name": "t3",
+        "site": "0x00415f63",
+        "slot": "EBP-0x18",
+        "width": "f32",
+        "expr": "sin((sin((sin((T * 0.013)) + (T * 0.012))) * 3))"
+      },
+      {
+        "name": "t4",
+        "site": "0x00415f7a",
+        "slot": "EBP-0x58",
+        "width": "f64",
+        "expr": "sin((T * 0.02))"
+      },
+      {
+        "name": "t5",
+        "site": "0x00415f8c",
+        "slot": "EBP-0x34",
+        "width": "f32",
+        "expr": "(sin(((T * 0.01) - f64(t4))) * 14)"
+      },
+      {
+        "name": "t6",
+        "site": "0x00415f99",
+        "slot": "EBP-0x50",
+        "width": "f64",
+        "expr": "sin((T * 0.026))"
+      },
+      {
+        "name": "t7",
+        "site": "0x00415faa",
+        "slot": "EBP-0x1c",
+        "width": "f32",
+        "expr": "(cos((f64(t1) - f64(t6))) * 11)"
+      },
+      {
+        "name": "t8",
+        "site": "0x00415fc7",
+        "slot": "EBP-0x40",
+        "width": "f32",
+        "expr": "((sin((T * 0.09)) * 0.5) + 1)"
+      },
+      {
+        "name": "t9",
+        "site": "0x00415fd8",
+        "slot": "EBP-0x10",
+        "width": "f32",
+        "expr": "((sin((T * 0.07)) * 0.5) + 1)"
+      },
+      {
+        "name": "t10",
+        "site": "0x00415fdb",
+        "slot": "EBP-0x20",
+        "width": "f32",
+        "expr": "((sin((T * 0.07)) * 0.5) + 1)"
+      },
+      {
+        "name": "t11",
+        "site": "0x00415fed",
+        "slot": "EBP-0x38",
+        "width": "f32",
+        "expr": "(sin((((T * 0.01) + 0.3) - f64(t4))) * 14)"
+      },
+      {
+        "name": "t12",
+        "site": "0x00416004",
+        "slot": "EBP-0x24",
+        "width": "f32",
+        "expr": "(cos(((f64(t1) + 0.3) - f64(t6))) * 11)"
+      },
+      {
+        "name": "t13",
+        "site": "0x00416015",
+        "slot": "EBP-0xc",
+        "width": "f32",
+        "expr": "((sin((T * 0.05)) * 0.5) + 1)"
+      },
+      {
+        "name": "t14",
+        "site": "0x00416018",
+        "slot": "EBP-0x48",
+        "width": "f32",
+        "expr": "((sin((T * 0.05)) * 0.5) + 1)"
+      },
+      {
+        "name": "t15",
+        "site": "0x00416029",
+        "slot": "EBP-0x28",
+        "width": "f32",
+        "expr": "((sin((T * 0.03)) * 0.5) + 1)"
+      },
+      {
+        "name": "t16",
+        "site": "0x0041605d",
+        "slot": "EBP-0x3c",
+        "width": "f32",
+        "expr": "(sin((((T * 0.02) + 0.3) - sin((T * 0.01)))) * 14)"
+      },
+      {
+        "name": "t17",
+        "site": "0x00416088",
+        "slot": "EBP-0x2c",
+        "width": "f32",
+        "expr": "(cos((((T * 0.033) + 0.3) - sin((T * 0.036)))) * 11)"
+      },
+      {
+        "name": "t18",
+        "site": "0x004160b4",
+        "slot": "EBP-0x8",
+        "width": "f32",
+        "expr": "(((double)row * 1.2) + f32(t7))"
+      },
+      {
+        "name": "t19",
+        "site": "0x004160be",
+        "slot": "EBP-0x44",
+        "width": "f32",
+        "expr": "(((((double)row * 1.2) + f32(t7)) * (((double)row * 1.2) + f32(t7))) * f32(t10))"
+      },
+      {
+        "name": "t20",
+        "site": "0x004160cf",
+        "slot": "EBP-0x4c",
+        "width": "f32",
+        "expr": "(((((double)row * 1.2) + f32(t12)) * (((double)row * 1.2) + f32(t12))) * f32(t15))"
+      },
+      {
+        "name": "t21",
+        "site": "0x004160ec",
+        "slot": "EBP-0x5c",
+        "width": "f32",
+        "expr": "(f32(t18) * f32(t2))"
+      },
+      {
+        "name": "t22",
+        "site": "0x004160f7",
+        "slot": "EBP-0x8",
+        "width": "f32",
+        "expr": "((double)col + f32(t5))"
+      },
+      {
+        "name": "t23",
+        "site": "0x004160fa",
+        "slot": "EBP-0xc",
+        "width": "f32",
+        "expr": "((double)col + f32(t5))"
+      },
+      {
+        "name": "t24",
+        "site": "0x00416102",
+        "slot": "EBP-0x10",
+        "width": "f32",
+        "expr": "((double)col + f32(t11))"
+      }
+    ],
+    "loopStackNeutrality": [
+      {
+        "backEdge": "0x0041618a",
+        "head": "0x004160ef",
+        "depthAtHead": 5,
+        "depthAtBackEdge": 5
+      },
+      {
+        "backEdge": "0x0041619b",
+        "head": "0x0041609f",
+        "depthAtHead": 3,
+        "depthAtBackEdge": 3
+      }
+    ],
+    "note": "terms are in program order; a load of a slot names the LAST term stored into it, so f32(t18) and f32(t23) are different roundings of the same slot."
+  },
+  "rasteriser": {
+    "cells": {
+      "rows": 25,
+      "columns": 40,
+      "pixelsPerCell": "8x8"
+    },
+    "grid": {
+      "nodeStride": 12,
+      "rowStride": 492,
+      "width": 41,
+      "height": 26
+    },
+    "destination": {
+      "width": 320,
+      "height": 200,
+      "bytesPerPixel": 4
+    },
+    "layout": [
+      {
+        "site": "0x004120dc",
+        "instruction": "MOV dword ptr [0x0041e9ac],0x19",
+        "why": "25 cell rows"
+      },
+      {
+        "site": "0x004120e6",
+        "instruction": "MOV dword ptr [0x0041e9b0],0x28",
+        "why": "40 cell columns"
+      },
+      {
+        "site": "0x004120f6",
+        "instruction": "MOV EAX,dword ptr [ESI + 0xc]",
+        "why": "node stride 12 = three dwords"
+      },
+      {
+        "site": "0x0041216a",
+        "instruction": "MOV ECX,dword ptr [ESI + 0x1ec]",
+        "why": "row stride 0x1ec = 492 = 41 nodes: the grid is 41 WIDE and the 41st column is the right edge of the last cell"
+      },
+      {
+        "site": "0x004121a5",
+        "instruction": "MOV ECX,dword ptr [ESI + 0x1f8]",
+        "why": "the diagonal node, for the cross term"
+      },
+      {
+        "site": "0x004122c0",
+        "instruction": "ADD EDI,0x4",
+        "why": "one pixel is 4 bytes"
+      },
+      {
+        "site": "0x004122c3",
+        "instruction": "DEC SI",
+        "why": "8 pixels per cell row"
+      },
+      {
+        "site": "0x004122df",
+        "instruction": "ADD EDI,0x4e0",
+        "why": "1248 = 320*4 - 8*4: back to the cell, one scanline down"
+      },
+      {
+        "site": "0x0041234b",
+        "instruction": "DEC BP",
+        "why": "8 rows per cell"
+      },
+      {
+        "site": "0x0041235a",
+        "instruction": "ADD dword ptr [0x0041e9bc],0x20",
+        "why": "the next cell is 8 pixels right"
+      },
+      {
+        "site": "0x00412374",
+        "instruction": "ADD dword ptr [0x0041e9bc],0x2300",
+        "why": "8960 = 7 * 320 * 4: the next cell row, the first scanline already counted"
+      },
+      {
+        "site": "0x00412353",
+        "instruction": "ADD dword ptr [0x0041e9b8],0xc",
+        "why": "advance one grid node per cell"
+      },
+      {
+        "site": "0x0041236d",
+        "instruction": "ADD dword ptr [0x0041e9b8],0xc",
+        "why": "skip the 41st node at the row end"
+      }
+    ],
+    "fixedPoint": [
+      {
+        "site": "0x00412107",
+        "instruction": "SHL EAX,0x8",
+        "why": "du: shift the 24-bit component up so that"
+      },
+      {
+        "site": "0x0041210a",
+        "instruction": "SAR EAX,0xb",
+        "why": "...SAR 11 SIGN-EXTENDS FROM BIT 23 and divides by 8"
+      },
+      {
+        "site": "0x0041210d",
+        "instruction": "SHL EBX,0x8",
+        "why": "dv, same treatment"
+      },
+      {
+        "site": "0x00412110",
+        "instruction": "SAR EBX,0xb",
+        "why": "dv sign-extended from bit 23"
+      },
+      {
+        "site": "0x00412113",
+        "instruction": "SAR EDI,0x3",
+        "why": "dlight: a PLAIN 32-bit arithmetic shift, NOT sign-extended from 24 bits. The three components are not treated alike."
+      },
+      {
+        "site": "0x00412205",
+        "instruction": "MOVZX EAX,byte ptr [ESI + 0x3]",
+        "why": "the texture PAGE is the top byte of u"
+      },
+      {
+        "site": "0x00412209",
+        "instruction": "SHL EAX,0x12",
+        "why": "page * 0x40000 bytes"
+      },
+      {
+        "site": "0x0041220e",
+        "instruction": "SHR EBX,0x2",
+        "why": "the base becomes a TEXEL index, so BL and BH below are the u and v texel coordinates and the base must be 0x40000-aligned"
+      },
+      {
+        "site": "0x00412237",
+        "instruction": "MOV BL,byte ptr [ESI + 0x2]",
+        "why": "u integer = byte 2 of component 0"
+      },
+      {
+        "site": "0x0041223d",
+        "instruction": "MOV BH,byte ptr [ESI + 0x6]",
+        "why": "v integer = byte 2 of component 1"
+      },
+      {
+        "site": "0x0041223a",
+        "instruction": "MOV EDX,dword ptr [ESI + -0x2]",
+        "why": "MISALIGNED BY DESIGN: the u fraction lands in the high half of EDX, leaving DL and DH free to hold the per-pixel integer steps"
+      },
+      {
+        "site": "0x00412249",
+        "instruction": "MOV DL,byte ptr [0x0041e94e]",
+        "why": "du bits 16..23, the u integer step"
+      },
+      {
+        "site": "0x0041224f",
+        "instruction": "MOV DH,byte ptr [0x0041e956]",
+        "why": "dv bits 16..23, the v integer step"
+      },
+      {
+        "site": "0x0041229b",
+        "instruction": "ADC BL,DL",
+        "why": "the u texel advances by the step PLUS the fraction carry"
+      },
+      {
+        "site": "0x004122a7",
+        "instruction": "ADC BH,DH",
+        "why": "the v texel likewise"
+      }
+    ],
+    "paths": [
+      {
+        "site": "0x00412211",
+        "instruction": "MOV AL,byte ptr [ESI + 0xa]",
+        "why": "light of node (0,0)"
+      },
+      {
+        "site": "0x00412219",
+        "instruction": "OR AL,CL",
+        "why": "AL accumulates the OR of the four corner lights"
+      },
+      {
+        "site": "0x0041221b",
+        "instruction": "AND AH,CL",
+        "why": "AH accumulates their AND"
+      },
+      {
+        "site": "0x00412255",
+        "instruction": "OR AL,AL",
+        "why": "is any corner lit?"
+      },
+      {
+        "site": "0x00412257",
+        "instruction": "JZ 0x0041238e",
+        "why": "no: the UNLIT path, a straight texel copy"
+      },
+      {
+        "site": "0x0041225d",
+        "instruction": "CMP AH,0xff",
+        "why": "are all four corners fully lit?"
+      },
+      {
+        "site": "0x00412260",
+        "instruction": "JZ 0x0041245f",
+        "why": "yes: the SATURATED path"
+      },
+      {
+        "site": "0x00412467",
+        "instruction": "MOV dword ptr [EDI],0xffffff",
+        "why": "the saturated path writes white"
+      },
+      {
+        "site": "0x004121f9",
+        "instruction": "MOV ECX,dword ptr [0x0041f1a4]",
+        "why": "the lit path indexes the 64 KB blend table at the scratch base — the same table line-primitive-evidence.json pins as 255 - (((255-a)*(255-b))>>8)"
+      },
+      {
+        "site": "0x0041229d",
+        "instruction": "MOV AL,byte ptr [ECX]",
+        "why": "channel 0 through table[light][channel]"
+      },
+      {
+        "site": "0x004123bf",
+        "instruction": "MOV dword ptr [EDI],EAX",
+        "why": "the unlit path stores the texel verbatim"
+      }
+    ],
+    "selfPatch": [
+      {
+        "writtenAt": "0x0041212a",
+        "field": "0x00412295",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x00412293",
+          "instruction": "ADD EDX,0x11111111"
+        }
+      },
+      {
+        "writtenAt": "0x00412137",
+        "field": "0x004122a1",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x0041229f",
+          "instruction": "ADD EBP,0x11111111"
+        }
+      },
+      {
+        "writtenAt": "0x00412146",
+        "field": "0x004122b7",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004122b5",
+          "instruction": "ADD ESI,0x11111111"
+        }
+      },
+      {
+        "writtenAt": "0x00412154",
+        "field": "0x004122bd",
+        "fieldWidth": 1,
+        "patchedInstruction": {
+          "site": "0x004122bb",
+          "instruction": "ADC CH,0x11"
+        }
+      },
+      {
+        "writtenAt": "0x0041212f",
+        "field": "0x004123b1",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004123af",
+          "instruction": "ADD EDX,0x11111111"
+        }
+      },
+      {
+        "writtenAt": "0x0041213d",
+        "field": "0x004123b9",
+        "fieldWidth": 4,
+        "patchedInstruction": {
+          "site": "0x004123b7",
+          "instruction": "ADD EBP,0x11111111"
+        }
+      }
+    ],
+    "lightPaths": {
+      "unlit": {
+        "at": "0x0041238e",
+        "taken": "OR of the four corner light bytes is zero"
+      },
+      "lit": {
+        "at": "0x0041226a",
+        "taken": "otherwise"
+      },
+      "saturated": {
+        "at": "0x0041245f",
+        "taken": "AND of the four corner light bytes is 0xff"
+      },
+      "inSection04": "ALWAYS unlit: FUN_00415f2d zeroes component 2 of every node at 0x00416177"
+    }
+  },
+  "note": "PIPELINE.md step 1 of Section 04 calls this \"an 8-bit field\". It is a 32-bit 256x256 texture composited from pipesd.gfx and a scrolled lookup into the 8-bit lites2.gfx, plus a 41x26 warp grid generated from T alone, plus a cell rasteriser that maps the first through the second onto framebuffer A. The word table that steers the scroll is produced by FUN_00404e00 and is NOT recovered here.",
+  "unresolved": [
+    {
+      "what": "the contents of the 0x20000 word table (argument 4 of FUN_004116b0)",
+      "why": "produced by FUN_00404e00 at 0x00402618 from pip_h.gfx; its transfer function is not derived by this extractor and belongs to s04-root.",
+      "nextProbe": "an extractor over FUN_00404e00 (0x00404e00-0x00404ed9, integer only, 40 instructions) modelled on this one, cross-checked bit-exact against s04-field-warp.u16 from productions/zilog/work/oracle/dump-s04-field.sh."
+    },
+    {
+      "what": "who owns the phase computation at 0x0040267f-0x004026bd",
+      "why": "the sites are asserted and the formula is derived and verified here because it is argument 5 of a call in this scope, but the code lives in the section-04 root, which is another unit.",
+      "nextProbe": "s04-root should assert the same sites; if the two records ever disagree about cosRate/sinRate, this one is wrong until re-measured against s04-field-texture.bgra, which pins the phase to a single value."
+    },
+    {
+      "what": "what FUN_004120bc's 6 self-patched immediates are patched WITH",
+      "why": "this record binds each field to the write that fills it by the byte offset of the placeholder inside the encoding, and that is ALL it establishes: it names no value. The six fields 0x00412295, 0x004122a1, 0x004122b7, 0x004122bd, 0x004123b1, 0x004123b9 are written from 0x0041212a, 0x00412137, 0x00412146, 0x00412154, 0x0041212f, 0x0041213d, and unlike FUN_004116b0's three patches none of them carries a fromArgument, because the values are computed rather than copied from a parameter. The per-cell interpolation steps therefore rest on the site assertions in rasteriser.fixedPoint plus an unstated reading of the eight instructions at 0x00412127-0x00412158, not on a derivation.",
+      "nextProbe": "extend the ESP-free abstract interpretation used for the root to 0x004120f0-0x00412158 so each patch field carries the EXPRESSION written into it (du<<16, dv<<16, dlight<<16 and the ADC byte) the way gridGenerator.terms carries the grid's, then cross-check it against a per-cell dump of FUN_004120bc rather than against the framebuffer."
+    },
+    {
+      "what": "the role of the diagonal grid node at [ESI + 0x1f8] (0x004121a5)",
+      "why": "the site is asserted and the displacement is arithmetically the node one row down and one column right (0x1ec + 0xc), but nothing here derives how its components enter the interpolation. \"the cross term\" is a reading, not a measurement, and a bilinear patch can be built from the four corners in more than one order with visibly similar results.",
+      "nextProbe": "dump one cell of FUN_004120bc — the four node triples in and the 64 texels out — and hold a candidate interpolation against it exactly, the way the grid is held against s04-field-grid.i32."
+    },
+    {
+      "what": "asset-slots-evidence.json names root frame slot 0x48 \"other/dummy32.gfx\"",
+      "why": "that slot is written at 0x004013ca from `operator new(0x31f8)` at 0x004013c0; dummy32.gfx is loaded at 0x004013b6 and its pointer is discarded. The name leaks from the extractor pairing a loader call with a later, unrelated store. This evidence derives the slot as new(0x31f8).",
+      "nextProbe": "teach extract-asset-slots-evidence.mjs to clear its pending loader result at any intervening CALL, then re-check that 58 slots still bind."
+    }
+  ]
+}

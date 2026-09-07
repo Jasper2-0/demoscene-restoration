@@ -1,0 +1,280 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.s04.field",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Section 04's field stage is three routines: FUN_004116b0 composites the 256x256 32-bit texture page at scratch+0x40000 from pipesd.gfx plus a 16-bit-scrolled lookup into the 8-bit lites2.gfx, FUN_00415f2d writes the 41x26 warp grid from the section-local clock T alone as a rotated three-lobe reciprocal field, and FUN_004120bc maps the first through the second onto framebuffer A in 25x40 cells of 8x8 pixels.",
+    "details": "Arguments are resolved by ESP-normalised abstract interpretation of the root, not read off the call sites: four of the eight pointers arrive through stack slots whose displacement is meaningless without tracking ESP. Both self-modifying routines' patched immediates are bound to the writes that fill them by the byte offset of the placeholder inside each encoding, so no destination displacement can be missed. FUN_00415f2d's expression tree is derived by symbolic x87 abstract interpretation with every f32/f64 store boundary named; the reciprocals are FDIVR (ST(i)/ST(0)), the three lobes do not share a frequency pair, and the FST at 0x004160b4 does not pop, so one node uses both the extended and the f32-rounded (y+F1). THE SCROLL PHASE IS DERIVED BY THAT SAME INTERPRETER, not written beside it: FADDP at 0x004026bb precedes the only _ftol in 0x0040269f-0x004026bd, so the phase is ONE truncation OF THE SUM, phase16 = trunc((int32)(trunc(cos(T*0.074)*120.0f) << 8) + sin(T*0.061)*120.0f) & 0xffff. This record previously carried the two-truncation reading A + trunc(x) as a hand-written literal contradicting its own site list; the two differ by exactly 1 at 1624 of 2561 instants sampled every 0.125 rows over T = 0..320, and at 1404 of 1777 (79%) over T = 12..234, which is the range section 04 actually reaches; the first divergence is at T = 21.375. They coincide at T = 61.163368398142893, the only instant that had been dumped, which is why a green runtime check sat on the wrong reading. The grid's third component is a LIGHT byte that this section writes zero, so FUN_004120bc always takes its unlit path. Held against the executable by productions/zilog/work/re/s04-field-oracle-check.mjs (gate s04-field-oracle, MODE CHECK, exit 77 where the gitignored textures are absent), which COMPILES the two grid expressions and the per-texel rule out of this record rather than re-typing them: they reproduce 1066/1066 nodes exactly and 262144/262144 texture bytes at the single scroll phase 0xe9be derived from T. THAT INSTANT CANNOT DECIDE THE TRUNCATION — both readings give 0xe9be there, and that tool declares so and carries no phase1 arm, because an arm that cannot fail is a blind gate. At the second, deliberately chosen instant T = 159.59613537434711 (order 21, two independent runs) the texture page pins 0x56db, which is the one-truncation reading, and REFUTES the two-truncation reading's 0x56dc; that is re-measured by extract-s04-field-evidence.mjs --check (sabotage mode phase2) and asserted by work/verify/s04-field.test.mjs (sabotage mode phase1), which also checks every dump file it reads against the sha256 that file's own run.json records. EXCLUDES the contents of the 0x20000 word table (FUN_00404e00), the lit and saturated paths of FUN_004120bc (never executed in this section), FUN_004120bc's per-cell arithmetic — its six self-patched immediates are bound to their write sites and to NO VALUE, and the role of the diagonal node at [ESI + 0x1f8] is a reading rather than a measurement — and everything Section 04 does after FUN_004120bc returns."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/s04-field-evidence.json",
+      "sha256": "0b4ef70954f418bd5cabbc60aa18a6ff81cf16a06fb43f643857330d1e3e1d1e",
+      "anchors": [
+        "wiring 0x004026dc arguments resolved to scratch+0x40000, pipesd, lites2, new(0x20000)",
+        "wiring 0x004026f6 arguments resolved to framebuffer A, scratch+0x40000, new(0x31f8)",
+        "composite.perTexel dst[i] = satRGB(src[i] + byteTable[(uint16)(wordTable[i] + phase16)])",
+        "composite.scrollIsSixteenBit ADD BP,DX at 0x004116e7",
+        "composite.phase.derivation truncationsOfTheSum 1: the _ftol at 0x004026bd truncates the FADDP result, not an addend",
+        "composite.phase.formula derived by the same x87 machine as gridGenerator.terms, not written",
+        "composite.phase.rejected the two-truncation reading A + trunc(x), kept and refuted",
+        "functions.*.instructions counted from the disassembly (213 for FUN_00415f2d, not 214)",
+        "unresolved: FUN_004120bc's six patch fields carry no value and [ESI + 0x1f8] carries no role",
+        "gridGenerator.terms 24 x87 stores with their f32/f64 widths",
+        "gridGenerator.componentWrites u, v and a zero light per node",
+        "gridGenerator.shape FDIVR ST0,ST4 at 0x00416118 and FST not FSTP at 0x004160b4",
+        "gridGenerator.lobePhases lobe 3 swaps the two factors and uses 0.033/0.036",
+        "rasteriser.grid rowStride 492 width 41",
+        "rasteriser.fixedPoint u and v sign-extend from 24 bits, light does not",
+        "rasteriser.lightPaths inSection04 ALWAYS unlit"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-s04-field-evidence.mjs",
+        "sha256": "421d5489bf394e808181a735b3f1bd4cba7dffdbfdce6065d409929030f4f57d",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-s04-field-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/run.json",
+      "sha256": "a4013b328e1c6a1ac5d42ef0bd19e28d314e1d67bcfaa56c3bcbc3597162a195",
+      "anchors": [
+        "exeSha256 pins the unpacked executable",
+        "dataSha256 pins data.dat",
+        "stubSourceSha256 and stubDllSha256 pin the injected instrument",
+        "wineImage pins the container",
+        "order 20, because the root presents before it tests the order",
+        "tMinRequested absent: this is the first frame of the order window, and its T is one of the 37% at which the two phase readings coincide"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-field.sh",
+        "sha256": "d8a7827970b6c6bbc3e68776bd97eb3ce194b4b2f848527b5eeb5ea50b47836a",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-field.sh",
+          "productions/zilog/work/re/runtime/s04-field"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-a/run.json",
+      "sha256": "905e7b5f3b40a5460e36d5d199d9380e6402c2871737174ea73d151bdb535268",
+      "anchors": [
+        "tMinRequested 150, T 159.59613537434711, order 21: an instant CHOSEN because cos(0.074T) and sin(0.061T) have opposite signs there, which is exactly when the two readings of the phase's second _ftol differ",
+        "exeSha256, dataSha256, stubSourceSha256, stubDllSha256 and wineImage pin the run",
+        "warpSha256 is the same ae2faa58... as the order-20 dump, so the word table is the same opaque input at both instants"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-field.sh",
+        "sha256": "d8a7827970b6c6bbc3e68776bd97eb3ce194b4b2f848527b5eeb5ea50b47836a",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-field.sh",
+          "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-a",
+          "700",
+          "120",
+          "4",
+          "150"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-a/s04-field-clock.txt",
+      "sha256": "6380c953dc3d9d59caa5d60e104d40d0bd0eb61061cdd453a571d4571a51608e",
+      "anchors": [
+        "T = 159.59613537434711 as raw IEEE-754 bits 4063f313 8a7e19e8, at order 21 row 51",
+        "T is SECTION-LOCAL rows; sectionBase 1191.0995545560068 is the same rebase as the order-20 dump, so both instants belong to one section-04 pass"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-a/s04-field-texture.bgra",
+      "sha256": "1efe1a14e4134ead3209be01e341c870d4d424e7bad1d0a53a3abcc4f498591e",
+      "anchors": [
+        "65536 texels of 0x00RRGGBB at scratch+0x40000, at T = 159.59613537434711",
+        "the page pins the unique scroll phase 0x56db",
+        "0x56db IS the one-truncation reading and REFUTES the two-truncation reading's 0x56dc: this is the dump the record's phase now rests on"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-b/run.json",
+      "sha256": "b2e2779a0a56ba7d3c8bdfca40a6c1ef4ae1d45002c3827e654e3f4022f03eab",
+      "anchors": [
+        "a second, independent run of the same request: gridSha256, warpSha256, textureSha256 and clockSha256 are identical to run-a's",
+        "only stubDllSha256 differs, which is the mingw build's own non-determinism and not the executable's",
+        "the discriminating instant is reproducible, not a one-off"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-field.sh",
+        "sha256": "d8a7827970b6c6bbc3e68776bd97eb3ce194b4b2f848527b5eeb5ea50b47836a",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-field.sh",
+          "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-b",
+          "700",
+          "120",
+          "4",
+          "150"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s04-field/s04-field-grid.i32",
+      "sha256": "b121ddb3383bad7c5934b7d1daa436c089e028530ffa019b0f74f88f8ec009e1",
+      "anchors": [
+        "1066 nodes of three little-endian int32: u, v, light",
+        "every light component is zero, so the rasteriser's unlit path is the live one",
+        "reproduced 1066/1066 from the record's own expressions at T = 61.163368398142893"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s04-field/s04-field-texture.bgra",
+      "sha256": "522435a245f23e9f330446820b674ad87e9280ae314495ef7c3cfe94c446f915",
+      "anchors": [
+        "65536 texels of 0x00RRGGBB at scratch+0x40000",
+        "reproduced 262144/262144 bytes from pipesd + lites2 + the dumped word table",
+        "the scroll phase 0xe9be is the unique 16-bit value that reproduces it"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/s04-field-warp.u16",
+      "sha256": "ae2faa5821ce00a9e828b70ea98f6536c5615db62df2a05bbb7dfaa3087d9380",
+      "anchors": [
+        "65536 little-endian uint16, the table FUN_00404e00 fills at 0x00402618",
+        "an OPAQUE INPUT to this claim: its generator is not recovered here"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-field/s04-field-clock.txt",
+      "sha256": "88287669e40072d6ea1c01f45ff609ca5b3e588cd6f4b87379544b9aa3d52918",
+      "anchors": [
+        "T as raw IEEE-754 bits and as decimal, with order, row and sectionBase",
+        "T is SECTION-LOCAL rows, not seconds and not absolute rows"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S04_FIELD_OBLIGATION.md",
+      "sha256": "efbf8fbfd890028a7bc334611cc7923bed135d5982eba9063d7df3329bd2d76b",
+      "anchors": [
+        "Required facts: checked for FUN_004116b0, the scroll phase and FUN_00415f2d; UNCHECKED for FUN_004120bc's per-cell arithmetic",
+        "the phase truncates once, of the sum, with the divergence statistics and both dumped instants",
+        "STOP reason: the word table's contents, the two unexecuted light paths, one measured instant for the grid, FUN_004120bc's arithmetic, and everything after FUN_004120bc",
+        "asset-slots-evidence.json misnames root frame slot +0x48",
+        "the root tests the tracker order after presenting"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "Section 04 - orders 19-23",
+        "The line primitive (FUN_00413d11 / FUN_00413fdb)"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.clock.t",
+    "zilog.line-primitive",
+    "zilog.fpu.cw"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/section04-field.js",
+      "symbol": "buildTexturePage",
+      "mode": "authentic",
+      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+    },
+    {
+      "path": "productions/zilog/web/js/section04-field.js",
+      "symbol": "sectionPhase",
+      "mode": "authentic",
+      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+    },
+    {
+      "path": "productions/zilog/web/js/section04-field.js",
+      "symbol": "buildWarpGrid",
+      "mode": "authentic",
+      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field reproduces all 1066 dumped warp-grid nodes at the dumped T",
+      "kind": "differential",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field writes a zero light component on every node",
+      "kind": "state-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field rules out the six readings the record names as traps",
+      "kind": "differential",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field grid is 26 rows of 41 nodes written row-major and nothing else",
+      "kind": "micro-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field composite scrolls sixteen-bit, clamps at 255 and keeps byte 3",
+      "kind": "micro-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field phase is the 0xe9be the dumped texture page pins",
+      "kind": "state-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field phase readings coincide at the dumped T and diverge elsewhere",
+      "kind": "micro-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field phase discriminator dumps are reproducible and separate the two readings",
+      "kind": "state-oracle",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field composite reproduces all 262144 dumped texture-page bytes",
+      "kind": "differential",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    },
+    {
+      "path": "productions/zilog/work/verify/s04-field.test.mjs",
+      "name": "Zilog s04 field phase at the discriminator instant is the 0x56db both dumped pages pin",
+      "kind": "differential",
+      "sha256": "93b17a2e6c00ec95c3fc43c9e27853ed2affdd6fb99910effc3cd84507eeb3ec"
+    }
+  ]
+}

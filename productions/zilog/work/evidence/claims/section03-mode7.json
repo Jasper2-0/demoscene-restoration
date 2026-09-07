@@ -28,7 +28,7 @@
       ],
       "producer": {
         "path": "productions/zilog/work/re/extract-section03-mode7-evidence.mjs",
-        "sha256": "3b1891c61cd76cdcb5848f53598050c6034734f1a36bbb779d5b7643efd2537e",
+        "sha256": "fe671f90b8c544d214df94cf7431636253c136207f6638aed0aa2f104f147c69",
         "command": [
           "node",
           "productions/zilog/work/re/extract-section03-mode7-evidence.mjs",
@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "a3ff8a112f0c8384399fa6fe341cf3d3ae24758dfa2614738480ae9cdbfbd8b2",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
       "anchors": [
         "S3-M07"
       ]
@@ -63,13 +63,13 @@
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "meshMode7LineArguments",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
       "symbol": "drawMeshMode7",
       "mode": "authentic",
-      "sha256": "79006882ea9d6527fd1b0c92003acde2b8566f9a92262b07498148c182324cf9"
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
     }
   ],
   "tests": [

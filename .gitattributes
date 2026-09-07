@@ -21,3 +21,7 @@ productions/*/work/extracted/** -text
 productions/*/work/atg/** -text
 productions/*/work/webixs/** -text
 productions/*/work/re/oracle/fixtures/** -text
+# Runtime dumps recorded from the original executable under the Wine oracle.
+# Claim records pin them by SHA-256 of the bytes on disk (the stub writes CRLF);
+# normalising them would make every fresh clone fail evidence-check.
+productions/*/work/re/runtime/** -text

@@ -1,0 +1,175 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.overlay",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_004106f2 composites a loaded GFX record into framebuffer A by unsigned 8-bit saturating addition on three channels, with no placement argument, no clipping and no colour key: the picture's position lives in its own sparse run stream and all three call sites pass the framebuffer base at [0x0041f1c4].",
+    "details": "Two arguments, cdecl: destination at EBP+0x8, picture record at EBP+0xc. Header byte +0x0d compared for EQUALITY with 1 selects a sparse body (0x004106fd is a CMP, not a mask — the loader tests bit 0 of the same byte at 0x00409fb7, and the extractor asserts per asset that the two readings agree), and +0x0c compared with 0x20 selects 32bpp against 8-bit, giving four bodies, all four resolved from the branch instructions' own targets and walked with a four-lane symbolic model of EAX and EBX. The lane result is the fact a port gets wrong: the two 32bpp bodies seed EAX from the SOURCE so the destination's fourth byte is replaced by the source's, while the two 8-bit bodies seed EAX from the DESTINATION so it survives. Each of the twelve channel adds is checked to be followed by JNC over MOV reg,0xff, so the clamp is the carry flag at exactly 255. The sparse grammar is an int32 run header: -1 ends the stream (tested before the sign bit), a non-negative header skips that many destination pixels, a negative header composites (header & 0x7fffffff) source elements — and the skip advance is count * 4 BYTES in both sparse bodies because the destination is 32bpp whatever the source element size is. The dense bodies read width/height at +0x04/+0x08 and patch (320 - width) * 4 into the imm32 of their own ADD EDI instruction; no committed asset reaches them. Absence of clipping is asserted by instruction census, not assumed: six memory writes and seven comparisons in the whole function, and zero floating-point instructions. All 136 instructions are byte-verified against the pinned PE, and the census's DENOMINATOR is now asserted too: those instructions cover 348 of the function's 356 bytes, and the remaining eight are decoded out of the PE and named rather than dropped -- a JMP 0x00410853 at 0x0041075f and a SECOND POPAD/LEAVE/RET at 0x004107b1, byte-identical to the one at 0x00410853. Both are dead, and dead is MEASURED: no instruction anywhere in the listing branches to either address. The extractor fails on an uncovered byte, on an overlap, on a gap whose PE bytes differ, and on a branch into a gap, so the absence claims are over the whole function rather than over the part that happened to be disassembled. 0x00410853 is therefore the epilogue the four bodies jump to, not the function's only POPAD/LEAVE/RET, which is what this record and the extractor used to say. Three call sites, all resolved through ESP-normalised stack slots against the gated zilog.assets.slots map: 0x00402551 draws smalpics/jp09.gfx on cue 1 in section 03; 0x00402982 indexes a table based at smalpics/jp01.gfx with cue & 7 behind a cue & 0xf gate, making jp02, jp03, jp05, jp08, jp10 and jp11 reachable in orders 19-23; 0x00403ec9 draws aph1-4 by (trackerRow - 1) & 3 over effectRow 2757-2760, reached from both section-09 branches. Section 05 does not call this function at all — it calls FUN_004109ba. Excludes: how aph1-4's runtime sparse stream is built (FUN_00409e04's sparse encoder), and any runtime observation of the pointer that actually arrives."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/overlay-evidence.json",
+      "sha256": "c9168381846e45097c1dd0dd4dfad7e491cc497c7574df35f638aa9a2296ee01",
+      "anchors": [
+        "function.byteVerifiedAgainstPe over 136 instructions",
+        "dispatch resolved from the branch targets, four bodies",
+        "header +0x0d is an equality test, not a bit mask",
+        "bodies.*.destinationLanes derived by lane interpretation",
+        "bodies.*.seededFrom decides the fourth byte",
+        "blend.saturation JNC over MOV reg,0xff at all twelve adds",
+        "bodies.sparse*.stream.skipAdvance SHL ECX,0x2",
+        "bodies.sparse*.stream.terminator CMP ECX,-0x1 before the sign test",
+        "bodies.dense*.rowAdvance patched into the ADD EDI imm32",
+        "safety: six memory writes, seven comparisons, zero floating point",
+        "boundaries: no clipping, do-while zero-length hazard, linear skips",
+        "callSites three, arguments resolved through ESP normalisation",
+        "callSites[].selection jp09 / jp02-jp11 / aph1-4",
+        "assets: 17 sparse8 records decode to exactly 64000 pixels, zero tail",
+        "loader.transparencyKey a zero destination dword becomes a skip run",
+        "clock: effectRow = order * 64 + row, cue = synchros[order * 100 + row]"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-overlay-evidence.mjs",
+        "sha256": "65c5df4899bb33029efeb7e153f33bf5d0c0603c0abe75437798e38e27c97786",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-overlay-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/OVERLAY_OBLIGATION.md",
+      "sha256": "dc1f22389c7ee4d805c8256a7764cdb069ead153c372762df902c1f3dc5265a0",
+      "anchors": [
+        "Required facts, all six boxes checked",
+        "What the ledger got wrong",
+        "Next probe (strengthening, not blocking)"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.assets.slots"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "overlayBodyOf",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawNativeOverlay",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "SECTION03_OVERLAY_ASSET",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "section03OverlayDraws",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "SECTION04_OVERLAY_ASSETS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "section04OverlaySlotIndex",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "SECTION09_OVERLAY_ASSETS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "section09OverlaySlotIndex",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay dispatch is an equality on +0x0d and a bpp test on +0x0c",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay sparse8 adds one byte to three channels and keeps lane +3",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay sparse32 blends three channels and REPLACES lane +3",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay has no colour key: a zero source pixel is still written",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay skip runs advance four destination BYTES per pixel and cross rows",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay ends on -1, tested before the sign bit, with no trailing bytes",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay refuses the zero-length run the original loops 2^32 times on",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay dense bodies walk width by height and advance (320 - width) * 4",
+      "kind": "micro-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay call sites select the pictures the slot map owns",
+      "kind": "state-oracle",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    },
+    {
+      "path": "productions/zilog/work/verify/overlay.test.mjs",
+      "name": "Zilog overlay decodes every committed sparse8 picture to exactly 64,000 pixels",
+      "kind": "differential",
+      "sha256": "f48089a552ecfb28cf8f7f9a675dfddae3acddf2b203e6ccb41e32f3bee174d8"
+    }
+  ]
+}

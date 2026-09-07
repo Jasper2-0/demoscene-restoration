@@ -1,0 +1,1791 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "runtime": {
+    "path": "productions/zilog/work/re/runtime/clock-T/frames.idx",
+    "sha256": "9b1bad8f976043a1cc1e971c1c2afd82b59d25cfa6ec1bc731d7263c261fcdb4"
+  },
+  "functions": {
+    "root": {
+      "name": "FUN_00401170",
+      "range": [
+        "0x00401170",
+        "0x00404a76"
+      ]
+    },
+    "sampler": {
+      "name": "FUN_004010a0",
+      "range": [
+        "0x004010a0",
+        "0x00401154"
+      ]
+    },
+    "clampedRamp": {
+      "name": "FUN_00401040",
+      "range": [
+        "0x00401040",
+        "0x00401088"
+      ]
+    }
+  },
+  "clocks": {
+    "moduleSeconds": {
+      "global": "0x0041f1e8",
+      "scope": "ABSOLUTE",
+      "unit": "seconds"
+    },
+    "G": {
+      "formula": "moduleSeconds * rowsPerSecond",
+      "scope": "ABSOLUTE",
+      "unit": "rows",
+      "note": "never stored to a global of its own: the root recomputes it inline at every site that wants it, from the DOUBLE at 0x0041f1e8."
+    },
+    "T": {
+      "global": "0x0041f190",
+      "formula": "T = rowsPerSecond * moduleSeconds(from ST(0)) - sectionBase[0x0041f1f8]",
+      "scope": "SECTION-LOCAL",
+      "unit": "rows",
+      "storedAs": "double",
+      "sites": [
+        {
+          "site": "0x004010e7",
+          "instruction": "FILD qword ptr [ESP + 0xc]",
+          "why": "MiniFMOD milliseconds, integer"
+        },
+        {
+          "site": "0x004010f3",
+          "instruction": "FMUL double ptr [0x0041d0f8]",
+          "why": "times 0.001 -> moduleSeconds"
+        },
+        {
+          "site": "0x0040110f",
+          "instruction": "FST double ptr [0x0041f1e8]",
+          "why": "FST, NOT FSTP: the value stays in ST(0) as well as landing in the global"
+        },
+        {
+          "site": "0x00401115",
+          "instruction": "FLD double ptr [0x0041e000]",
+          "why": "rows per second"
+        },
+        {
+          "site": "0x00401124",
+          "instruction": "FMUL ST1",
+          "why": "ST0 = rowsPerSecond * the EXTENDED moduleSeconds"
+        },
+        {
+          "site": "0x0040112e",
+          "instruction": "FSUB double ptr [0x0041f1f8]",
+          "why": "ST(0) = G - sectionBase. FSUB, not FSUBR: reversed, the clock runs backwards"
+        },
+        {
+          "site": "0x00401134",
+          "instruction": "FSTP double ptr [0x0041f190]",
+          "why": "T, stored as a double"
+        },
+        {
+          "site": "0x0040114b",
+          "instruction": "FSTP double ptr [0x0041f220]",
+          "why": "the un-popped moduleSeconds finally leaves the stack here"
+        }
+      ]
+    },
+    "effectRow": {
+      "global": "0x0041f1d0",
+      "formula": "order*64 + row",
+      "scope": "ABSOLUTE",
+      "sites": [
+        {
+          "site": "0x004010f0",
+          "instruction": "SHL EDX,0x6",
+          "why": "order * 64"
+        },
+        {
+          "site": "0x004010f9",
+          "instruction": "ADD EDX,ECX",
+          "why": "+ row"
+        },
+        {
+          "site": "0x004010fe",
+          "instruction": "MOV dword ptr [0x0041f1d0],EDX",
+          "why": "effectRow, ABSOLUTE"
+        }
+      ]
+    },
+    "constants": {
+      "rowsPerSecond": {
+        "address": "0x0041e000",
+        "value": 18.551218804410908
+      },
+      "millisecondScale": {
+        "address": "0x0041d0f8",
+        "value": 0.001
+      },
+      "moduleSecondsAtLoad": {
+        "address": "0x0041f1e8",
+        "value": 0
+      },
+      "sectionBaseAtLoad": {
+        "address": "0x0041f1f8",
+        "value": 0
+      },
+      "showRowsAtLoad": {
+        "address": "0x0041f190",
+        "value": 0
+      }
+    }
+  },
+  "sectionBase": {
+    "global": "0x0041f1f8",
+    "initialisedTo": 0,
+    "initSites": [
+      {
+        "site": "0x00401870",
+        "instruction": "MOV dword ptr [0x0041f1f8],0x0",
+        "why": "low half of the base double"
+      },
+      {
+        "site": "0x00401880",
+        "instruction": "MOV dword ptr [0x0041f1fc],0x0",
+        "why": "high half of the base double"
+      }
+    ],
+    "writers": [
+      {
+        "site": "0x00401902",
+        "loads": "0x004018eb",
+        "scales": "0x004018f1",
+        "basesSection": "section-01",
+        "atOrderBoundary": 0,
+        "lastSampleBefore": null,
+        "outgoingSection": null
+      },
+      {
+        "site": "0x00401bc4",
+        "loads": "0x00401bb8",
+        "scales": "0x00401bbe",
+        "basesSection": "section-02",
+        "atOrderBoundary": 5,
+        "lastSampleBefore": "0x0040190e",
+        "outgoingSection": "section-01"
+      },
+      {
+        "site": "0x0040214c",
+        "loads": "0x0040211f",
+        "scales": "0x00402125",
+        "basesSection": "section-03",
+        "atOrderBoundary": 14,
+        "lastSampleBefore": "0x00401c0a",
+        "outgoingSection": "section-02"
+      },
+      {
+        "site": "0x00402648",
+        "loads": "0x0040261d",
+        "scales": "0x00402623",
+        "basesSection": "section-04",
+        "atOrderBoundary": 19,
+        "lastSampleBefore": "0x0040221a",
+        "outgoingSection": "section-03"
+      },
+      {
+        "site": "0x00402bc5",
+        "loads": "0x00402ba4",
+        "scales": "0x00402baa",
+        "basesSection": "section-05",
+        "atOrderBoundary": 23,
+        "lastSampleBefore": "0x0040267a",
+        "outgoingSection": "section-04"
+      },
+      {
+        "site": "0x00402ee9",
+        "loads": "0x00402edd",
+        "scales": "0x00402ee3",
+        "basesSection": "section-06",
+        "atOrderBoundary": 27,
+        "lastSampleBefore": "0x00402be2",
+        "outgoingSection": "section-05"
+      },
+      {
+        "site": "0x00403460",
+        "loads": "0x0040343f",
+        "scales": "0x00403445",
+        "basesSection": "section-07",
+        "atOrderBoundary": 31,
+        "lastSampleBefore": "0x00402f51",
+        "outgoingSection": "section-06"
+      },
+      {
+        "site": "0x004037a2",
+        "loads": "0x0040378e",
+        "scales": "0x00403794",
+        "basesSection": "section-08",
+        "atOrderBoundary": 35,
+        "lastSampleBefore": "0x0040346c",
+        "outgoingSection": "section-07"
+      },
+      {
+        "site": "0x00404694",
+        "loads": "0x00404658",
+        "scales": "0x0040465e",
+        "basesSection": "section-11",
+        "atOrderBoundary": 51,
+        "lastSampleBefore": "0x00403f63",
+        "outgoingSection": "section-10"
+      }
+    ],
+    "writerCount": 9,
+    "sectionsWithoutWriter": [
+      "section-09",
+      "section-10"
+    ],
+    "rule": "sectionBase for the incoming section = G computed from the moduleSeconds that the OUTGOING section's last sample stored. That sample belongs to the first frame whose order is already past the boundary, and the outgoing section rendered it with the OLD base. T on the incoming section's first frame is therefore one frame of G, not zero.",
+    "precisionNote": "T multiplies the moduleSeconds the non-popping FST at 0x0040110f left in ST(0); the writers multiply the copy read back from [0x0041f1e8]. Under the measured control word 0x027f (PC = 53-bit, `zilog.fpu.cw`) those are the SAME bits: the register already holds a 53-bit significand, so the FST to a double is lossless. This used to be an argument; it is now a consequence of a measurement."
+  },
+  "sections": [
+    {
+      "id": "section-01",
+      "loopHead": "0x0040190e",
+      "clockCall": "0x0040190e",
+      "entryTest": "0x004018ff",
+      "exitTest": "0x00401b9c",
+      "backEdge": "0x00401ba3",
+      "lastOrder": 4,
+      "orders": [
+        0,
+        5
+      ]
+    },
+    {
+      "id": "section-02",
+      "loopHead": "0x00401c0a",
+      "clockCall": "0x00401c0a",
+      "entryTest": "0x00401bd9",
+      "exitTest": "0x004020e0",
+      "backEdge": "0x004020e3",
+      "lastOrder": 13,
+      "orders": [
+        5,
+        14
+      ]
+    },
+    {
+      "id": "section-03",
+      "loopHead": "0x0040221a",
+      "clockCall": "0x0040221a",
+      "entryTest": "0x00402152",
+      "exitTest": "0x004025a5",
+      "backEdge": "0x004025a8",
+      "lastOrder": 18,
+      "orders": [
+        14,
+        19
+      ]
+    },
+    {
+      "id": "section-04",
+      "loopHead": "0x00402673",
+      "clockCall": "0x0040267a",
+      "entryTest": "0x00402631",
+      "exitTest": "0x00402b2b",
+      "backEdge": "0x00402b2e",
+      "lastOrder": 22,
+      "orders": [
+        19,
+        23
+      ]
+    },
+    {
+      "id": "section-05",
+      "loopHead": "0x00402be2",
+      "clockCall": "0x00402be2",
+      "entryTest": "0x00402bb8",
+      "exitTest": "0x00402eb5",
+      "backEdge": "0x00402ebc",
+      "lastOrder": 26,
+      "orders": [
+        23,
+        27
+      ]
+    },
+    {
+      "id": "section-06",
+      "loopHead": "0x00402f51",
+      "clockCall": "0x00402f51",
+      "entryTest": "0x00402f02",
+      "exitTest": "0x004033af",
+      "backEdge": "0x004033b2",
+      "lastOrder": 30,
+      "orders": [
+        27,
+        31
+      ]
+    },
+    {
+      "id": "section-07",
+      "loopHead": "0x0040346c",
+      "clockCall": "0x0040346c",
+      "entryTest": "0x00403453",
+      "exitTest": "0x00403730",
+      "backEdge": "0x00403733",
+      "lastOrder": 34,
+      "orders": [
+        31,
+        35
+      ]
+    },
+    {
+      "id": "section-08",
+      "loopHead": "0x004037b1",
+      "clockCall": "0x004037b1",
+      "entryTest": "0x004037a8",
+      "exitTest": "0x00403915",
+      "backEdge": "0x00403918",
+      "lastOrder": 40,
+      "orders": [
+        35,
+        41
+      ]
+    },
+    {
+      "id": "section-09",
+      "loopHead": "0x00403a75",
+      "clockCall": "0x00403a75",
+      "entryTest": "0x00403a3d",
+      "exitTest": "0x00403ee5",
+      "backEdge": "0x00403ee8",
+      "lastOrder": 48,
+      "orders": [
+        41,
+        49
+      ]
+    },
+    {
+      "id": "section-10",
+      "loopHead": "0x00403f63",
+      "clockCall": "0x00403f63",
+      "entryTest": "0x00403f45",
+      "exitTest": "0x004044a7",
+      "backEdge": "0x004044aa",
+      "lastOrder": 50,
+      "orders": [
+        49,
+        51
+      ]
+    },
+    {
+      "id": "section-11",
+      "loopHead": "0x004046a0",
+      "clockCall": "0x004046a9",
+      "entryTest": "0x00404673",
+      "exitTest": "0x00404a53",
+      "backEdge": "0x00404a56",
+      "lastOrder": 59,
+      "orders": [
+        51,
+        60
+      ]
+    }
+  ],
+  "section11Guard": [
+    {
+      "site": "0x004046a0",
+      "instruction": "CMP EAX,0x2",
+      "why": "section 11 also refuses order <= 2"
+    },
+    {
+      "site": "0x004046a3",
+      "instruction": "JLE 0x00404a5c",
+      "why": "and leaves the show if it is"
+    }
+  ],
+  "roles": {
+    "tRole": {
+      "reads": 119,
+      "inRoot": 101,
+      "inCallees": 18,
+      "bySection": [
+        {
+          "section": "section-01",
+          "reads": 12
+        },
+        {
+          "section": "section-02",
+          "reads": 5
+        },
+        {
+          "section": "section-03",
+          "reads": 10
+        },
+        {
+          "section": "section-04",
+          "reads": 16
+        },
+        {
+          "section": "section-05",
+          "reads": 10
+        },
+        {
+          "section": "section-06",
+          "reads": 3
+        },
+        {
+          "section": "section-07",
+          "reads": 15
+        },
+        {
+          "section": "section-08",
+          "reads": 4
+        },
+        {
+          "section": "section-09",
+          "reads": 8
+        },
+        {
+          "section": "section-10",
+          "reads": 13
+        },
+        {
+          "section": "section-11",
+          "reads": 5
+        }
+      ],
+      "callees": [
+        {
+          "callee": "FUN_0040a298",
+          "entry": "0x0040a298",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x004022e1",
+              "section": "section-03"
+            },
+            {
+              "site": "0x0040237f",
+              "section": "section-03"
+            },
+            {
+              "site": "0x004023e2",
+              "section": "section-03"
+            },
+            {
+              "site": "0x0040485d",
+              "section": "section-11"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040a3a2",
+          "entry": "0x0040a3a2",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00403888",
+              "section": "section-08"
+            },
+            {
+              "site": "0x00403c6b",
+              "section": "section-09"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040a4be",
+          "entry": "0x0040a4be",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x004028ec",
+              "section": "section-04"
+            },
+            {
+              "site": "0x0040360f",
+              "section": "section-07"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040a5e7",
+          "entry": "0x0040a5e7",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00403b97",
+              "section": "section-09"
+            },
+            {
+              "site": "0x00404088",
+              "section": "section-10"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040a6e5",
+          "entry": "0x0040a6e5",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00403030",
+              "section": "section-06"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040a84d",
+          "entry": "0x0040a84d",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00403dc2",
+              "section": "section-09"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040aa4b",
+          "entry": "0x0040aa4b",
+          "readsOfT": 2,
+          "calledFrom": [
+            {
+              "site": "0x0040480d",
+              "section": "section-11"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040c7f1",
+          "entry": "0x0040c7f1",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x0040293c",
+              "section": "section-04"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_0040c877",
+          "entry": "0x0040c877",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x004038bf",
+              "section": "section-08"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_004136e6",
+          "entry": "0x004136e6",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00403528",
+              "section": "section-07"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_00413827",
+          "entry": "0x00413827",
+          "readsOfT": 2,
+          "calledFrom": [
+            {
+              "site": "0x004037e1",
+              "section": "section-08"
+            },
+            {
+              "site": "0x00403d08",
+              "section": "section-09"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_00415f2d",
+          "entry": "0x00415f2d",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x004026e9",
+              "section": "section-04"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_004161ab",
+          "entry": "0x004161ab",
+          "readsOfT": 1,
+          "calledFrom": [
+            {
+              "site": "0x00401ce0",
+              "section": "section-02"
+            }
+          ]
+        },
+        {
+          "callee": "FUN_00416322",
+          "entry": "0x00416322",
+          "readsOfT": 3,
+          "calledFrom": [
+            {
+              "site": "0x0040200f",
+              "section": "section-02"
+            }
+          ]
+        }
+      ],
+      "note": "a callee that reads T reads it from the GLOBAL, so a port that passes a clock into it must pass T. Fourteen routines do."
+    },
+    "gRole": {
+      "clampedRamps": 15,
+      "clampedRampCallSitesImageWide": 15,
+      "rampShape": [
+        {
+          "site": "0x00401040",
+          "instruction": "FLD float ptr [ESP + 0x4]",
+          "why": "argument 1 is the clock, as f32"
+        },
+        {
+          "site": "0x00401044",
+          "instruction": "FCOMP float ptr [ESP + 0x8]",
+          "why": "against the window start"
+        },
+        {
+          "site": "0x0040104f",
+          "instruction": "FLD float ptr [ESP + 0x10]",
+          "why": "below the window: return v0"
+        },
+        {
+          "site": "0x00401058",
+          "instruction": "FCOMP float ptr [ESP + 0xc]",
+          "why": "against the window end"
+        },
+        {
+          "site": "0x00401063",
+          "instruction": "FLD float ptr [ESP + 0x14]",
+          "why": "above the window: return v1"
+        },
+        {
+          "site": "0x00401082",
+          "instruction": "FDIVP",
+          "why": "ST(1) = ST(1)/ST(0): (t-t0)*(v1-v0) over (t1-t0)"
+        }
+      ],
+      "helper": {
+        "name": "FUN_00401040",
+        "range": [
+          "0x00401040",
+          "0x00401088"
+        ],
+        "parameters": [
+          {
+            "slot": "[ESP + 0x4]",
+            "role": "t  (the clock)",
+            "width": "float32"
+          },
+          {
+            "slot": "[ESP + 0x8]",
+            "role": "t0 (window start)",
+            "width": "float32"
+          },
+          {
+            "slot": "[ESP + 0xc]",
+            "role": "t1 (window end)",
+            "width": "float32"
+          },
+          {
+            "slot": "[ESP + 0x10]",
+            "role": "v0 (value at t0)",
+            "width": "float32"
+          },
+          {
+            "slot": "[ESP + 0x14]",
+            "role": "v1 (value at t1)",
+            "width": "float32"
+          }
+        ],
+        "reversedOperandOps": [],
+        "storesToMemory": [],
+        "memoryOperandWidths": [
+          "float32"
+        ],
+        "returns": [
+          "0x00401053",
+          "0x00401067",
+          "0x00401088"
+        ],
+        "returnPaths": [
+          {
+            "at": "0x0040104f",
+            "when": "t < t0",
+            "value": "FLD float ptr [ESP + 0x10] — v0 verbatim, so this path is ALREADY f32"
+          },
+          {
+            "at": "0x00401063",
+            "when": "t > t1",
+            "value": "FLD float ptr [ESP + 0x14] — v1 verbatim, so this path is ALREADY f32"
+          },
+          {
+            "at": "0x00401084",
+            "when": "t0 <= t <= t1",
+            "value": "FADD float ptr [ESP + 0x10] closes (t-t0)*(v1-v0)/(t1-t0)+v0 — a 53-bit DOUBLE built from f32 inputs. This is the only path where the caller's float store changes the value, and the only reason the boundary matters."
+          }
+        ],
+        "note": "no FSUBR/FDIVR anywhere in the body, and no store: the helper is pure ST(0)-out. Every rounding decision therefore belongs to the caller."
+      },
+      "calls": [
+        {
+          "site": "0x004019e9",
+          "section": "section-01",
+          "argument1": "0x004019c8",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 0,
+            "t1": 86,
+            "v0": 240,
+            "v1": 0
+          },
+          "result": {
+            "store": "0x004019f6",
+            "instruction": "FSTP float ptr [ESP + 0x48]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[ESP + 0x48]",
+            "destinationKind": "stack local",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 0,
+            "destinationRawDwordSitesInText": [],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00401a22",
+          "section": "section-01",
+          "argument1": "0x00401a01",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 272,
+            "t1": 303,
+            "v0": 0,
+            "v1": 110
+          },
+          "result": {
+            "store": "0x00401a27",
+            "instruction": "FSTP float ptr [ESP + 0xe0]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[ESP + 0xe0]",
+            "destinationKind": "stack local",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 0,
+            "destinationRawDwordSitesInText": [],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00401c33",
+          "section": "section-02",
+          "argument1": "0x00401c0f",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 303,
+            "t1": 848,
+            "v0": -32,
+            "v1": 1492
+          },
+          "result": {
+            "store": "0x00401c40",
+            "instruction": "FSTP float ptr [0x0041f1b8]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f1b8]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 11,
+            "destinationRawDwordSitesInText": [
+              "0x00401bd1",
+              "0x00401c42",
+              "0x00401cc7",
+              "0x00401cf3",
+              "0x0040220c",
+              "0x00402260",
+              "0x0040255b",
+              "0x0040256e",
+              "0x00402636",
+              "0x00403a42",
+              "0x00403c45"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00401cc5",
+                "instruction": "FLD float ptr [0x0041f1b8]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401cf1",
+                "instruction": "FLD float ptr [0x0041f1b8]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00401c6c",
+          "section": "section-02",
+          "argument1": "0x00401c4b",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 303,
+            "t1": 424,
+            "v0": 0,
+            "v1": 9.65999984741211
+          },
+          "result": {
+            "store": "0x00401c71",
+            "instruction": "FSTP float ptr [0x0041f1cc]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f1cc]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 33,
+            "destinationRawDwordSitesInText": [
+              "0x00401b6d",
+              "0x00401b77",
+              "0x00401bf2",
+              "0x00401c73",
+              "0x00401cab",
+              "0x00401d0f",
+              "0x00401d7c",
+              "0x00401d82",
+              "0x00401d88",
+              "0x00401d9b",
+              "0x00401e15",
+              "0x00401e29",
+              "0x00402202",
+              "0x00402640",
+              "0x00402a5c",
+              "0x00402a72",
+              "0x00402ad5",
+              "0x00402bbd",
+              "0x00402da7",
+              "0x00402db0",
+              "0x00402dc3",
+              "0x00402e72",
+              "0x00402e85",
+              "0x00403a4c",
+              "0x00403aa2",
+              "0x00403ab8",
+              "0x00403ac4",
+              "0x00403d8d",
+              "0x0040468c",
+              "0x004047ac",
+              "0x004047b8",
+              "0x004047cb",
+              "0x004047fe"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00401ca9",
+                "instruction": "FSTP float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d0d",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d7a",
+                "instruction": "FSUBR float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d80",
+                "instruction": "FSTP float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d86",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d99",
+                "instruction": "MOV dword ptr [0x0041f1cc],0x40400000",
+                "width": "dword (f32 bit pattern)"
+              },
+              {
+                "site": "0x00401e13",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401e27",
+                "instruction": "FMUL float ptr [0x0041f1cc]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00401ca4",
+          "section": "section-02",
+          "argument1": "0x00401c83",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 545,
+            "t1": 787,
+            "v0": 9.65999984741211,
+            "v1": 0
+          },
+          "result": {
+            "store": "0x00401ca9",
+            "instruction": "FSTP float ptr [0x0041f1cc]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f1cc]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 33,
+            "destinationRawDwordSitesInText": [
+              "0x00401b6d",
+              "0x00401b77",
+              "0x00401bf2",
+              "0x00401c73",
+              "0x00401cab",
+              "0x00401d0f",
+              "0x00401d7c",
+              "0x00401d82",
+              "0x00401d88",
+              "0x00401d9b",
+              "0x00401e15",
+              "0x00401e29",
+              "0x00402202",
+              "0x00402640",
+              "0x00402a5c",
+              "0x00402a72",
+              "0x00402ad5",
+              "0x00402bbd",
+              "0x00402da7",
+              "0x00402db0",
+              "0x00402dc3",
+              "0x00402e72",
+              "0x00402e85",
+              "0x00403a4c",
+              "0x00403aa2",
+              "0x00403ab8",
+              "0x00403ac4",
+              "0x00403d8d",
+              "0x0040468c",
+              "0x004047ac",
+              "0x004047b8",
+              "0x004047cb",
+              "0x004047fe"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00401c71",
+                "instruction": "FSTP float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d0d",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d7a",
+                "instruction": "FSUBR float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d80",
+                "instruction": "FSTP float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d86",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401d99",
+                "instruction": "MOV dword ptr [0x0041f1cc],0x40400000",
+                "width": "dword (f32 bit pattern)"
+              },
+              {
+                "site": "0x00401e13",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00401e27",
+                "instruction": "FMUL float ptr [0x0041f1cc]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00401ffc",
+          "section": "section-02",
+          "argument1": "0x00401fd8",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 606,
+            "t1": 848,
+            "v0": 255,
+            "v1": -616
+          },
+          "result": {
+            "store": "0x00402008",
+            "instruction": "FSTP float ptr [0x0041f170]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f170]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 4,
+            "destinationRawDwordSitesInText": [
+              "0x00401bde",
+              "0x0040200a",
+              "0x00402016",
+              "0x00402039"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00402014",
+                "instruction": "FLD float ptr [0x0041f170]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00402037",
+                "instruction": "FLD float ptr [0x0041f170]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x004020a2",
+          "section": "section-02",
+          "argument1": "0x0040207e",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 787,
+            "t1": 848,
+            "v0": 270,
+            "v1": -26
+          },
+          "result": {
+            "store": "0x004020a7",
+            "instruction": "FST float ptr [0x0041f174]",
+            "mnemonic": "FST",
+            "width": "float32",
+            "pops": false,
+            "destination": "[0x0041f174]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "ftol",
+              "site": "0x004020ad",
+              "detail": "CALL 0x00407036 — converts the UNROUNDED result to an integer in EAX"
+            },
+            "destinationReferencesInTheListing": 2,
+            "destinationRawDwordSitesInText": [
+              "0x00401be8",
+              "0x004020a9"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00402259",
+          "section": "section-03",
+          "argument1": "0x00402232",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 848,
+            "t1": 1181,
+            "v0": 32,
+            "v1": 1298
+          },
+          "result": {
+            "store": "0x0040225e",
+            "instruction": "FSTP float ptr [0x0041f1b8]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f1b8]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 11,
+            "destinationRawDwordSitesInText": [
+              "0x00401bd1",
+              "0x00401c42",
+              "0x00401cc7",
+              "0x00401cf3",
+              "0x0040220c",
+              "0x00402260",
+              "0x0040255b",
+              "0x0040256e",
+              "0x00402636",
+              "0x00403a42",
+              "0x00403c45"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00402559",
+                "instruction": "FLD float ptr [0x0041f1b8]",
+                "width": "float32"
+              },
+              {
+                "site": "0x0040256c",
+                "instruction": "FLD float ptr [0x0041f1b8]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00402a55",
+          "section": "section-04",
+          "argument1": "0x00402a35",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 1303,
+            "t1": 1328,
+            "v0": "register EDI",
+            "v1": 1
+          },
+          "result": {
+            "store": "0x00402a5a",
+            "instruction": "FST float ptr [0x0041f1cc]",
+            "mnemonic": "FST",
+            "width": "float32",
+            "pops": false,
+            "destination": "[0x0041f1cc]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "fcomp",
+              "site": "0x00402a60",
+              "detail": "FCOMP float ptr [0x0041d1c8] — compares the UNROUNDED result against 1, then pops"
+            },
+            "destinationReferencesInTheListing": 33,
+            "destinationRawDwordSitesInText": [
+              "0x00401b6d",
+              "0x00401b77",
+              "0x00401bf2",
+              "0x00401c73",
+              "0x00401cab",
+              "0x00401d0f",
+              "0x00401d7c",
+              "0x00401d82",
+              "0x00401d88",
+              "0x00401d9b",
+              "0x00401e15",
+              "0x00401e29",
+              "0x00402202",
+              "0x00402640",
+              "0x00402a5c",
+              "0x00402a72",
+              "0x00402ad5",
+              "0x00402bbd",
+              "0x00402da7",
+              "0x00402db0",
+              "0x00402dc3",
+              "0x00402e72",
+              "0x00402e85",
+              "0x00403a4c",
+              "0x00403aa2",
+              "0x00403ab8",
+              "0x00403ac4",
+              "0x00403d8d",
+              "0x0040468c",
+              "0x004047ac",
+              "0x004047b8",
+              "0x004047cb",
+              "0x004047fe"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00402a70",
+                "instruction": "MOV dword ptr [0x0041f1cc],0x3f800000",
+                "width": "dword (f32 bit pattern)"
+              },
+              {
+                "site": "0x00402ad3",
+                "instruction": "FMUL float ptr [0x0041f1cc]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00402da0",
+          "section": "section-05",
+          "argument1": "0x00402d7f",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 1636,
+            "t1": 1658,
+            "v0": 0,
+            "v1": 90
+          },
+          "result": {
+            "store": "0x00402da5",
+            "instruction": "FSTP float ptr [0x0041f1cc]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[0x0041f1cc]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 33,
+            "destinationRawDwordSitesInText": [
+              "0x00401b6d",
+              "0x00401b77",
+              "0x00401bf2",
+              "0x00401c73",
+              "0x00401cab",
+              "0x00401d0f",
+              "0x00401d7c",
+              "0x00401d82",
+              "0x00401d88",
+              "0x00401d9b",
+              "0x00401e15",
+              "0x00401e29",
+              "0x00402202",
+              "0x00402640",
+              "0x00402a5c",
+              "0x00402a72",
+              "0x00402ad5",
+              "0x00402bbd",
+              "0x00402da7",
+              "0x00402db0",
+              "0x00402dc3",
+              "0x00402e72",
+              "0x00402e85",
+              "0x00403a4c",
+              "0x00403aa2",
+              "0x00403ab8",
+              "0x00403ac4",
+              "0x00403d8d",
+              "0x0040468c",
+              "0x004047ac",
+              "0x004047b8",
+              "0x004047cb",
+              "0x004047fe"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00402dae",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00402dc1",
+                "instruction": "MOV dword ptr [0x0041f1cc],0x42b40000",
+                "width": "dword (f32 bit pattern)"
+              },
+              {
+                "site": "0x00402e70",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00402e83",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00402f83",
+          "section": "section-06",
+          "argument1": "0x00402f62",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 1893,
+            "t1": 1908,
+            "v0": 0,
+            "v1": 30
+          },
+          "result": {
+            "store": "0x00402f88",
+            "instruction": "FSTP float ptr [ESP + 0x5c]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[ESP + 0x5c]",
+            "destinationKind": "stack local",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 0,
+            "destinationRawDwordSitesInText": [],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x004034c1",
+          "section": "section-07",
+          "argument1": "0x004034a0",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 1908,
+            "t1": 1934,
+            "v0": -200,
+            "v1": 0
+          },
+          "result": {
+            "store": "0x004034c6",
+            "instruction": "FST float ptr [ESP + 0x5c]",
+            "mnemonic": "FST",
+            "width": "float32",
+            "pops": false,
+            "destination": "[ESP + 0x5c]",
+            "destinationKind": "stack local",
+            "residual": {
+              "kind": "fcomp",
+              "site": "0x004034ca",
+              "detail": "FCOMP float ptr [0x0041d2c0] — compares the UNROUNDED result against 0, then pops"
+            },
+            "destinationReferencesInTheListing": 0,
+            "destinationRawDwordSitesInText": [],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00403a9b",
+          "section": "section-09",
+          "argument1": "0x00403a7a",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 2514,
+            "t1": 2577,
+            "v0": 20,
+            "v1": 0
+          },
+          "result": {
+            "store": "0x00403aa0",
+            "instruction": "FST float ptr [0x0041f1cc]",
+            "mnemonic": "FST",
+            "width": "float32",
+            "pops": false,
+            "destination": "[0x0041f1cc]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "fcomp",
+              "site": "0x00403aa6",
+              "detail": "FCOMP float ptr [0x0041d2c0] — compares the UNROUNDED result against 0, then pops"
+            },
+            "destinationReferencesInTheListing": 33,
+            "destinationRawDwordSitesInText": [
+              "0x00401b6d",
+              "0x00401b77",
+              "0x00401bf2",
+              "0x00401c73",
+              "0x00401cab",
+              "0x00401d0f",
+              "0x00401d7c",
+              "0x00401d82",
+              "0x00401d88",
+              "0x00401d9b",
+              "0x00401e15",
+              "0x00401e29",
+              "0x00402202",
+              "0x00402640",
+              "0x00402a5c",
+              "0x00402a72",
+              "0x00402ad5",
+              "0x00402bbd",
+              "0x00402da7",
+              "0x00402db0",
+              "0x00402dc3",
+              "0x00402e72",
+              "0x00402e85",
+              "0x00403a4c",
+              "0x00403aa2",
+              "0x00403ab8",
+              "0x00403ac4",
+              "0x00403d8d",
+              "0x0040468c",
+              "0x004047ac",
+              "0x004047b8",
+              "0x004047cb",
+              "0x004047fe"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [
+              {
+                "site": "0x00403ab6",
+                "instruction": "MOV dword ptr [0x0041f1cc],0x0",
+                "width": "dword (f32 bit pattern)"
+              },
+              {
+                "site": "0x00403ac2",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              },
+              {
+                "site": "0x00403d8b",
+                "instruction": "FLD float ptr [0x0041f1cc]",
+                "width": "float32"
+              }
+            ],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00403c3e",
+          "section": "section-09",
+          "argument1": "0x00403c1f",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 2877,
+            "t1": 2999,
+            "v0": 260,
+            "v1": -176
+          },
+          "result": {
+            "store": "0x00403c43",
+            "instruction": "FST float ptr [0x0041f1b8]",
+            "mnemonic": "FST",
+            "width": "float32",
+            "pops": false,
+            "destination": "[0x0041f1b8]",
+            "destinationKind": "global",
+            "residual": {
+              "kind": "ftol",
+              "site": "0x00403c49",
+              "detail": "CALL 0x00407036 — converts the UNROUNDED result to an integer in EAX"
+            },
+            "destinationReferencesInTheListing": 11,
+            "destinationRawDwordSitesInText": [
+              "0x00401bd1",
+              "0x00401c42",
+              "0x00401cc7",
+              "0x00401cf3",
+              "0x0040220c",
+              "0x00402260",
+              "0x0040255b",
+              "0x0040256e",
+              "0x00402636",
+              "0x00403a42",
+              "0x00403c45"
+            ],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        },
+        {
+          "site": "0x00403fad",
+          "section": "section-10",
+          "argument1": "0x00403f8c",
+          "clock": "G (ABSOLUTE)",
+          "storedAs": "float32 at FSTP float ptr [ESP]",
+          "window": {
+            "t0": 3059,
+            "t1": 3120,
+            "v0": 0,
+            "v1": -218
+          },
+          "result": {
+            "store": "0x00403fb2",
+            "instruction": "FSTP float ptr [ESP + 0xe0]",
+            "mnemonic": "FSTP",
+            "width": "float32",
+            "pops": true,
+            "destination": "[ESP + 0xe0]",
+            "destinationKind": "stack local",
+            "residual": {
+              "kind": "popped",
+              "site": null,
+              "detail": null
+            },
+            "destinationReferencesInTheListing": 0,
+            "destinationRawDwordSitesInText": [],
+            "destinationRawDwordSitesNotInTheListing": [],
+            "destinationReadsInThisSectionsAddressRange": [],
+            "addressRangeNote": "the filter above is the section's loop head to its back edge, which is an ADDRESS RANGE and not its control flow. The compiler places out-of-line blocks inside other sections' ranges -- 0x00401d69-0x00401db5 is one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5 -- so a site listed here is in the range, and belonging to the section is a separate question this field does not answer."
+          }
+        }
+      ],
+      "sweepCoverage": {
+        "listedTextBytes": 96199,
+        "textBytes": 110710,
+        "rawDwordSitesNotCoveredByTheListing": 0,
+        "note": "the per-destination reference sweep reads the LISTING, which covers 96199 of .text's 110710 bytes. Calling it \"image-wide\" would overstate it, so each destination global is ALSO searched for as a raw little-endian dword across the whole section and every occurrence is required to fall inside a listed instruction. It does, for all four destinations, which is what makes the absence claims about them image-wide rather than listing-wide."
+      },
+      "resultBoundary": {
+        "question": "what happens to the ST(0) the ramp returns, at each of the fifteen sites",
+        "census": {
+          "sites": 15,
+          "storesFloat32": 15,
+          "storesDouble": 0,
+          "storeAndPop": 10,
+          "storeAndKeep": 5,
+          "residualComparedUnrounded": 3,
+          "residualConvertedUnrounded": 2
+        },
+        "ftolHelper": {
+          "thunk": "0x00407036",
+          "bytes": "ff2534d04100",
+          "instruction": "JMP dword ptr [0x0041d034]",
+          "iatSlot": "0x0041d034",
+          "dll": "MSVCRT.dll",
+          "symbol": "_ftol",
+          "note": "an IMPORT, so its internal rounding mode is not in this image and is not covered by zilog.fpu.cw's \"no FLDCW anywhere in .text\"."
+        },
+        "rule": "ALL FIFTEEN store the result through a `float ptr`, so every value that is read back — from a global or a stack slot — is an f32. TEN pop at the store (FSTP) and the unrounded double is gone. FIVE store WITHOUT popping (FST) and then use the still-unrounded double: three compare it against an f32 constant (FCOMP, which pops) and two convert it to an integer through MSVCRT _ftol. For a port: round the ramp result at the consumer, once, wherever the original stores it — and do NOT round the value that a comparison or an _ftol sees."
+      },
+      "effectRowReads": 12,
+      "note": "every clamped ramp in the show reads the ABSOLUTE clock and rounds it to float32 at the push. None reads T. The result crosses the same width on the way out, at every site — see resultBoundary."
+    }
+  },
+  "precision": {
+    "dependsOn": "zilog.fpu.cw",
+    "record": "productions/zilog/work/re/fpu-cw-evidence.json",
+    "controlWord": "0x027f",
+    "precisionControl": 2,
+    "precision": "53-bit double",
+    "rounding": "nearest even",
+    "consequenceForThisUnit": "x87 add/sub/mul/div round to 53 bits, so every value this record calls \"the unrounded result\" is a JavaScript number exactly, and NOTHING here is extended. Two follow-ons: (1) the ramp's interpolating path is a double built from five f32 inputs, which is why the caller's float store is a real boundary and the helper must not round; (2) the sampler's FMUL ST1 at 0x00401124 and the writers' FMUL double [0x0041e000] multiply the SAME 53-bit moduleSeconds, because the FST at 0x0040110f stores a 53-bit significand into a double without loss. The extended-versus-double question this record used to carry is answered, not argued.",
+    "notCovered": "the exponent range stays 15-bit whatever PC says, and the transcendentals (FSIN/FCOS/FPATAN in the T-role drivers) ignore PC — neither is claimed here."
+  },
+  "runtimeCheck": {
+    "rows": 300,
+    "orders": [
+      0,
+      59
+    ],
+    "tolerance": 0.000002,
+    "transitions": [
+      {
+        "frame": 26,
+        "order": 5,
+        "orderOfPreviousFrame": 5,
+        "base": 307.263837,
+        "previousFrameG": 307.263837,
+        "residual": 0,
+        "firstT": 11.946985
+      },
+      {
+        "frame": 71,
+        "order": 14,
+        "orderOfPreviousFrame": 14,
+        "base": 859.570723,
+        "previousFrameG": 859.570723,
+        "residual": 0,
+        "firstT": 12.299458
+      },
+      {
+        "frame": 98,
+        "order": 19,
+        "orderOfPreviousFrame": 19,
+        "base": 1191.099555,
+        "previousFrameG": 1191.0995540000001,
+        "residual": 0.000001,
+        "firstT": 12.299458
+      },
+      {
+        "frame": 117,
+        "order": 23,
+        "orderOfPreviousFrame": 23,
+        "base": 1424.177068,
+        "previousFrameG": 1424.177068,
+        "residual": 0,
+        "firstT": 12.299458
+      },
+      {
+        "frame": 137,
+        "order": 27,
+        "orderOfPreviousFrame": 27,
+        "base": 1669.906512,
+        "previousFrameG": 1669.906512,
+        "residual": 0,
+        "firstT": 12.299458
+      },
+      {
+        "frame": 157,
+        "order": 31,
+        "orderOfPreviousFrame": 31,
+        "base": 1915.302034,
+        "previousFrameG": 1915.302034,
+        "residual": 0,
+        "firstT": 12.299458
+      },
+      {
+        "frame": 177,
+        "order": 35,
+        "orderOfPreviousFrame": 35,
+        "base": 2161.05003,
+        "previousFrameG": 2161.05003,
+        "residual": 0,
+        "firstT": 11.946985
+      },
+      {
+        "frame": 256,
+        "order": 51,
+        "orderOfPreviousFrame": 51,
+        "base": 3130.648032,
+        "previousFrameG": 3130.648032,
+        "residual": 0,
+        "firstT": 12.318009
+      }
+    ],
+    "observedBoundaries": [
+      5,
+      14,
+      19,
+      23,
+      27,
+      31,
+      35,
+      51
+    ],
+    "predictedBoundaries": [
+      5,
+      14,
+      19,
+      23,
+      27,
+      31,
+      35,
+      51
+    ],
+    "carriedThrough": [
+      {
+        "atOrderBoundary": 41,
+        "rebased": false
+      },
+      {
+        "atOrderBoundary": 49,
+        "rebased": false
+      }
+    ],
+    "boundariesNotCrossed": [],
+    "checked": [
+      "base == the previous frame's G at every transition",
+      "the two frames straddling a transition report the same order",
+      "T restarts above zero, never at zero",
+      "the base never decreases and T never rewinds inside an epoch",
+      "the set of orders that rebased equals the set the writers predict",
+      "no rebase at the boundaries of the two sections without a writer"
+    ]
+  },
+  "note": "Two clocks, and the port must name which every time. G is absolute and drives the fifteen clamped ramps and every integer threshold; T is section-local and drives the cameras, the deformers and the grid generators. Feeding T to a G-role threshold collapses section 02 to r 0.0000; feeding G to a T-role driver is exact in section 01, where the base is still zero, and wrong by the accumulated show time everywhere after it.",
+  "unresolved": [
+    {
+      "id": "base-value-is-cadence-dependent",
+      "what": "The captured base is the G of whichever frame first crossed the boundary, so it is a function of the rendering cadence, not of the artifact. Two runs of this executable measured the section-02 base 8.422 rows apart (ADOPTION.md).",
+      "nextProbe": "record dump-clock-T.sh at three step sizes and publish the spread as oracle.frameRateDependentWindows in prod.json, so a Section 02+ fidelity floor is set against a declared uncertainty instead of one arbitrary cadence."
+    },
+    {
+      "id": "runtime-index-precision",
+      "what": "work/oracle/winmmstub/winmmstub.c writes moduleSeconds, showRows and sectionBase into frames.idx with `%.6f`, so the committed recording carries SIX DECIMALS of a double. Every runtime cross-check here is therefore a comparison of printed values at a tolerance of 2e-6 — twice the 1e-6 print quantum, which is the smallest bound two independently rounded values can be compared at. It is a limit of the PROBE, not a looseness in the port: an exact test of the rebase against this file is not available at any tolerance.",
+      "nextProbe": "the stub already knows how to do this — its s04-field clock dump writes `%.17g` plus the raw IEEE-754 halves. Add the same for the three clock columns (a sidecar frames-bits.idx, or hex columns in frames.idx), re-run dump-clock-T.sh, and the base/G comparison becomes Object.is with no tolerance at all. Until then a test that compares these columns must say the 2e-6 is the file's print width and must not be described as an epsilon the port needs."
+    },
+    {
+      "id": "ninth-writer-runtime-coverage",
+      "what": "every writer's boundary was crossed by this recording.",
+      "nextProbe": "none needed for coverage; re-run at another cadence to test cadence dependence."
+    },
+    {
+      "id": "ftol-rounding-mode",
+      "what": "Two of the fifteen ramp results are converted to integers by MSVCRT `_ftol` (0x00407036 is JMP dword ptr [0x0041d034]; the import directory names the slot). This record establishes WHICH value it is handed — the unrounded 53-bit double in ST(0), not the f32 the FST just stored — and nothing about what it does with it. The rounding mode is set inside msvcrt.dll, which zilog.fpu.cw's scan of THIS image cannot reach. zilog.mode6 already carries \"truncation toward zero\" for the same thunk, measured against a dump, so a port that truncates is standing on that record and not on this one. It matters where a ramp result is negative: trunc(-25.6) is -25 and nearest-even is -26, and site 0x004020a2 reaches -26 at the end of its window.",
+      "nextProbe": "none owed by this unit. If it is ever reopened, a stub hook on the _ftol IAT slot logging (ST(0), EAX) over one negative fractional input settles it, and it belongs to whichever unit owns _ftol — FPU_CW_OBLIGATION.md parks the same question there."
+    },
+    {
+      "id": "t-role-callee-arithmetic",
+      "what": "This file proves WHICH clock each of the fourteen callees reads. It proves nothing about what they compute with it. Section 06 calls FUN_0040a6e5 at 0x00403030, a T reader the port does not implement at all.",
+      "nextProbe": "per-callee extractors; FUN_0040a6e5 first, since section 06 is ported and currently renders without it."
+    }
+  ]
+}

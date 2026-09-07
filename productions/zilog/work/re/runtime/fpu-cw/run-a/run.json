@@ -1,0 +1,15 @@
+{
+  "tool": "productions/zilog/work/oracle/dump-fpu-cw.sh",
+  "exe": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+  "exeSha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+  "data": "productions/zilog/work/src/win32/data.dat",
+  "dataSha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598",
+  "stubSource": "productions/zilog/work/oracle/winmmstub/winmmstub.c",
+  "stubSourceSha256": "e46c2fcac7bcf86a65d27528b1c0ec347ca8d13efd59d61c7733d081807d0be8",
+  "stubDllSha256": "d86524a649c0e11ad9099d34419b5a2adcd1dd881231c933ab4841cd9f403f6b",
+  "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+  "stepMs": 200,
+  "framesRequested": 300,
+  "cpus": "2",
+  "readingsSha256": "eb48ce083c83cc8815808077315186a65fe68cb848c8b99063b3dd7994472c71"
+}

@@ -30,10 +30,28 @@ const SIMULCRA_WARP_TEXTURE = (() => {
   return texture;
 })();
 
+// FUN_00401040, the clamped ramp. Section 02 accounts for five of its fifteen
+// call sites. Every argument crosses the boundary as float32 — the callee loads
+// all five parameters as `float ptr` and the caller pushes the clock through
+// `FSTP float ptr [ESP]` — and the body is `(t - t0) * (v1 - v0) / (t1 - t0) + v0`,
+// the divide being FDIVP ST(1)/ST(0) at 0x00401082.
+//
+// The RESULT is deliberately NOT rounded here. FUN_00401040 contains no store
+// instruction at all, so it returns in ST(0) and every rounding decision belongs
+// to the caller: ten of the fifteen sites pop into an `FSTP float` and five keep
+// the unrounded 53-bit double for an FCOMP or an MSVCRT `_ftol`. Rounding inside
+// this helper would corrupt those five — simulcraExitThreshold below is one of
+// them (zilog.clock.t, resultBoundary.rule).
+// EVIDENCE: zilog.clock.t [PROVEN]
 function mapClamped(value, start, end, from, to) {
-  if (value < start) return from;
-  if (value > end) return to;
-  return from + (to - from) * ((value - start) / (end - start));
+  const t = Math.fround(value);
+  const t0 = Math.fround(start);
+  const t1 = Math.fround(end);
+  const v0 = Math.fround(from);
+  const v1 = Math.fround(to);
+  if (t < t0) return v0;
+  if (t > t1) return v1;
+  return (t - t0) * (v1 - v0) / (t1 - t0) + v0;
 }
 
 // FUN_004110e0 darkens a 32-bit picture wherever an 8-bit mask exceeds the
@@ -59,23 +77,63 @@ export function applyMaskThresholdNative(rgba, maskRgba, threshold) {
 }
 
 // S2-07. Takes G, the ABSOLUTE clock: the 787..848 window is on that scale.
+//
+// THE ONE RESULT THAT IS NOT ROUNDED, and it is the only one of the fifteen.
+// Site 0x004020a2's store at 0x004020a7 is `FST float ptr [0x0041f174]` — it
+// does NOT pop, and that global is never read again anywhere in the image (its
+// only other reference is the `MOV dword ptr [0x0041f174],0x43870000`
+// initialiser at 0x00401be6). The sole consumer of the value is the `_ftol` at
+// 0x004020ad, which is handed the UNROUNDED 53-bit double still in ST(0) and
+// whose EAX becomes FUN_004110e0's threshold. Rounding it here would be wrong
+// at exactly the frames where the f32 rounds up across an integer.
+// EVIDENCE: zilog.clock.t [PROVEN]
 export function simulcraExitThreshold(globalRow) {
   return mapClamped(Number(globalRow) || 0, 787, 848, 270, -26);
 }
 
 // S2-01. Takes G, the ABSOLUTE clock. Feeding it the section-local T puts the
 // 303..848 window out of range and collapses the frame (measured: 0.04%).
+//
+// Site 0x00401c33 stores the result with `FSTP float ptr [0x0041f1b8]` at
+// 0x00401c40 — it pops, so the double is gone and every read of that global
+// (`FLD float` at 0x00401cc5, the `< 260` test, and at 0x00401cf1, the _ftol
+// that feeds the mask call) sees an f32. Hence the fround.
+// EVIDENCE: zilog.clock.t [PROVEN]
 export function simulcraRevealThreshold(globalRow) {
-  return mapClamped(Number(globalRow) || 0, 303, 848, -32, 1492);
+  return Math.fround(mapClamped(Number(globalRow) || 0, 303, 848, -32, 1492));
 }
 
 // S2-02/S2-03. Takes G, the ABSOLUTE clock.
+//
+// Both ramps store through `FSTP float ptr [0x0041f1cc]` — site 0x00401c6c at
+// 0x00401c71, site 0x00401ca4 at 0x00401ca9 — and both pop, so the amount is an
+// f32 wherever it is read back (`FLD float` at 0x00401d0d and the chain through
+// 0x00401e27). The orders 7-8 branch is the port's own MODEL of a frame where
+// NEITHER ramp runs and [0x0041f1cc] simply keeps what site 0x00401c6c last
+// stored. What zilog.clock.t proves is only that whatever is retained is an
+// f32: every reference to that global image-wide is an f32 access or a MOV of
+// an f32 bit pattern, never a `double ptr`. So the literal is Math.fround(9.66)
+// — the double 9.66 is a value the original cannot hold at this address.
+//
+// THAT THE RETAINED VALUE IS THE RAMP'S ENDPOINT IS NOT PROVEN, and there is a
+// counterexample in this repository. It holds only if some order-6 frame landed
+// at G >= 424, and the oracle's own whole-show recording steps 700 ms — about
+// 12.3 rows per frame — so it skips that window: its last order-6 frame is
+// frame 34 at G = 417.643589, where the retained f32 is 9.15253734588623 and
+// not 9.66 (work/re/runtime/clock-T/frames.idx, read by column name). At a real
+// cadence the step is a fraction of a row and a frame always falls in the
+// window, which is why the branch is right for the show and wrong for a
+// coarse-stepped replay. STATUS GRANULARITY: this symbol carries a PROVEN
+// marker for the two ramps and their f32 boundary; this one branch of it is a
+// model, and a probe that reads [0x0041f1cc] on an order-7 frame would settle
+// it.
+// EVIDENCE: zilog.clock.t [PROVEN]
 export function simulcraParticleAmount(globalRow, effectRow = globalRow) {
   const time = Number(globalRow) || 0;
   const order = Math.floor((Number(effectRow) || 0) / 64);
-  if (order < 7) return mapClamped(time, 303, 424, 0, 9.66);
-  if (order <= 8) return 9.66;
-  return mapClamped(time, 545, 787, 9.66, 0);
+  if (order < 7) return Math.fround(mapClamped(time, 303, 424, 0, 9.66));
+  if (order <= 8) return Math.fround(9.66);
+  return Math.fround(mapClamped(time, 545, 787, 9.66, 0));
 }
 
 // Outdated approximation of FUN_004161ab. S2-G1 in work/re/FORMULAS.md records
@@ -195,8 +253,13 @@ export function warpSimulcraMaskNative(grid, texture = SIMULCRA_WARP_TEXTURE) {
 // intermediates to float32 and leaves others live in the x87 stack, and it does
 // so ASYMMETRICALLY in two places that no tidy rewrite would guess:
 //
-//   * `sx` is stored to f32 while `sy` stays extended;
-//   * `rowSin` is stored to f32 while `rowCos` stays extended.
+//   * `sx` is stored to f32 while `sy` stays in the register;
+//   * `rowSin` is stored to f32 while `rowCos` stays in the register.
+//
+// "Stays in the register" is a DOUBLE, not an extended value: the control word
+// is 0x027f, PC = 53-bit (zilog.fpu.cw, measured on both threads at three
+// sites), so an unstored x87 intermediate is a JavaScript number exactly. This
+// comment said "extended" and was wrong; the code below was already right.
 //
 // The reciprocal is FDIVR at 0x004162c0, which is what proves `1.0f / denom`
 // rather than the other ordering — the trap shared/fp/x87.mjs exists for.
@@ -243,8 +306,13 @@ export function createSimulcraRevealGrid(animationRow) {
 }
 
 // S2-05. Orders > 9 only.
+//
+// Site 0x00401ffc stores with `FSTP float ptr [0x0041f170]` at 0x00402008 and
+// pops, and both back-reads are f32: `FLD float` at 0x00402014 (the
+// `zControl > 0` test) and at 0x00402037 (then x 65536, then _ftol).
+// EVIDENCE: zilog.clock.t [PROVEN]
 export function simulcraZControl(globalRow) {
-  return mapClamped(Number(globalRow) || 0, 606, 848, 255, -616);
+  return Math.fround(mapClamped(Number(globalRow) || 0, 606, 848, 255, -616));
 }
 
 // S2-G2: the 41x26x3 INVERSION grid, FUN_00416322.

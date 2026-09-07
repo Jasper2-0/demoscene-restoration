@@ -1,0 +1,1467 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "syncTable": {
+    "path": "productions/zilog/work/unpacked/data/other/synchros",
+    "sha256": "5168650ff04f91caa4cd0dd6e45537b93cb082c55c0f271d9b50177874bfb6ae",
+    "index": "order * 100 + row"
+  },
+  "function": {
+    "name": "FUN_004106f2",
+    "range": [
+      "0x004106f2",
+      "0x00410856"
+    ],
+    "bytes": 356,
+    "instructions": 136,
+    "sliceSha256": "a9c9bcdb8903eb23e44b1072ffba9b3a764aead44721604daf193d331d6bf0b2",
+    "byteVerifiedAgainstPe": true,
+    "signature": "cdecl (void *destination /* EBP+0x8 */, const GfxRecord *picture /* EBP+0xc */)"
+  },
+  "prologue": [
+    {
+      "site": "0x004106f2",
+      "instruction": "ENTER 0x0,0x0",
+      "why": "no locals; EBP is a scratch register, not a frame"
+    },
+    {
+      "site": "0x004106f6",
+      "instruction": "PUSHAD",
+      "why": "every register is callee-saved, EBP included"
+    },
+    {
+      "site": "0x004106f7",
+      "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+      "why": "argument 1 is the DESTINATION"
+    },
+    {
+      "site": "0x004106fa",
+      "instruction": "MOV ESI,dword ptr [EBP + 0xc]",
+      "why": "argument 2 is the PICTURE record"
+    }
+  ],
+  "dispatch": [
+    {
+      "site": "0x004106fd",
+      "instruction": "CMP byte ptr [ESI + 0xd],0x1",
+      "why": "header+0x0d compared for EQUALITY with 1 — this consumer does not mask"
+    },
+    {
+      "site": "0x00410701",
+      "instruction": "JZ 0x004107b4",
+      "why": "exactly 1 selects the SPARSE root"
+    },
+    {
+      "site": "0x00410707",
+      "instruction": "CMP byte ptr [ESI + 0xc],0x20",
+      "why": "header+0x0c, bits per pixel"
+    },
+    {
+      "site": "0x0041070b",
+      "instruction": "JNZ 0x00410764",
+      "why": "not 32bpp selects the 8-bit dense body"
+    },
+    {
+      "site": "0x004107b4",
+      "instruction": "CMP byte ptr [ESI + 0xc],0x20",
+      "why": "the same bpp test under the sparse root"
+    },
+    {
+      "site": "0x004107b8",
+      "instruction": "JNZ 0x0041080a",
+      "why": "not 32bpp selects the 8-bit sparse body"
+    }
+  ],
+  "header": {
+    "layout": {
+      "+0x00": "magic \"GFX:\"",
+      "+0x04": "width in pixels (uint32) — read by the dense bodies only",
+      "+0x08": "height in rows (uint32) — read by the dense bodies only",
+      "+0x0c": "bits per pixel (uint8): 0x20 selects a 32bpp body, anything else the 8-bit one",
+      "+0x0d": "runtime form flags (uint8): the value EXACTLY 1 selects a SPARSE body. FUN_004106f2 COMPARES (CMP byte ptr [ESI + 0xd],0x1 at 0x004106fd); the loader MASKS the same byte (AND AL,0x1 at 0x00409fb7). Every committed record makes the two readings agree, which this extractor asserts.",
+      "+0x0e": "payload bytes (uint32) — not read by this function",
+      "+0x16": "the payload"
+    },
+    "payloadOffset": 22,
+    "note": "this is the RUNTIME record, not the file. FUN_00409e04 rewrites +0x0c and clears flag bits 1 and 2 before any consumer sees it."
+  },
+  "bodies": {
+    "dense32": {
+      "entry": "0x0041070d",
+      "range": [
+        "0x0041070d",
+        "0x00410764"
+      ],
+      "sourceElementBytes": 4,
+      "destinationAdvanceBytes": 4,
+      "headerSkipBytes": 22,
+      "seededFrom": "source",
+      "destinationLanes": {
+        "+0": "sat8(s0 + d0)",
+        "+1": "sat8(s1 + d1)",
+        "+2": "sat8(s2 + d2)",
+        "+3": "s3"
+      },
+      "saturatingAdds": [
+        {
+          "site": "0x0041072b",
+          "instruction": "ADD AL,BL",
+          "clampedAt": "0x0041072f"
+        },
+        {
+          "site": "0x00410731",
+          "instruction": "ADD AH,BH",
+          "clampedAt": "0x00410735"
+        },
+        {
+          "site": "0x0041073d",
+          "instruction": "ADD AH,BH",
+          "clampedAt": "0x00410741"
+        }
+      ],
+      "rowAdvance": {
+        "patchTargetVa": "0x00410753",
+        "storedAt": "0x0041071d",
+        "patchedInstruction": "0x00410751",
+        "placeholderImm": "0x11111111",
+        "formula": "(320 - width) * 4 bytes, written into the ADD EDI imm32 before the first row"
+      },
+      "shape": [
+        {
+          "site": "0x0041070d",
+          "instruction": "MOV EBP,dword ptr [ESI + 0x4]",
+          "why": "header+0x04 is the width in pixels"
+        },
+        {
+          "site": "0x00410710",
+          "instruction": "MOV EDX,dword ptr [ESI + 0x8]",
+          "why": "header+0x08 is the height in rows"
+        },
+        {
+          "site": "0x00410713",
+          "instruction": "MOV EAX,0x140",
+          "why": "the destination is 320 pixels wide, hard-coded"
+        },
+        {
+          "site": "0x00410718",
+          "instruction": "SUB EAX,EBP",
+          "why": "320 - width, in pixels"
+        },
+        {
+          "site": "0x0041071a",
+          "instruction": "SHL EAX,0x2",
+          "why": "times 4: the destination is 32bpp"
+        }
+      ]
+    },
+    "dense8": {
+      "entry": "0x00410764",
+      "range": [
+        "0x00410764",
+        "0x004107b4"
+      ],
+      "sourceElementBytes": 1,
+      "destinationAdvanceBytes": 4,
+      "headerSkipBytes": 22,
+      "seededFrom": "destination",
+      "destinationLanes": {
+        "+0": "sat8(d0 + s)",
+        "+1": "sat8(d1 + s)",
+        "+2": "sat8(d2 + s)",
+        "+3": "d3"
+      },
+      "saturatingAdds": [
+        {
+          "site": "0x00410782",
+          "instruction": "ADD AL,BL",
+          "clampedAt": "0x00410786"
+        },
+        {
+          "site": "0x00410788",
+          "instruction": "ADD AH,BL",
+          "clampedAt": "0x0041078c"
+        },
+        {
+          "site": "0x00410791",
+          "instruction": "ADD AH,BL",
+          "clampedAt": "0x00410795"
+        }
+      ],
+      "rowAdvance": {
+        "patchTargetVa": "0x004107a5",
+        "storedAt": "0x00410774",
+        "patchedInstruction": "0x004107a3",
+        "placeholderImm": "0x11111111",
+        "formula": "(320 - width) * 4 bytes, written into the ADD EDI imm32 before the first row"
+      },
+      "shape": [
+        {
+          "site": "0x00410764",
+          "instruction": "MOV EBP,dword ptr [ESI + 0x4]",
+          "why": "header+0x04 is the width in pixels"
+        },
+        {
+          "site": "0x00410767",
+          "instruction": "MOV EDX,dword ptr [ESI + 0x8]",
+          "why": "header+0x08 is the height in rows"
+        },
+        {
+          "site": "0x0041076a",
+          "instruction": "MOV EAX,0x140",
+          "why": "the destination is 320 pixels wide, hard-coded"
+        },
+        {
+          "site": "0x0041076f",
+          "instruction": "SUB EAX,EBP",
+          "why": "320 - width, in pixels"
+        },
+        {
+          "site": "0x00410771",
+          "instruction": "SHL EAX,0x2",
+          "why": "times 4: the destination is 32bpp"
+        }
+      ]
+    },
+    "sparse32": {
+      "entry": "0x004107ba",
+      "range": [
+        "0x004107ba",
+        "0x0041080a"
+      ],
+      "sourceElementBytes": 4,
+      "destinationAdvanceBytes": 4,
+      "headerSkipBytes": 22,
+      "seededFrom": "source",
+      "destinationLanes": {
+        "+0": "sat8(s0 + d0)",
+        "+1": "sat8(s1 + d1)",
+        "+2": "sat8(s2 + d2)",
+        "+3": "s3"
+      },
+      "saturatingAdds": [
+        {
+          "site": "0x004107e0",
+          "instruction": "ADD AL,BL",
+          "clampedAt": "0x004107e4"
+        },
+        {
+          "site": "0x004107e6",
+          "instruction": "ADD AH,BH",
+          "clampedAt": "0x004107ea"
+        },
+        {
+          "site": "0x004107f2",
+          "instruction": "ADD AH,BH",
+          "clampedAt": "0x004107f6"
+        }
+      ],
+      "stream": {
+        "entry": "0x004107ba",
+        "headerLoad": "0x004107bd",
+        "terminator": {
+          "site": "0x004107bf",
+          "instruction": "CMP ECX,-0x1",
+          "why": "the stream ends on -1, and the terminator is tested BEFORE the sign bit"
+        },
+        "signTest": {
+          "site": "0x004107c7",
+          "instruction": "TEST ECX,0x80000000",
+          "why": "the sign bit distinguishes a literal run from a skip run"
+        },
+        "skipAdvance": {
+          "site": "0x004107cf",
+          "instruction": "SHL ECX,0x2",
+          "why": "a skip advances count * 4 BYTES: the destination is 32bpp whatever the source is"
+        },
+        "literalMask": "0x004107d6",
+        "seedClaim": null,
+        "grammar": "int32 run header; -1 ends the stream; a non-negative header skips that many destination pixels untouched; a negative header composites (header & 0x7fffffff) source elements. There is no row structure and no width or height is read."
+      }
+    },
+    "sparse8": {
+      "entry": "0x0041080a",
+      "range": [
+        "0x0041080a",
+        "0x00410853"
+      ],
+      "sourceElementBytes": 1,
+      "destinationAdvanceBytes": 4,
+      "headerSkipBytes": 22,
+      "seededFrom": "destination",
+      "destinationLanes": {
+        "+0": "sat8(d0 + s)",
+        "+1": "sat8(d1 + s)",
+        "+2": "sat8(d2 + s)",
+        "+3": "d3"
+      },
+      "saturatingAdds": [
+        {
+          "site": "0x00410830",
+          "instruction": "ADD AL,BL",
+          "clampedAt": "0x00410834"
+        },
+        {
+          "site": "0x00410836",
+          "instruction": "ADD AH,BL",
+          "clampedAt": "0x0041083a"
+        },
+        {
+          "site": "0x0041083f",
+          "instruction": "ADD AH,BL",
+          "clampedAt": "0x00410843"
+        }
+      ],
+      "stream": {
+        "entry": "0x0041080a",
+        "headerLoad": "0x0041080d",
+        "terminator": {
+          "site": "0x0041080f",
+          "instruction": "CMP ECX,-0x1",
+          "why": "the stream ends on -1, and the terminator is tested BEFORE the sign bit"
+        },
+        "signTest": {
+          "site": "0x00410817",
+          "instruction": "TEST ECX,0x80000000",
+          "why": "the sign bit distinguishes a literal run from a skip run"
+        },
+        "skipAdvance": {
+          "site": "0x0041081f",
+          "instruction": "SHL ECX,0x2",
+          "why": "a skip advances count * 4 BYTES: the destination is 32bpp whatever the source is"
+        },
+        "literalMask": "0x00410826",
+        "seedClaim": null,
+        "grammar": "int32 run header; -1 ends the stream; a non-negative header skips that many destination pixels untouched; a negative header composites (header & 0x7fffffff) source elements. There is no row structure and no width or height is read."
+      }
+    }
+  },
+  "blend": {
+    "operation": "per channel, unsigned 8-bit saturating ADD of source into destination",
+    "saturation": "ADD, then JNC over a MOV reg,0xff — the clamp is the carry flag, so it is 255 exactly, never a wrap and never a shift",
+    "channelsBlended": 3,
+    "fourthByte": "NOT blended. The two 32bpp bodies seed EAX from the SOURCE dword, so the destination's fourth byte is REPLACED by the source's; the two 8-bit bodies seed EAX from the DESTINATION, so it survives untouched.",
+    "transparency": "there is no colour key in this function. A pixel is transparent only by being inside a skip run, and adding a zero source is a no-op in any case."
+  },
+  "coverage": {
+    "functionBytes": 356,
+    "listedInstructions": 136,
+    "listedBytes": 348,
+    "gapBytes": 8,
+    "gaps": [
+      {
+        "site": "0x0041075f",
+        "bytes": "e9ef000000",
+        "decodes": "JMP 0x00410853",
+        "why": "a second unconditional jump to the epilogue, immediately after the listed one at 0x0041075a and reached by nothing",
+        "branchesHere": 0
+      },
+      {
+        "site": "0x004107b1",
+        "bytes": "61c9c3",
+        "decodes": "POPAD / LEAVE / RET",
+        "why": "a SECOND epilogue, byte-identical to 0x00410853, immediately after the listed jump at 0x004107ac and reached by nothing",
+        "branchesHere": 0
+      }
+    ],
+    "claim": "every byte of 0x004106f2-0x00410855 is either an instruction in the listing or one of the declared dead gaps above, so the census that follows runs over the whole function and not over the part that happened to be disassembled."
+  },
+  "safety": {
+    "memoryWrites": [
+      {
+        "site": "0x0041071d",
+        "instruction": "MOV [0x00410753],EAX"
+      },
+      {
+        "site": "0x00410746",
+        "instruction": "MOV dword ptr [EDI],EAX"
+      },
+      {
+        "site": "0x00410774",
+        "instruction": "MOV [0x004107a5],EAX"
+      },
+      {
+        "site": "0x0041079a",
+        "instruction": "MOV dword ptr [EDI],EAX"
+      },
+      {
+        "site": "0x004107fb",
+        "instruction": "MOV dword ptr [EDI],EAX"
+      },
+      {
+        "site": "0x00410848",
+        "instruction": "MOV dword ptr [EDI],EAX"
+      }
+    ],
+    "comparisons": [
+      {
+        "site": "0x004106fd",
+        "instruction": "CMP byte ptr [ESI + 0xd],0x1"
+      },
+      {
+        "site": "0x00410707",
+        "instruction": "CMP byte ptr [ESI + 0xc],0x20"
+      },
+      {
+        "site": "0x004107b4",
+        "instruction": "CMP byte ptr [ESI + 0xc],0x20"
+      },
+      {
+        "site": "0x004107bf",
+        "instruction": "CMP ECX,-0x1"
+      },
+      {
+        "site": "0x004107c7",
+        "instruction": "TEST ECX,0x80000000"
+      },
+      {
+        "site": "0x0041080f",
+        "instruction": "CMP ECX,-0x1"
+      },
+      {
+        "site": "0x00410817",
+        "instruction": "TEST ECX,0x80000000"
+      }
+    ],
+    "claim": "the only writes are the four per-pixel stores to [EDI] and the two self-modifying row-advance patches; the only comparisons are the three header tests, the two stream terminators and the two sign tests. No coordinate, no viewport bound and no colour key is tested anywhere in the function.",
+    "floatingPointInstructions": 0
+  },
+  "boundaries": {
+    "zeroLengthRun": "the per-pixel loops are do-while (DEC ECX / JNZ), so a literal run of zero pixels would iterate 2^32 times. The loader never emits one: a literal run is opened only after a non-zero pixel is found. A zero-width or zero-height dense record has the same hazard.",
+    "terminatorBeforeSign": "the -1 terminator is tested before the sign bit, so 0xffffffff ends the stream and is never read as a literal run of 0x7fffffff.",
+    "rowWrapping": "none. A sparse stream is linear over the whole destination; a skip may cross any number of row boundaries.",
+    "widthGreaterThan320": "a dense record wider than 320 makes the patched row advance NEGATIVE. Nothing rejects it; no committed asset exercises it.",
+    "clipping": "none, in any body."
+  },
+  "clock": {
+    "function": "FUN_004010a0",
+    "globals": {
+      "0x0041f1d4": "tracker order",
+      "0x0041f200": "tracker row",
+      "0x0041f1d0": "effectRow = order * 64 + row",
+      "0x0041f1a0": "the sync cue byte at synchros[order * 100 + row]"
+    },
+    "sites": [
+      {
+        "site": "0x004010b4",
+        "instruction": "MOV [0x0041f1d4],EAX",
+        "why": "tracker order"
+      },
+      {
+        "site": "0x004010c5",
+        "instruction": "MOV [0x0041f200],EAX",
+        "why": "tracker row"
+      },
+      {
+        "site": "0x004010f0",
+        "instruction": "SHL EDX,0x6",
+        "why": "order * 64"
+      },
+      {
+        "site": "0x004010f9",
+        "instruction": "ADD EDX,ECX",
+        "why": "+ row"
+      },
+      {
+        "site": "0x004010fe",
+        "instruction": "MOV dword ptr [0x0041f1d0],EDX",
+        "why": "effectRow"
+      },
+      {
+        "site": "0x004010ed",
+        "instruction": "LEA EAX,[EAX + EAX*0x4]",
+        "why": "order * 5"
+      },
+      {
+        "site": "0x004010fb",
+        "instruction": "LEA EAX,[EAX + EAX*0x4]",
+        "why": "order * 25"
+      },
+      {
+        "site": "0x0040110a",
+        "instruction": "LEA EAX,[ECX + EAX*0x4]",
+        "why": "syncIndex = order * 100 + row"
+      },
+      {
+        "site": "0x00401104",
+        "instruction": "MOV EDX,dword ptr [0x0041f214]",
+        "why": "the synchros table base"
+      },
+      {
+        "site": "0x0040111b",
+        "instruction": "MOV CL,byte ptr [EDX + EAX*0x1]",
+        "why": "one cue byte per (order, row)"
+      },
+      {
+        "site": "0x00401126",
+        "instruction": "MOV dword ptr [0x0041f1a0],ECX",
+        "why": "published as the cue"
+      }
+    ]
+  },
+  "framebuffer": {
+    "pointer": "0x0041f1c4",
+    "sites": [
+      {
+        "site": "0x0040176a",
+        "instruction": "PUSH 0x3e800",
+        "why": "320 * 200 * 4 = 256,000 bytes"
+      },
+      {
+        "site": "0x0040176f",
+        "instruction": "MOV [0x0041f1c4],EAX",
+        "why": "framebuffer A"
+      }
+    ],
+    "width": 320,
+    "height": 200,
+    "bytesPerPixel": 4
+  },
+  "loader": {
+    "function": "FUN_00409e04",
+    "rewrites": [
+      {
+        "site": "0x00409e82",
+        "instruction": "AND AL,0x2",
+        "why": "flag bit 1: the payload is delta-coded"
+      },
+      {
+        "site": "0x00409ea5",
+        "instruction": "AND byte ptr [EBX + 0xd],0xfd",
+        "why": "and the bit is cleared once decoded"
+      },
+      {
+        "site": "0x00409eb1",
+        "instruction": "AND AL,0x4",
+        "why": "flag bit 2: the payload is plane-separated"
+      },
+      {
+        "site": "0x00409f25",
+        "instruction": "AND byte ptr [EBX + 0xd],0xfb",
+        "why": "and that bit is cleared too"
+      },
+      {
+        "site": "0x00409f30",
+        "instruction": "CMP byte ptr [EBX + 0xc],0x18",
+        "why": "24bpp is expanded in place of the record"
+      },
+      {
+        "site": "0x00409f58",
+        "instruction": "MOV byte ptr [EAX + 0xc],0x20",
+        "why": "and the expanded record says 32bpp"
+      },
+      {
+        "site": "0x00409f7f",
+        "instruction": "AND byte ptr [ECX + 0x3],0x0",
+        "why": "the expansion zeroes the fourth byte"
+      },
+      {
+        "site": "0x00409fb7",
+        "instruction": "AND AL,0x1",
+        "why": "flag bit 0: build the sparse stream"
+      },
+      {
+        "site": "0x00409fc1",
+        "instruction": "CMP byte ptr [ESI + 0xc],0x20",
+        "why": "ONLY for a 32bpp record — an 8bpp record keeps flag 1 and its payload as it came off disk, which is why the file itself must already be sparse"
+      }
+    ],
+    "transparencyKey": [
+      {
+        "site": "0x00409ff5",
+        "instruction": "CMP dword ptr [ESI + EAX*0x4 + 0x16],0x0",
+        "why": "a destination dword of ZERO is what becomes a skip run"
+      },
+      {
+        "site": "0x0040a04d",
+        "instruction": "OR ECX,0x80000000",
+        "why": "a literal run header sets the sign bit"
+      },
+      {
+        "site": "0x0040a05f",
+        "instruction": "OR dword ptr [EDX],0xffffffff",
+        "why": "and the stream is terminated with -1"
+      }
+    ],
+    "note": "the flags byte comes out of the loader holding exactly 1 in both cases, so FUN_004106f2 takes a sparse body for every picture these three call sites pass it. The 32bpp stream is BUILT here from a zero-key; the 8-bit stream is the file payload untouched."
+  },
+  "siblings": [
+    {
+      "function": "FUN_004106a4",
+      "role": "expand: the same header and the same run grammar, but the inner op REPLACES",
+      "sites": [
+        {
+          "site": "0x004106c3",
+          "instruction": "MOVSD.REP ES:EDI,ESI",
+          "why": "dense 32bpp is a straight 64,000-dword copy"
+        },
+        {
+          "site": "0x004106e1",
+          "instruction": "STOSD.REP ES:EDI",
+          "why": "a skip run WRITES ZEROS here; FUN_004106f2 skips"
+        }
+      ]
+    },
+    {
+      "function": "FUN_004109ba",
+      "role": "the absolute-difference composite; this is what section 05 calls at 0x00402de5, so section 05 never reaches FUN_004106f2",
+      "sites": [
+        {
+          "site": "0x004109f9",
+          "instruction": "SUB AL,BL",
+          "why": "larger minus smaller, after the CMP/XCHG"
+        }
+      ]
+    },
+    {
+      "function": "FUN_00410605",
+      "role": "the font blitter: it DOES key on a zero source byte, which is exactly the test FUN_004106f2 does not contain",
+      "sites": [
+        {
+          "site": "0x00410667",
+          "instruction": "OR AL,AL",
+          "why": "zero source byte skips the pixel"
+        }
+      ]
+    }
+  ],
+  "callSites": [
+    {
+      "site": "0x00402551",
+      "section": "03",
+      "guard": [
+        {
+          "site": "0x00402535",
+          "instruction": "MOV EAX,[0x0041f1a0]",
+          "why": "the sync cue for this row"
+        },
+        {
+          "site": "0x0040253d",
+          "instruction": "CMP EAX,0x1",
+          "why": "cue exactly 1"
+        },
+        {
+          "site": "0x00402540",
+          "instruction": "JNZ 0x00402559",
+          "why": "any other cue skips the composite"
+        }
+      ],
+      "guardExpression": "cue == 1",
+      "arguments": [
+        {
+          "position": 1,
+          "at": "EBP+0x8",
+          "role": "destination",
+          "pushedAt": "0x00402550",
+          "value": "framebuffer A at [0x0041f1c4]"
+        },
+        {
+          "position": 2,
+          "at": "EBP+0xc",
+          "role": "picture",
+          "pushedAt": "0x0040254f",
+          "value": "stack slot, read at 0x00402542"
+        }
+      ],
+      "tableRead": {
+        "site": "0x00402542",
+        "raw": "EAX,dword ptr [ESP + 0x170]",
+        "espDelta": -36,
+        "normalisedBase": "0x0000014c",
+        "indexed": false
+      },
+      "indexExpression": "none: one fixed slot",
+      "cueValuesInRange": [
+        0,
+        1
+      ],
+      "selection": [
+        {
+          "when": "cue == 1",
+          "frameOffset": "0x0000014c",
+          "asset": "smalpics/jp09.gfx"
+        }
+      ]
+    },
+    {
+      "site": "0x00402982",
+      "section": "04",
+      "guard": [
+        {
+          "site": "0x0040295b",
+          "instruction": "MOV EAX,[0x0041f1a0]",
+          "why": "the sync cue for this row"
+        },
+        {
+          "site": "0x00402965",
+          "instruction": "TEST AL,0xf",
+          "why": "the LOW NIBBLE gates the composite"
+        },
+        {
+          "site": "0x0040296f",
+          "instruction": "JZ 0x0040298f",
+          "why": "a zero low nibble skips it"
+        },
+        {
+          "site": "0x00402971",
+          "instruction": "AND EAX,0x7",
+          "why": "but only the low THREE bits index the table"
+        }
+      ],
+      "guardExpression": "(cue & 0xf) != 0",
+      "arguments": [
+        {
+          "position": 1,
+          "at": "EBP+0x8",
+          "role": "destination",
+          "pushedAt": "0x00402981",
+          "value": "framebuffer A at [0x0041f1c4]"
+        },
+        {
+          "position": 2,
+          "at": "EBP+0xc",
+          "role": "picture",
+          "pushedAt": "0x00402980",
+          "value": "stack slot, read at 0x00402974"
+        }
+      ],
+      "tableRead": {
+        "site": "0x00402974",
+        "raw": "EDX,dword ptr [ESP + EAX*0x4 + 0x194]",
+        "espDelta": -36,
+        "normalisedBase": "0x00000170",
+        "indexed": true
+      },
+      "indexExpression": "cue & 7 — note the gate uses 0xf and the index uses 0x7",
+      "cueValuesInRange": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        16,
+        17,
+        18,
+        32
+      ],
+      "selection": [
+        {
+          "when": "cue == 1",
+          "index": 1,
+          "frameOffset": "0x00000174",
+          "asset": "smalpics/jp02.gfx"
+        },
+        {
+          "when": "cue == 2",
+          "index": 2,
+          "frameOffset": "0x00000178",
+          "asset": "smalpics/jp03.gfx"
+        },
+        {
+          "when": "cue == 3",
+          "index": 3,
+          "frameOffset": "0x0000017c",
+          "asset": "smalpics/jp05.gfx"
+        },
+        {
+          "when": "cue == 4",
+          "index": 4,
+          "frameOffset": "0x00000180",
+          "asset": "smalpics/jp08.gfx"
+        },
+        {
+          "when": "cue == 5",
+          "index": 5,
+          "frameOffset": "0x00000184",
+          "asset": "smalpics/jp10.gfx"
+        },
+        {
+          "when": "cue == 6",
+          "index": 6,
+          "frameOffset": "0x00000188",
+          "asset": "smalpics/jp11.gfx"
+        },
+        {
+          "when": "cue == 17",
+          "index": 1,
+          "frameOffset": "0x00000174",
+          "asset": "smalpics/jp02.gfx"
+        },
+        {
+          "when": "cue == 18",
+          "index": 2,
+          "frameOffset": "0x00000178",
+          "asset": "smalpics/jp03.gfx"
+        }
+      ]
+    },
+    {
+      "site": "0x00403ec9",
+      "section": "09",
+      "guard": [
+        {
+          "site": "0x00403e9e",
+          "instruction": "MOV EAX,[0x0041f1d0]",
+          "why": "effectRow = order * 64 + row"
+        },
+        {
+          "site": "0x00403ea3",
+          "instruction": "CMP EAX,0xac5",
+          "why": "effectRow >= 2757"
+        },
+        {
+          "site": "0x00403ea8",
+          "instruction": "JL 0x00403ed1",
+          "why": ""
+        },
+        {
+          "site": "0x00403eaa",
+          "instruction": "CMP EAX,0xac8",
+          "why": "effectRow <= 2760"
+        },
+        {
+          "site": "0x00403eaf",
+          "instruction": "JG 0x00403ed1",
+          "why": ""
+        },
+        {
+          "site": "0x00403eb1",
+          "instruction": "MOV ECX,dword ptr [0x0041f200]",
+          "why": "the tracker row"
+        },
+        {
+          "site": "0x00403ebc",
+          "instruction": "DEC ECX",
+          "why": ""
+        },
+        {
+          "site": "0x00403ebd",
+          "instruction": "AND ECX,0x3",
+          "why": ""
+        }
+      ],
+      "guardExpression": "2757 <= effectRow <= 2760",
+      "joinNote": "reached from BOTH section-09 branches: 0x00403e3c jumps here from the palette branch, so the composite is not conditional on the visual branch",
+      "arguments": [
+        {
+          "position": 1,
+          "at": "EBP+0x8",
+          "role": "destination",
+          "pushedAt": "0x00403ec8",
+          "value": "framebuffer A at [0x0041f1c4]"
+        },
+        {
+          "position": 2,
+          "at": "EBP+0xc",
+          "role": "picture",
+          "pushedAt": "0x00403ec7",
+          "value": "stack slot, read at 0x00403ec0"
+        }
+      ],
+      "tableRead": {
+        "site": "0x00403ec0",
+        "raw": "EDX,dword ptr [ESP + ECX*0x4 + 0x184]",
+        "espDelta": -36,
+        "normalisedBase": "0x00000160",
+        "indexed": true
+      },
+      "indexExpression": "(trackerRow - 1) & 3",
+      "cueValuesInRange": [
+        0,
+        4
+      ],
+      "selection": [
+        {
+          "when": "effectRow 2757 (order 43, row 5)",
+          "index": 0,
+          "frameOffset": "0x00000160",
+          "asset": "smalpics/aph1.gfx"
+        },
+        {
+          "when": "effectRow 2758 (order 43, row 6)",
+          "index": 1,
+          "frameOffset": "0x00000164",
+          "asset": "smalpics/aph2.gfx"
+        },
+        {
+          "when": "effectRow 2759 (order 43, row 7)",
+          "index": 2,
+          "frameOffset": "0x00000168",
+          "asset": "smalpics/aph3.gfx"
+        },
+        {
+          "when": "effectRow 2760 (order 43, row 8)",
+          "index": 3,
+          "frameOffset": "0x0000016c",
+          "asset": "smalpics/aph4.gfx"
+        }
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "file": "smalpics/aph1.gfx",
+      "bytes": 192022,
+      "sha256": "dc2a3a09650dde905f009bf2aa2fd8cf5b1f4c807d3fb4cd6a74fd38d8b218d2",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 24,
+        "flags": 1,
+        "declaredPayloadBytes": 192000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 32,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse32",
+      "decode": {
+        "grammar": "raw24, converted to sparse32 by the loader at 0x00409fcb-0x0040a0a3",
+        "pixels": 64000,
+        "transparentPixels": 59485,
+        "opaquePixels": 4515,
+        "note": "transparent means all three source bytes zero, because the loader zeroes the fourth byte during expansion and then keys on the whole dword"
+      }
+    },
+    {
+      "file": "smalpics/aph2.gfx",
+      "bytes": 192022,
+      "sha256": "78107c211a55e48336d1a9e4c354090693bae9a4ffec4237c31f86c67d26f792",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 24,
+        "flags": 1,
+        "declaredPayloadBytes": 192000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 32,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse32",
+      "decode": {
+        "grammar": "raw24, converted to sparse32 by the loader at 0x00409fcb-0x0040a0a3",
+        "pixels": 64000,
+        "transparentPixels": 55956,
+        "opaquePixels": 8044,
+        "note": "transparent means all three source bytes zero, because the loader zeroes the fourth byte during expansion and then keys on the whole dword"
+      }
+    },
+    {
+      "file": "smalpics/aph3.gfx",
+      "bytes": 192022,
+      "sha256": "798a62819251b385b5d113cbd9d54b093b37e5cfd2a0c2722bf02a9e1665f13c",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 24,
+        "flags": 1,
+        "declaredPayloadBytes": 192000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 32,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse32",
+      "decode": {
+        "grammar": "raw24, converted to sparse32 by the loader at 0x00409fcb-0x0040a0a3",
+        "pixels": 64000,
+        "transparentPixels": 57842,
+        "opaquePixels": 6158,
+        "note": "transparent means all three source bytes zero, because the loader zeroes the fourth byte during expansion and then keys on the whole dword"
+      }
+    },
+    {
+      "file": "smalpics/aph4.gfx",
+      "bytes": 192022,
+      "sha256": "ccbe6ca4da570f410ea80242c6378c7f68c2913bafeedb20b5de9a4220d3cb26",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 24,
+        "flags": 1,
+        "declaredPayloadBytes": 192000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 32,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse32",
+      "decode": {
+        "grammar": "raw24, converted to sparse32 by the loader at 0x00409fcb-0x0040a0a3",
+        "pixels": 64000,
+        "transparentPixels": 54996,
+        "opaquePixels": 9004,
+        "note": "transparent means all three source bytes zero, because the loader zeroes the fourth byte during expansion and then keys on the whole dword"
+      }
+    },
+    {
+      "file": "smalpics/jp01.gfx",
+      "bytes": 3593,
+      "sha256": "60f8bacaffc7b60eee56a3a7224273335302ee31dc82525e64cbe9d638526ce4",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 1803,
+        "skippedPixels": 62197,
+        "runs": 441,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp02.gfx",
+      "bytes": 3624,
+      "sha256": "bb71f606c080e5d257153d84750dca5060e047021b0960dee2ae2b192e9cd26c",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 1354,
+        "skippedPixels": 62646,
+        "runs": 561,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp03.gfx",
+      "bytes": 3020,
+      "sha256": "c22cb540d28b28ba06bad12d35f52de7854ef67fefb78fcb2dd073d6123667ea",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 1038,
+        "skippedPixels": 62962,
+        "runs": 489,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp05.gfx",
+      "bytes": 12463,
+      "sha256": "d8a2c56bb0e71b40dbffbfa4d3a144d76385a08801b5cd972cebc1d622767101",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 7445,
+        "skippedPixels": 56555,
+        "runs": 1248,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp08.gfx",
+      "bytes": 3595,
+      "sha256": "7e4305841d770da86fb1cd792c49aae2f531a846e84f3486f4c6f5ca457d18e0",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 2533,
+        "skippedPixels": 61467,
+        "runs": 259,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp09.gfx",
+      "bytes": 7488,
+      "sha256": "30a76be60a8052e808a95c08a565b268570b871d889e19d8aecc4c98c019cb7b",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 3154,
+        "skippedPixels": 60846,
+        "runs": 1077,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp10.gfx",
+      "bytes": 7030,
+      "sha256": "4a920894bd6af9dee43128cead26ebf21987c066624b088b86cba868ee62d591",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 4840,
+        "skippedPixels": 59160,
+        "runs": 541,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp11.gfx",
+      "bytes": 11177,
+      "sha256": "2af2d45bc3d728ae0fd12ebc477a2d688bd515299f672d2021872afc27b00946",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 7355,
+        "skippedPixels": 56645,
+        "runs": 949,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp13.gfx",
+      "bytes": 9109,
+      "sha256": "c9b19b6ecb8976f00a38849ed3ef4b2bac54e3e8f51ffe04eeae3d041077f78f",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 3231,
+        "skippedPixels": 60769,
+        "runs": 1463,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp14.gfx",
+      "bytes": 5894,
+      "sha256": "17299898b0669a017aa9c5a9af4020ac71ad7b9ecee5c21cd654abf69378d697",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 2592,
+        "skippedPixels": 61408,
+        "runs": 819,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp15.gfx",
+      "bytes": 8288,
+      "sha256": "7a1f95cb35b7b272df43a266612318b710f2a726de175ddbf3902a255d3bd2c6",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 6570,
+        "skippedPixels": 57430,
+        "runs": 423,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp16.gfx",
+      "bytes": 4963,
+      "sha256": "30b15c1b185410f80de0c8f204af633a4ed8ec9b0500720aff3fe6fc48ca60ea",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 2053,
+        "skippedPixels": 61947,
+        "runs": 721,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp17.gfx",
+      "bytes": 5444,
+      "sha256": "e9ea45d3ed436c5826794a191756167c2d0f341ba6c4ae65301ca13f5c573345",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 4126,
+        "skippedPixels": 59874,
+        "runs": 323,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp18.gfx",
+      "bytes": 2765,
+      "sha256": "eb4c7222d8e5cc87868d1df1d5f7a28e86d72f6cd08bd5cb78b5eda873385d1d",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 1599,
+        "skippedPixels": 62401,
+        "runs": 285,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp19.gfx",
+      "bytes": 3666,
+      "sha256": "a01a72b32a9d659a3f276c4cd4b0d45b59424372b50461277e2c6e560ba3ace2",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 3268,
+        "skippedPixels": 60732,
+        "runs": 93,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/jp20.gfx",
+      "bytes": 12907,
+      "sha256": "2fe303f8de026a3ed5ca6d5db2176e631cd6592b299b36b567c992b5304d1ce6",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 4773,
+        "skippedPixels": 59227,
+        "runs": 2027,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    },
+    {
+      "file": "smalpics/kielon.gfx",
+      "bytes": 4121,
+      "sha256": "2365db461dcf95154e0a2d7e541acfa68b8ade2b3567efaaa3eb7d642a3e442d",
+      "header": {
+        "magic": "GFX:",
+        "width": 320,
+        "height": 200,
+        "bitsPerPixel": 8,
+        "flags": 1,
+        "declaredPayloadBytes": 64000,
+        "headerBytes": 22
+      },
+      "runtimeBpp": 8,
+      "runtimeFlags": 1,
+      "branchTaken": "sparse8",
+      "decode": {
+        "grammar": "sparse8",
+        "pixelsCovered": 64000,
+        "literalPixels": 2187,
+        "skippedPixels": 61813,
+        "runs": 477,
+        "trailingBytes": 0,
+        "emptyLiteralRunPresent": false
+      }
+    }
+  ],
+  "note": "FUN_004106f2 is the additive picture composite. Every one of its three call sites hands it framebuffer A's base pointer and a picture whose runtime flags bit 0 is set, so only the two SPARSE bodies are reached in the show: the 8-bit one for the jp*.gfx pictures (section 03 and section 04) and the 32bpp one for aph1-4 (section 09). The dense bodies are derived and recorded because they are part of the function, not because anything calls into them. PIPELINE.md's per-section asset inventory is a root-CFG listing and does not survive this resolution: section 04's table base normalises to smalpics/jp01.gfx and the index is cue & 7, so the pictures actually reachable are jp02, jp03, jp05, jp08, jp10 and jp11 — not jp01/02/03/05 — and section 05 does not call this function at all, it calls FUN_004109ba.",
+  "unresolved": [
+    {
+      "what": "the runtime sparse stream for aph1-4",
+      "why": "those four files are raw 24bpp on disk; the stream FUN_004106f2 consumes at 0x00403ec9 is built by the loader at 0x00409fcb-0x0040a0a3. This extractor records the transparency key and the opaque-pixel count but does not simulate the emitter, so the exact run boundaries are not claimed here.",
+      "nextProbe": "either an extractor for FUN_00409e04's sparse encoder gated bit-exact against a runtime dump, or productions/zilog/work/oracle/dump-overlay.sh patching the rel32 at 0x00403ec9 and writing the 22-byte header plus the stream it is handed."
+    },
+    {
+      "what": "runtime confirmation of the picture selected at each call site",
+      "why": "the mapping from cue to asset is derived from ESP normalisation plus other/synchros. Both links are mechanical and the section-03 anchor (0x00402542 -> smalpics/jp09.gfx) agrees with the independently gated asset-slots record, but nothing has observed the pointer that actually arrives.",
+      "nextProbe": "dump-overlay.sh: patch the three CALL rel32s, and for each call record the site VA, destination minus [0x0041f1c4], the 22 header bytes and the sha256 of the payload; match the payload hash against the committed files."
+    },
+    {
+      "what": "whether the two dense bodies are ever entered",
+      "why": "derived to be unreachable from the committed asset headers alone. A picture loaded through a form this extractor does not model would enter them silently.",
+      "nextProbe": "the same dump: record the branch taken, which is decided entirely by header bytes +0x0c and +0x0d."
+    }
+  ]
+}

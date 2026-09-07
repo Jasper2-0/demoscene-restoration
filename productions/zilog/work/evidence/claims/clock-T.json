@@ -1,0 +1,287 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.clock.t",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The section-local clock T = G - sectionBase is rebased by NINE writers over ELEVEN sections — sections 09 and 10 have none and carry section 08's base — and each writer stores the ABSOLUTE clock G taken from the OUTGOING section's last sample, so T on a new section's first frame is one frame of G rather than zero. All fifteen FUN_00401040 clamped ramps read G, rounded to float32 at the push; the cameras, deformers and grid generators read T from [0x0041f190]. The ramp's RESULT crosses the same float32 boundary at every one of those fifteen sites: ten store-and-pop through FSTP float, five store-and-keep through FST float and then use the still-unrounded 53-bit double — three in an FCOMP, two in MSVCRT _ftol.",
+    "details": "The id is zilog.clock.t and not zilog.clock.T because work/evidence/schema.json constrains ids to ^[a-z0-9]+(?:[._-][a-z0-9]+)+$. Derivation is by abstract interpretation over FUN_00401170, not transcription: the eleven section loops are the backward JLEs that enclose exactly one CALL FUN_004010a0; their order bounds come from tracking whether EAX still holds [0x0041f1d4] and reading the immediate of the CMP at BOTH the entry and the exit test, which must agree; each of the nine FSTP double ptr [0x0041f1f8] sites is paired with the next loop head after it and the pairing is asserted injective; the two sections no writer pairs to are derived, not assumed. That the base is the OUTGOING sample is established by there being no CALL FUN_004010a0 between a writer and the loop it bases. Rounding boundaries: T and the base are DOUBLES; the ramp argument is float32 at FSTP float ptr [ESP] and FUN_00401040 loads all five parameters as float32. THE RESULT SIDE, which this record previously did not state: FUN_00401040 contains no store and no reversed-operand op, so it returns in ST(0) and every rounding decision belongs to the caller. Its two clamp paths return a parameter verbatim and are already f32; its interpolating path closes with FADD float ptr [ESP+0x10] at 0x00401084 and is a 53-bit DOUBLE built from five f32 inputs, which is the only path where the caller's store changes the value. All fifteen callers store the result through a float ptr — TEN pop at the store (0x004019f6, 0x00401a27, 0x00401c40, 0x00401c71, 0x00401ca9, 0x00402008, 0x0040225e, 0x00402da5, 0x00402f88, 0x00403fb2) and FIVE do not (FST at 0x004020a7, 0x00402a5a, 0x004034c6, 0x00403aa0, 0x00403c43), leaving the unrounded double in ST(0) for an FCOMP against an f32 constant (0x00402a60, 0x004034ca, 0x00403aa6) or for the integer conversion at 0x004020ad and 0x00403c49. That conversion target, 0x00407036, is not in the listing: it is six bytes, JMP dword ptr [0x0041d034], and the import directory names that IAT slot MSVCRT.dll!_ftol — read out of the PE, not inferred from the call's shape. Every global a result lands in ([0x0041f1b8], [0x0041f1cc], [0x0041f170], [0x0041f174]) was swept: every reference is an f32 FPU access or a MOV dword ptr of an f32 bit pattern, and not one is a double ptr, so the value never widens back. That sweep reads the disassembly, which covers 96,199 of .text's 110,710 bytes, and calling it image-wide -- as this record used to -- would overstate it, so the extractor now pairs it with a RAW one: each of the four destination addresses is searched for as a little-endian dword across the whole section and every occurrence is required to fall inside a listed instruction. All of them do (2 for [0x0041f174], 4 for [0x0041f170], 11 for [0x0041f1b8], 33 for [0x0041f1cc], 0 outside the listing), which is what makes these absences image-wide rather than listing-wide. One more piece of precision about the same field: destinationReadsInThisSectionsAddressRange -- renamed from destinationReadsInThisSection -- filters by the section's loop head to its back edge, which is an address range and not a control flow; the compiler places out-of-line blocks inside other sections' ranges, 0x00401d69-0x00401db5 being one, entered only by the JNZ at 0x00401b65 and returning by the JZ at 0x00401da6 and the JMP at 0x00401db5. [0x0041f174], the destination of the exit-threshold FST, is never read at all — its only consumer is the _ftol, which is handed the double. Operand orders: 0x0040112e is FSUB (G - base, not reversed); 0x00401124 is FMUL ST1 against the moduleSeconds the non-popping FST at 0x0040110f left in ST(0); 0x00401082 is FDIVP ST(1)/ST(0). Precision comes from zilog.fpu.cw, measured 0x027f (PC = 53-bit, RC = nearest even): nothing in this record is extended, and the sampler's FMUL ST1 and the writers' FMUL double [0x0041e000] multiply the same 53-bit moduleSeconds because the FST at 0x0040110f is lossless — the extended-versus-double question this record used to carry as unresolved is answered rather than argued. The whole-show recording re-measures the mechanism: at all eight observed transitions the base equals the previous frame's G to the printed precision, the straddling frames report the SAME order, T restarts above zero, and orders 41 and 49 were crossed WITHOUT a rebase. This record proves WHICH clock each consumer reads. It proves nothing about what any consumer computes, and it fixes no base VALUE: the base is the G of whichever frame first crossed the boundary and the original had no frame limiter, so two runs of this executable measured the section-02 base 8.422 rows apart."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/clock-T-evidence.json",
+      "sha256": "ef1c8a5c2fa4407f7471dc96fbb5bbee901f184fa2572866ffa18cd0fb7e7964",
+      "anchors": [
+        "clocks.T sites: FST not FSTP at 0x0040110f, FMUL ST1, FSUB at 0x0040112e, FSTP double at 0x00401134",
+        "sectionBase.writerCount 9",
+        "sectionBase.sectionsWithoutWriter section-09 section-10",
+        "sectionBase.writers each with basesSection, atOrderBoundary and outgoingSection",
+        "sectionBase.rule the base is the outgoing section's last sample",
+        "sections eleven loops with entryTest, exitTest and order ranges",
+        "section11Guard CMP EAX,0x2 at the loop head",
+        "roles.tRole 119 reads, 101 in root and 18 in fourteen callees",
+        "roles.gRole 15 clamped ramps, all argument 1 from [0x0041f1e8], stored as float32",
+        "roles.gRole.rampShape five float32 parameters and FDIVP ST(1)/ST(0)",
+        "roles.gRole.helper no reversed-operand op and no store in FUN_00401040; three return paths, only the interpolating one a double",
+        "roles.gRole.resultBoundary.census sites 15, storesFloat32 15, storesDouble 0, storeAndPop 10, storeAndKeep 5, residualComparedUnrounded 3, residualConvertedUnrounded 2",
+        "roles.gRole.calls[].window the four f32 immediates decoded from the argument pushes at every site",
+        "roles.gRole.calls[].result the store, whether it pops, the destination and what consumes the residual ST(0)",
+        "roles.gRole.resultBoundary.ftolHelper 0x00407036 is JMP dword ptr [0x0041d034], the IAT slot for MSVCRT.dll!_ftol",
+        "precision controlWord 0x027f from zilog.fpu.cw, PC 53-bit, so nothing here is extended",
+        "runtimeCheck.transitions base == the previous frame's G, same order on both sides",
+        "runtimeCheck.carriedThrough orders 41 and 49 crossed without rebasing"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-clock-T-evidence.mjs",
+        "sha256": "cc89a9148d403769b5effc5420e70bfe11e1bb7c45edefd78a11b405c1f1df5a",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-clock-T-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/clock-T/frames.idx",
+      "sha256": "9b1bad8f976043a1cc1e971c1c2afd82b59d25cfa6ec1bc731d7263c261fcdb4",
+      "anchors": [
+        "300 presented frames over orders 0..59, one row each",
+        "moduleSeconds [0x0041f1e8], showRows [0x0041f190] and sectionBase [0x0041f1f8] read from the running executable",
+        "eight base changes, at orders 5, 14, 19, 23, 27, 31, 35 and 51",
+        "no base change at orders 41 or 49, both of which the run crossed",
+        "the final row is the module's loop wrap, which is what ends the show"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-clock-T.sh",
+        "sha256": "7d2cd6263a67a1af7c765fc4c65bb22a59af91b5b9b15c133e8810c664e8eae8",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-clock-T.sh",
+          "productions/zilog/work/re/runtime/clock-T",
+          "700",
+          "320",
+          "4"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/clock-T/run.json",
+      "sha256": "fffafed33daaf4ddc3b9450f2e7565c3e8d2f5b3ec78ab7686f85adc1f055358",
+      "anchors": [
+        "exeSha256 pins the recording to the same unpacked binary this record names",
+        "stubSourceSha256 and stubDllSha256 pin the instrument that read the globals",
+        "wineImage pins the container the run happened in",
+        "stepMs 700, framesRequested 320, maxOrder 59"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/CLOCK_T_OBLIGATION.md",
+      "sha256": "026804e4ab9fb41c5912bd7bbf9b11ac6aa1bfb02fa9e746d2d6ec0fb12708be",
+      "anchors": [
+        "Required facts: every box checked",
+        "Why zilog.fpu.cw is a dependency and not a footnote",
+        "The result boundary: what happens to the ST(0) the ramp returns",
+        "The per-site table the implementer applies literally",
+        "The role split, which is the part the port gets wrong",
+        "The extractor is not a gate yet",
+        "The runtime tolerance is the FILE's precision, not the port's",
+        "What this does NOT authorize",
+        "What the implementer may change, exactly"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "G-05 T = x87(G) - sectionBase, FSUB not FSUBR, stored as a double",
+        "G-06 clampMap, five float32 parameters, FDIVP ST(1)/ST(0), f32 argument boundary",
+        "G-08 nine writers over eleven sections; 09 and 10 carry 08",
+        "G-09 the capture rule: base = the OUTGOING frame G, so T starts one frame in",
+        "G-10 the role split: 119 T reads, 15 G ramps, E absolute",
+        "S1-01..S1-03, S1-06, S1-07, S1-10 read T; S1-04, S1-05 read G",
+        "S2-01..S2-07 read G; S2-P, S2-G1 and S2-G2 read T",
+        "S3-R02 reads f32(G); S3-R03, S3-R04 and MD-02 read T"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/ADOPTION.md",
+      "sha256": "2ec9bc6d9c6ff13061952df95d06bb956f62fae9a6fbd0181cc3218cf7e352f7",
+      "anchors": [
+        "The section rebase — how the port got it wrong, and what it does now",
+        "The live player HAS a sectionBase as of the zilog.clock.t unit",
+        "G 64.90% / r 0.9707 against T 0.04% / r 0.0000, measured by section02-probe.mjs",
+        "two cadences measured the section-02 base 8.422 rows apart",
+        "the row table: what the clock unit adopted and what it did not"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "Clock and section schedule: the sectionBase writer column, none for 09 and 10",
+        "the crossing frame is rendered by the outgoing section",
+        "section 11 leaves the show when order <= 2"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.clock-sites",
+    "zilog.fpu.cw"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/audio.js",
+      "symbol": "ZILOG_SECTION_BASE_WRITERS",
+      "mode": "authentic",
+      "sha256": "ba685441da1e2dec08dc58f59b0be728d6eae0c992ef01cb3ca87acd268dc1c6"
+    },
+    {
+      "path": "productions/zilog/web/js/audio.js",
+      "symbol": "ZilogSectionClock",
+      "mode": "authentic",
+      "sha256": "ba685441da1e2dec08dc58f59b0be728d6eae0c992ef01cb3ca87acd268dc1c6"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "sectionClock",
+      "mode": "authentic",
+      "sha256": "ac3a512b129796190f99895a1a1f7a1ea1ebc307d7c07bfdbe52f1b2246cf063"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "mapClamped",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/section03-renderer.js",
+      "symbol": "mapClamped",
+      "mode": "authentic",
+      "sha256": "013151c2d1d4950227bb3fc4399bdc9626754cbcd851be51e2e1de91f76fb7ca"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "mapClamped",
+      "mode": "authentic",
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "simulcraRevealThreshold",
+      "mode": "authentic",
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "simulcraParticleAmount",
+      "mode": "authentic",
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "simulcraZControl",
+      "mode": "authentic",
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
+    },
+    {
+      "path": "productions/zilog/web/js/simulcra-renderer.js",
+      "symbol": "simulcraExitThreshold",
+      "mode": "authentic",
+      "sha256": "6c9c2db09646bb347da601d906daa40fe824fcd3aafdab084ba17f35b5ac8686"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section-base writers are the nine the extractor derived, over eleven sections",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section order windows match the loop bounds the extractor derived",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock rebases exactly once at 5/14/19/23/27/31/35/51 and never at 41/49",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock bases on the crossing frame, which the OUTGOING section renders",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock keeps G monotone, the base non-decreasing and T rewind-free",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section 01 has base 0 and T === G, so nothing in section 01 changes",
+      "kind": "state-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock subtracts the base FROM G, the FSUB direction",
+      "kind": "micro-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock refuses a non-integer order or a non-finite clock",
+      "kind": "unit",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section clock reproduces the recorded bases over all 300 recorded frames",
+      "kind": "differential",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog clamped ramps round their clock argument to float32 at the call boundary",
+      "kind": "micro-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog clamped ramps round their RESULT at the consumer, and not at the _ftol site",
+      "kind": "micro-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog opening camera separates its T drivers from its G ramps",
+      "kind": "micro-oracle",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    },
+    {
+      "path": "productions/zilog/work/verify/clock-T.test.mjs",
+      "name": "Zilog section 01 and 02 frames are byte-identical to the pre-clock-T tree",
+      "kind": "differential",
+      "sha256": "f75050790c0a21d01e5054db9effa5990721987cc346b49540c7b647461a2efd"
+    }
+  ],
+  "nextProbe": "Not blocking, but carried in clock-T-evidence.json `unresolved`: (1) re-run dump-clock-T.sh at three step sizes and publish the base spread as oracle.frameRateDependentWindows in prod.json, so any Section 02+ fidelity floor is set against a declared uncertainty rather than one cadence; (2) frames.idx writes the three clock columns with %.6f, so every runtime cross-check here compares printed values at a 2e-6 tolerance that is the FILE's print width doubled and not an epsilon the port is allowed — the stub already writes %.17g plus raw IEEE-754 halves for the s04-field clock, and doing the same for moduleSeconds/showRows/sectionBase would make the base-versus-G check exact; (3) MSVCRT _ftol, reached through the IAT thunk at 0x00407036, converts two of the fifteen ramp results; this record establishes only that it is handed the unrounded double, and zilog.mode6 is the record that carries truncation toward zero for the same thunk — no probe is owed here, and if it is ever reopened a hook on the IAT slot logging (ST(0), EAX) over one negative fractional input settles it; (4) recover FUN_0040a6e5, the T reader section 06 calls at 0x00403030 and the port does not implement."
+}

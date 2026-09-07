@@ -1,0 +1,278 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.mode4",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040b44b mode 4 (body 0x0040b7e9-0x0040b8da) is the filled-triangle path: it computes a per-face signed area (FUN_0040b23b), keeps only the faces whose area is strictly negative and depth-sorts them (FUN_0040b364), then per surviving face builds three 20-byte vertex records — projected screen xy from mesh+0x44 and planar uv from mesh+0x48, copied verbatim, with record 1 taking face index 2 and record 2 taking face index 1 — and calls one of three rasterizers chosen by the submode at state+0x20, passing the record block and state+0x14. At the image's only mode-4 call site, section 11 at 0x00404760, the callee is FUN_0040dfa4 with a third argument 0x140.",
+    "details": "Derived by abstract interpretation of the body rather than transcribed: every one of the twelve record dwords is resolved to (array, component, face slot), and the extractor fails if a slot is unresolved, if the slot set is not three 0x14-strided groups of four, or if an instruction in the range has an operand form it does not model. The winding swap is the load-bearing derived fact — the three assignments are interleaved in the instruction stream, so reading the body top-to-bottom gives the natural (a,b,c) order and the wrong orientation. Record +0x10 is deliberately never written by the dispatcher: it is the clip outcode the callee stores (0x0040d5f5/0x0040d5fe/0x0040d606), so a port that treats it as an input reads uninitialised stack. Element selection: area = trunc32((c.y-b.y)*(a.x-b.x) - (c.x-b.x)*(a.y-b.y)) with a,b,c = face[0],face[1],face[2], entirely on the x87 register stack at the MEASURED precision control PC = 53-bit double (cw 0x027F at every site in two runs, zilog.fpu.cw), so the stack is IEEE-754 binary64 and a JS double is the bit-exact model rather than an approximation of something wider, with one _ftol truncation (the FSUBP at 0x0040b299 is ST1-ST0); depth key = trunc32((z[face[0]] + z[face[2]] + z[face[1]]) * -100.0), the multiplier read out of PE .rdata at 0x0041d590, the sum accumulated at that same 53-bit precision with no float32 store, so the (0,2,1) order is reproduced exactly by a double sum; FUN_0040b2bc then sorts keys ascending with an UNSTABLE Hoare partition whose pivot is the value at (lo+hi)>>1, so substituting a library sort changes the draw order for equal keys. Boundaries: visibleCount (mesh+0x2c) <= 0 draws nothing; the submode is read once into EBP-0x14 before the loop; mesh+0x24 and mesh+0x28 are allocated at faceCount*4 on first use. The runtime arm re-measures the derivation on the executable's own state: 99 of 210 faces kept and that set is exactly the negative-area faces, keys ascending, 99 calls all to FUN_0040dfa4 with arg3 = 320 and one constant second argument, and all 1,188 argument dwords bit-identical to the derived (0,2,1) construction against 756 mismatches for the natural winding. EXCLUDED: the three rasterizers themselves (only which one is called, with what arguments), the projection that fills mesh+0x44, the pass that fills mesh+0x48, the contents of state+0x14, the behaviour of submodes other than the one section 11 uses, and _ftol for NaN, infinity and out-of-range operands."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/mode4-evidence.json",
+      "sha256": "1cda1b7776d2625c017e001f36068bf369156ce6fba0353a06d71b4011bde6d2",
+      "anchors": [
+        "primitive filled triangle",
+        "vertexRecord.windingIsSwapped face[0] , face[2] , face[1]",
+        "vertexRecord.members +0x10 written by the callee",
+        "elementSelection.step2.rejection area < 0",
+        "elementSelection.step3.algorithm unstable Hoare quicksort",
+        "submodeDispatch.cases 2/4/default",
+        "elementLoop.countFrom mesh+0x2c",
+        "runtime.calleeThatFired 0x0040dfa4",
+        "runtime.argumentsReMeasured 0 mismatches"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-mode4-evidence.mjs",
+        "sha256": "c489c2358800c24b42febeeee40eea4c2a3c82eefabc84bbf2669294b723a4fa",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-mode4-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/mode4/run.json",
+      "sha256": "5ba6228efb11a72f2b0eaa2e5e30a3f18a0f78fb47df47504244564db77f1fa7",
+      "anchors": [
+        "exeSha256 pins the unpacked executable",
+        "stubSourceSha256 pins the injected instrument",
+        "wineImage pins the container",
+        "layoutSha256 / callsSha256 pin the recorded facts"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-mode4.sh",
+        "sha256": "f98bfa8ef011b27f164dcf4f466342cea216e3e980a81c304614d0b53196007d",
+        "command": [
+          "productions/zilog/work/oracle/dump-mode4.sh",
+          "productions/zilog/work/re/runtime/mode4"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/mode4/mode4-calls.bin",
+      "sha256": "caeb389d9a162a7bf1956353e79ce78f65d724d6edf80f4f846f56c5b48c7fd8",
+      "anchors": [
+        "99 records of 60 bytes: calleeVA, arg2Stable, arg3, then three 16-byte vertex records",
+        "record +0x10 of each vertex is omitted because the dispatcher never writes it"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/mode4/mode4-layout.u32",
+      "sha256": "092ada83a1711db270328ce33c856ee8e8d2853a3fce28c08e6a7201fc642765",
+      "anchors": [
+        "245 vertices, 210 faces, 99 visible, 99 calls",
+        "callee 0x0040dfa4, third argument 320, second argument constant"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/MODE4_OBLIGATION.md",
+      "sha256": "40ca57d656b643a63d53e0aca3d255b04eb759649fb87550b1b79f41e57efa89",
+      "anchors": [
+        "Required facts: all six boxes checked for the dispatcher body",
+        "STOP reason: the rasterizers, state+0x14, mesh+0x48, where the submode becomes 4"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/render-modes.json",
+      "sha256": "5e82a3856eb332115b6c6ffee93bbc6677f7cf5b45b5ea370634aa43761d8183",
+      "anchors": [
+        "mode 4 body 0x0040b7e9",
+        "the only mode-4 call site is section 11 at 0x00404760"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "### M4 — mode 4, the filled-triangle path",
+        "| M4-01 |",
+        "| M4-02 |",
+        "| M4-03 |",
+        "| M4-04 |",
+        "| M4-05 |",
+        "| M4-06 |"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "The mesh render-mode dispatcher (`FUN_0040b44b`)",
+        "**B** M4-01–M4-06 filled-triangle path (section 11)",
+        "Mode 4 is byte-confirmed by `extract-mode4-evidence.mjs`"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/ADOPTION.md",
+      "sha256": "2ec9bc6d9c6ff13061952df95d06bb956f62fae9a6fbd0181cc3218cf7e352f7",
+      "anchors": [
+        "Mesh render-mode dispatcher (`FUN_0040b44b`)",
+        "| Mode 4 filled-triangle path |",
+        "**implemented, not wired, and cannot draw.**"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.mode7",
+    "zilog.fpu.cw"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshFaceAreas",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshDepthSortAscending",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshCullAndDepthSort",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE4_DEPTH_KEY_SCALE",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE4_RASTERIZERS",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE4_SUBMODE4_ARGUMENT3",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE4_SECTION11_SUBMODE",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "MODE4_RECORD_WINDING",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode4VertexRecords",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "meshMode4RasterCalls",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    },
+    {
+      "path": "productions/zilog/web/js/software-renderer.js",
+      "symbol": "drawMeshMode4",
+      "mode": "authentic",
+      "sha256": "658505f61a49b84a4c880da316a9f4cb82535613c3f3f975a9c767d6171d74ea"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: FUN_0040b23b reproduces the mesh+0x4c areas the original wrote",
+      "kind": "micro-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the area subtraction direction, and truncation toward zero",
+      "kind": "micro-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the coordinate load is the float32 boundary, the products are not",
+      "kind": "micro-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: FUN_0040b364 keeps exactly the faces the executable published",
+      "kind": "state-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the depth key, its summation order, its scale and its truncation",
+      "kind": "micro-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: FUN_0040b2bc sorts keys ascending and carries the parallel ids",
+      "kind": "state-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the record block reproduces all 1188 argument dwords of the dump",
+      "kind": "micro-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the record winding is face[0], face[2], face[1]",
+      "kind": "unit",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the submode picks the rasterizer, and is read once per frame",
+      "kind": "unit",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: a non-positive visible count draws nothing",
+      "kind": "unit",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the whole body, and its two unproven caller preconditions",
+      "kind": "state-oracle",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    },
+    {
+      "path": "productions/zilog/work/verify/mode4.test.mjs",
+      "name": "Zilog mode 4: the implementation agrees with the extracted dispatch record",
+      "kind": "differential",
+      "sha256": "b96ea2c088d40f77aa792799decdb17422999b2283c33b118b04ce283707045b"
+    }
+  ]
+}

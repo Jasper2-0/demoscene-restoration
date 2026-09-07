@@ -1,0 +1,197 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.s06.accumulate",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Section 06's mode-0 transform does NOT accumulate. FUN_0040ab71's branch at 0x0040ac28 does make the source array equal the destination for modes 0 and 2, but FUN_0040a6e5 — called one instruction earlier at 0x00403030 with the same record — rewrites all three components of all 909 points of [record+0x8] from [record+0x4] and the clock and reads no destination address, so the in-place transform composes with nothing across frames. Separately, the v of centerY = 100.0 - v*v at 0x00402fd1 is a frame slot zeroed once by the entry preamble at 0x00402f39 and overwritten, only past effect row 1968, by the clamped ramp FUN_00401040(G, 1893.0, 1908.0, 0.0, 30.0) at 0x00402f88.",
+    "details": "Source selection: modes 0 and 2 take 0x0040ac38 (ECX = [record+0x8]), every other mode 0x0040ac31 ([record+0x4]); both write ESI = [record+0x8] at 0x0040ac3b. The TEST at 0x0040ab84 that decides it is 164 bytes before the JZ that consumes it, so all 65 intervening instructions are scanned for EFLAGS writes. Regeneration: a pointer-provenance model over 0x0040a6f8-0x0040a84c classifies every FPU memory operand of FUN_0040a6e5 — 3 destination writes (dst+0 at 0x0040a814, dst+4 at 0x0040a826, dst+8 at 0x0040a830), 0 destination reads, 3 source reads — over 9 * ((count + 8) / 9) = 909 points. Measured, not only derived: two runs of the executable, identical but for overwriting [record+0x8] with 0x7f7f7f7f immediately before the deformer (read back to prove the intervention landed), produce byte-identical transformed arrays; before(k+1) equals transformed(k), so the array persists between frames without the output depending on it. The live source array is byte-identical to cones3.mob's PNTS payload and [record+0xc] is null, so the unmasked body at 0x0040ac4e runs. Transform: emulated from x87 opcodes decoded out of the byte column; the matrix is [cosA*cosB, sinA*cosB, sinB; sinB*sinC*cosA + cosC*sinA, sinA*sinB*sinC - cosA*cosC, -(sinC*cosB); sinA*sinC - cosA*cosC*sinB, -(cosA*sinC) - sinA*sinB*cosC, cosC*cosB] for the arguments at EBP+0xc/0x10/0x14, each component evaluated as ((y + p)*(x + q) + z*r) - (x*y + p*q) — bit-exact on 512/512 sampled points where a dot product manages 504/512. THAT IS AGAINST A DOUBLE EMULATION OF THE DECODED OPCODES, not against the instruction stream itself: the emulator models the x87 chain with float64, which is exact at the MEASURED control word 0x027f -- PC = 53-bit double, zilog.fpu.cw -- while FSIN and FCOS ignore PC and compute at full extended width, so those two are Math.sin/Math.cos and not the executable's own. s06-accumulate.test.mjs states the same limit at its header; this record used to overstate it. Twelve prologue locals round to float32; m21 and m22 never do. Entry once, loop many: 0x00402bcb enters at 0x00402ec2 and the frame loop closes at 0x004033b2 back to 0x00402f51, past the preamble, so 0x00402f0d, 0x00402f29, 0x00402f39 and 0x00402f41 run once per section entry. EXCLUDED: FUN_0040a6e5's arithmetic — only the addresses it touches are claimed here."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/s06-accumulate-evidence.json",
+      "sha256": "446648aa90fabfee5da83c3c26e0b61ce9f167f262fc840062dfbe5ab2a7debc",
+      "anchors": [
+        "modeBranch.source +0x8 for modes 0 and 2, +0x4 otherwise",
+        "modeBranch.flagsPreservedBetween 0x0040ab84 and 0x0040ac28",
+        "regeneration.writes dst+0, dst+4, dst+8",
+        "regeneration.destinationReads 0",
+        "regeneration.coverage 909 points, groups (count + 8) / 9",
+        "transform.matrix rows and register-resident m21, m22",
+        "transform.formEquivalence karatsubaBitExact 512 of 512",
+        "transform.loopBodies masked and unmasked identicalResults",
+        "runtime.identicalUnderPoison all five arm files",
+        "runtime.destinationPersistsBetweenFrames true",
+        "sectionFrame.entryPreamble runsOncePerSectionEntry",
+        "sectionFrame.centreY.v gate, belowGate 0, aboveGate FUN_00401040"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-s06-accumulate-evidence.mjs",
+        "sha256": "680f5f6dc7399cd9371e7f4107a7efa5a38f3b94f6c4b9eab86f2bbed17f252a",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-s06-accumulate-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-accumulate/control/run.json",
+      "sha256": "359d233b43a7fff66feacddd695e219857957700115e574cf9f67c3cd88c8f71",
+      "anchors": [
+        "poisonedEvents 0",
+        "pointCount 909, events 4",
+        "s06-accum-source.f32 is cones3.mob PNTS payload",
+        "s06-accum-layout.u32 maskNonNull 0"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+        "sha256": "c652266d46092c2ae959f8eabb45c1a5a80ae5938d00358e47a0249cffb0d0bd",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+          "productions/zilog/work/re/runtime/s06-accumulate/control",
+          "control",
+          "0",
+          "400",
+          "400",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-accumulate/poison/run.json",
+      "sha256": "e2952d0dc3de9143233e4f7066714e29df6dd93f72fc2cff64bbb9b8521ac1f4",
+      "anchors": [
+        "poisonedEvents 4 of 4",
+        "transformedSha256 equals the control arm",
+        "the counterfactual: overwriting [record+0x8] before the deformer changes nothing"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+        "sha256": "c652266d46092c2ae959f8eabb45c1a5a80ae5938d00358e47a0249cffb0d0bd",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+          "productions/zilog/work/re/runtime/s06-accumulate/poison",
+          "poison",
+          "0",
+          "400",
+          "400",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-accumulate/late/run.json",
+      "sha256": "e00161243b8d2d4c1d089a1c08b38ed03f6f123bb5cf0b51d0ab862b04fb8406",
+      "anchors": [
+        "fromEffectRow 1969",
+        "the centerY ramp past the effect-row-1968 gate, measured"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+        "sha256": "c652266d46092c2ae959f8eabb45c1a5a80ae5938d00358e47a0249cffb0d0bd",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-s06-accumulate.sh",
+          "productions/zilog/work/re/runtime/s06-accumulate/late",
+          "late",
+          "1969",
+          "400",
+          "400",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S06_ACCUMULATE_OBLIGATION.md",
+      "sha256": "65da237f8b475138cabe5186a0df2f9b6a6d324ae114624ff135afe7d284fa19",
+      "anchors": [
+        "Behavior A — does Section 06 mode-0 transform accumulate?",
+        "Behavior B — the provenance of v",
+        "What this unit did NOT establish"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "anchors": [
+        "Section 06 — orders 27-31",
+        "Section 06 transforms the mesh IN PLACE — and that does NOT make its rotations accumulate",
+        "The remaining U is FUN_0040a6e5 itself"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "S6-01",
+        "S6-02",
+        "S6-03",
+        "S6-04"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.clock.t",
+    "zilog.fpu.cw",
+    "zilog.section01.pipeline",
+    "zilog.section03.point-cloud",
+    "zilog.section06.bounds"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "SECTION06_CENTER_Y",
+      "mode": "authentic",
+      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "section06CenterY",
+      "mode": "authentic",
+      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "SECTION06_TRANSFORM_SOURCE",
+      "mode": "authentic",
+      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/s06-accumulate.test.mjs",
+      "name": "Zilog Section 06 mode 0 transforms the deformer output, bit for bit",
+      "kind": "state-oracle",
+      "sha256": "b6bf68b97085855731d69675fccbd6bfc3a4750cb0ad2fd820e2feff7ff03f33"
+    },
+    {
+      "path": "productions/zilog/work/verify/s06-accumulate.test.mjs",
+      "name": "Zilog Section 06 transforms a regenerated array, not an accumulated one",
+      "kind": "state-oracle",
+      "sha256": "b6bf68b97085855731d69675fccbd6bfc3a4750cb0ad2fd820e2feff7ff03f33"
+    },
+    {
+      "path": "productions/zilog/work/verify/s06-accumulate.test.mjs",
+      "name": "Zilog Section 06 centerY holds at 100 until the effect-row gate, then rides the G ramp",
+      "kind": "state-oracle",
+      "sha256": "b6bf68b97085855731d69675fccbd6bfc3a4750cb0ad2fd820e2feff7ff03f33"
+    }
+  ],
+  "nextProbe": "Recover FUN_0040a6e5 itself — the per-group ftol of (src.z - 500.0) at 0x0040a726-0x0040a72f, its eight clock-driven scalars, and the per-point reconstruction at 0x0040a7f1-0x0040a830 — with an extractor modelled on extract-mesh-deformer-evidence.mjs, checked point by point against s06-accum-deformed.f32 in the committed dump. That routine, not accumulation, is what Section 06's port is missing; until it lands, nothing here authorises changing how the port transforms the mesh. The ledgers that named the refuted cause — PIPELINE.md's Section 06 entry and the section06-fidelity gate's note — now name this one instead; neither the floor (0.49) nor that gate's assertions were touched, because this unit changed no rendered pixel."
+}

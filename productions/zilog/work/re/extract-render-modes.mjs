@@ -44,7 +44,7 @@
 //             the difference.
 // STATUS      active
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -54,7 +54,25 @@ const asmPath = resolve(here, 'disasm.asm');
 const outPath = resolve(here, 'render-modes.json');
 const check = process.argv.includes('--check');
 const sab = process.env.ZILOG_RENDER_MODES_SABOTAGE ?? '';
+// An unknown mode is REFUSED, not run as the clean arm. A typo in a sabotage
+// name that silently produces a green run is how a mode goes blind without
+// anyone editing it, and `--sabotage` would report the pass as coverage.
+const KNOWN_SABOTAGE = new Set(['', 'target', 'merge', 'drop', 'site', 'resolver']);
+if (!KNOWN_SABOTAGE.has(sab)) {
+  console.error(`render-modes: unknown sabotage mode "${sab}"; known: `
+    + `${[...KNOWN_SABOTAGE].filter(Boolean).join(', ')}`);
+  process.exit(1);
+}
 const sha256 = (v) => createHash('sha256').update(v).digest('hex');
+// The unpacked executable is gitignored (.gitignore
+// productions/zilog/work/unpacked/), so a fresh clone SKIPS this gate rather
+// than reporting the absence as a defect -- or, as this file used to, throwing
+// ENOENT, which a runner cannot tell from a real failure.
+if (!existsSync(exePath)) {
+  console.error(`render-modes: the unpacked executable is absent at ${exePath}; `
+    + 'run node tools/fetch/originals.mjs zilog, then node productions/zilog/work/unpack.mjs');
+  process.exit(77);
+}
 const exe = readFileSync(exePath);
 const asm = readFileSync(asmPath, 'utf8');
 

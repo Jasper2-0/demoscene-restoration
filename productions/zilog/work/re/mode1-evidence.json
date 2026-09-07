@@ -1,0 +1,462 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040b44b",
+    "body": [
+      "0x0040bbd9",
+      "0x0040bd05"
+    ],
+    "bytes": 301,
+    "reachedByModeValues": [
+      0,
+      1
+    ],
+    "modeField": "[descriptor+0x1c]",
+    "submodeField": "[descriptor+0x20]"
+  },
+  "dispatch": [
+    {
+      "site": "0x0040b457",
+      "instruction": "MOV EAX,dword ptr [ESI + 0x1c]",
+      "why": "the mode is descriptor state, read once at entry"
+    },
+    {
+      "site": "0x0040b7bd",
+      "instruction": "TEST EAX,EAX",
+      "why": "value 0 is tested by TEST, not by CMP"
+    },
+    {
+      "site": "0x0040b7bf",
+      "instruction": "JZ 0x0040bbd9",
+      "why": "mode 0 reaches this body"
+    },
+    {
+      "site": "0x0040b7c5",
+      "instruction": "CMP EAX,0x1",
+      "why": "value 1"
+    },
+    {
+      "site": "0x0040b7c8",
+      "instruction": "JZ 0x0040bbd9",
+      "why": "mode 1 reaches the SAME body"
+    },
+    {
+      "site": "0x0040bbe9",
+      "instruction": "CMP dword ptr [ESI + 0x1c],0x0",
+      "why": "the body re-reads the mode to separate 0 from 1"
+    }
+  ],
+  "descriptor": {
+    "+0x0": "mesh object",
+    "+0x14": "forwarded verbatim as the rasteriser's second argument",
+    "+0x1c": "render mode; 0 and 1 both select this body",
+    "+0x20": "submode; 0 -> FUN_0040d5dc, 1 -> 0x0040dfa3 (a lone RET), else no call"
+  },
+  "mesh": {
+    "+0x10": "object-space vertex normals, 3 floats each (mode 0 reads these)",
+    "+0x14": "rotated vertex normals, 3 floats each (mode 1 reads these)",
+    "+0x1c": "face table, three dword vertex indices each, stride 12",
+    "+0x28": "sorted visible-face list, one dword per entry",
+    "+0x2c": "sorted visible-face count",
+    "+0x44": "projected screen points, two floats each, stride 8"
+  },
+  "preamble": [
+    {
+      "site": "0x0040bbdb",
+      "target": "0x0040b23b",
+      "name": "FUN_0040b23b",
+      "arity": 1,
+      "args": [
+        "M"
+      ]
+    },
+    {
+      "site": "0x0040bbe2",
+      "target": "0x0040b364",
+      "name": "FUN_0040b364",
+      "arity": 1,
+      "args": [
+        "M"
+      ]
+    }
+  ],
+  "constants": {
+    "bias": {
+      "address": "0x0041d1c8",
+      "type": "float",
+      "value": 1,
+      "why": "the additive term, ST2 for the whole loop"
+    },
+    "scale": {
+      "address": "0x0041d360",
+      "type": "float",
+      "value": 127,
+      "why": "the multiplicative term, ST1 for the whole loop"
+    }
+  },
+  "record": {
+    "stride": "0x14",
+    "count": 3,
+    "strideConfirmedByCallee": "LEA EBX,[EDI + 0x14]",
+    "fillOrder": [
+      "i0",
+      "i2",
+      "i1"
+    ],
+    "normalArray": "M.normalsRotated",
+    "slots": [
+      {
+        "slot": 0,
+        "base": "EBP-0x58",
+        "fields": [
+          {
+            "offset": "+0x0",
+            "site": "0x0040bc41",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i0)"
+          },
+          {
+            "offset": "+0x4",
+            "site": "0x0040bc4b",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i0+0x4)"
+          },
+          {
+            "offset": "+0x8",
+            "site": "0x0040bc58",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i0) + 1f) * 127f))"
+          },
+          {
+            "offset": "+0xc",
+            "site": "0x0040bc62",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i0+0x4) + 1f) * 127f))"
+          }
+        ]
+      },
+      {
+        "slot": 1,
+        "base": "EBP-0x44",
+        "fields": [
+          {
+            "offset": "+0x0",
+            "site": "0x0040bc95",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i2)"
+          },
+          {
+            "offset": "+0x4",
+            "site": "0x0040bc9f",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i2+0x4)"
+          },
+          {
+            "offset": "+0x8",
+            "site": "0x0040bcac",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i2) + 1f) * 127f))"
+          },
+          {
+            "offset": "+0xc",
+            "site": "0x0040bcb6",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i2+0x4) + 1f) * 127f))"
+          }
+        ]
+      },
+      {
+        "slot": 2,
+        "base": "EBP-0x30",
+        "fields": [
+          {
+            "offset": "+0x0",
+            "site": "0x0040bc6b",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i1)"
+          },
+          {
+            "offset": "+0x4",
+            "site": "0x0040bc75",
+            "store": "MOV dword (bit copy)",
+            "value": "*(M.projected+8*i1+0x4)"
+          },
+          {
+            "offset": "+0x8",
+            "site": "0x0040bc82",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i1) + 1f) * 127f))"
+          },
+          {
+            "offset": "+0xc",
+            "site": "0x0040bc8c",
+            "store": "FSTP dword (rounded to f32)",
+            "value": "f32(((*(M.normalsRotated+12*i1+0x4) + 1f) * 127f))"
+          }
+        ]
+      }
+    ],
+    "unwrittenField": "+0x10, written by FUN_0040d591 through the callee"
+  },
+  "raster": {
+    "submode0": {
+      "target": "0x0040d5dc",
+      "callee": {
+        "name": "FUN_0040d5dc",
+        "range": [
+          "0x0040d5dc",
+          "0x0040d86e"
+        ],
+        "bytes": 659,
+        "arity": 2
+      },
+      "args": [
+        "FRAME-0x58",
+        "R.rasterArg"
+      ]
+    },
+    "submode1": {
+      "target": "0x0040dfa3",
+      "callee": {
+        "name": "FUN_0040dfa3",
+        "range": [
+          "0x0040dfa3",
+          "0x0040dfa3"
+        ],
+        "bytes": 1,
+        "arity": 0
+      },
+      "pe": {
+        "0x0040dfa3": "0xc3 RET",
+        "0x0040dfa4": "0x55 PUSH EBP"
+      },
+      "effect": "returns immediately; submode 1 builds every record and draws nothing"
+    },
+    "submodeOther": "no call is issued at all"
+  },
+  "calleeShape": [
+    {
+      "site": "0x0040d5e5",
+      "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+      "why": "the callee takes the record base"
+    },
+    {
+      "site": "0x0040d5e9",
+      "instruction": "LEA EBX,[EDI + 0x14]",
+      "why": "record 1 is 0x14 bytes on: the stride, from the CALLEE"
+    },
+    {
+      "site": "0x0040d5ec",
+      "instruction": "LEA ESI,[EDI + 0x28]",
+      "why": "record 2 is 0x28 bytes on"
+    },
+    {
+      "site": "0x0040d5f5",
+      "instruction": "MOV dword ptr [EDI + 0x10],EAX",
+      "why": "+0x10 is the callee's outcode, not ours"
+    },
+    {
+      "site": "0x0040d5fe",
+      "instruction": "MOV dword ptr [EBX + 0x10],EAX",
+      "why": "the same for record 1"
+    },
+    {
+      "site": "0x0040d606",
+      "instruction": "MOV dword ptr [ESI + 0x10],EAX",
+      "why": "the same for record 2"
+    },
+    {
+      "site": "0x0040d597",
+      "instruction": "FLD float ptr [ECX + 0x4]",
+      "why": "FUN_0040d591 clips on +0x4 as y"
+    },
+    {
+      "site": "0x0040d5b9",
+      "instruction": "FLD float ptr [ECX]",
+      "why": "and on +0x0 as x"
+    }
+  ],
+  "rejection": [
+    {
+      "site": "0x0040bc11",
+      "instruction": "TEST EAX,EAX",
+      "why": "[mesh+0x2c], the sorted visible count"
+    },
+    {
+      "site": "0x0040bc16",
+      "instruction": "JLE 0x0040bd01",
+      "why": "a non-positive visible count draws nothing at all"
+    },
+    {
+      "site": "0x0040bc32",
+      "instruction": "CMP dword ptr [EBP + 0x8],0x0",
+      "why": "submode 0 selects FUN_0040d5dc"
+    },
+    {
+      "site": "0x0040bcd1",
+      "instruction": "JNZ 0x0040bcf1",
+      "why": "a submode other than 0 or 1 skips the call and keeps looping"
+    },
+    {
+      "site": "0x0040bcf7",
+      "instruction": "JNZ 0x0040bc2d",
+      "why": "one iteration per sorted visible face"
+    }
+  ],
+  "x87": [
+    {
+      "site": "0x0040bc1c",
+      "instruction": "FLD float ptr [0x0041d1c8]",
+      "why": "the bias is loaded ONCE, before the loop"
+    },
+    {
+      "site": "0x0040bc22",
+      "instruction": "FLD float ptr [0x0041d360]",
+      "why": "and the scale on top of it"
+    },
+    {
+      "site": "0x0040bc54",
+      "instruction": "FADD ST0,ST2",
+      "why": "ST2 is the bias for the whole loop"
+    },
+    {
+      "site": "0x0040bc56",
+      "instruction": "FMUL ST1",
+      "why": "ST1 is the scale; both operands are symmetric, no reversed op here"
+    },
+    {
+      "site": "0x0040bc58",
+      "instruction": "FSTP float ptr [EBP + -0x50]",
+      "why": "the ONLY rounding in the expression"
+    },
+    {
+      "site": "0x0040bcc1",
+      "instruction": "FSTP ST0",
+      "why": "the two constants are dropped before the call"
+    },
+    {
+      "site": "0x0040bce3",
+      "instruction": "FLD float ptr [0x0041d1c8]",
+      "why": "and reloaded after it"
+    },
+    {
+      "site": "0x0040bcfd",
+      "instruction": "FSTP ST0",
+      "why": "and dropped again at loop exit"
+    }
+  ],
+  "runtime": {
+    "producer": "productions/zilog/work/oracle/dump-mode1.sh",
+    "files": {
+      "productions/zilog/work/re/runtime/mode1/mode1-layout.u32": "11b4752c568a9015a36eef5c278479ea5189081529c3922ba22b01edfc5df2ea",
+      "productions/zilog/work/re/runtime/mode1/mode1-projected.f32": "6a6541553ad0550097c245a6d4bc7c050b5c71de0acbb11e8a30d5ff635bb462",
+      "productions/zilog/work/re/runtime/mode1/mode1-normals-rot.f32": "32c5165de557a7767013e72a067cf69505a803e0d525e09e74faf31175486dcb",
+      "productions/zilog/work/re/runtime/mode1/mode1-normals-obj.f32": "b0d028dbe8efdb7d706874c82bfd69aac2fed1ae88e84252ca078c18954a9417",
+      "productions/zilog/work/re/runtime/mode1/mode1-faces.u32": "c8df50d3b39aa1739dfb3212b1df4bf2f82b9429e1d0e837da74e6f73f61aa6f",
+      "productions/zilog/work/re/runtime/mode1/mode1-visible.u32": "b2c8cf556051dda66c941750314de89128efde3ef07db8c191df872e1a50e899",
+      "productions/zilog/work/re/runtime/mode1/mode1-records.f32": "318096c6ed2c3f86b23bb6b99a5e947b7a76438acf10f019a454af21486a3323",
+      "productions/zilog/work/re/runtime/mode1/run.json": "b53b07500cdcb9426682d0caeb907ed503cabc9e6cfa270463a60aaf6fbd1178"
+    },
+    "frame": {
+      "order": 23,
+      "row": 8,
+      "fmodMs": 77148,
+      "presentedFrame": 204
+    },
+    "descriptor": {
+      "mode": 1,
+      "submode": 0,
+      "rasterArgNonNull": true,
+      "oneTextureForEveryFace": true
+    },
+    "mesh": {
+      "vertices": 2233,
+      "faces": 4472,
+      "visibleFaces": 1802
+    },
+    "rasterCalls": 1802,
+    "fieldsCompared": 21624,
+    "mismatchedAsClaimed": 0,
+    "mismatchedIfRivalReading": {
+      "face order i0,i1,i2": 14416,
+      "object-space normals": 10812
+    },
+    "comparison": "f32 bit patterns, not a tolerance"
+  },
+  "crossReferences": {
+    "render-modes.json": {
+      "sha256": "5e82a3856eb332115b6c6ffee93bbc6677f7cf5b45b5ea370634aa43761d8183",
+      "mode1CallSites": [
+        {
+          "site": "0x00402ccb",
+          "section": "section-05",
+          "mode": 1,
+          "writtenAt": "0x00402c12"
+        }
+      ],
+      "note": "its dispatch walker matches CMP EAX,<imm> only, so it does not list value 0 for this body; the TEST EAX,EAX edge at 0x0040b7bd is asserted here instead"
+    },
+    "mode23-evidence.json": {
+      "sha256": "47b016b338c40fc5e36a32df522833be20f79a9e677752282c07b07da1505211",
+      "agreesAbout": {
+        "constants": [
+          "0x0041d1c8 = 1",
+          "0x0041d360 = 127"
+        ],
+        "fillOrder": [
+          "i0",
+          "i2",
+          "i1"
+        ],
+        "cullAndSort": "FUN_0040b23b, FUN_0040b364 and the quicksort FUN_0040b2bc are recovered there, under zilog.mode23; this record depends on them and does not re-derive them"
+      },
+      "differsAbout": {
+        "slotStride": [
+          20,
+          28
+        ],
+        "rasteriser": [
+          "0x0040d5dc",
+          "FUN_0040db5c"
+        ],
+        "note": "two shapes, one dispatcher: 4 fields of 20 bytes into FUN_0040d5dc here, 6 fields of 28 bytes into FUN_0040db5c there"
+      }
+    }
+  },
+  "note": "Mode 1 draws the mesh as environment-mapped triangles. Per sorted visible face it builds three 20-byte vertex records — projected screen x and y copied bit-for-bit from [mesh+0x44], then (n + 1.0) * 127.0 for the x and y components of the ROTATED normal at [mesh+0x14], each rounded to f32 exactly once by FSTP — and passes their base plus [descriptor+0x14] to FUN_0040d5dc. The records are filled in face order i0, i2, i1: the winding is reversed relative to the face table. Mode 0 is the same body reading [mesh+0x10] instead, and no call site in the production selects it.",
+  "unresolved": [
+    {
+      "what": "what FUN_0040d5dc does with the record, and what [descriptor+0x14] is to it",
+      "status": "UNKNOWN",
+      "nextProbe": "recover FUN_0040d5dc (0x0040d5dc-0x0040d86e) and its span filler FUN_0040eeac. Until then the pair at +0x8/+0xc is a MEASURED f32 pair in [0,254] per vertex and nothing more; calling it a texture coordinate is an inference from its range and from the 256x256 buffer section 05 puts in [descriptor+0x14], not a recovered fact."
+    },
+    {
+      "what": "whether [descriptor+0x20] is 0 on EVERY frame of section 05, not just the one the oracle captured (order 23, row 8)",
+      "status": "HYPOTHESIS",
+      "nextProbe": "run dump-mode1.sh with the capture repeated per frame across orders 23-27 and assert the submode never changes. Statically it is written 0 at 0x00402b83 in the per-frame block and nothing between there and the call writes that slot, but FUN_0040c615, FUN_0040af6b and FUN_0040ab71 all receive the descriptor first."
+    },
+    {
+      "what": "the cull and sort in FUN_0040b23b / FUN_0040b364 that produce [mesh+0x28] and therefore the DRAW ORDER",
+      "status": "PROVEN ELSEWHERE",
+      "nextProbe": "none from this unit: zilog.mode23 recovers both, plus the quicksort FUN_0040b2bc (ascending, NOT stable, so equal keys must be ported literally). mode1-visible.u32 (1802 entries, all distinct) is a ready-made oracle for reproducing that list without another container run."
+    },
+    {
+      "what": "the normals themselves: FUN_0040b075 builds [mesh+0x10] and FUN_0040ad6a rotates it into [mesh+0x14]",
+      "status": "UNKNOWN",
+      "nextProbe": "mode1-normals-rot.f32 and mode1-normals-obj.f32 are committed beside this record, so both generators can be extracted and checked against them without another container run."
+    },
+    {
+      "what": "clipping: the dumped screen coordinates span 23.6 to 466.3, well outside the 320x200 viewport",
+      "status": "OBSERVED",
+      "nextProbe": "FUN_0040d591 computes a four-bit outcode into record +0x10 from the bounds at 0x0041ffe0/0x0041e7d8 (x) and 0x0041ffe4/0x0041e7dc (y); recovering those bounds and the callee's rejection is part of the FUN_0040d5dc unit, not this one. A port that assumes on-screen coordinates will not match."
+    }
+  ]
+}

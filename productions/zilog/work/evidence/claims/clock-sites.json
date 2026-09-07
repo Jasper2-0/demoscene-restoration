@@ -1,0 +1,55 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.clock-sites",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "zilog has exactly one live clock — waveOutGetPosition, one call site — and GetTickCount is dead; FUN_004010a0 derives moduleSeconds, the integer effectRow and syncIndex, and a continuous row clock that is REBASED at nine section transitions by FSUB [0x0041f1f8] at 0x0040112e.",
+    "details": "The dead-clock half of the claim is an ABSENCE, so the extractor COUNTS references to the GetTickCount result global (0x0041f198) rather than sampling them: one reference, and it is the store, so the value is never read. That is what makes 'pinning one clock is sufficient' falsifiable — a single new read anywhere in the image breaks the gate. The rebase half pins the sampler's closing chain and the nine writers of 0x0041f1f8 by mnemonic and address. This record covers the EXISTENCE and shape of the chain only. Which transition each writer serves, what value lands in the base, and which consumers read the section-local clock rather than the absolute one are outside it and belong to zilog.clock.t. The extractor also states its own limit: it recovers no section-base VALUE at any instant, because that is a runtime quantity."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/oracle/clock-sites.json",
+      "sha256": "e74511b9f0e236d621d2aa2e5fdd1fe31dfa719bcf350f66cedddbcba98476d0",
+      "anchors": [
+        "clocks.moduleSeconds FMUSIC_GetTime(ms) * 0.001",
+        "clocks.showRows formula minus sectionBase[0x0041f1f8]",
+        "clocks.showRows.sectionBase.writtenAtSectionTransitions 9",
+        "clocks.effectRow order*64 + row",
+        "clocks.syncIndex order*100 + row",
+        "liveClock waveOutGetPosition, one call site",
+        "deadClock GetTickCount, referencesToResult 1, reads 0"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/extract-clock-sites.mjs",
+        "sha256": "ee865ba15bd1917064d4d12e29f0316585842d885cb5c2bf74cc95629b2a0074",
+        "command": [
+          "node",
+          "productions/zilog/work/oracle/extract-clock-sites.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/FORMULAS.md",
+      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "anchors": [
+        "G-01 seconds = MiniFMODMilliseconds * 0.001",
+        "G-02 G = seconds * 18.551218804410908",
+        "G-03 E = order * 64 + row",
+        "G-05 T = G - sectionBase"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": []
+}

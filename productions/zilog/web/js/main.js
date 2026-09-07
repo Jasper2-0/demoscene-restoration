@@ -5,7 +5,10 @@
 // yet pixel-verified. Frame hashes are review signals, not substitutes for
 // executable evidence.
 
-import { ZilogAudioTransport, ZILOG_ANIMATION_ROWS_PER_SECOND, zilogAnimationRow } from './audio.js';
+import {
+  ZilogAudioTransport, ZilogSectionClock,
+  ZILOG_ANIMATION_ROWS_PER_SECOND, zilogAnimationRow,
+} from './audio.js';
 import { createZilogPack } from './pack.js';
 import { decodeGfxRgba } from './gfx.js';
 import { createNativeFont } from './font.js';
@@ -55,17 +58,24 @@ let frameRenderPending = false;
 let openingHorizontalBlur = 0;
 let simulcraText = null;
 let simulcraTextIntensity = 0;
-// S3-R01: the original captures sectionBase = G on the frame that first crosses
-// into section 03, and every T after that is G minus it. That makes the exact
-// value frame-rate dependent -- two oracle runs at different cadences measured
-// it 8.4 rows apart (ADOPTION.md) -- so this reproduces the FORM, capturing it
-// the same way, rather than pretending there is one authentic number. It is
-// live-playback state only; the inspector adapter derives T from the section
-// start instead, because render() there must stay a pure function.
-let section03Base = null;
-// showSection03 is declared inside the pack-loading block, which is a different
-// scope from the animation loop; this is the module-level handle to it.
+// The section-local clock. FUN_00401170 rebases [0x0041f1f8] at NINE of its
+// eleven section loops -- 09 and 10 have no writer -- and each writer stores
+// the ABSOLUTE clock G of the frame that first crossed the boundary, which the
+// OUTGOING section still rendered with the OLD base. That makes the exact value
+// frame-rate dependent (two oracle cadences measured the section-02 base 8.422
+// rows apart), so this reproduces the FORM, capturing it the same way, rather
+// than pretending there is one authentic number.
+//
+// It is LIVE-PLAYBACK STATE ONLY. The inspector adapter must not read it:
+// render() there has to stay a pure function of its arguments, so it derives T
+// from the section start instead (deterministic, and within one frame of this).
+// EVIDENCE: zilog.clock.t [PROVEN]
+const sectionClock = new ZilogSectionClock();
+// showSection03/showSection06 are declared inside the pack-loading block, which
+// is a different scope from the animation loop; these are the module-level
+// handles to them.
 let section03Render = null;
+let section06Render = null;
 
 function updateStatus() {
   if (!current) return;
@@ -311,14 +321,18 @@ try {
   }
 
   // Section 03 (orders 14-19): spot.gfx behind the GENERATED ring mesh, drawn
-  // through the deformer, the projection and render mode 7, then thresholded by
-  // mask2.gfx while the animated threshold is below 260.
+  // through the deformer, the projection and render mode 7, with the sph1024.mob
+  // point cloud in two halves either side of it, the centre glow and the cross,
+  // then thresholded by mask2.gfx while the animated threshold is below 260.
   //
-  // Deliberately partial. b2.mob and sph1024.mob are loaded by the original and
-  // pass through FUN_0040bec7 / FUN_0040c2a6 / FUN_0040c40c / FUN_0040c14f,
-  // none of which is recovered, so neither mesh is drawn here at all. The four
-  // axis lines and the cue-1 jp09.gfx overlay are likewise absent. What this
-  // renders is the part that has evidence.
+  // Still deliberately partial, but the absence is narrower than it was.
+  // FUN_0040bec7 and FUN_0040c14f are NOT unrecovered: they are one point-cloud
+  // loop with the depth predicate inverted (JBE on z <= 0, JNC on z >= 0), a
+  // painter split ported as drawNativePointCloudHalf. The direct FUN_0041479c
+  // sprite and the four FUN_00413fdb axis lines are recovered too. What is still
+  // missing from every frame is mesh A -- b2.mob and its two face passes
+  // FUN_0040c2a6 / FUN_0040c40c, both still U -- and the cue-1 jp09.gfx overlay.
+  // What this renders is the part that has evidence.
   // EVIDENCE: zilog.section03.mesh [PROVEN]
   let section03Assets = null;
   const section03Mesh = createSection03RingMesh();
@@ -471,6 +485,7 @@ try {
   }
 
   section03Render = showSection03;
+  section06Render = showSection06;
   window.__zilogReady = true;
 } catch (error) {
   start.textContent = 'pack unavailable';
@@ -485,35 +500,40 @@ addEventListener('keydown', (event) => {
   if (event.key === 'ArrowRight') { event.preventDefault(); cycle(1); }
 });
 
+// The clock wiring below is `zilog.clock.t`; the marker for it is on the
+// module-level `sectionClock`, because a marker here would cut this symbol out
+// of the zilog.section01.pipeline region that declares it.
 // EVIDENCE: zilog.section01.pipeline [PROVEN]
 function animateStatus() {
   if (document.body.classList.contains('viewing')) {
     updateStatus();
     const tracker = transport?.state();
-    const haveRenderer = tracker && (tracker.order < 14 || section03Render);
-    if (playing && tracker && tracker.order < 19 && haveRenderer && !frameRenderPending) {
+    if (playing && tracker && !frameRenderPending) {
+      // ONE SAMPLE PER RENDERED FRAME, taken before the dispatch, exactly as
+      // the root's `CALL FUN_004010a0` sits at the head of each section loop.
+      // `clock.sectionId` is the loop that renders THIS frame, so on the frame
+      // that first crosses a boundary it is still the outgoing section and
+      // `clock.sectionBase` is still the old base; the rebase lands inside
+      // sample() afterwards. `tracker.globalRow` is G.
+      const clock = sectionClock.sample(tracker.order, tracker.globalRow);
+      const globalRow = clock.globalRow;            // G, ABSOLUTE
+      const sectionRow = clock.sectionRow;          // T, SECTION-LOCAL
       const cue = sync.lookup(tracker.order, tracker.row);
-      let render;
-      if (tracker.order >= 14) {
-        // Capture the base on the first frame of the section, as the root does.
-        if (section03Base === null) section03Base = tracker.animationRow;
-        const globalRow = tracker.animationRow;
-        render = () => section03Render(globalRow - section03Base, {
-          globalRow, cue: cue.cue,
-        });
-      } else if (tracker.order < 5) {
-        section03Base = null;
+      let render = null;
+      if (clock.sectionId === 'section-01') {
+        // Section 01's base is exactly zero, so T === G here; it is fed T for
+        // the naming to stay honest, not because the value differs.
         const blurState = advanceOpeningHorizontalBlur(
           openingHorizontalBlur, cue.cue, cue.frameStep,
         );
         openingHorizontalBlur = blurState.span;
         render = () => showOpening(cue.effectRow, {
-          animationRow: tracker.animationRow,
-          globalRow: tracker.animationRow,
+          animationRow: sectionRow,
+          globalRow,
           cue: cue.cue,
           ...(blurState.apply ? { horizontalBlurSpan: blurState.span } : {}),
         });
-      } else {
+      } else if (clock.sectionId === 'section-02') {
         if (current?.name !== 'section-02 native pipeline') {
           simulcraText = null;
           simulcraTextIntensity = 0;
@@ -526,20 +546,47 @@ function animateStatus() {
           simulcraTextIntensity = 255;
         }
         simulcraTextIntensity = Math.max(0, simulcraTextIntensity - cue.frameStep * 3);
+        // S2-P, S2-G1 (FUN_004161ab) and S2-G2 (FUN_00416322) all read T from
+        // [0x0041f190]; the five clamped ramps read G. Passing one value for
+        // both is the mistake this section already paid for.
         render = () => showSimulcra(cue.effectRow, {
-          animationRow: tracker.animationRow,
+          animationRow: sectionRow,
+          globalRow,
           cue: cue.cue,
           cueText: simulcraText,
           cueTextIntensity: simulcraTextIntensity,
         });
+      } else if (clock.sectionId === 'section-03' && section03Render) {
+        // T for the camera (S3-R03/R04) and the deformer (MD-02, FUN_0040a298
+        // reads the global itself at 0x0040a29e); G for the mask window S3-R02.
+        render = () => section03Render(sectionRow, { globalRow, cue: cue.cue });
+      } else if (clock.sectionId === 'section-06' && section06Render) {
+        // Three T reads at 0x00402fe8 / 0x00403000 / 0x00403018.
+        //
+        // The intensity accumulator is NOT driven here, and that is a known
+        // absence, not a claim that it never fires: FADE_AFTER_EFFECT_ROW is
+        // 0x7b0 = 1968 and section 06 is orders 27-30, whose patterns are 64
+        // rows each, so E = order*64 + row reaches 1983 and the last fifteen
+        // rows of order 30 DO cross the gate. `advanceSection06Intensity` is
+        // stateful across frames and belongs to `zilog.section06.bounds`; this
+        // unit is authorized to feed section 06 its clock, and the effectRow
+        // fade gate is one of the ABSOLUTE integer clocks it must leave
+        // untouched. So this call matches the inspector's shape exactly and
+        // the section renders at the entry intensity throughout, in both paths.
+        render = () => section06Render(sectionRow, { cue: cue.cue });
       }
-      frameRenderPending = true;
-      render().catch((error) => {
-        status.textContent = error.message;
-        console.error(error);
-      }).finally(() => {
-        frameRenderPending = false;
-      });
+      // Sections 04, 05 and 07-11 have no renderer. They are not driven, and
+      // the clock still samples them, because the rebase they carry is what
+      // makes the next ported section's T right.
+      if (render) {
+        frameRenderPending = true;
+        render().catch((error) => {
+          status.textContent = error.message;
+          console.error(error);
+        }).finally(() => {
+          frameRenderPending = false;
+        });
+      }
     }
   }
   requestAnimationFrame(animateStatus);

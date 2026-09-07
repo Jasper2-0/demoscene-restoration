@@ -85,19 +85,37 @@ export function createSection03RingMesh({
 
 
 // FUN_00401040 with everything clamped at both ends. Section 03 uses it once.
+// All five parameters are `float ptr` and the caller rounds the clock at
+// `FSTP float ptr [ESP]`, so the argument crosses as float32; the body is
+// `(t - t0) * (v1 - v0) / (t1 - t0) + v0` with FDIVP ST(1)/ST(0) at 0x00401082.
+// The RESULT is not rounded here: FUN_00401040 has no store instruction at all
+// and returns in ST(0), so the boundary belongs to the caller's own store —
+// five of the fifteen sites keep the unrounded double on purpose.
+// EVIDENCE: zilog.clock.t [PROVEN]
 function mapClamped(value, start, end, from, to) {
-  if (value < start) return from;
-  if (value > end) return to;
-  return from + (to - from) * ((value - start) / (end - start));
+  const t = Math.fround(value);
+  const t0 = Math.fround(start);
+  const t1 = Math.fround(end);
+  const v0 = Math.fround(from);
+  const v1 = Math.fround(to);
+  if (t < t0) return v0;
+  if (t > t1) return v1;
+  return (t - t0) * (v1 - v0) / (t1 - t0) + v0;
 }
 
 // S3-R02. The threshold state starts at -32.0f (0x0040220a) and is replaced
 // every frame by this map of the ABSOLUTE clock G, not the section-local T.
 // The mask2.gfx pass runs only while the result is below 260, so it fades out
 // about sixty rows into the section.
+//
+// The result is rounded to float32 because the caller stores it that way:
+// ramp site 0x00402259 pops into `FSTP float ptr [0x0041f1b8]` at 0x0040225e,
+// and both back-reads are f32 — `FLD float` at 0x00402559 (the `< 260` test)
+// and at 0x0040256c (then _ftol, then the mask call). Authority for the
+// boundary is zilog.clock.t [PROVEN], roles.gRole.resultBoundary.
 // EVIDENCE: zilog.section03.root [PROVEN]
 export function section03MaskThreshold(globalRow) {
-  return mapClamped(Number(globalRow) || 0, 848, 1181, 32, 1298);
+  return Math.fround(mapClamped(Number(globalRow) || 0, 848, 1181, 32, 1298));
 }
 export const SECTION03_MASK_LIMIT = 260;  // 0x0041d2c4
 
