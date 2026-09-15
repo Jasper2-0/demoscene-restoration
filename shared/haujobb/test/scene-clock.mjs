@@ -40,9 +40,21 @@
 // production with enough parts that they differ.
 //
 // VALIDATION: SCENE_CLOCK_SABOTAGE=absolute drives scenes with the show frame, which
-//             is the shipped defect. =noparam drops the per-layer offset. =nooffset
-//             uses the part's own param for every layer instead of each layer's own.
-//             All exit 1; a clean run exits 0.
+//             is the shipped defect. =noparam drops the per-layer offset. =negparam
+//             subtracts the offset instead of adding it. =doublerate runs the scene
+//             track at 60 fps instead of 30. All exit 1; a clean run exits 0.
+//
+//             =doublerate IS WHY CHECK 2 EXISTS. The fit in check 1 was an absolute
+//             threshold (10% of layers) until Liquid forced it to become comparative,
+//             and the rewrite went BLIND to the rate: doublerate overruns 13 of Channel
+//             5's 94 layers against absolute time's 91, a ratio of 0.14 that sails
+//             under any bar Liquid's honest 34-of-114 (0.30) can also clear. Raising
+//             the bar to catch it would be fitting the threshold to the sabotage AND
+//             would reject the production the rewrite was for. Check 3 cannot see it
+//             either: it samples every layer at the SAME elapsed time, so a rate error
+//             cancels out of the difference by construction. The rate therefore needs
+//             its own assertion, and it is an assertion of the COEFFICIENT rather than
+//             of any count downstream of it.
 //
 // Exit: 0 the clock fits · 1 it does not · 77 inputs absent or production too simple
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -100,11 +112,61 @@ if (fracAbs < 0.5) {
   console.error(`no separation: the absolute-time rule overruns only ${overAbsolute}/${layers} layers here, so this production cannot distinguish the two clocks (absent)`);
   process.exit(77);
 }
-if (frac > 0.1) {
-  fail.push(`${over}/${layers} layers outrun their scene's authored length under this clock (${(frac * 100).toFixed(1)}%); absolute time gives ${overAbsolute}/${layers}`);
+// THE TEST IS COMPARATIVE, NOT ABSOLUTE — and it was absolute (10% of layers) until
+// Liquid...Wen? showed why that does not travel. Liquid overruns 34 of 115 under the
+// correct clock, and every one of them is CONTENT rather than a wrong rule: `Black.hjb`
+// is 450 frames and part 8 holds it for 42.6 s (1,278 frames), `Binary.hjb` is 70
+// frames in the same part, and a dozen others miss by 3 to 20 frames at the very end
+// of a part. No clock makes a 450-frame scene fill a 42.6-second part; the engine
+// clamps and holds, which is what a black backdrop is FOR.
+//
+// So the question a fit test can actually answer is not "how many layers overrun" but
+// "does this clock fit DECISIVELY better than the alternative". Channel 5: 1 against
+// 91. Liquid: 34 against 114. Absolute time scores 1.0 by construction and fails.
+const ratio = overAbsolute ? over / overAbsolute : 1;
+if (ratio > 0.4) {
+  fail.push(`this clock overruns ${over}/${layers} layers against absolute time's ${overAbsolute}/${layers} — a ratio of ${ratio.toFixed(2)}, which is not a decisive improvement`);
 }
 
-// --- 2. the per-layer offset is actually used
+let rateSummary = '';
+// --- 2. the RATE is 30 frames per second of PART time, which is the rule itself
+//
+// `FUN_00406df0` passes `(float)(int)puVar5[1] + fStack_30`, and `fStack_30` is the
+// part's running time in seconds scaled by the engine's 30 fps scene rate. So the
+// coefficient is not something to be inferred from how many layers overrun — it is
+// stated in the rule at the top of this file, and it is checked here directly.
+//
+// Two instants inside the same part, same layer: the scene frame must advance by
+// exactly `dt * 30/1000`. The per-layer offset is constant across the pair and drops
+// out, so this measures the rate ALONE.
+{
+  const RATE = 30 / 1000;
+  let measured = 0;
+  for (const [i, p] of script.parts.entries()) {
+    const start = partStart(script.parts, i);
+    const dt = Math.min(500, p.endMs - start);
+    // A part shorter than 300 ms advances fewer than 9 frames, which is too few for a
+    // rate to be read off cleanly; the production has plenty of longer ones.
+    if (!(dt >= 300)) continue;
+    for (const l of p.layers ?? []) {
+      if (!nframes.get(String(l.scene).toLowerCase())) continue;
+      measured++;
+      const advance = frameOf(i, l, start + dt) - frameOf(i, l, start);
+      if (Math.abs(advance - dt * RATE) > 1e-6) {
+        fail.push(`${l.scene} in part ${i}: ${dt} ms of part time should advance the scene ${(dt * RATE).toFixed(3)} frames, this clock advances ${advance.toFixed(3)}`);
+      }
+    }
+  }
+  // An unexercised rate check is a vacuous one, and this gate's whole convention is to
+  // say so rather than pass.
+  if (!measured) {
+    console.error('no part is long enough to read a scene rate off (absent)');
+    process.exit(77);
+  }
+  rateSummary = `  scene rate                      ${measured} layer(s) at 30 frames / 1000 ms of part time`;
+}
+
+// --- 3. the per-layer offset is actually used
 {
   const byScene = new Map();
   for (const [i, p] of script.parts.entries()) {
@@ -136,7 +198,8 @@ if (frac > 0.1) {
   console.log(`scene-clock: ${layers} layer(s), ${pairs} param-differing pair(s) of the same scene`);
 }
 
-console.log(`  layers outrunning their scene   ${over}/${layers}  (absolute time: ${overAbsolute}/${layers})`);
+console.log(`  layers outrunning their scene   ${over}/${layers}  (absolute time: ${overAbsolute}/${layers}, ratio ${ratio.toFixed(2)})`);
+console.log(rateSummary);
 
 if (fail.length) {
   console.error(`\nFAIL: ${fail.length} problem(s)`);

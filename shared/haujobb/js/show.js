@@ -27,7 +27,7 @@
 // A gate that tests a part cannot test where the part goes.
 
 import { RENDER_TEXTURE, drawEffect, drawOverlay, tunnelBase, tunnelTimePhase } from './effects.js';
-import { drawScene, setCamera, sceneIsLit } from './scene.js';
+import { drawScene, setCamera, sceneIsLit, findNamedNode, defaultCamera } from './scene.js';
 import { hasMorph, morphGeometry } from './mesh.js';
 import { msToFrame, partAt } from './clock.js';
 import { textureKey } from './textures.js';
@@ -45,6 +45,54 @@ export const partStart = (parts, index) => (index > 0 ? parts[index - 1].endMs :
  * `[addpart]` block — and `fStack_30` is the part's running time. Exported so
  * `scene-clock.mjs` can test the rule without re-deriving it.
  */
+/**
+ * WHICH CAMERA A LAYER IS DRAWN FROM — the engine's `+0x10c`, reconstructed.
+ *
+ * `FUN_00412b60(scene, &record[+0xc])` looks the layer's camera name up in the scene
+ * and stores a non-null result into the scene's `+0x10c`. A FAILED lookup leaves the
+ * field ALONE. That field lives on the shared scene OBJECT, loaded once, so a layer
+ * whose name does not resolve — `standard`, or a name nothing contains — inherits
+ * whatever camera the last part to name one on that scene left behind.
+ *
+ * THE HISTORY IS RECONSTRUCTED, NOT ACCUMULATED, and that distinction is the whole
+ * design. Carrying a mutable per-scene camera across frames would reproduce the engine
+ * exactly and make `render()` depend on which frames were drawn before it — so seeking
+ * to t=100 would give a different picture from playing to t=100, and every gate that
+ * draws pinned instants would be measuring the harness. Scanning the parts up to this
+ * one instead is a PURE function of (script, position) with the same answer.
+ *
+ * IT COSTS NOTHING TO SKIP. `standard` is 81 of Liquid's 115 scene layers and 46 of
+ * Channel 5's 94, so most layers take the walk; it is a few dozen string compares over
+ * a script that never changes.
+ *
+ * NO PRODUCTION SEPARATED THIS UNTIL LIQUID. Channel 5 has zero fallback layers on a
+ * multi-camera scene and Genoaux has no multi-camera scene at all, so for both the
+ * sticky answer and the stateless one are the same node, and the shipped code took the
+ * stateless one. Liquid has FIVE, plus two layers whose names cannot resolve at all
+ * (`camera01` in lower case against `Camera01 (...)`, and a `Camera02` in a scene that
+ * only has `Camera01`), which is where the two rules part company.
+ */
+export function cameraOfLayer(parts, partIndex, layerIndex, sceneOf) {
+  const key = (n) => String(n).toLowerCase();
+  const held = new Map();                    // scene -> the node last named for it
+  for (let p = 0; p <= partIndex; p++) {
+    const layers = parts[p]?.layers ?? [];
+    const last = p === partIndex ? layerIndex : layers.length - 1;
+    for (let i = 0; i <= last && i < layers.length; i++) {
+      const l = layers[i];
+      if (l.kind !== 'scene') continue;
+      const entry = sceneOf(l.scene);
+      if (!entry?.scene) continue;
+      const hit = findNamedNode(entry.scene, l.camera);
+      if (hit) held.set(key(l.scene), hit);
+    }
+  }
+  const layer = parts[partIndex]?.layers?.[layerIndex];
+  const entry = layer ? sceneOf(layer.scene) : null;
+  if (!entry?.scene) return null;
+  return held.get(key(layer.scene)) ?? defaultCamera(entry.scene);
+}
+
 export function sceneFrame(parts, index, layer, showMs) {
   return (layer?.param ?? 0) + msToFrame(Math.max(0, showMs - partStart(parts, index)));
 }
@@ -133,7 +181,15 @@ export function drawFrame(gl, script, showMs, deps) {
         const frame = sceneFrame(script.parts, partIndex, link, showMs);
         // No aspect argument: the scene camera's is a constant in the binary, not
         // the viewport's. See CAMERA_ASPECT in scene.js.
-        setCamera(gl, entry.scene, frame);
+        //
+        // THE LAYER NAMES ITS OWN CAMERA, and the frame loop resolves it per layer:
+        // `FUN_00412b60(scene, &record[+0xc])`, the fourth field of the [part]/
+        // [addpart] block, which `script.js` already kept as `camera`. Channel 5's
+        // Station.hjb runs thirteen consecutive parts cycling Camera01..05 and back
+        // over 79.9-95.5 s; without this they are all one shot. See cameraOfLayer.
+        setCamera(gl, entry.scene, frame, {
+          camera: cameraOfLayer(script.parts, partIndex, i, sceneOf),
+        });
         c.scenes = (c.scenes ?? 0) + 1;
         drawScene(gl, entry.scene, frame, {
           // A MORPHING MESH IS REBUILT EVERY FRAME. Its morph track is a list of baked

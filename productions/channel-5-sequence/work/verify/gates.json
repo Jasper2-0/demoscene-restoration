@@ -56,7 +56,7 @@
   },
   {
    "name": "scene-clock",
-   "note": "A scene runs on its PART's clock, not the show's: sceneFrame = layer.param + (showMs - partStartMs) * 30/1000, from FUN_00406df0, which passes (float)(int)puVar5[1] + fStack_30 to the scene draw — puVar5[1] is the layer's own integer (the third field of its [part]/[addpart] block) and fStack_30 is the part's running time. TESTED WITHOUT AN ORACLE because none can exist here: node transforms reach GL as glMultMatrixf(POINTER), so +opengl shows no scene animation at all. Instead the two candidate clocks are compared against the DATA — every .HJB declares an nframes and all its keys lie inside 0..nframes, so a correct clock leaves layers inside their authored range and a wrong one does not: part-relative overruns 1 of 94 layers, absolute time overruns 91. The per-layer offset gets its own assertion because dropping it keeps everything in range and is invisible to the fit test; Cartoon.hjb (nframes 1000) appears in seventeen parts cycling param 700/600/500/400, each ~1.2 s part showing a different WINDOW of one animation. Genoaux exits 77 here on purpose: its part 0 begins at 0 with param 0, so the two clocks are the same number and it cannot separate them — which is exactly why the defect survived a whole campaign behind Genoaux's green gates.",
+   "note": "A scene runs on its PART's clock, not the show's: sceneFrame = layer.param + (showMs - partStartMs) * 30/1000, from FUN_00406df0, which passes (float)(int)puVar5[1] + fStack_30 to the scene draw — puVar5[1] is the layer's own integer (the third field of its [part]/[addpart] block) and fStack_30 is the part's running time. TESTED WITHOUT AN ORACLE because none can exist here: node transforms reach GL as glMultMatrixf(POINTER), so +opengl shows no scene animation at all. Instead the two candidate clocks are compared against the DATA — every .HJB declares an nframes and all its keys lie inside 0..nframes, so a correct clock leaves layers inside their authored range and a wrong one does not: part-relative overruns 1 of 94 layers, absolute time overruns 91. The per-layer offset gets its own assertion because dropping it keeps everything in range and is invisible to the fit test; Cartoon.hjb (nframes 1000) appears in seventeen parts cycling param 700/600/500/400, each ~1.2 s part showing a different WINDOW of one animation. Genoaux exits 77 here on purpose: its part 0 begins at 0 with param 0, so the two clocks are the same number and it cannot separate them — which is exactly why the defect survived a whole campaign behind Genoaux's green gates. THE RATE HAS ITS OWN ASSERTION, and it is there because the fit test went BLIND when it was generalised. The fit was an absolute threshold (over 10% of layers overrun = fail) until Liquid...Wen? showed that does not travel — Liquid overruns 34 of 115 under the CORRECT clock and every one is content, a 450-frame Black.hjb held for 42.6 s by a part that is 1,278 frames long, which the engine clamps and holds because that is what a black backdrop is for. Rewritten comparatively (this clock against absolute time's) the gate survived SCENE_CLOCK_SABOTAGE=doublerate: running the scene track at 60 fps instead of 30 overruns 13 of 94 layers against absolute time's 91, a ratio of 0.14 that clears any bar Liquid's honest 0.30 must also clear. Raising the bar would have been fitting the threshold to the sabotage AND rejecting the production the rewrite was for. The per-layer offset check cannot see it either: it samples every layer at the SAME elapsed time, so a rate error cancels out of the difference by construction. So the coefficient is now asserted where the rule states it — two instants inside one part, same layer, the scene frame must advance by exactly dt * 30/1000 — measured on 86 of the 94 layers (a part shorter than 300 ms advances fewer than 9 frames and is skipped). That is an assertion of the rule itself rather than of any count downstream of it.",
    "cmd": [
     "node",
     "shared/haujobb/test/scene-clock.mjs",
@@ -88,6 +88,42 @@
      "alwaysblend",
      "modulate",
      "alpha1"
+    ]
+   }
+  },
+  {
+   "name": "camera-select",
+   "note": "A layer is drawn from the camera its [part] NAMES — FUN_00412b70, reached as FUN_00412b60(scene, &record[+0xc]), whose non-null result is stored to the scene's +0x10c and is the pointer FUN_00412980 hands to the camera update FUN_00410e90. The comparison is std::string::find, NOT equality: .HJB is a 3ds Max export and stores 'Camera02 (4C7A290)' while script.txt writes 'Camera02', so an equality test would resolve nothing, ever — the gate refutes equality on the data rather than citing the decompile at it. The lookup does not filter by node kind and a camera's TARGET carries the byte-identical name, so first-vs-last in tree order decides whether the view is aimed FROM the camera or from the thing it looks AT. TESTED WITHOUT AN ORACLE for the same reason as scene-clock: the camera reaches GL as gluLookAt inside a matrix the cheap +opengl recorder prints as a pointer, and no camera oracle has been recorded for this production. Instead the port's answer is checked against the script and the .HJB: all 48 explicit names must resolve to a camera node, and all 284 pairs of parts naming DIFFERENT cameras of one scene must give a different eye/target AT A COMMON FRAME — sampling each at its own part's frame would let an animated camera position masquerade as a camera change and would score the shipped defect 84/284. The defect this replaced resolved the camera once per scene: Station.hjb is drawn by thirteen consecutive parts cycling Camera01..05 and back over 79.9–95.5 s, all of them from Camera01, reported by a viewer as 'at ~80 seconds we keep seeing the 3d scene from the same camera, while in the reference it switches cameras'. 37 of 94 scene layers were wrong. Genoaux exits 77 on purpose: no scene of its holds a second camera, so it has no choice to get wrong — which is why the defect survived its eleven green gates.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/camera-select.mjs",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/Data"
+   ],
+   "sabotage": {
+    "CAMERA_SELECT_SABOTAGE": [
+     "first",
+     "default",
+     "exact",
+     "last"
+    ]
+   }
+  },
+  {
+   "name": "camera-select-vs-trace",
+   "note": "The camera selection against morning.exe's OWN eye, which camera-select cannot reach because it never looks at the original. tools/winebox/bassstub makes the show clock an input, so the binary was recorded AT 80.5 s and again at 83.5 s and asked in its own GL calls which camera it aimed from: the engine closes its view with glTranslated(-eye), so the eye is READ, not fitted. At 80.5 s, 1,252 of 1,347 setups sit at (78.914, 139.215, 0) = Station.hjb Camera02, which the [part] at 80.402-81.798 s names; Camera01, which the port used to pick, is at (-138.31, -135.12, 213.40) and appears nowhere. IDENTITY, NOT A FRAME FIT, deliberately: the recorder's tick must CREEP (the frame loop spins until the millisecond changes, so a frozen clock renders two frames and stops), so a recorded setup's instant is not exactly the pinned one and fitting a frame would be fitting the clock, which scene-clock already owns — the recorded eye is instead required to lie ON the scripted camera's position track somewhere in its authored range and on NO OTHER camera of that scene anywhere in theirs, which is decidable without knowing the frame. Also worth naming: the pinned setup is neither the most numerous eye (the 83.5 s run creeps across an ANIMATED camera, 1,954 setups, 1,841 distinct, every count 1) nor the first (both recordings open with two frames of PART 0 before the part index catches up) — it is the first eye lying on any camera of the pinned part's scene. THE CREEP IS EVIDENCE: past the pinned instant both runs walk onto a DIFFERENT camera of the same scene, 80.5 s onto Camera03 and 83.5 s onto Camera05, which is the reported defect stated as a measurement. The seek is HJB_POS_MS, not HJB_TICKS: the frame loop takes its base as GetTickCount() - positionMs at startup, so forcing the tick records the show from ZERO with a constant offset — an attempt that did so captured 1,926 frames of part 0 while claiming 80.5 s.",
+   "cmd": [
+    "node",
+    "shared/haujobb/test/camera-select-vs-trace.mjs",
+    "productions/channel-5-sequence/work/verify/oracle-camera-select.json",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/script.txt",
+    "productions/channel-5-sequence/work/unpacked/hjb_ch5/Data"
+   ],
+   "sabotage": {
+    "CAMERA_SELECT_TRACE_SABOTAGE": [
+     "first",
+     "default",
+     "exact"
     ]
    }
   }

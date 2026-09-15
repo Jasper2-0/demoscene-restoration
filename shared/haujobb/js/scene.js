@@ -82,13 +82,85 @@ export function targetOf(scene, camera) {
 export const CAMERA_ASPECT = 1.2769230769230768;
 
 /**
+ * PICK THE CAMERA THE SCRIPT NAMES — `FUN_00412b70`, reached from the frame loop as
+ * `FUN_00412b60(scene, &record[+0xc])`, whose non-null result is stored into the
+ * scene's `+0x10c` and is the pointer `FUN_00412980` hands to `FUN_00410e90`.
+ *
+ * THE COMPARISON IS `std::string::find`, NOT EQUALITY. `FUN_00412b70` walks the node
+ * tree depth-first, calls the node's name accessor (`FUN_00412b40`, the string at
+ * node+4) and tests `find(wanted) != npos` — the same helper the frame loop uses to
+ * test a scene name against `"standard"`. That is not a stylistic detail, it is the
+ * only reason the lookup works at all: `.HJB` is a 3ds Max export and stores the node
+ * name with the scene handle baked in — `"Camera02 (4C7A290)"` — while `script.txt`
+ * writes the bare `"Camera02"`. An equality test would match nothing, ever.
+ *
+ * IT DOES NOT FILTER BY NODE KIND. Any node whose name contains the string wins, and
+ * a camera's TARGET carries the byte-identical name, so the pair is separated only by
+ * tree order — the camera precedes its target in all 252 .HJB files on hand. Kind is
+ * NOT tested here either: reproducing the engine's answer means reproducing how it can
+ * be surprised, and `camera-select` is what asserts no name in a shipped script lands
+ * on a non-camera. Filtering here would hide that in the runtime instead of gating it.
+ *
+ * THE DEFAULT IS THE **LAST** CAMERA, NOT THE FIRST. `FUN_00413ea0` walks the tree at
+ * load and, for every camera it passes, assigns it to `+0x10c` UNCONDITIONALLY — no
+ * "only if unset" guard — so the survivor is the last camera in depth-first order.
+ * This port took the first, which is the same node only in a single-camera scene.
+ *
+ * THE FALLBACK IS STICKY, and `cameraOfLayer` in show.js is where that lives — it
+ * needs the part history, which this function cannot see. Splitting the primitive from
+ * the history is what lets the history be reconstructed rather than accumulated: see
+ * show.js for why that matters to a renderer that must be seekable.
+ */
+export function findNamedNode(scene, name) {
+  // "standard" is not special-cased, because the engine does not special-case it: the
+  // frame loop tests the SCENE name against "standard" and hands the CAMERA field
+  // through untouched. It simply matches nothing, and the caller falls back.
+  //
+  // THE MATCH IS CASE-SENSITIVE, because `std::string::find` is, and that is not
+  // pedantry — Liquid's SCRIPT.TXT asks part 13 for `camera01` in lower case while
+  // `mountainr.hjb` holds `Camera01 (6520DA0)`. The engine finds nothing and falls
+  // back to the scene's default, which is `Camera02`. A port that folded case here
+  // would render a shot the original never showed, from a script that appears to ask
+  // for it.
+  const wanted = String(name ?? '').trim();
+  if (!wanted) return null;
+  return flattenNodes(scene).find((n) => String(n.name ?? '').includes(wanted)) ?? null;
+}
+
+/**
+ * The scene's LOAD-TIME camera — `FUN_00413ea0`, which walks the tree and assigns
+ * every camera it passes to `+0x10c` unconditionally, so the survivor is the LAST.
+ * Not merely a tie-break: Liquid's `chunk.hjb` and `citytest.hjb` store their cameras
+ * out of numeric order (`Camera02, Camera01` and `Camera03, Camera01`), so first and
+ * last disagree about which NUMBER is the default as well as which node.
+ */
+export function defaultCamera(scene) {
+  const cams = flattenNodes(scene).filter((n) => n.kind === 'camera');
+  return cams.length ? cams[cams.length - 1] : null;
+}
+
+/** The name if it resolves, else the scene's load-time default. No history. */
+export function pickCamera(scene, name) {
+  return findNamedNode(scene, name) ?? defaultCamera(scene);
+}
+
+/**
  * Set the camera. Both the projection AND the view land on GL_PROJECTION, and
  * MODELVIEW is left identity — that is not a simplification, it is what
  * `FUN_00410e90` does, and a port that puts the view in the modelview looks right
  * until something reads the modelview (lighting, sphere-map texgen).
+ *
+ * `camera` is the RESOLVED camera node; see `cameraOfLayer` in show.js. It used
+ * to be ignored, and Channel 5 played 37 of its 94 scene layers from the wrong camera
+ * — reported by a viewer as "at ~80 seconds we keep seeing the 3d scene from the same
+ * camera, while in the reference it switches cameras", which is Station.hjb drawn
+ * thirteen times running through Camera01..05 and back.
  */
-export function setCamera(gl, scene, frame, { near = 0.1, far = 10000 } = {}) {
-  const cam = flattenNodes(scene).find((n) => n.kind === 'camera');
+export function setCamera(gl, scene, frame, { near = 0.1, far = 10000, camera = null } = {}) {
+  // `camera` is a resolved NODE, not a name: who the layer's camera is depends on the
+  // parts BEFORE it, which only the caller can know. show.js's `cameraOfLayer` does
+  // that resolution; a direct caller with no history gets the scene's default.
+  const cam = camera ?? defaultCamera(scene);
   if (!cam) return null;
   const eye = evalValue(cam.pos, frame);
   const tgt = targetOf(scene, cam);
@@ -105,7 +177,7 @@ export function setCamera(gl, scene, frame, { near = 0.1, far = 10000 } = {}) {
   gl.multMatrix(lookAt(eye, center, up));
   gl.matrixMode(gl.MODELVIEW);
   gl.loadIdentity();
-  return { eye, center, fovDeg, roll };
+  return { eye, center, fovDeg, roll, camera: cam };
 }
 
 /**
