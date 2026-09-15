@@ -241,12 +241,47 @@ records the show from zero with a constant offset, which once captured 1,926 fra
 part 0 while claiming 80.5 s), and `HJB_TICK_STEP` must stay nonzero or the frame loop
 spins forever on an unchanging millisecond.
 
-**NOT YET DONE: pinning the recording to the instants the drawers run.** This run
-advanced the show by however many times the engine polled the tick, which is not wall
-clock, and its immediate-mode geometry is 305 `glBegin(GL_QUADS)` batches of about four
-vertices each — overlay tiles, not a 64x64 grid. So the oracle is open but it has not
-yet been aimed at parts 9 and 13. That is the next step, and it is a seek question
-rather than a capability one.
+**NOT YET DONE: pinning the recording to the instants the drawers run** — and the
+reason is measured, not guessed.
+
+The run captured **76 frames** (`glClear(GL_COLOR|GL_DEPTH)`, mask 16640, once per
+frame) for 1,869,680 calls — about 24,600 calls a frame, at roughly 0.6 fps under
+llvmpipe on qemu. Its immediate-mode geometry is 305 `glBegin(GL_QUADS)` batches of
+about four vertices each: overlay tiles, not a 64x64 grid. No grid drawer ran.
+
+**AND `HJB_POS_MS` CANNOT BITE HERE, because the engine never asks.** The whole trace
+carries **four** `[bassstub]` lines — `attached`, `GetVersion`, `Init`,
+`StreamCreateFile` — and no `BASS_ChannelGetPosition` at all. The position the stub was
+told to serve was never requested, so the show clock over those 76 frames is
+`GetTickCount` alone, advancing **1 ms per poll** at `HJB_TICK_STEP=1`. The show barely
+moved, and it moved from wherever the tick base put it rather than from 92 s.
+
+**REFUTED on the way: that the stub's argument widths are wrong for Liquid.** The study
+warns that `bassstub`'s widths were measured for Genoaux and that each sibling's call
+sites must be scanned before reusing it, and the trace stopping dead after
+`StreamCreateFile` looks exactly like a `__stdcall` arity mismatch corrupting the
+caller's stack. It is not. Both binaries use MSVC import thunks with **identical
+layout** (`jmp dword near [iat]`, same order, `0x43c0xx` against `0x43e0xx`), they
+import the **same eleven** BASS functions, and the contiguous push run before each call
+site is the same on both sides:
+
+| call | Genoaux | Liquid | stub declares |
+|---|---|---|---|
+| `BASS_StreamCreateFile` | `push 0x20000/0/0/edx/0` = **5** | `push 0x20000/0/0/edx/0` = **5** | 5 |
+| `BASS_StreamPlay` | `push ebp/ebp/edx` = **3** | `push 0/0/ecx` = **3** | 3 |
+| `BASS_ChannelGetPosition` | `push ecx` = **1** | `push edx` = **1** | 1 |
+
+So the stub is correct for this production and the 1.6 version gate is the only thing
+that differed. Worth keeping because the hypothesis was plausible, cheap to state and
+wrong — and the binary settled it in one pass without another eight-minute run.
+
+**Where the next attempt starts.** Liquid creates the stream at `0x406e6c` but plays
+and polls it from a different function (`BASS_StreamPlay` `0x40974d`,
+`BASS_ChannelGetPosition` `0x409775`), which those 76 frames never reached. Two levers,
+in order: raise `HJB_TICK_STEP` so each poll advances a show frame rather than a
+millisecond (≈33 for 30 fps) and lengthen the recording, or find why playback is not
+entered and make `ChannelGetPosition` the clock as it is for the other two. Until one
+of them lands, the oracle is open but unaimed.
 
 Its release archive is fetched and pinned in `prod.json` — see the `originals[]`
 note for what was measured about the mapping. Rehydrate with
