@@ -89,12 +89,19 @@ also close byte-exact; the one exception is the documented `Strain3D.HJB`. Exit 
 **77 corpus absent**. It has been seen to fail: widening the rotation key from 40
 to 44 bytes drops it to 129/252 and returns 1.
 
-Eleven gates are wired into `productions/genoaux/work/verify/gates.json` and run
-as `npm run verify:genoaux`. They are **hermetic** — they read only tracked files: the
-six `.HJB` and `Script.txt` under `productions/genoaux/work/unpacked/`, and two
-blessed oracle artifacts (`oracle-lists.json`, `oracle-layers.json`) recorded from the
-original under Wine and committed the way `baseline_golden.json` is. No Docker, no
+**Twenty-one** gates are wired into `productions/genoaux/work/verify/gates.json`
+(`npm run verify:genoaux`) and **seven** into
+`productions/channel-5-sequence/work/verify/gates.json`
+(`npm run verify:channel-5-sequence`). As of 2026-09-15 all 28 are green and all
+**107** declared sabotage modes bite — 82 and 25. They are **hermetic**: they read
+only tracked files — the `.HJB` and script under each production's
+`work/unpacked/`, and the blessed `oracle-*.json` artifacts recorded from the
+originals under Wine and committed the way `baseline_golden.json` is. No Docker, no
 rehydrated `originals/`, no network.
+
+The per-gate table below is not maintained by hand and will drift; **gates.json is
+the manifest and the authority**, and `node tools/run-gates.mjs <slug> --list` prints
+what a production actually declares.
 
 `test:haujobb` is deliberately **not** in that manifest: the 252-file corpus needs
 `originals/haujobb/`, which the repo does not ship, so on a fresh clone it exits 77 —
@@ -173,28 +180,35 @@ being unable to describe a correct frame. Two reasons, both fixed:
    lines sit. `layers[].renderTexture` carries it; the flat `parameters` array is
    kept only because the triage counts cite it.
 
-## Two known defects in `evalTrack`, recorded rather than hidden
+## The two `evalTrack` defects, both closed
 
-Both measured 2026-08-27 against `Genoaux.exe` — see `docs/haujobb/re/eval.c`. The
-*parsing* is fine; the *evaluation* is not.
+Recorded here while they were open, and kept because how they closed is the useful
+part. Both were measured 2026-08-27 against `Genoaux.exe` (`docs/haujobb/re/eval.c`):
+the *parsing* was always fine, the *evaluation* was not.
 
-**1. Rotation is interpolated as four independent numbers.** `evalTrack` runs the same
-component-wise Hermite over a rotation track that it runs over a position track, and
-does not renormalise. The engine (`FUN_00408740`) does **six slerps in three
+**1. Rotation was interpolated as four independent numbers.** The old evaluator ran
+the same component-wise Hermite over a rotation track that it ran over a position
+track, and did not renormalise. The engine (`FUN_00408740`) does **six slerps in three
 de Casteljau levels** over `{value[i], out[i], in[i+1], value[i+1]}`, with a slerp
 primitive that takes `acos` of the dot product and applies **no shortest-arc sign
-flip**. Component-wise Hermite is not slerp, and the results diverge as soon as the
-arc is wide. Genoaux alone has nine multi-key rotation tracks.
+flip**. Genoaux alone has nine multi-key rotation tracks.
 
-**2. The tangents at track ends are wrong.** The engine reads tangents **stored on each
-key at load** by a Kochanek-Bartels precompute whose first-key and last-key formulas
-differ from the interior ones (`FUN_004153c0` scalar, `FUN_00414ab0` point3). With
-every shipped TCB zero the interior agrees exactly; **the first and last segment of
-every track do not.**
+**2. The tangents at track ends were wrong.** The engine reads tangents **stored on
+each key at load** by a Kochanek-Bartels precompute (`FUN_004082d0`) whose first-key
+and last-key formulas differ from the interior ones. With every shipped TCB zero the
+interior agreed exactly; the first and last segment of every track did not.
 
-Neither is fixed yet, because no gate can currently fail on either — `hjb-vs-oracle`
-checks the record structure, not the evaluation. The fixes and their tests land
-together.
+**Both are implemented in `js/track.js`**, which is what `scene.js` and `mesh.js`
+import, and both are gated by `matrices-vs-trace`: two recordings, at `[mp3]` offset 0
+and offset 100, cover all three segments of a track whose keys sit at 0/1500/3001/4000,
+so the first-key endpoint, both interior formulas and the last-key endpoint are each
+exercised. **Median residual 3.1e-7**, with `lerp`, `endpoints` and `noprescale`
+sabotage modes that all bite.
+
+The wrong evaluator lived on in `hjb.js` as `evalTrack` — unused, but exported and
+carrying a long defect notice — until **2026-09-15**, when it was deleted. Keeping a
+known-wrong second answer beside a gated right one is how a later reader picks the
+wrong one.
 
 ## Three things the data will mislead you about
 
@@ -251,13 +265,21 @@ picture.
 candidate with a null `sha256`, so nothing here has a correlation score against real
 footage — only against the original's own draw stream.
 
-**The other seven productions.** Genoaux and Channel 5 render; Liquid, We Are,
-Elements, Moments, Mosaik, Art and Mikrostrange do not. The 2002 pair should need
+**The other six productions.** Genoaux, Channel 5 and Liquid render; We Are,
+Elements, Moments, Mosaik, Art and Mikrostrange do not. Liquid draws every layer
+except the six (SCRIPT.TXT) and two (SCRIPT2.TXT) that need the three unwritten
+drawers above, and has **no gate manifest yet**, which is the largest verification
+hole in the family. The 2002 pair should need
 least — Elements is ACE assets and `waveOut`-era audio with no BASS, Moments takes its
 timing from a hardcoded 21-double table rather than its script, and Art and
 Mikrostrange are separate enough problems to be their own campaigns.
 
-**A draw-stream oracle for Channel 5.** `tools/winebox/` has never been run on
-`morning.exe`, so that production has no gate manifest at all: what is claimed for it
-is only that it draws and that its text reads the right way up. Every measured claim
-in the family still rests on Genoaux's recording.
+**A draw-stream oracle for Liquid.** Channel 5's exists — `morning.exe` has been
+recorded under `bassstub`, and four of its seven gates rest on it. Liquid's does not:
+three attempts produced **826 GL calls and zero frames**, localised to a fullscreen
+mode-set under Xvfb (it records `glViewport(0,0,640,480)` where the other two record
+`632x453`, an Xvfb *client area*). `record-gl.sh` drives the setup dialog by pressing
+Return and that default differs per production. The image now carries `x11-apps`,
+`netpbm` and `xdotool`, so the next attempt should **look at the dialog** with
+`tools/winebox/shot.sh` and drive it to the windowed option rather than guess another
+keystroke.

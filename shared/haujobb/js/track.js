@@ -4,16 +4,19 @@
 // it came from; the decompiles are in docs/haujobb/re/eval.c and the prose version
 // is docs/haujobb/TRANSFORM_SPEC.md.
 //
-// WHY THIS EXISTS SEPARATELY FROM hjb.js. `hjb.js` parses these tracks correctly and
-// evaluates them wrongly, in two ways it documents on `evalTrack`: it interpolates a
-// rotation track as four independent Hermite curves without renormalising, which is
-// not slerp, and its tangents at track ends are Catmull-Rom clamps where the engine
-// has distinct Kochanek-Bartels endpoint formulas. This module is the correct
-// evaluation. `evalTrack` is left in place until this one is gated, so that nothing
-// silently changes behaviour ahead of the check.
+// WHY THIS EXISTS SEPARATELY FROM hjb.js. hjb.js reads the format; this samples it.
+// hjb.js used to carry an evaluator of its own that got two things wrong — it
+// interpolated a rotation track as four independent Hermite curves without
+// renormalising, which is not slerp, and its tangents at track ends were Catmull-Rom
+// clamps where the engine has distinct Kochanek-Bartels endpoint formulas. That
+// evaluator was kept beside this one, unused, until this one was gated, so that
+// nothing changed behaviour ahead of the check. matrices-vs-trace is that gate and it
+// has been green since 2026-08-27, so the old evaluator was deleted on 2026-09-15
+// rather than left as a second answer to a settled question. hjb.js parses keys; it
+// does not sample them.
 //
 // THE ENGINE PRECOMPUTES TANGENTS AT LOAD. It does not derive them while sampling.
-// `buildTangents` reproduces that pass; `evalTrack`/`evalRotation` then read what it
+// `buildTangents` reproduces that pass; `evalValue`/`evalRotation` then read what it
 // stored. Doing it in the other order is what makes the endpoints wrong.
 //
 // VERIFIED AGAINST THE ORIGINAL by shared/haujobb/test/matrices-vs-trace.mjs, which

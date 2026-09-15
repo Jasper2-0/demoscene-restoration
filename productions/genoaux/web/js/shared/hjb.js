@@ -26,7 +26,8 @@
 //     exercise it.
 //   * SINGLE-KEY tracks hold exporter GARBAGE in their TCB slots, and the engine
 //     provably skips them with an n == 1 early-out. Trusting those bytes corrupts
-//     exactly the tracks that look simplest. `evalTrack` reproduces the early-out.
+//     exactly the tracks that look simplest. track.js's evaluator reproduces the
+//     early-out; this module parses the keys and does not sample them.
 
 export class HjbFormatError extends Error {
   constructor(message, { source = '<HJB>', offset = 0 } = {}) {
@@ -233,66 +234,4 @@ export function parseHjb(input, { source = '<HJB>' } = {}) {
     // (Strain3D.HJB, Elements) leaves 24 trailing zero bytes; see the study.
     exact: r.o === r.bytes.length,
   };
-}
-
-/**
- * KNOWN DEFECT, measured 2026-08-27 against Genoaux.exe — see docs/haujobb/re/eval.c.
- *
- * The engine does NOT compute tangents at sample time. `FUN_004153c0` (scalar) and
- * `FUN_00414ab0` (point3) read tangents that were STORED on each key at load, in the
- * layout { +0x04 frame, +0x1c inTangent, +0x20/+0x28 value, +0x24/+0x34 outTangent },
- * and evaluate exactly this Hermite basis:
- *
- *   (u3-u2)*b.in + (3u2-2u3)*b.value + (2u3-3u2+1)*a.value + (u3-2u2+u)*a.out
- *
- * which is the basis below. For an INTERIOR segment with every TCB zero — i.e. all
- * shipped data — the stored tangent equals 0.5*(next - prev), so the Catmull-Rom
- * shortcut here agrees exactly.
- *
- * AND IT IS NOT HOW ROTATION IS EVALUATED AT ALL. A rotation track's four floats are
- * a quaternion, and the engine (`FUN_00408740`) runs SIX SLERPS IN THREE DE CASTELJAU
- * LEVELS over the control points { value[i], out[i], in[i+1], value[i+1] } — the slerp
- * primitive being acos(dot) with NO shortest-arc sign flip. The component-wise Hermite
- * below is not slerp and does not renormalise, so every rotation it returns is wrong
- * by an amount that grows with the arc. Genoaux alone has nine multi-key rot tracks.
- * Callers that need rotation must not use this function until that path is written.
- *
- * IT DOES NOT AGREE AT THE ENDS EITHER. The Kochanek-Bartels precompute has separate
- * first-key and last-key formulas (the classic 1.5*(v1-v0) - 0.5*m1 shape), while the
- * `?? a` / `?? b` clamping below yields 0.5*(v1-v0). So the FIRST and LAST segment of
- * every track are wrong, and on a 4-key rotation track — which Genoaux has nine of —
- * that is two segments in three.
- *
- * Not fixed here on purpose: fixing it means porting the load-time KB precompute, and
- * this repo does not land a behaviour change without a gate that fails on the defect.
- * hjb-vs-oracle checks structure, not evaluation, so it cannot see this.
- *
- * Sample a track at a frame. Reproduces the engine's own early-outs.
- * Interpolation is cubic Hermite over Kochanek-Bartels tangents computed at load;
- * with every shipped TCB zero this reduces to Catmull-Rom, which is what the
- * originals actually run.
- */
-export function evalTrack(track, frame) {
-  const k = track.keys;
-  if (k.length === 0) return null;
-  if (k.length === 1) return k[0].v;              // the n == 1 early-out: TCB slots here are garbage
-  if (frame <= k[0].frame) return k[0].v;
-  if (frame >= k[k.length - 1].frame) return k[k.length - 1].v;
-  let i = 0;
-  while (i < k.length - 1 && k[i + 1].frame <= frame) i++;
-  const a = k[i], b = k[i + 1];
-  const span = b.frame - a.frame;
-  const u = span > 0 ? (frame - a.frame) / span : 0;
-  const n = a.v.length;
-  const out = new Float32Array(n);
-  // Catmull-Rom tangents: the zero-TCB case, which is every key in the corpus.
-  const prev = k[i - 1] ?? a, next = k[i + 2] ?? b;
-  const h00 = 2 * u ** 3 - 3 * u ** 2 + 1, h10 = u ** 3 - 2 * u ** 2 + u;
-  const h01 = -2 * u ** 3 + 3 * u ** 2,    h11 = u ** 3 - u ** 2;
-  for (let c = 0; c < n; c++) {
-    const m0 = (b.v[c] - prev.v[c]) * 0.5;
-    const m1 = (next.v[c] - a.v[c]) * 0.5;
-    out[c] = h00 * a.v[c] + h10 * m0 + h01 * b.v[c] + h11 * m1;
-  }
-  return out;
 }

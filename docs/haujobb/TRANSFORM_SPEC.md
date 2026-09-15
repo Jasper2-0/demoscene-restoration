@@ -5,9 +5,13 @@ Everything below was read out of `Genoaux.exe` on 2026-08-27 and is kept in
 Addresses are Genoaux VAs; **do not assume they resolve in another production's
 executable** — the older files in `re/` come from Moments.exe.
 
-This is the spec a renderer implements. It is not implemented yet: the reader in
-`shared/haujobb/` parses these tracks correctly and **evaluates them wrongly**, in the
-two ways recorded in `shared/haujobb/README.md`.
+This is the spec a renderer implements, and **it is implemented**: the evaluator is
+`shared/haujobb/js/track.js` and the node composition is `shared/haujobb/js/scene.js`.
+Both are held against the engine's own composed node matrices by
+`shared/haujobb/test/matrices-vs-trace.mjs` — median residual 3.1e-7 over two
+recordings covering the first-key endpoint, both interior formulas and the last-key
+endpoint. An earlier evaluator in `hjb.js` got rotation and both endpoints wrong; it
+was kept unused until this one was gated and deleted on 2026-09-15.
 
 ---
 

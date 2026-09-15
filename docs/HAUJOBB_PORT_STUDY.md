@@ -244,8 +244,14 @@ generation split it detects is 2 × 2000 and 6 × 2002, matching the table above
 and no script anywhere uses an effect name or texture flag outside the recovered
 registry — so that registry is complete.
 
-Not yet written: the 16 effect drawers and the GL-over-WebGL2 layer. Those are
-what the draw-stream oracle exists to check.
+~~Not yet written: the 16 effect drawers and the GL-over-WebGL2 layer.~~ **Both
+written, 2026-08-27; three drawers remain.** The GL-over-WebGL2 layer is
+`shared/sunflower/js/minigl.js`, vendored into each site. Of the sixteen registered
+effects only **five are ever invoked by a shipped show**, and the other eleven are
+measured dead in every binary that carries them — a closed question, not an open one.
+`render2texture` (34 uses) and `tunnel` (2) are done and gated; `droid3` (4),
+`griddistord3` (3) and `griddistord2` (1) are not, and **all three are used only by
+Liquid**. So the work is three drawers, not sixteen.
 
 ## What this means for porting
 
@@ -329,12 +335,16 @@ these three needs its table extracted from the binary.
   per layer. A port that puts the camera in the modelview will look correct until
   something reads the modelview, which this family does for lighting and sphere-map
   texgen.
-- **`evalTrack` has a measured defect at track ends.** The engine stores
-  Kochanek-Bartels tangents on each key at load and evaluates a fixed Hermite basis
-  (`FUN_004153c0` scalar, `FUN_00414ab0` point3); the JS reader recomputes
-  Catmull-Rom tangents and clamps at the ends. Interior segments agree exactly with
-  all-zero TCB; **first and last segments do not.** Recorded in
-  `shared/haujobb/README.md`; unfixed until a gate exists that fails on it.
+- ~~`evalTrack` has a measured defect at track ends.~~ **FIXED AND GATED
+  2026-08-27.** The engine stores Kochanek-Bartels tangents on each key at load and
+  evaluates a fixed Hermite basis (`FUN_004153c0` scalar, `FUN_00414ab0` point3) whose
+  first-key and last-key formulas differ from the interior ones; the old reader
+  recomputed Catmull-Rom tangents and clamped at the ends, so interior segments agreed
+  exactly under all-zero TCB and the first and last segments did not.
+  `shared/haujobb/js/track.js` reproduces the load-time precompute, and
+  `matrices-vs-trace` exercises all three segments of a 0/1500/3001/4000 track from two
+  recordings — **median residual 3.1e-7**, with an `endpoints` sabotage mode that bites.
+  The wrong evaluator was deleted from `hjb.js` on 2026-09-15.
 - ~~The rotation/quaternion evaluator is unlocated.~~ **FOUND 2026-08-27** —
   `FUN_00408740`, and it is the 3-level de Casteljau this study predicted, now read
   rather than inferred. Per segment it runs **six slerps in three levels** over the
@@ -381,10 +391,13 @@ these three needs its table extracted from the binary.
   computes rotation tangents as `0.5·(next − prev)` on raw components is wrong twice
   over: wrong tangents, then wrong interpolation between them.
 
-  Still to transcribe before this can be implemented: the exact bodies of
-  `FUN_00408a40`, `FUN_00408ac0`, `FUN_00408b40` and `FUN_00408e40` (the endpoint and
-  interior tangent formulas). They are decompiled in `docs/haujobb/re/eval.c`; nobody
-  has read them line by line yet, and this study does not claim them.
+  ~~Still to transcribe: the exact bodies of `FUN_00408a40`, `FUN_00408ac0`,
+  `FUN_00408b40` and `FUN_00408e40`.~~ **TRANSCRIBED 2026-08-27**, into
+  `shared/haujobb/js/track.js` (`buildRotationTangents`, citing each by VA). The
+  endpoint and interior tangent formulas are all four implemented, and the out-tangent's
+  time ratio was found WRONG until a second segment was sampled — `FUN_00408b40`
+  divides by `dtPrev` and `FUN_00408e40` by `dtNext`, complements rather than a shared
+  term. Gated by `matrices-vs-trace` at median residual 3.1e-7.
   First measurement, from Genoaux's layer 6: **`tunnel` replays `STAR.OB3`'s display
   list 484 times per frame** with one texture bound (`Star.jpg`), under
   `[addeffect] tunnel / Star.jpg / 0 / 90 / 85`. So it is an instanced starfield, not

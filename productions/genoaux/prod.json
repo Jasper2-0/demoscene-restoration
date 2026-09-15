@@ -63,6 +63,7 @@
   ],
   "status": {
     "web": "engineering",
-    "pagesRepo": null
+    "pagesRepo": null,
+    "note": "Renders as the shared Haujobb runtime's FIRST consumer and its reference production: 2 parts, 8 layers, 160.0 s, every layer drawn — the only one of the family with no unwritten drawer, since its two effects are render2texture and tunnel. TWENTY-ONE gates, all backed by Genoaux.exe's own recording under Wine except the hermetic reader checks; all green and all 82 sabotage modes bite, 2026-09-15. The tunnel is complete: steps, per-ring twist, the unnormalised (4,5,7) axis and the rotation bases, which advance linearly with the part clock. The animation evaluator (track.js) is held against the engine's own composed node matrices by matrices-vs-trace at median residual 3.1e-7, covering the first-key endpoint, both interior formulas and the last-key endpoint. STILL OPEN, and stated rather than hidden: a green cast of -2.57/255 on lit content with eleven candidate causes ruled out by measurement; texture minification filters, where the port emits GL_LINEAR against the original's GL_NEAREST (the mip half of that divergence is measured to be a no-op); the tunnel star scale, shipped at 1 where the original's midpoint is 0.695 and its rule is frame-rate dependent; and the per-frame rotation base, which needs constants read from clean disassembly rather than fitted from an aliased phase. No reference capture: captures[0] is an unfetched candidate with a null sha256, so nothing here has a correlation score against footage — only against the original's draw stream. Best pixel measurement against an Xvfb grab at a pinned t = 20 s: mean |diff| 2.77/255, 93.7% of pixels within 8 levels."
   }
 }

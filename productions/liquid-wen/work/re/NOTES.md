@@ -4,15 +4,19 @@
 - pouet: https://www.pouet.net/prod.php?which=7130
 - party: Assembly 2002, Combined Demo, released 2002-08-03
 
-**Reading half established 2026-08-28; not yet ported.** The sections below record what
-was measured. The background is in two places:
+**Reading half established 2026-08-28. PORTED — it renders, and it is not yet
+committed.** `web/` exists and goes through the shared runtime unmodified, drawing
+every layer of both shows except the six (SCRIPT.TXT) and two (SCRIPT2.TXT) that need
+the three unwritten drawers below. It has **no gate manifest**, which is the largest
+verification hole in the family; nothing here has been checked against the original's
+own draw stream. The sections below record what was measured. The background is in two places:
 
 - the triage report — [`docs/haujobb/triage/06-liquid.md`](../../../../docs/haujobb/triage/06-liquid.md)
 - the cross-production study — [`docs/HAUJOBB_PORT_STUDY.md`](../../../../docs/HAUJOBB_PORT_STUDY.md)
 
-The runtime it will use is [`shared/haujobb/`](../../../../shared/haujobb/README.md),
-which now renders two productions — Genoaux and Channel 5 Sequence — through the same
-interface unmodified.
+The runtime it uses is [`shared/haujobb/`](../../../../shared/haujobb/README.md),
+which now renders three productions — Genoaux, Channel 5 Sequence and this one —
+through the same interface unmodified.
 
 ## What the container holds
 
@@ -137,8 +141,17 @@ windowed for Genoaux and Channel 5 and fullscreen for Liquid.
 
 **Where a fourth attempt starts:** drive the dialog to the WINDOWED option rather than
 pressing Return — and that means seeing the dialog rather than guessing keystrokes, so
-a screenshot of it (the winebox image has no `xwd`/ImageMagick; that is the gap) is the
-first thing to add. Not another blind re-run.
+a screenshot of it is the first thing to take. Not another blind re-run.
+
+**That gap is closed, 2026-09-15.** This said the winebox image had no
+`xwd`/ImageMagick. It has since gained `x11-apps` and `netpbm` (`Dockerfile.winebox`),
+`xdotool` was always there, and `tools/winebox/shot.sh` grabs the Xvfb root framebuffer
+with the clock pinned by `bassstub`. So the fourth attempt is now: grab the dialog,
+look at it, drive it with `xdotool`, record. Two cautions carried from Channel 5 —
+the seek is `HJB_POS_MS`, **never** `HJB_TICKS` (forcing the tick records the show from
+zero with a constant offset, which once captured 1,926 frames of part 0 while claiming
+80.5 s), and `HJB_TICK_STEP` must stay nonzero or the frame loop spins forever on an
+unchanging millisecond.
 
 Its release archive is fetched and pinned in `prod.json` — see the `originals[]`
 note for what was measured about the mapping. Rehydrate with

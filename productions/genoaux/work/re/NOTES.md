@@ -340,9 +340,21 @@ the `GL_NEAREST` class is **not drawn at all in part 0**, since the overlay only
 part 2. Applying `GL_NEAREST` to everything makes it worse (4.37), which is the
 expected result of also changing Tunnel.jpg.
 
-Fixing it needs a filter argument through MiniGL — shared by thirteen vendored sites —
-and an original capture of an overlay-bearing frame to measure against. Neither exists
-yet, so it is recorded rather than guessed at. What IS gated
+Fixing it needs a filter argument through MiniGL and an original capture of an
+overlay-bearing frame to measure against.
+
+**Both of those obstacles are smaller than this said, re-checked 2026-09-15.** MiniGL
+is vendored into **six** sites, not thirteen — channel-5-sequence, energia, genoaux,
+lapsus, liquid-wen and wonder — and it is hand-vendored rather than carried by the
+haujobb package table, so the sync surface is `shared/sunflower/js/minigl.js` plus
+those six. (Thirteen was the count of *all* vendored shared files at one site, not of
+MiniGL's consumers.) And the capture exists now: `tools/winebox/shot.sh` grabs the
+Xvfb root framebuffer with the clock pinned by `bassstub`, so an overlay-bearing frame
+is one command rather than a missing capability.
+
+What remains true is that **only the `GL_NEAREST` class is worth chasing** — the mip
+half is measured as a no-op above, so a fix that changes both is doing one thing for a
+reason and one for none. What IS gated
 (`texture-params-vs-trace`) is the mip DECISION, which the port does match exactly:
 nine `[textures]` entries, five `nomipmap` and one `fullscreen`, predict three chains,
 and the recording uploads three.
