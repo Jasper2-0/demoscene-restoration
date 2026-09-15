@@ -75,6 +75,54 @@ why the container looked like the blocker until staging them loose changed nothi
 ## What blocks a port
 
 **The three remaining live effect drawers are all Liquid's, and none is written.**
+**AND THE DECOMPILE ON HAND CANNOT BACK THEM — measured 2026-09-15.**
+`docs/haujobb/re/drawers.c` carries all three (`FUN_00404df0` droid3, `FUN_004035e0`
+griddistord2, `FUN_00403680` griddistord3) plus the emit step `FUN_00403fe0` every grid
+case shares, and the study cites it as though that settles the recovery. It does not,
+for two independent reasons.
+
+**1. It is Genoaux.exe's copy, and in Genoaux all three are DEAD CODE.**
+`docs/haujobb/re/README.md` says so explicitly. Genoaux's script invokes `tunnel` and
+`render2texture` and nothing else, so these bodies have never executed in the binary
+they were read from — nothing about them is corroborated by Genoaux's own recording,
+which is what every other claim in this family rests on.
+
+**2. `liquid.exe` is a DIFFERENT BUILD, so those addresses do not carry over.**
+Measured from the PE headers: Genoaux `.text` is `0x3aa5e` and Liquid's is `0x3cb66` —
+about 8.4 kB more code — and the `.rdata` bases differ, `0x43c000` against `0x43e000`.
+So Genoaux's `_DAT_0043c6c0`, the constants every grid deform multiplies by, lands
+inside Liquid's `.text`. Reading the numbers out of drawers.c and shipping them would
+be reading one build's constants for another's code.
+
+Probed further, comparing bytes with absolute-address operands masked out:
+
+| body | structural match in liquid.exe |
+|---|---|
+| `griddistord2` | two candidates, `0x403610` and `0x4036b0` |
+| `griddistord3` | two candidates, `0x403750` and `0x403850` |
+| `droid3` | **none** |
+| the grid emit `FUN_00403fe0` | **none** |
+
+Two candidates rather than one is the grid family being one shape, as the study says;
+it means a match alone does not identify which. The two with no match at all are the
+real signal — those bodies differ between the builds by more than a relocated operand
+(the mask covers absolute dwords, not `rel32` call displacements, so this is a floor
+rather than a proof of divergence, but it is enough to refuse the shortcut).
+
+**3. The emit step's decompile is register-damaged** and cannot be transcribed even for
+Genoaux. `FUN_00403fe0` decompiles to `glVertex3f(uVar9, fVar3, fVar8)` where `uVar9`
+was last assigned `0x302` — a `GL_SRC_ALPHA` blend constant being passed as a vertex
+coordinate — and its vertex pointer is initialised from `0x3ff00000`, half of a double
+constant. The grid geometry is legible in outline (a 64x64 vertex grid, 16 bytes per
+point, one row of stride `0x100` dwords, `glBegin(GL_QUADS)`) and not at all in detail.
+
+**So the route is liquid.exe's own disassembly, not drawers.c.** Ghidra 12.1.2 is on
+this machine and `tools/ghidra/ExportDisasm.java` / `ForceDisasm.java` exist. Budget
+this as recovery work against a new binary, not as transcription from notes already
+taken — and note that `spec-check.mjs`'s address-anchored convention
+(`work/re/plugins/*.md` against a committed disassembly) is the repo's existing answer
+to exactly this, and no Haujobb production has adopted it yet.
+
 Across the whole nine-production family only five effects are ever invoked;
 `render2texture` and `tunnel` are done, and `droid3`, `griddistord2` and `griddistord3`
 are used **only here**. `drawEffect` returns false for them, so those layers would be
@@ -139,19 +187,66 @@ The engine's setup dialog offers window and fullscreen; `record-gl.sh` drives it
 pressing **Return**, which takes whichever is default. That default is evidently
 windowed for Genoaux and Channel 5 and fullscreen for Liquid.
 
-**Where a fourth attempt starts:** drive the dialog to the WINDOWED option rather than
-pressing Return — and that means seeing the dialog rather than guessing keystrokes, so
-a screenshot of it is the first thing to take. Not another blind re-run.
+**~~Where a fourth attempt starts:~~ drive the dialog to the WINDOWED option.** WRONG,
+and worth keeping because it is the third wrong reading of the same 826 calls. The
+dialog was never the problem. A screenshot of it showed an **ERROR BOX**.
 
-**That gap is closed, 2026-09-15.** This said the winebox image had no
-`xwd`/ImageMagick. It has since gained `x11-apps` and `netpbm` (`Dockerfile.winebox`),
-`xdotool` was always there, and `tools/winebox/shot.sh` grabs the Xvfb root framebuffer
-with the clock pinned by `bassstub`. So the fourth attempt is now: grab the dialog,
-look at it, drive it with `xdotool`, record. Two cautions carried from Channel 5 —
-the seek is `HJB_POS_MS`, **never** `HJB_TICKS` (forcing the tick records the show from
-zero with a constant offset, which once captured 1,926 frames of part 0 while claiming
-80.5 s), and `HJB_TICK_STEP` must stay nonzero or the frame loop spins forever on an
-unchanging millisecond.
+## RESOLVED: the blocker was the Xvfb SCREEN, and the recording runs (2026-09-15)
+
+**THE XVFB SCREEN IS A MODE LIST.** Xvfb advertises exactly one RandR mode — the screen
+it was started with — so an engine that calls `ChangeDisplaySettings` for a mode Xvfb
+does not have gets a failure, and what it does next is its own business. Liquid puts up
+*"screenmode not found"* and stops. Genoaux and Channel 5 never exposed this because
+they run **windowed**, which is why `1024x768x24` went unquestioned for the whole
+campaign and why their recordings come back at `632x453`, the client area of a window
+on that screen. The tell was in the failing log all along: Liquid's own frame head
+reports `glViewport(0, 0, 640, 480)` even in a run that draws nothing.
+
+`XVFB_SCREEN` is now a variable on all three recorders. Set it to the mode a fullscreen
+production asks for.
+
+**AND bassstub is REQUIRED HERE, not merely convenient** — measured 2026-09-15 as a
+two-run comparison with the screen mode held at `640x480x24` and one variable changed:
+
+| BASS.DLL | GL trace lines | how it ends |
+|---|---|---|
+| the original's own (Jun 2002) | **899** | `wglMakeCurrent(NULL)` + `wglDeleteContext` — a clean TEARDOWN, not a hang |
+| `tools/winebox/bassstub` | **1,869,680** | still drawing when the window closed |
+
+The failing run's log carries ALSA's `cannot find card '0'` and `Unknown PCM default`:
+the container has no sound device, `BASS_Init` fails, and the engine exits rather than
+run silently. That is a *different* failure from the 826-call one — it happens after a
+context, two frame heads and two `glClear` — and it would read as the same "no frames"
+symptom to anyone counting only the top line. For Genoaux and Channel 5 the stub was a
+way to make time an input; for Liquid it is what makes the program run at all.
+
+Confirmed working invocation:
+
+```sh
+docker run --rm --platform linux/386 \
+  -v "$PWD/originals/haujobb/hjb_liqu:/demo:ro" \
+  -v "$PWD/tools/winebox:/work" -v "$PWD/out:/out" \
+  -e XVFB_SCREEN=640x480x24 -e HJB_BASS_VERSION=0x00060001 \
+  -e HJB_POS_MS=92000 -e HJB_POS_STEP_MS=0 -e HJB_TICK_STEP=1 -e HJB_TRACE=1 \
+  haujobb-winebox sh -c 'cp -r /demo /tmp/d && chmod -R u+w /tmp/d \
+    && cp /work/bassstub/BASS.DLL /tmp/d/BASS.DLL \
+    && sh /work/record-gl.sh /tmp/d/liquid.exe 120 /out'
+```
+
+`[bassstub]` confirms the gate and the show: `GetVersion -> 0x60001`, `Init(device=-1
+freq=44100)`, `StreamCreateFile(file=data\vicdemo2.mp3)` — so this is **SCRIPT.TXT's
+show**, the one whose parts 9 and 13 need the missing drawers. Two cautions carried
+from Channel 5: the seek is `HJB_POS_MS`, **never** `HJB_TICKS` (forcing the tick
+records the show from zero with a constant offset, which once captured 1,926 frames of
+part 0 while claiming 80.5 s), and `HJB_TICK_STEP` must stay nonzero or the frame loop
+spins forever on an unchanging millisecond.
+
+**NOT YET DONE: pinning the recording to the instants the drawers run.** This run
+advanced the show by however many times the engine polled the tick, which is not wall
+clock, and its immediate-mode geometry is 305 `glBegin(GL_QUADS)` batches of about four
+vertices each — overlay tiles, not a 64x64 grid. So the oracle is open but it has not
+yet been aimed at parts 9 and 13. That is the next step, and it is a seek question
+rather than a capability one.
 
 Its release archive is fetched and pinned in `prod.json` — see the `originals[]`
 note for what was measured about the mapping. Rehydrate with

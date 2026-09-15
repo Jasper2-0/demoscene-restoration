@@ -32,7 +32,22 @@ export MESA_GL_VERSION_OVERRIDE=2.1
 # double the work for output nothing reads.
 export WINEDEBUG=-all
 
-Xvfb :0 -screen 0 1024x768x24 -nolisten tcp >"$OUT/xvfb.log" 2>&1 &
+# THE XVFB SCREEN IS A MODE LIST, and a fullscreen demo can only have the modes it
+# advertises. Xvfb offers exactly ONE RandR mode — the screen it was started with — so
+# an engine that calls ChangeDisplaySettings for a mode Xvfb does not have gets a
+# failure, and what happens next is the engine's business. Liquid...Wen? puts up
+# "screenmode not found" and stops after 826 GL calls: a context, GL init, two frame
+# heads at 640x480, and nothing more. That was read for three attempts as a setup
+# dialog defaulting to fullscreen, and the fix was thought to be driving the dialog to
+# the windowed option; a screenshot of the dialog showed an ERROR BOX instead, and
+# `XVFB_SCREEN=640x480x24` produced 991,085 calls and a picture on the first try.
+#
+# Genoaux and Channel 5 do not care — they run WINDOWED, which is why 1024x768x24 was
+# never questioned, and why their recordings come back at 632x453, the client area of
+# a window on this screen. Set XVFB_SCREEN to the mode a fullscreen production asks
+# for; its own frame head reports it (`glViewport`) even in a run that draws nothing.
+XVFB_SCREEN=${XVFB_SCREEN:-1024x768x24}
+Xvfb :0 -screen 0 "$XVFB_SCREEN" -nolisten tcp >"$OUT/xvfb.log" 2>&1 &
 XPID=$!
 export DISPLAY=:0
 sleep 3

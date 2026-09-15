@@ -325,6 +325,20 @@ these three needs its table extracted from the binary.
   **The grid family is one shape**: `FUN_00403fe0` is called by every grid case
   (7-15, 20), so they share an emit step and differ only in a deform call — visible
   in the switch itself, without decompiling a dead drawer.
+
+  **BUT READING THEM IS NOT THE SAME AS HAVING THEM, established 2026-09-15.** All of
+  `drawers.c` is **Genoaux.exe's** copy, and in Genoaux `droid3` and both `griddistord`
+  bodies are **dead code** — that binary's script invokes only `tunnel` and
+  `render2texture`, so nothing about them is corroborated by the recording every other
+  claim in this family rests on. And the production that *does* run them is a different
+  build: `liquid.exe`'s `.text` is `0x3cb66` against Genoaux's `0x3aa5e`, with `.rdata`
+  at `0x43e000` against `0x43c000`, so Genoaux's `_DAT_0043c6c0` — the constants every
+  grid deform multiplies by — lands inside Liquid's `.text`. A masked byte comparison
+  finds two structural candidates each for `griddistord2` and `griddistord3` and **none
+  at all** for `droid3` or the shared emit. On top of that the emit's decompile is
+  register-damaged: it passes `0x302`, a `GL_SRC_ALPHA` constant, as a `glVertex3f`
+  coordinate. The three drawers are **recovery work against liquid.exe**, not
+  transcription from notes already taken.
 - **The projection is four scalars, not sixteen opaque doubles.** Every projection in
   `Genoaux.exe` comes from `gluPerspective` (ten call sites, no `glFrustum`), and the
   scene camera applies **`gluLookAt` to GL_PROJECTION**, leaving MODELVIEW identity at
