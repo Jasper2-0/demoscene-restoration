@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "motus.release-block",
+  "production": "motus",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "The party release MOTUS.TOS holds 32,128 bytes out.tos does not, between endHeartPalette and creditsPointer: a 16-colour palette twice in STE 4-bit form, then mostly zeros.",
+    "details": "No relocated pointer of the release reaches it and no plausible PC-relative operand does (work/tools/release-diff.mjs); its insertion is what turned the outtro's PC-relative operands into absolute ones. Whether the release ever reads it is not known."
+  },
+  "artifact": {
+    "path": "productions/motus/work/unpacked/src/motuspublic-e99f4e28d74d9e6f587967b5f5e50986425b92bd/out.tos",
+    "sha256": "e1b111ae08d54753a46908b435fa91030bcb86d766445a1f3964261dbb5e91d1",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/motus/work/re/NOTES.md",
+      "sha256": "26e4b25d65cb065d28a0a1aa07d8ed5f85261625d38416f9ce1007b8eb8ccae2",
+      "anchors": [
+        "The release is a later build of the same show"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Run the release in Hatari with a memory-read breakpoint over the block (its load address from the release header) through the outtro; a read would name the routine."
+}

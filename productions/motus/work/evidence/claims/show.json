@@ -1,0 +1,348 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "motus.show",
+  "production": "motus",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The show of out.tos (the source build of MOTUS, STANDALONE = 1), all 19 parts from TOS init to outtro, over frames 0..21748 (VBL 251..21999): a transliteration of motus.s and its includes over a flat 2 MiB memory, sequenced per VBL, whose every frame but three is the original's.",
+    "details": "What is proven is the differential result: frames-vs-oracle compares every frame 0..21748 with Hatari 2.4.1 running out.tos (work/oracle/record.sh; capture work/oracle/out/source-22000/motus.avi) and finds them identical in every pixel but frames 2694, 2700 and 2710 (diag: 2, 5 and 1 px), which are the separate UNKNOWN record motus.diag-residuals. 46 gates (work/verify/gates.json), each with a sabotage mode that bites (run-gates --sabotage, 2026-11-30). Bulk timing data are extractor outputs of traces of the original (listed below). Some timing constants are OBSERVED values entered by hand from trace-pc / dump-mem output (the until() VBLs of part hand-offs in show.js, Tunnel.clearHeads, Outtro.clearLine, the +476 to a clear's first iteration) and a few timing models are labelled HYPOTHESIS in their own comments (rotozoom's drawPictureRoto race, clearMemRaced): for those the proof is their output over the gated frames, not a derivation instruction by instruction. Beyond VBL 22000 nothing is compared (motus.past-capture). The party release differs from out.tos only in addresses and one inserted block (work/tools/release-diff.mjs; the block: motus.release-block)."
+  },
+  "artifact": {
+    "path": "productions/motus/work/unpacked/src/motuspublic-e99f4e28d74d9e6f587967b5f5e50986425b92bd/out.tos",
+    "sha256": "e1b111ae08d54753a46908b435fa91030bcb86d766445a1f3964261dbb5e91d1",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/data-index.js",
+      "anchors": [
+        "every table, palette, packed picture and code-as-data block the port reads, cut from out.tos by label (data-labels.json); their bytes in web/assets/data.bin.z (gitignored, regenerated)"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-data.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-data.mjs",
+          "--check"
+        ],
+        "sha256": "a201c7d79a058c9a063f03345572bc81e39ae5e5e6f914a8f406f194d9e32305"
+      },
+      "sha256": "5db201a2299e029cf688cf4f1e90cdcf224498102dd0c998f679a61a39187d8a"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/timeline-data.js",
+      "anchors": [
+        "the VBL and cycle each part of motus.s begins (trace-timeline.sh)"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-timeline.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-timeline.mjs",
+          "--check"
+        ],
+        "sha256": "3051feb70a62bcf40ccd35ee37c3d07f4e8824ff797c610f67b28d1383269ae4"
+      },
+      "sha256": "87681bece2b61dcee26e4904386211dd2c752f50f51e7681b989db9821036888"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/pacing-data.js",
+      "anchors": [
+        "per main-loop pass of plasma, rotozoom, envmap, tapetext, tunnel, polygons: its start and base-write VBL (trace-pc.sh)"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-pacing.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-pacing.mjs",
+          "--check"
+        ],
+        "sha256": "b83e12c5bc07c5bfcab86d86d66109f9e8067d83189826dbcd96cef81beb9a0b"
+      },
+      "sha256": "f5c21a1e8fa05ae123fae68fe36a7f9eb0c541fa8f9bae1d1864cf1730c6fd31"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/palette-timing.js",
+      "anchors": [
+        "where in the frame each palette write lands, from trace-video.sh, per part range"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-palette-timing.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-palette-timing.mjs",
+          "outtro",
+          "16090",
+          "21748",
+          "--check"
+        ],
+        "sha256": "a6b421931aa44b35cc58822cb5fd246381662ba8c371d75dd441ecb818ac3967"
+      },
+      "sha256": "972300e9e377bbaf2db094e2e450d4fa2d16fe9fdc27563ed685f07bc5afbebe"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/race-data.js",
+      "anchors": [
+        "per-row times of the c2p routines that write the displayed screen"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-race.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-race.mjs",
+          "--check"
+        ],
+        "sha256": "931d2e44e311e644bdafd67b64e87d38f4a91493e42923142c96fd1d700d1ce7"
+      },
+      "sha256": "25ed2d938124ac3b3400bb24ec828ab2fd9983a858c0f05853b60b186792cad9"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/motus/web/js/lowmem-data.js",
+      "anchors": [
+        "the ROM header and exception vectors the polygons c2p reads (dump-mem.sh polylow)"
+      ],
+      "producer": {
+        "path": "productions/motus/work/tools/extract-lowmem.mjs",
+        "command": [
+          "node",
+          "productions/motus/work/tools/extract-lowmem.mjs",
+          "--check"
+        ],
+        "sha256": "d4e418473be209dc6f4d1111385e8d517480d05eea5611eeaa576c817b2c6aca"
+      },
+      "sha256": "da1980702968bebcd049a127f885b258873dabef7f4faefc0084fba3484c36c2"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/motus/work/re/NOTES.md",
+      "sha256": "26e4b25d65cb065d28a0a1aa07d8ed5f85261625d38416f9ce1007b8eb8ccae2",
+      "anchors": [
+        "Where it stands (keep current)",
+        "The source builds the published binary, exactly",
+        "The release is a later build of the same show"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/motus/web/js/parts/after-flower.js",
+      "symbol": "AfterFlower",
+      "mode": "authentic",
+      "sha256": "00c8eb0dc6da209d2f51e2e9b1a4db991f4eddba0b3bdc2a6cfef0e2060fda44"
+    },
+    {
+      "path": "productions/motus/web/js/parts/checker.js",
+      "symbol": "Checker",
+      "mode": "authentic",
+      "sha256": "9a2324882d1028d667fa77893c24995e6a24da13a1ffa31fa22a78c09e82d05b"
+    },
+    {
+      "path": "productions/motus/web/js/parts/deadlines.js",
+      "symbol": "Deadlines",
+      "mode": "authentic",
+      "sha256": "d1e6b626baa18e5cf113e240da1a94a780eaf4fd4343387c1c6a7590b6d9012e"
+    },
+    {
+      "path": "productions/motus/web/js/parts/diagvhs.js",
+      "symbol": "DiagVhs",
+      "mode": "authentic",
+      "sha256": "a2ca1b742ea8334c41c3b31fbca21d731dc72ac274681d430d6dccf72453380b"
+    },
+    {
+      "path": "productions/motus/web/js/parts/envmap.js",
+      "symbol": "Envmap",
+      "mode": "authentic",
+      "sha256": "074b54533b725a4d1f337cb7d70df9497fc679009f1a1f8ba3ebf198cb445103"
+    },
+    {
+      "path": "productions/motus/web/js/parts/greetings.js",
+      "symbol": "Greetings",
+      "mode": "authentic",
+      "sha256": "9a7616644c837e540100420aa526528a0d4a575236cca5581300d0aaed91ac8f"
+    },
+    {
+      "path": "productions/motus/web/js/parts/lens.js",
+      "symbol": "Lens",
+      "mode": "authentic",
+      "sha256": "cd38f87711bb994acbba45a005b96ede6ffb862fe6d94d4607d941f0ffbc538c"
+    },
+    {
+      "path": "productions/motus/web/js/parts/lifeline.js",
+      "symbol": "Lifeline",
+      "mode": "authentic",
+      "sha256": "8647607d9cb7c4a929a298abeb6ccd3f7b74e30e9ec8828da75fc2a741612413"
+    },
+    {
+      "path": "productions/motus/web/js/parts/mapper.js",
+      "symbol": "initDivTable",
+      "mode": "authentic",
+      "sha256": "fe31df17fd3d30b8c74e828ad01fac084b81630b73d8d2c49a6908863173d0fb"
+    },
+    {
+      "path": "productions/motus/web/js/parts/mapper.js",
+      "symbol": "initDivTablePivot",
+      "mode": "authentic",
+      "sha256": "fe31df17fd3d30b8c74e828ad01fac084b81630b73d8d2c49a6908863173d0fb"
+    },
+    {
+      "path": "productions/motus/web/js/parts/mapper.js",
+      "symbol": "drawTriangle",
+      "mode": "authentic",
+      "sha256": "fe31df17fd3d30b8c74e828ad01fac084b81630b73d8d2c49a6908863173d0fb"
+    },
+    {
+      "path": "productions/motus/web/js/parts/mapper.js",
+      "symbol": "drawHLine",
+      "mode": "authentic",
+      "sha256": "fe31df17fd3d30b8c74e828ad01fac084b81630b73d8d2c49a6908863173d0fb"
+    },
+    {
+      "path": "productions/motus/web/js/parts/outtro.js",
+      "symbol": "Outtro",
+      "mode": "authentic",
+      "sha256": "16428c49a93fe7c952b00df02d313fdb8273334319c7634fb7abed37d271bbe6"
+    },
+    {
+      "path": "productions/motus/web/js/parts/plasma.js",
+      "symbol": "Plasma",
+      "mode": "authentic",
+      "sha256": "c0d9e2e2bd006b13f09ae3dc99aeaf0750dc267148d6f0d15399925efff9919d"
+    },
+    {
+      "path": "productions/motus/web/js/parts/polygons.js",
+      "symbol": "Polygons",
+      "mode": "authentic",
+      "sha256": "679f0aa8ff94f0f9da3bf96652e35ebc5d96d3e321d621c62c5e1e24f794e4f7"
+    },
+    {
+      "path": "productions/motus/web/js/parts/rotozoom.js",
+      "symbol": "Rotozoom",
+      "mode": "authentic",
+      "sha256": "cf28e1fbcf4becb7accc7093f35237371fa5c07558cf197e9554af0f18ca6b11"
+    },
+    {
+      "path": "productions/motus/web/js/parts/smfx-logo.js",
+      "symbol": "SmfxLogo",
+      "mode": "authentic",
+      "sha256": "0983243fbe6f5f07a35a562aa6c3bf444968cd08ac419df2a779da3d286ac9ba"
+    },
+    {
+      "path": "productions/motus/web/js/parts/tapelint.js",
+      "symbol": "Tapelint",
+      "mode": "authentic",
+      "sha256": "530e439a9ef47adc82aef74d63c3b009879a0e00a83e93a8dcc6510c38cb3a30"
+    },
+    {
+      "path": "productions/motus/web/js/parts/tapetext.js",
+      "symbol": "Tapetext",
+      "mode": "authentic",
+      "sha256": "d316d106a0a590367132c4e48faf0f1244083668074bf8c30f2c6dd5026093cc"
+    },
+    {
+      "path": "productions/motus/web/js/parts/title.js",
+      "symbol": "Title",
+      "mode": "authentic",
+      "sha256": "d03596dca77b0f649d2c8fe438ad5067976022d427708b72a858b0f8c1fc360b"
+    },
+    {
+      "path": "productions/motus/web/js/parts/tos-start.js",
+      "symbol": "TosStart",
+      "mode": "authentic",
+      "sha256": "607c80f743f6221a6e2e10aca3c298dbd1e875df770b1939ac7686421db05f3e"
+    },
+    {
+      "path": "productions/motus/web/js/parts/tunnel.js",
+      "symbol": "Tunnel",
+      "mode": "authentic",
+      "sha256": "474e7822fc5ee52ce4aa1f8bfc1d68b38961203ba94da87941388fe75e06e375"
+    },
+    {
+      "path": "productions/motus/web/js/parts/voxel.js",
+      "symbol": "Voxel",
+      "mode": "authentic",
+      "sha256": "6581cf8d8785ba46ceb4c51082579b6827034268fed96c8da2e56211ede508bc"
+    },
+    {
+      "path": "productions/motus/web/js/show.js",
+      "symbol": "Machine",
+      "mode": "authentic",
+      "sha256": "c10642395f84bde11b830cd229cb22467c45ca12777311cbdd66a9616e264f6d"
+    },
+    {
+      "path": "productions/motus/web/js/show.js",
+      "symbol": "Show",
+      "mode": "authentic",
+      "sha256": "c10642395f84bde11b830cd229cb22467c45ca12777311cbdd66a9616e264f6d"
+    },
+    {
+      "path": "productions/motus/web/js/st/cranker.js",
+      "symbol": "crank",
+      "mode": "authentic",
+      "sha256": "dd882f576fc4bc3082d5f21b843fa2b4f3e0ab24d966d177e26ed9d77c9fab44"
+    },
+    {
+      "path": "productions/motus/web/js/st/display.js",
+      "symbol": "Frame",
+      "mode": "authentic",
+      "sha256": "a20b2ccb59872b323766d8e7fcf1b7095127013e05db3800361ed9c7d3dd8ac9"
+    },
+    {
+      "path": "productions/motus/web/js/st/display.js",
+      "symbol": "decodeRow",
+      "mode": "authentic",
+      "sha256": "a20b2ccb59872b323766d8e7fcf1b7095127013e05db3800361ed9c7d3dd8ac9"
+    },
+    {
+      "path": "productions/motus/web/js/st/display.js",
+      "symbol": "tappedPalette",
+      "mode": "authentic",
+      "sha256": "a20b2ccb59872b323766d8e7fcf1b7095127013e05db3800361ed9c7d3dd8ac9"
+    },
+    {
+      "path": "productions/motus/web/js/st/display.js",
+      "symbol": "compose",
+      "mode": "authentic",
+      "sha256": "a20b2ccb59872b323766d8e7fcf1b7095127013e05db3800361ed9c7d3dd8ac9"
+    },
+    {
+      "path": "productions/motus/web/js/ym2149.js",
+      "symbol": "YM2149",
+      "mode": "authentic",
+      "sha256": "b908795baf1b924c9a31d91a007fb0e63700aeea3841c6b7b06e56862b389b51"
+    },
+    {
+      "path": "productions/motus/web/js/ym2149.js",
+      "symbol": "WriteStreamPlayer",
+      "mode": "authentic",
+      "sha256": "b908795baf1b924c9a31d91a007fb0e63700aeea3841c6b7b06e56862b389b51"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/motus/work/verify/frames-vs-oracle.mjs",
+      "name": "frames-vs-oracle",
+      "kind": "differential",
+      "sha256": "ace022810cb91f1b747005a0a23b96c210181d0067d1078f15403beed569aedd"
+    },
+    {
+      "path": "productions/motus/work/verify/music-vs-oracle.mjs",
+      "name": "music-vs-oracle",
+      "kind": "differential",
+      "sha256": "6c99cec2585ac9fcca2053ddc21e5b34a5d5cb2f8242d6cfa39dc286cb8ced44"
+    },
+    {
+      "path": "productions/motus/work/verify/mem-vs-oracle.mjs",
+      "name": "mem-vs-oracle",
+      "kind": "state-oracle",
+      "sha256": "bda3bfdb98880bb88ca42a527d1bf0b3a2f5afb4cc57f402f253ab7fda1509a4"
+    }
+  ]
+}

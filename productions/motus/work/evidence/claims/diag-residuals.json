@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "motus.diag-residuals",
+  "production": "motus",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "Frames 2694, 2700 and 2710 (part 3, diag) differ from the original by 2, 5 and 1 px.",
+    "details": "cycleDotColors' movem palette writes (traced at line 127, cycles 256..292, and alike) show 6..12 px earlier in Hatari than CYCLE_TO_X = 35 places them; the same mapping is exact for 885 other placed writes. frames-vs-oracle passes these frames only at exactly these counts."
+  },
+  "artifact": {
+    "path": "productions/motus/work/unpacked/src/motuspublic-e99f4e28d74d9e6f587967b5f5e50986425b92bd/out.tos",
+    "sha256": "e1b111ae08d54753a46908b435fa91030bcb86d766445a1f3964261dbb5e91d1",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "runtime-trace",
+      "path": "productions/motus/work/verify/frame-residuals.json",
+      "sha256": "1f4060d5b893851546d1ffac3670f088340b15bbdd70d883e328e8089c773540",
+      "anchors": [
+        "2694",
+        "2700",
+        "2710"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/motus/work/re/NOTES.md",
+      "sha256": "26e4b25d65cb065d28a0a1aa07d8ed5f85261625d38416f9ce1007b8eb8ccae2",
+      "anchors": [
+        "Part 3, VHS / DIAG"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Hatari 2.4.1's video.c: how a palette write inside a movem (or a long write's second word) is stamped and when its pixel takes effect; then a per-instruction CYCLE_TO_X if that explains all three frames and leaves the 885 others."
+}

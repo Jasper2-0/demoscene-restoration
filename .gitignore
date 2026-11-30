@@ -247,3 +247,8 @@ productions/zilog/work/verify/oracle-s2/
 #      productions/zilog/work/verify/oracle-s10-11 300 1 720 170000 212000 2
 # — run.json inside it records the exe/data/stub hashes the frames came from.
 productions/zilog/work/verify/oracle-s10-11/
+# motus: the unpacked release and the authors' source (fetched from github at a pinned
+# commit — no licence file, so it is not redistributed here), and oracle run output.
+productions/motus/work/unpacked/
+productions/motus/work/oracle/out/
+productions/motus/web/assets/

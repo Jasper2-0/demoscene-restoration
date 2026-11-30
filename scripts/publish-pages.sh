@@ -84,7 +84,16 @@ case "$PROD" in
   planet-potion) SRC=productions/planet-potion/web
                 MASHI=dist/planet-potion-mashi
                 [ -f "$MASHI/index.html" ] || { echo "error: run ./scripts/build-planet-potion-mashi.sh first" >&2; exit 1; } ;;
-  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere} <path-to-repo-checkout>" >&2; exit 2 ;;
+  # motus publishes from its BUILT tree: build-motus.sh gates on all 46 gates (every frame
+  # against the original in Hatari), the evidence registry, and a headless boot of the
+  # assembled tree. web/assets/ is gitignored and regenerated, so only the dist is complete.
+  motus)        SRC=dist/motus-webgl; SHIP_METHOD=0
+                STAMP=dist/.motus-webgl.stamp
+                [ -f "$STAMP" ] || { echo "error: no $STAMP — run ./scripts/build-motus.sh first" >&2; exit 1; }
+                STALE=$(find productions/motus/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-motus.sh first" >&2; exit 1; } ;;
+  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere|motus} <path-to-repo-checkout>" >&2; exit 2 ;;
 esac
 [ -n "$TARGET" ] || { echo "usage: $0 $PROD <path-to-repo-checkout> [--staging]" >&2; exit 2; }
 if [ "$STAGING" = 1 ]; then

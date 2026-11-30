@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "motus.past-capture",
+  "production": "motus",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "What the show does after VBL 22000 is not compared.",
+    "details": "The oracle capture and the music trace end at VBL 22000 / 21,749 frames. The original runs on in the outtro forever (motus.s .demostart) and loops its last 384 MYM frames (replayMymDumpLoop); the page plays the traced span and stops; Show steps on without error (checked to frame 23,499)."
+  },
+  "artifact": {
+    "path": "productions/motus/work/unpacked/src/motuspublic-e99f4e28d74d9e6f587967b5f5e50986425b92bd/out.tos",
+    "sha256": "e1b111ae08d54753a46908b435fa91030bcb86d766445a1f3964261dbb5e91d1",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/motus/work/re/NOTES.md",
+      "sha256": "26e4b25d65cb065d28a0a1aa07d8ed5f85261625d38416f9ce1007b8eb8ccae2",
+      "anchors": [
+        "Where it stands (keep current)"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Record the original past VBL 22000 (record.sh with a longer run, trace-music.sh) and extend frames-outtro and music-vs-oracle; loop the music only if the trace shows the 384-frame period."
+}

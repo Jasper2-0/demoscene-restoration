@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "slug": "motus",
+  "title": "MOTUS",
+  "group": "SMFX",
+  "kind": "restoration",
+  "platform": "Atari ST",
+  "releaseDate": "2019-07-15",
+  "party": {
+    "name": "Sommarhack 2019",
+    "compo": "Combined demo/intro",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 205735,
+    "pouet": 81777
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/205735/",
+    "pouet": "https://www.pouet.net/prod.php?which=81777",
+    "youtube": "https://www.youtube.com/watch?v=utoYUciy9M0",
+    "source": "https://github.com/spkrsmfx/motuspublic"
+  },
+  "credits": [
+    {
+      "name": "spkr",
+      "role": "Code"
+    },
+    {
+      "name": "mOdmate",
+      "role": "Graphics"
+    },
+    {
+      "name": "fiveofive",
+      "role": "Music"
+    },
+    {
+      "name": "Xia",
+      "role": null,
+      "note": "named in the release README (\"[S]pkr [M]odmate [5]o5 [X]ia\"); role not stated there"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/smfx/motus.zip",
+      "urls": [
+        "https://frummel.org/~weedz/atari/prods/motus.zip"
+      ],
+      "sha256": "dd183cf5323d81f78426acb143a6d6ace7f1d97533cb2e0bedd5e3fb2f7b51cd",
+      "bytes": 458118,
+      "note": "Pouët's main download (the party release)."
+    },
+    {
+      "path": "originals/smfx/motus1mb.msa",
+      "urls": [
+        "https://frummel.org/~weedz/atari/prods/motus1mb.msa"
+      ],
+      "sha256": "04bdaf608459bcd87b5818990f4ac6db27184edd0e559b476671ab592b3cce43",
+      "bytes": 516614,
+      "note": "Pouët: 'final version (1mb)', an MSA floppy image."
+    },
+    {
+      "path": "originals/smfx/motuspublic-e99f4e2.zip",
+      "urls": [
+        "https://github.com/spkrsmfx/motuspublic/archive/e99f4e28d74d9e6f587967b5f5e50986425b92bd.zip"
+      ],
+      "sha256": "45345c79a4fd615a9b6c66faacd6255cf65f34f37fbc34bd17abe4efa408cc07",
+      "bytes": 1053300,
+      "note": "The author's public source release (68000 assembly, data, music, a prebuilt out.tos), pinned to commit e99f4e28d74d9e6f587967b5f5e50986425b92bd (2019-07-14, 'readme added'). No licence file; the readme invites contact (spkr). Fetched, not vendored into this repo."
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "utoYUciy9M0",
+      "path": "productions/motus/work/reference/motus_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Pouët's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "published",
+    "pagesRepo": "https://github.com/Jasper2-0/smfx_motus",
+    "note": "port complete 2026-11-30: the whole show of out.tos (19 parts, TOS init to outtro) is identical to the original running in Hatari 2.4.1 in every frame 0..21748 (VBL 251..21999, the end of the oracle capture) but frames 2694/2700/2710 (diag, 2, 5 and 1 px, UNKNOWN, listed in work/verify/frame-residuals.json); 46 gates (work/verify/gates.json), each with a sabotage mode; evidence record motus.show [PROVEN]. The party release MOTUS.TOS differs from out.tos only in addresses and one inserted block no relocated pointer reaches (work/tools/release-diff.mjs). The page plays that span (the traced music's 21,749 frames) and stops; beyond VBL 22000 nothing is compared. Published 2026-11-30 at https://jasper2-0.github.io/smfx_motus/ (scripts/build-motus.sh, scripts/publish-pages.sh motus)."
+  },
+  "creditsSource": "The release's README.TXT names four: [S]pkr [M]odmate [5]o5 [X]ia (the initials spell SMFX). Roles from Pouët (2026-11-29), which lists spkr code, mOdmate graphics, fiveofive music and omits Xia; Xia's role is not stated in either. The Demozoo API refused unauthenticated requests (HTTP 403), so ids, party and links were filled by hand from Pouët."
+}

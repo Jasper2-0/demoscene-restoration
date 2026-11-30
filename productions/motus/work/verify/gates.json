@@ -1,0 +1,733 @@
+{
+  "production": "motus",
+  "gates": [
+    {
+      "name": "source-build",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/source-build.mjs"
+      ],
+      "sabotage": {
+        "MOTUS_BUILD_SABOTAGE": [
+          "nolsl"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "data-extract",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-data.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "DATA_SABOTAGE": [
+          "shift"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "speedcode-extract",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-speedcode.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "SPEEDCODE_SABOTAGE": [
+          "skipone"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "music-data",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-music.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "MUSIC_SABOTAGE": [
+          "dropsid"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "music-vs-oracle",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/music-vs-oracle.mjs"
+      ],
+      "sabotage": {
+        "MUSIC_MODEL_SABOTAGE": [
+          "shift"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-tos-start",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "0",
+        "527"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "fade"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-lifeline",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "528",
+        "1518"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "heartpath"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-title",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "1519",
+        "1704"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "title"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-smfx-logo",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "1705",
+        "1948"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "smfx"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "page-boot",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/page-boot.mjs"
+      ],
+      "sabotage": {
+        "MOTUS_BOOT_SABOTAGE": [
+          "nodata"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "frames-diagvhs",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "1949",
+        "3567"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "diag"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "palette-timing-diag",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "diag",
+        "1949",
+        "3567",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "mem-diag-tables",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/mem-vs-oracle.mjs",
+        "vbl2700",
+        "3000:5000",
+        "f0000:7420",
+        "ff800:800",
+        "100000:6a900",
+        "16a900:22f68",
+        "18b9b8:5ee0",
+        "1930e0:4660",
+        "d0000:7d00",
+        "e0000:7d00"
+      ],
+      "sabotage": {
+        "MEM_SABOTAGE": [
+          "flip"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-after-flower",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "3568",
+        "3973"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "flower"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "palette-timing-flower",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "flower",
+        "3568",
+        "3973",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "frames-voxel",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "3974",
+        "4789"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "voxel"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "palette-timing-voxel",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "voxel",
+        "3974",
+        "4789",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "frames-plasma",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "4790",
+        "5686"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "plasma"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "palette-timing-plasma",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "plasma",
+        "4790",
+        "5686",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "pacing-data",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-pacing.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "PACING_SABOTAGE": [
+          "flip"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "timeline-data",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-timeline.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "TIMELINE_SABOTAGE": [
+          "shift"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "frames-rotozoom",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "5687",
+        "6633"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "rotozoom"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "palette-timing-rotozoom",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "roto",
+        "5687",
+        "6633",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 1200000
+    },
+    {
+      "name": "race-data",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-race.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "RACE_SABOTAGE": [
+          "shift"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "mem-checker",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/mem-vs-oracle.mjs",
+        "checker6950",
+        "f0000:2c400",
+        "11c600:eee",
+        "11d4ee:1000",
+        "3000:4f00",
+        "7f00:2000",
+        "9d288:64",
+        "a28ce:18",
+        "d0000:7d00",
+        "d8000:b00",
+        "e0000:7d00",
+        "e8000:a00"
+      ],
+      "sabotage": {
+        "MEM_SABOTAGE": [
+          "flip"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "frames-checker",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "6634",
+        "7986"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "checker"
+        ]
+      },
+      "timeoutMs": 1500000
+    },
+    {
+      "name": "palette-timing-checker",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "checker",
+        "6634",
+        "7986",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-deadlines",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "7987",
+        "8257"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "deadlines"
+        ]
+      },
+      "timeoutMs": 1500000
+    },
+    {
+      "name": "palette-timing-deadlines",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "deadlines",
+        "7987",
+        "8257",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-envmap",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "8258",
+        "9719"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "envmap"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "palette-timing-envmap",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "envmap",
+        "8258",
+        "9719",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "mem-envmap-precalc",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/mem-vs-oracle.mjs",
+        "envmap8450",
+        "ff000:14200",
+        "111000:4e20",
+        "120000:40000",
+        "160000:20000",
+        "99dc0:202",
+        "d8000:7d80"
+      ],
+      "sabotage": {
+        "MEM_SABOTAGE": [
+          "flip"
+        ]
+      },
+      "timeoutMs": 900000
+    },
+    {
+      "name": "frames-greetings",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "9720",
+        "10930"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "greetings"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "palette-timing-greetings",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "greetings",
+        "9720",
+        "10930",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-tapetext",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "10931",
+        "11094"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "tapetext"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "palette-timing-tape",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "tape",
+        "10931",
+        "11843",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-tapelint",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "11095",
+        "11843"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "tapelint"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-lens",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "11844",
+        "12573"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "lens"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "palette-timing-lens",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "lens",
+        "11844",
+        "12573",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-tunnel",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "12574",
+        "13928"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "tunnel"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "palette-timing-tunnel",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "tunnel",
+        "12574",
+        "13928",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 2400000
+    },
+    {
+      "name": "frames-polygons",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "13929",
+        "16089"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "polygons"
+        ]
+      },
+      "timeoutMs": 3600000
+    },
+    {
+      "name": "palette-timing-polygons",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "polygons",
+        "13929",
+        "16089",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 3600000
+    },
+    {
+      "name": "lowmem-data",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-lowmem.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "LOWMEM_SABOTAGE": [
+          "zero"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "frames-outtro",
+      "cmd": [
+        "node",
+        "productions/motus/work/verify/frames-vs-oracle.mjs",
+        "16090",
+        "21748"
+      ],
+      "sabotage": {
+        "MOTUS_PORT_SABOTAGE": [
+          "outtro"
+        ]
+      },
+      "timeoutMs": 5400000
+    },
+    {
+      "name": "palette-timing-outtro",
+      "cmd": [
+        "node",
+        "productions/motus/work/tools/extract-palette-timing.mjs",
+        "outtro",
+        "16090",
+        "21748",
+        "--check"
+      ],
+      "sabotage": {
+        "PALETTE_TIMING_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 5400000
+    }
+  ]
+}

@@ -29,6 +29,7 @@ The pipeline, the tooling lessons, and the reverse-engineering findings are in
 | [lapsus](productions/lapsus/) | Maturefurk | 2000 | OpenGL 1.x FF | engineering |
 | [tesla](productions/tesla/) | Sunflower | 2000 | — | evidence (source-lineage study) |
 | [planet potion](productions/planet-potion/) | Potion | 2002 | Warp3D (Amiga PPC/RTG) | engineering (textures + audio computed; engine recorded) |
+| [motus](productions/motus/) | SMFX | 2019 | Atari ST (68000, software) | [published](https://jasper2-0.github.io/smfx_motus/) |
 
 Each production directory holds `prod.json` (provenance: demozoo/pouet ids,
 original archive URLs + SHA-256, reference-capture manifest), `work/`
