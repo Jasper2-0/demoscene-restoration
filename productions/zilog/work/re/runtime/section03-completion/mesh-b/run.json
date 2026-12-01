@@ -1,0 +1,151 @@
+{
+  "status": "OBSERVED",
+  "minimumT": 70,
+  "stepMs": 400,
+  "wineImage": "sha256:e2b7b497769563d7dee6fbec662d048d9fca825d5e55581821cd1af81cf20f99",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "data": {
+    "path": "productions/zilog/work/src/win32/data.dat",
+    "sha256": "489d570fac32e833300a263b13d6dbe835a112c93e95b5769357b66dae42c598"
+  },
+  "producers": [
+    {
+      "path": "productions/zilog/work/oracle/dump-s03-completion.sh",
+      "sha256": "146bee48e77a12c1ddefca8d80b8bbd14b837a9387e5e8cdcef8aa061ab33cef"
+    },
+    {
+      "path": "productions/zilog/work/oracle/winmmstub/winmmstub.c",
+      "sha256": "3af0c0fc17519c06cfcf3abc319485fc9c2b9a1f3659b595bacbbdae78d7990c"
+    },
+    {
+      "path": "productions/zilog/work/oracle/winmmstub/section03-probe.h",
+      "sha256": "4e4daa78c6fb215fbb72e14b43385c917cf77b51cbefdc6402170dbb6f72dc88"
+    }
+  ],
+  "dllSha256": "0347161bb99363b1bce2e824f90720e4488a533034524516889a77c391012c38",
+  "files": [
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-adjacency.i32",
+      "sha256": "f4433a46e5001526f7088cb2fe08a3c757131d3b5527d349470c7c6f4b2cbba4",
+      "bytes": 47924
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-areas.i32",
+      "sha256": "ec401a328f05a32b55b40f7b4b25c7cd4707cf8401b88628f17a0dec8f4b0d2e",
+      "bytes": 13624
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-camera.f32",
+      "sha256": "f143aad58440163e1e7e5e106a0e03d3d7a5154e63ea872aac35838f230f6cce",
+      "bytes": 16
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-clock.f64",
+      "sha256": "0691f08b717d7f3022a27858937397e332d367069e3312da63a6ffdb4d249ab9",
+      "bytes": 24
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-depth.i32",
+      "sha256": "0d017595fcbc65bc4110baab8a78d6e6e8110c26cd8a628ad4e96a953ccb5ef9",
+      "bytes": 6072
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-face-normals.f32",
+      "sha256": "5b1ff08f7bb2bf20a26426591d8d8f3856cf3d83ea9ec5a95a43e1ba2f1cd2e5",
+      "bytes": 40872
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-faces.u32",
+      "sha256": "bdedd9d4ab2b19d401013cbcd740c324b1b66c6e32cbe6f08a1d4a2c273f4be3",
+      "bytes": 40872
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-far-after.bgra",
+      "sha256": "ee5238197d780f228797c360f2e746fc8b896088f656b87264816f7feebf05bc",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-far-before.bgra",
+      "sha256": "631682f1bc2c881715d34c59bd448a8daac5c6a5b53f163220d32fbc07e07eac",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-layout.u32",
+      "sha256": "f8d49b3283e0e9f424ec3011d0c798b3f6656ed317316ef0b44fc07f640c3e5f",
+      "bytes": 96
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-model.f32",
+      "sha256": "4ea5b149f00a076816206f67b45af7f466ee8e8dc207bd0878f80c4c9eec3ca9",
+      "bytes": 21156
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-near-after.bgra",
+      "sha256": "3cee24aaec86b51c0ac7023e64ed7ca9bc0e18214ee64251dd2153a6289078bb",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-near-before.bgra",
+      "sha256": "fdd9eedc64a6266bf23d3bf6cd1c1a7fdeb37051d4d5544694b1fe1bf2803f5f",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-projected.f32",
+      "sha256": "71c92cfbcc7ce57186844148a7839075ac7c7bb28bb14c79e7972e371867c621",
+      "bytes": 14104
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-raster-calls.u32",
+      "sha256": "43fd1e9308019a557b0b95c5fcebfba728eb04aad5ad9095e3470bafdc9fdb86",
+      "bytes": 78936
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-texture.bgra",
+      "sha256": "7fa8a6f48c5a700cd3b9886c09fc2ca6c08c60f0aeb28c21c1ab32c5198cedc9",
+      "bytes": 262144
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-transformed.f32",
+      "sha256": "db4fcc65f286f95c653db44ebaba176a06a2da259efed99e9a5e87707d11405e",
+      "bytes": 21156
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-vertex-normals.f32",
+      "sha256": "192518145ed69d156f38739f12ced1d41f8ff6f1cad7b0e3bc160436445bbc97",
+      "bytes": 21156
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/mesh-visible.u32",
+      "sha256": "f2a29fd9d82299cae80de4453d9d0e3feee912eeb0cadc15e13203b84ad15ab7",
+      "bytes": 6072
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-after.bgra",
+      "sha256": "6ad105d923c38dfa2f02912cb26ba0278c50d81ce1c7da69157fa30c7669a59e",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-before.bgra",
+      "sha256": "101336e3452c91bbac7ddc3ca1ff69b437792f7d4927c6f0671aa32910658c04",
+      "bytes": 256000
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-clock.f64",
+      "sha256": "7d4e66f123ddea2361b1d2169f21e447a0993986b6e8ac8f3420ab35339b5cce",
+      "bytes": 24
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-layout.u32",
+      "sha256": "e441d9b4a33af8d319e5542236b2c5764138f52fd984d0d8ef59c16e6f8c637a",
+      "bytes": 16
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-record.gfx",
+      "sha256": "30a76be60a8052e808a95c08a565b268570b871d889e19d8aecc4c98c019cb7b",
+      "bytes": 7488
+    }
+  ]
+}

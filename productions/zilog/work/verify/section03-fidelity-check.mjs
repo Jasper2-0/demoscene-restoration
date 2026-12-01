@@ -114,10 +114,11 @@ try {
       const g = golden[i];
       const globalRow = g.showRows + g.sectionBase;
       const localRow = sab === 'clock' ? globalRow : g.showRows;
-      const png = await page.evaluate(async ([row, global]) => {
-        await window.__zilog.section03(row, { globalRow: global });
+      const png = await page.evaluate(async ([row, global, order, trackerRow]) => {
+        const { cue } = window.__zilog.syncAt(order, trackerRow);
+        await window.__zilog.section03(row, { globalRow: global, cue });
         return document.querySelector('#screen').toDataURL('image/png');
-      }, [localRow, globalRow]);
+      }, [localRow, globalRow, g.order, g.row]);
       const pair = sab === 'shift' ? (golden[i + 1] ?? g) : g;
       const theirs = bgraToRgb(readFileSync(join(dir, `f${String(pair.frame).padStart(6, '0')}.bgra`)));
       const ours = pngToRgb(Buffer.from(png.split(',')[1], 'base64'));

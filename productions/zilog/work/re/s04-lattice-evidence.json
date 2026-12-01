@@ -1,0 +1,792 @@
+{
+  "schema": "s04-lattice-evidence/1",
+  "producer": "productions/zilog/work/re/extract-s04-lattice-evidence.mjs",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "imageBase": "0x00400000"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "page": {
+    "path": "productions/zilog/work/unpacked/data/textures/zilog2.gfx",
+    "sha256": "12c86a068bcd319d27c399399be1c0df7f272e70288c87137124f145f4888463",
+    "width": 20,
+    "height": 128,
+    "pixelBytes": 2560,
+    "flagsByte": 2,
+    "decode": {
+      "rule": "in place, page[i] = (page[i] + page[i-1]) & 0xff, a running sum from zero",
+      "enabledWhen": "flags & 0x00000002 == 0x00000002",
+      "sites": [
+        "0x00409e7f",
+        "0x00409e82",
+        "0x00409e87",
+        "0x00409e94",
+        "0x00409e98",
+        "0x00409e9a",
+        "0x00409ea1"
+      ],
+      "why": "the bytes the lattice samples are NOT the file bytes; sampling the file reproduces every coordinate exactly and every byte wrongly"
+    }
+  },
+  "wiring": {
+    "frameSlots": {
+      "falloff": {
+        "frameOffset": "0x0000002c",
+        "holds": "scratch+0x20000"
+      },
+      "page": {
+        "frameOffset": "0x000000fc",
+        "holds": "gfx:textures/zilog2.gfx"
+      },
+      "rowSpans": {
+        "frameOffset": "0x00000108",
+        "holds": "new(0x320)"
+      }
+    },
+    "multiplyTable": {
+      "global": "0x0041f1ac",
+      "holds": "scratch+0x10000"
+    },
+    "note": "frame slot 0xfc is the slot zilog.assets.slots already owns. 0x2c and 0x108 hold `operator new` results that record does not cover, so they are named by size. Slots 0x118 / 0x120 / 0x128 hold section-04 FPU temporaries and NOT the asset pointers the initialisation pass leaves in them."
+  },
+  "lattice": {
+    "call": {
+      "site": "0x0040283e",
+      "instruction": "CALL 0x004152e2",
+      "why": "the blob"
+    },
+    "loops": {
+      "rows": {
+        "count": 22,
+        "counter": {
+          "start": -2,
+          "step": 2,
+          "sites": [
+            {
+              "site": "0x00402703",
+              "instruction": "MOV dword ptr [ESP + 0x10],0xfffffffe",
+              "why": "the outer counter starts at -2",
+              "value": -2
+            },
+            {
+              "site": "0x0040285d",
+              "instruction": "ADD EDX,0x2",
+              "why": "and steps by 2",
+              "value": 2
+            }
+          ]
+        },
+        "origin": {
+          "start": -10,
+          "step": 10,
+          "limit": 210,
+          "sites": [
+            {
+              "site": "0x004026fb",
+              "instruction": "MOV EBP,0xfffffff6",
+              "why": "the row origin starts at -10 pixels",
+              "value": -10
+            },
+            {
+              "site": "0x0040285a",
+              "instruction": "ADD EBP,0xa",
+              "why": "and steps by 10 pixels",
+              "value": 10
+            },
+            {
+              "site": "0x00402860",
+              "instruction": "CMP EBP,0xd2",
+              "why": "the outer loop runs while the origin is below 210",
+              "value": 210
+            }
+          ]
+        }
+      },
+      "columns": {
+        "count": 7,
+        "start": 0,
+        "step": 3,
+        "limit": 20,
+        "sites": [
+          {
+            "site": "0x00402846",
+            "instruction": "ADD ESI,0x3",
+            "why": "columns step by 3",
+            "value": 3
+          },
+          {
+            "site": "0x00402849",
+            "instruction": "CMP ESI,0x14",
+            "why": "and run while below 20, the page width",
+            "value": 20
+          }
+        ]
+      },
+      "nodes": 154
+    },
+    "sampling": {
+      "rowIndex": "trunc((oy + T))",
+      "rowIndexSite": "0x0040272d",
+      "mask": "0x0000007f",
+      "stride": 20,
+      "strideSites": [
+        {
+          "site": "0x00402735",
+          "instruction": "LEA ECX,[EAX + EAX*0x4]",
+          "why": "row * 5 ...",
+          "value": 4
+        },
+        {
+          "site": "0x0040273a",
+          "instruction": "LEA EDX,[ESI + ECX*0x4]",
+          "why": "... scaled by 4, so the row stride is 20 bytes",
+          "value": 4
+        }
+      ],
+      "headerSkip": "0x00000016",
+      "byteOffset": "header + column + stride * ((trunc(oy + T)) & mask)",
+      "skipValue": "0x000000ff",
+      "site": "0x0040273d"
+    },
+    "arguments": [
+      {
+        "index": 1,
+        "role": "x, 24.8 fixed",
+        "site": "0x00402838",
+        "expression": "trunc(((((sin(((sin(((oy * 0.1) + (T * 0.072))) + (T * 0.05)) + f64(((double)si * 0.1)))) * 10) + 222) + (f64((double)si) * 2.5)) * 256))"
+      },
+      {
+        "index": 2,
+        "role": "y, 24.8 fixed",
+        "site": "0x004027ea",
+        "expression": "trunc(((((sin(((sin(((T * 0.032) + (oy * 0.1))) + (T * 0.06)) + f64(((double)si * 0.1)))) * 10) + (double)ebp) + 2) * 256))"
+      },
+      {
+        "index": 3,
+        "role": "half-size, 24.8 fixed",
+        "site": "0x004027a7",
+        "expression": "trunc(((((((double)byte * 0.04) + 2) * 0.3) + 2) * 256))"
+      },
+      {
+        "index": 4,
+        "role": "the zilog2.gfx byte",
+        "site": "0x0040273d",
+        "expression": "byte"
+      },
+      {
+        "index": 5,
+        "role": "the 256x256 falloff table",
+        "site": "0x0040276c",
+        "expression": "scratch+0x20000"
+      },
+      {
+        "index": 6,
+        "role": "framebuffer A",
+        "site": "0x0040276b",
+        "expression": "[0x0041f1c4]"
+      }
+    ],
+    "storeBoundaries": [
+      {
+        "frameOffset": "0x00000120",
+        "width": "f64",
+        "value": "(double)si"
+      },
+      {
+        "frameOffset": "0x00000128",
+        "width": "f64",
+        "value": "((double)si * 0.1)"
+      }
+    ],
+    "note": "si * 0.1 round-trips through an f64 store while oy * 0.1 stays in the register across all three chains"
+  },
+  "blob": {
+    "target": "0x004152e2",
+    "sites": {
+      "arguments": [
+        {
+          "site": "0x004152e7",
+          "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+          "why": "argument 1: x, 24.8 fixed"
+        },
+        {
+          "site": "0x004152ea",
+          "instruction": "MOV ESI,dword ptr [EBP + 0xc]",
+          "why": "argument 2: y, 24.8 fixed"
+        },
+        {
+          "site": "0x004152ed",
+          "instruction": "MOV ECX,dword ptr [EBP + 0x10]",
+          "why": "argument 3: half-size, 24.8 fixed"
+        },
+        {
+          "site": "0x004152f0",
+          "instruction": "MOV EAX,dword ptr [EBP + 0x14]",
+          "why": "argument 4: the gfx byte"
+        },
+        {
+          "site": "0x004152f3",
+          "instruction": "MOV EBX,dword ptr [EBP + 0x18]",
+          "why": "argument 5: the 256x256 falloff table"
+        },
+        {
+          "site": "0x004152f6",
+          "instruction": "MOV EDX,dword ptr [EBP + 0x1c]",
+          "why": "argument 6: the framebuffer"
+        }
+      ],
+      "earlyOut": {
+        "site": "0x004152fa",
+        "instruction": "CMP AL,0xff",
+        "why": "the callee re-tests the skip value the caller already tested"
+      },
+      "integerise": [
+        {
+          "site": "0x0041531e",
+          "instruction": "SAR ECX,0x8",
+          "why": "size to whole pixels, ARITHMETIC"
+        },
+        {
+          "site": "0x00415321",
+          "instruction": "SAR EDI,0x8",
+          "why": "x to whole pixels"
+        },
+        {
+          "site": "0x00415324",
+          "instruction": "SAR ESI,0x8",
+          "why": "y to whole pixels"
+        }
+      ]
+    },
+    "geometry": {
+      "square": "2 * (size >> 8) pixels on a side",
+      "pitch": 320,
+      "fastPath": {
+        "left": "(x >> 8) - (size >> 8) >= 0",
+        "right": "(x >> 8) + (size >> 8) < 0x0000013f",
+        "top": "(y >> 8) - (size >> 8) >= 0",
+        "bottom": "(y >> 8) + (size >> 8) < 0x000000c7",
+        "sites": [
+          {
+            "site": "0x00415337",
+            "instruction": "CMP EAX,0x13f",
+            "why": "fast path needs x + size < 319",
+            "value": 319
+          },
+          {
+            "site": "0x00415352",
+            "instruction": "CMP EAX,0xc7",
+            "why": "and y + size < 199",
+            "value": 199
+          }
+        ]
+      },
+      "clipPath": {
+        "rejects": [
+          "x - size >= 0x13f",
+          "x + size < 0",
+          "y - size >= 0xc7",
+          "y + size <= 0"
+        ],
+        "widthCeiling": 320,
+        "heightCeiling": 200,
+        "minimumWidth": 2,
+        "maximumHeight": 250,
+        "biasBeforeMask": "0x00006400",
+        "sites": [
+          {
+            "site": "0x00415543",
+            "instruction": "MOV EAX,0x140",
+            "why": "clipped width runs to 320",
+            "value": 320
+          },
+          {
+            "site": "0x00415584",
+            "instruction": "MOV EAX,0xc8",
+            "why": "clipped height runs to 200",
+            "value": 200
+          },
+          {
+            "site": "0x004155b5",
+            "instruction": "CMP EAX,0x2",
+            "why": "a clipped width below 2 becomes 2",
+            "value": 2
+          },
+          {
+            "site": "0x00415678",
+            "instruction": "CMP ESI,0xfa",
+            "why": "and a clipped height is capped at 250",
+            "value": 250
+          },
+          {
+            "site": "0x00415601",
+            "instruction": "ADD EDX,0x6400",
+            "why": "the clipped path biases x by a multiple of 256 before masking, which cannot change the mask",
+            "value": 25600
+          }
+        ]
+      }
+    },
+    "step": {
+      "formula": "trunc(0x01000000 / (size * 2))",
+      "units": "a 8.8 walk over the 256x256 falloff table, so 256 units span the blob",
+      "integerIncrement": "bits 8..15, added to the table index through ADC",
+      "fraction": "bits 0..7, accumulated in the high byte of a register whose low word is the loop counter",
+      "site": "0x00415379"
+    },
+    "subPixelPhase": {
+      "formula": "((0x0000007f - (coordinate & 0xff)) + (size & 0xff)) * step, low 32 bits, >> 8",
+      "site": "0x004153c3"
+    },
+    "perPixel": {
+      "falloff": "falloff[(v >> 8) & 0xff][(u >> 8) & 0xff]",
+      "zeroSkips": true,
+      "intensity": "multiply[(byte << 8) | (255 - falloff)]",
+      "rule": "channels 0, 1 and 2 each saturating-SUBTRACT the intensity; channel 3 is untouched",
+      "sites": {
+        "falloff": {
+          "site": "0x0041544b",
+          "instruction": "MOV DL,byte ptr [EBX]",
+          "why": "EBX is the falloff base with BH = v>>8 and BL = u>>8, so it is table[v][u]"
+        },
+        "zeroSkips": {
+          "site": "0x0041544f",
+          "instruction": "JZ 0x00415471",
+          "why": "a falloff of zero writes nothing at all"
+        },
+        "complement": {
+          "site": "0x00415451",
+          "instruction": "NOT DL",
+          "why": "the intensity table is indexed by 255 - falloff"
+        },
+        "intensity": {
+          "site": "0x00415457",
+          "instruction": "MOV DH,byte ptr [EDX]",
+          "why": "EDX is the 0x0041f1ac base with DH = the gfx byte, so it is table[byte][255-falloff]"
+        },
+        "channels": [
+          {
+            "site": "0x00415459",
+            "instruction": "SUB AL,DH",
+            "why": "channel 0 saturating subtract"
+          },
+          {
+            "site": "0x0041545b",
+            "instruction": "JNC 0x0041545f",
+            "why": "on borrow ..."
+          },
+          {
+            "site": "0x0041545d",
+            "instruction": "XOR AL,AL",
+            "why": "... clamp to zero"
+          },
+          {
+            "site": "0x0041545f",
+            "instruction": "SUB AH,DH",
+            "why": "channel 1"
+          },
+          {
+            "site": "0x00415465",
+            "instruction": "BSWAP EAX",
+            "why": "reach channel 2 ..."
+          },
+          {
+            "site": "0x00415467",
+            "instruction": "SUB AH,DH",
+            "why": "... subtract it ..."
+          },
+          {
+            "site": "0x0041546d",
+            "instruction": "BSWAP EAX",
+            "why": "... and put it back; channel 3 is never touched"
+          }
+        ]
+      }
+    }
+  },
+  "rowFilter": {
+    "gate": {
+      "order": 21,
+      "site": "0x00402a28"
+    },
+    "fade": {
+      "formula": "f32(clampMap(f32(moduleSeconds * 18.551218804410908), 1303, 1328, 0, 1))",
+      "cappedAt": 1,
+      "storedAsF32At": "0x0041f1cc",
+      "resetAt": "0x0040263e",
+      "sites": [
+        "0x00402a41",
+        "0x00402a46",
+        "0x00402a47",
+        "0x00402a4c"
+      ]
+    },
+    "spans": {
+      "count": 200,
+      "expression": "trunc(((((sin(((T * 0.09) - sin((T * 0.12)))) + 1) * 0.5) * (28 - (cos(((double)y * 0.031415926535897934)) * 35))) * fade))",
+      "site": "0x00402ad9",
+      "profileMaximum": 63,
+      "note": "the profile maximum coincides with the clamp at 0x00411bf2, so that clamp is asserted and never taken"
+    },
+    "routine": {
+      "target": "0x00411b87",
+      "sites": {
+        "dest": {
+          "site": "0x00411b8c",
+          "instruction": "MOV EDI,dword ptr [EBP + 0x8]",
+          "why": "argument 1 is the DESTINATION"
+        },
+        "src": {
+          "site": "0x00411b8f",
+          "instruction": "MOV ESI,dword ptr [EBP + 0xc]",
+          "why": "argument 2 is the SOURCE"
+        },
+        "spans": {
+          "site": "0x00411b92",
+          "instruction": "MOV EAX,dword ptr [EBP + 0x10]",
+          "why": "argument 3 is the span array"
+        },
+        "delta": {
+          "site": "0x00411b95",
+          "instruction": "SUB EDI,ESI",
+          "why": "four destination displacements are patched with destination - source, so the routine reads only through the source base"
+        },
+        "patched": [
+          "0x00411c79",
+          "0x00411cb0",
+          "0x00411cf8",
+          "0x00411d33"
+        ]
+      },
+      "rows": 200,
+      "rowWidth": 320,
+      "copyBelow": 3,
+      "clampAt": 64,
+      "clampTo": 63,
+      "split": "before = span >> 1, after = span - before",
+      "kernel": "S1-12: floor(sum of the in-bounds window / span), out-of-bounds samples contribute zero while the divisor stays span (zilog.section01.box-filter)",
+      "divideTables": {
+        "built": "0x00411827",
+        "spans": "1..64",
+        "rule": "table_n[k] = floor(k / n)"
+      },
+      "phases": [
+        "seed over the first `after` pixels",
+        "leading: add only, outputs 1..before",
+        "middle: add the incoming and subtract the outgoing",
+        "trailing: subtract only"
+      ],
+      "channel3": {
+        "rule": "byte 3 of whichever source pixel the register last held: source pixel 0 for output 0, the INCOMING pixel in the leading phase, the OUTGOING pixel in the middle and trailing phases",
+        "sites": [
+          {
+            "site": "0x00411c70",
+            "instruction": "SHL EBX,0x8",
+            "why": "the written dword keeps byte 3 of whichever source pixel EBX last held"
+          },
+          {
+            "site": "0x00411c57",
+            "instruction": "MOV EBX,dword ptr [ESI + ECX*0x4 + -0x4]",
+            "why": "seed: the last read is source pixel 0"
+          },
+          {
+            "site": "0x00411c8d",
+            "instruction": "MOV EBX,dword ptr [ESI + ECX*0x4 + 0x11111111]",
+            "why": "leading phase: the INCOMING pixel"
+          },
+          {
+            "site": "0x00411cd7",
+            "instruction": "MOV EBX,dword ptr [ESI + 0x11111111]",
+            "why": "middle phase: the OUTGOING pixel, read second"
+          },
+          {
+            "site": "0x00411d10",
+            "instruction": "MOV EBX,dword ptr [ESI + ECX*0x4 + 0x11111111]",
+            "why": "trailing phase: the OUTGOING pixel"
+          }
+        ],
+        "why": "byte 3 is padding, so nothing visible depends on it and a byte-exact framebuffer re-measurement depends on it entirely"
+      }
+    },
+    "presentation": {
+      "afterFilter": {
+        "site": "0x00402b06",
+        "instruction": "CALL 0x00401160",
+        "why": "present B after the filter",
+        "buffer": "B"
+      },
+      "otherwise": {
+        "site": "0x00402b17",
+        "instruction": "CALL 0x00401160",
+        "why": "otherwise present A",
+        "buffer": "A"
+      }
+    }
+  },
+  "runtime": {
+    "available": true,
+    "note": null,
+    "instants": [
+      {
+        "dir": "order20-a",
+        "order": 20,
+        "row": 50,
+        "frame": 105,
+        "T": 98.08029381892038,
+        "moduleSeconds": 69.493,
+        "blobCalls": 115,
+        "callsThisRun": 1072,
+        "overflow": 0,
+        "hasRowFilter": false,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 115,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 94,
+          "clipTop": 6,
+          "clipBottom": 6,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 9
+        },
+        "latticeBytesChangedByTheOriginal": 9291,
+        "latticeAfterMismatches": 0
+      },
+      {
+        "dir": "order20-b",
+        "order": 20,
+        "row": 50,
+        "frame": 105,
+        "T": 98.08029381892038,
+        "moduleSeconds": 69.493,
+        "blobCalls": 115,
+        "callsThisRun": 1072,
+        "overflow": 0,
+        "hasRowFilter": false,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 115,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 94,
+          "clipTop": 6,
+          "clipBottom": 6,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 9
+        },
+        "latticeBytesChangedByTheOriginal": 9291,
+        "latticeAfterMismatches": 0
+      },
+      {
+        "dir": "order21-a",
+        "order": 21,
+        "row": 12,
+        "frame": 107,
+        "T": 122.69776117237393,
+        "moduleSeconds": 70.82000000000001,
+        "blobCalls": 125,
+        "callsThisRun": 1307,
+        "overflow": 0,
+        "hasRowFilter": true,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 125,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 110,
+          "clipTop": 7,
+          "clipBottom": 5,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 3
+        },
+        "latticeBytesChangedByTheOriginal": 9906,
+        "latticeAfterMismatches": 0,
+        "fadeDumped": 0.43189454078674316,
+        "fadeReference": 0.43189454078674316,
+        "spanMismatches": 0,
+        "spanMin": 0,
+        "spanMax": 3,
+        "rowsFiltered": 63,
+        "rowFilterBytesChangedByTheOriginal": 200480,
+        "rowFilterAfterMismatches": 0
+      },
+      {
+        "dir": "order21-b",
+        "order": 21,
+        "row": 12,
+        "frame": 107,
+        "T": 122.69776117237393,
+        "moduleSeconds": 70.82000000000001,
+        "blobCalls": 125,
+        "callsThisRun": 1307,
+        "overflow": 0,
+        "hasRowFilter": true,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 125,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 110,
+          "clipTop": 7,
+          "clipBottom": 5,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 3
+        },
+        "latticeBytesChangedByTheOriginal": 9906,
+        "latticeAfterMismatches": 0,
+        "fadeDumped": 0.43189454078674316,
+        "fadeReference": 0.43189454078674316,
+        "spanMismatches": 0,
+        "spanMin": 0,
+        "spanMax": 3,
+        "rowsFiltered": 63,
+        "rowFilterBytesChangedByTheOriginal": 200480,
+        "rowFilterAfterMismatches": 0
+      },
+      {
+        "dir": "order22-a",
+        "order": 22,
+        "row": 0,
+        "frame": 111,
+        "T": 171.9141446604758,
+        "moduleSeconds": 73.473,
+        "blobCalls": 153,
+        "callsThisRun": 1865,
+        "overflow": 0,
+        "hasRowFilter": true,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 153,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 135,
+          "clipTop": 6,
+          "clipBottom": 0,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 12
+        },
+        "latticeBytesChangedByTheOriginal": 10791,
+        "latticeAfterMismatches": 0,
+        "fadeDumped": 1,
+        "fadeReference": 1,
+        "spanMismatches": 0,
+        "spanMin": -6,
+        "spanMax": 61,
+        "rowsFiltered": 151,
+        "rowFilterBytesChangedByTheOriginal": 193602,
+        "rowFilterAfterMismatches": 0
+      },
+      {
+        "dir": "order22-b",
+        "order": 22,
+        "row": 0,
+        "frame": 111,
+        "T": 171.9141446604758,
+        "moduleSeconds": 73.473,
+        "blobCalls": 153,
+        "callsThisRun": 1865,
+        "overflow": 0,
+        "hasRowFilter": true,
+        "scratchLow16": 0,
+        "falloffOffset": 131072,
+        "multiplyOffset": 65536,
+        "latticeSite": "0x0040283e",
+        "latticeTarget": "0x004152e2",
+        "rowSite": "0x00402b00",
+        "rowTarget": "0x00411b87",
+        "multiplyTableMismatches": 0,
+        "referenceCalls": 153,
+        "tupleMismatches": 0,
+        "pathCoverage": {
+          "fast": 135,
+          "clipTop": 6,
+          "clipBottom": 0,
+          "clipLeft": 0,
+          "clipRight": 0,
+          "rejected": 12
+        },
+        "latticeBytesChangedByTheOriginal": 10791,
+        "latticeAfterMismatches": 0,
+        "fadeDumped": 1,
+        "fadeReference": 1,
+        "spanMismatches": 0,
+        "spanMin": -6,
+        "spanMax": 61,
+        "rowsFiltered": 151,
+        "rowFilterBytesChangedByTheOriginal": 193602,
+        "rowFilterAfterMismatches": 0
+      }
+    ],
+    "pairs": [
+      {
+        "runs": [
+          "order20-a",
+          "order20-b"
+        ],
+        "identicalArtifacts": true,
+        "differing": []
+      },
+      {
+        "runs": [
+          "order21-a",
+          "order21-b"
+        ],
+        "identicalArtifacts": true,
+        "differing": []
+      },
+      {
+        "runs": [
+          "order22-a",
+          "order22-b"
+        ],
+        "identicalArtifacts": true,
+        "differing": []
+      }
+    ]
+  },
+  "unresolved": [
+    "FUN_00404b80, the generator of the 256x256 falloff table at scratch+0x20000: the table is an OPAQUE INPUT carried by the dumps",
+    "FUN_00404cc0, the generator of the table at 0x0041f1ac: its bytes are dumped and the closed form ((255-j)*(255-i))>>8 is re-measured against them as a cross-check, which is not the same as recovering the routine",
+    "FUN_004152e2 clipping in x: no section-04 instant reaches either vertical edge, so the width clip and the minimum-width floor at 0x004155b5 are asserted, not exercised",
+    "the 0x00411bf2 clamp: the row profile cannot exceed 63, so no run reaches it"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.tunnel",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040c572 (0x0040c572-0x0040c615, 163 bytes, 63 instructions) is the FILLED pass sections 09, 10 and 11 run between projecting their mesh and dispatching mode 6: it culls and depth-sorts with FUN_0040b23b / FUN_0040b364, then walks the sorted visible list and hands FUN_0040e251 three 20-byte vertex records per face in the (0,2,1) winding — projected x and y copied as raw dwords from mesh+0x44 and the FIRST float32 of the mesh+0x48 slot through one FLD/FSTP — and it leaves NOTHING behind that the mode-6 dispatch three instructions later reads.",
+    "details": "The single argument is the renderer-state block, derived by ESP-normalising all THREE call sites (0x00403bf7 section 09, 0x004040c5 section 10, 0x00404846 section 11) rather than read off a decompiler: at each, FUN_0040ab71, FUN_0040b148, FUN_0040c572 and FUN_0040b44b receive the same frame pointer (frame(+0xe0) in section 09, frame(+0x18) in sections 10 and 11) and state+0x1c already holds 6 (written at 0x00403bca / 0x004040b2 / 0x0040482b). The mesh is state+0x00. FUN_0040b23b(mesh) and FUN_0040b364(mesh) are called with the mesh pointer and are COMPARED AGAINST zilog.mode4, not re-derived. The loop reads visibleCount at mesh+0x2c, returns at 0x0040c5a4 when it is <= 0, and otherwise iterates exactly that many times over mesh+0x28 in the SORTED order the depth sort left, cursor +4 per element, with no per-element rejection and no early exit; per element the face triple is mesh+0x1c + visibleFaces[n]*12. Three 20-byte records are built at EBP-0x40, EBP-0x2c and EBP-0x18, holding face[0], face[2] and face[1] respectively — the winding is derived from that frame grouping, and is the same swapped winding extract-mode4-evidence.mjs and extract-mode23-evidence.mjs found independently. Only 12 of each record's 20 bytes are written: +0x00 and +0x04 are RAW DWORD MOVs of mesh+0x44[v] (the FPU never touches the coordinates, so unlike modes 6/7/8 there is no 65536.0 scale and no _ftol anywhere in this function), and +0x08 is one FLD float / FSTP float of the FIRST float32 of the mesh+0x48 slot, which is a two-float slot whose second float the runtime dump shows non-zero. +0x10 is the clip outcode FUN_0040e251 writes (0x0040e26a/0x0040e273/0x0040e27b) and +0x0c is read by nobody — the callee's reads of [EDI|EBX|ESI + 0xc] are counted at 0 and its clipped path FLDZ-stores zero over the corresponding field of its own block at 0x0040e3be/0x0040e3e5/0x0040e40c. Exactly one f32 rounding boundary per record, at the FSTP dword sites 0x0040c5c9 / 0x0040c5e2 / 0x0040c5fe; load and store are both single precision so the pair is a value-preserving copy over the stated domain. The x87 stack reaches depth 1 and is empty on entry and exit; there is no arithmetic, no FIST, no FILD and no _ftol. The function writes nothing outside its own frame (storesOutsideTheFrame = 0) and has NO mode gate (readsOfStateMode = 0), unlike its two siblings FUN_0040c2a6 (0x0040c2b2) and FUN_0040c40c (0x0040c418) which return unless state+0x1c is 0 or 1. Its effect on the mode-6 dispatch that follows is measured, not argued: over the mode-6 body 0x0040b532-0x0040b674 the reads of mesh+0x24, mesh+0x28 and mesh+0x2c are 0, 0 and 0, and mode 6 calls FUN_0040b23b itself at 0x0040b53b, so the per-face area array is refilled anyway. FUN_0040c572 therefore writes no intensities, no edge flags and no visibility that mode 6 consumes; it is a render pass whose only output is pixels, drawn under mode 6's silhouette gradient lines. FUN_0040e251 has exactly one call site in the image — 0x0040c602, inside this loop — so every triangle it ever receives was built here. The runtime dump re-measures all of it at three instants (section 10 orders 49 and 50, section 11 order 51): 15,111 recorded dwords re-derived from the same call's projected, shade, face and visible arrays with 0 disagreements, the visible set equal to the faces whose signed area is strictly negative, the depth keys ascending, and one triangle per visible face. This claim EXCLUDES what FUN_0040e251 draws, what record field 2 means, the producers of mesh+0x44 and mesh+0x48, the submode at state+0x20 (measured as 5 in section 10 with no write in the window, and 0 in section 11, but belonging to zilog.mode6), and section 09's call site, which the dump hooks and counts at zero entries in one run — OBSERVED, not proven dead."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/tunnel-evidence.json",
+      "sha256": "26f2d48a3288bf5192075d241cf1c14bcde6c5ba561e33234ced3a06b3d84502",
+      "anchors": [
+        "function range 0x0040c572-0x0040c615, 63 instructions, executable slice hash",
+        "callSites: three sites ESP-normalised, one descriptor pointer shared by all four calls of the pass",
+        "callSites[].modeWordWrites state+0x1c := 6 before every FUN_0040c572 call",
+        "prePasses FUN_0040b23b and FUN_0040b364 both receive the mesh at state+0x00",
+        "vertexRecord.windingIsSwapped face[0] , face[2] , face[1] derived from the frame grouping",
+        "vertexRecord.writtenBytesPerRecord 12 of 20; +0x0c never written, +0x10 the callee's",
+        "vertexRecord.records member expressions: raw dword projected xy, f32 first float of mesh+0x48",
+        "x87: 6 transfers, 0 arithmetic, 3 f32 boundaries, stack empty on entry and exit",
+        "negatives.counts ftolCalls 0, fpuArithmetic 0, readsOfStateMode 0, storesOutsideTheFrame 0, rasterCalls 1",
+        "effectOnModeSix.counts readsOfDepthKeys 0, readsOfVisibleList 0, readsOfVisibleCount 0, ownAreaPrePassCalls 1",
+        "calleeRecordUse.readsOfCallerRecordFieldThree 0 and the three FLDZ stores",
+        "call.soleCallSite FUN_0040e251 is reached from 0x0040c602 and nowhere else",
+        "renderTargetRedirect: section 09 alone swaps 0x0041f1c4 and [0x0041f1f0]+0x8 around the pair; sections 10 and 11 write neither"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-tunnel-evidence.mjs",
+        "sha256": "4b0ec275aded694b5d5b75adffe11df17f1ec0b10de28769d5b8f09054e58c40",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-tunnel-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/tunnel/run.json",
+      "sha256": "e456a15075e6f17f9b9e8fd0cd8a891c0c41e1cccdd4c74a312d1e4bb19a5a5a",
+      "anchors": [
+        "exeSha256 pins the unpacked executable",
+        "stubSourceSha256 pins the injected instrument",
+        "wineImage pins the container",
+        "patchedCallSites names all four rewritten CALL rel32 displacements",
+        "events: order 49 row 13, order 50 row 23, order 51 row 11, all mode 6",
+        "entriesSection09 0, entriesSection10 17, entriesSection11 1"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-tunnel.sh",
+        "sha256": "ae8f71c73ac639dcc479b17a438a12f69342f402b81ac1d8a950c709aa979ccf",
+        "command": [
+          "productions/zilog/work/oracle/dump-tunnel.sh",
+          "productions/zilog/work/re/runtime/tunnel"
+        ]
+      }
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/tunnel/tunnel-layout.u32",
+      "sha256": "5c280e0fb61ac37b06800591c444932dea9c2b942794536b9c15b82c8e1abce9",
+      "anchors": [
+        "event 0: site 0x004040c5, 963 vertices, 1386 faces, 703 visible, 703 triangles, mode 6, submode 5",
+        "event 1: site 0x004040c5, entry 10, 711 visible, 711 triangles, visibleCountBefore 708",
+        "event 2: site 0x00404846, 242 vertices, 468 faces, 265 visible, 265 triangles, mode 6, submode 0",
+        "the triangle count equals the visible-face count at every instant"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/tunnel/tunnel-e0-tris.f32",
+      "sha256": "c485030b85ec88ede50aa38dc495cb7a5c5b6485ff0f0a8887e18ca0f0cdef56",
+      "anchors": [
+        "703 three-vertex blocks of 36 bytes: three records of 12 written bytes each",
+        "record +0x0c and +0x10 are omitted because FUN_0040c572 never writes them",
+        "every dword re-derived from tunnel-e0-projxy.f32, tunnel-e0-shade.f32, tunnel-e0-faces.u32 and tunnel-e0-visible.u32"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/tunnel/tunnel-e2-tris.f32",
+      "sha256": "35e7e68bf3c7460a85b0809a8fa56fb8fcf41a598b658676991767417d27a5b5",
+      "anchors": [
+        "265 three-vertex blocks from the section-11 call site, a different mesh",
+        "the same (0,2,1) winding and the same three written fields per record"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/TUNNEL_OBLIGATION.md",
+      "sha256": "830e4013951b8f0acd19d764add3b4075e015fa3fbeb4cf113727f0c70c0e20a",
+      "anchors": [
+        "Required facts",
+        "STOP reason, if any"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/PIPELINE.md",
+      "sha256": "0d1517d5130aced03fcbf021987420a14b26e66eb39168f35345a318636a21e5",
+      "anchors": [
+        "Section 10 — orders 49–51",
+        "Section 11 — orders 51–60",
+        "The mesh render-mode dispatcher (FUN_0040b44b)"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.fpu.cw",
+    "zilog.mode4",
+    "zilog.mode6",
+    "zilog.section01.pipeline"
+  ],
+  "implementation": [],
+  "tests": []
+}

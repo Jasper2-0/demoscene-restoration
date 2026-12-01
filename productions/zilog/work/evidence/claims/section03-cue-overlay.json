@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section03.cue-overlay",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Section 03 composites the original sparse8 jp09.gfx record exactly on cue 1, after the near point cloud and before the mask.",
+    "details": "This caller integration adopts the existing proven cue selector and saturating overlay primitive. No new raster arithmetic is introduced; mesh A remains outside this claim."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/overlay-evidence.json",
+      "sha256": "c9168381846e45097c1dd0dd4dfad7e491cc497c7574df35f638aa9a2296ee01",
+      "anchors": [
+        "function.byteVerifiedAgainstPe over 136 instructions",
+        "dispatch resolved from the branch targets, four bodies",
+        "header +0x0d is an equality test, not a bit mask",
+        "bodies.*.destinationLanes derived by lane interpretation",
+        "bodies.*.seededFrom decides the fourth byte",
+        "blend.saturation JNC over MOV reg,0xff at all twelve adds",
+        "bodies.sparse*.stream.skipAdvance SHL ECX,0x2",
+        "bodies.sparse*.stream.terminator CMP ECX,-0x1 before the sign test",
+        "bodies.dense*.rowAdvance patched into the ADD EDI imm32",
+        "safety: six memory writes, seven comparisons, zero floating point",
+        "boundaries: no clipping, do-while zero-length hazard, linear skips",
+        "callSites three, arguments resolved through ESP normalisation",
+        "callSites[].selection jp09 / jp02-jp11 / aph1-4",
+        "assets: 17 sparse8 records decode to exactly 64000 pixels, zero tail",
+        "loader.transparencyKey a zero destination dword becomes a skip run",
+        "clock: effectRow = order * 64 + row, cue = synchros[order * 100 + row]"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-overlay-evidence.mjs",
+        "sha256": "65c5df4899bb33029efeb7e153f33bf5d0c0603c0abe75437798e38e27c97786",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-overlay-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S03_COMPLETION_OBLIGATION.md",
+      "sha256": "0ef93c1f56f5904f479d10754caea43271be0c138873d36b80d3bb2487763b07",
+      "anchors": [
+        "Cue overlay wiring; six required facts checked"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.overlay",
+    "zilog.assets.slots",
+    "zilog.section03.root"
+  ],
+  "implementation": [],
+  "tests": []
+}

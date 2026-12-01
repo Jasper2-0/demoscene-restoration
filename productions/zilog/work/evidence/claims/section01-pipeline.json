@@ -58,7 +58,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "sha256": "64693218f78bb9d668fc5978a11112ac20432bebc3b608720b56ddaf108f12fd",
       "anchors": [
         "S1-01 through S1-18"
       ]
@@ -126,13 +126,13 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "showOpening",
       "mode": "authentic",
-      "sha256": "ac3a512b129796190f99895a1a1f7a1ea1ebc307d7c07bfdbe52f1b2246cf063"
+      "sha256": "caba2726e53f5cf680d4459f9b0435896927079d5d09588e2a56bf61d84fb6c9"
     },
     {
       "path": "productions/zilog/web/js/main.js",
       "symbol": "animateStatus",
       "mode": "authentic",
-      "sha256": "ac3a512b129796190f99895a1a1f7a1ea1ebc307d7c07bfdbe52f1b2246cf063"
+      "sha256": "caba2726e53f5cf680d4459f9b0435896927079d5d09588e2a56bf61d84fb6c9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",
@@ -146,7 +146,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog Section 01 matches extracted clock, transform, and blur-state micro-oracles",
       "kind": "micro-oracle",
-      "sha256": "b501c960af8bacc78c22ff14933560ccb867278b1c781db19e86470e35f5899f"
+      "sha256": "d87b9f27d42c7b70c40aa34fdfaf693a0725adfe0fe77350171718b4ab4897a9"
     }
   ]
 }

@@ -1,0 +1,224 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.s04.raster",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_004120bc fills framebuffer A in 25x40 cells of 8x8 pixels by BILINEAR interpolation of the four warp-grid nodes at each cell's corners, in 8.16 fixed point whose integer parts live in byte registers and therefore wrap the texel coordinates at 256, sampling the 256x256 texture page, on one of three light paths. Its six self-patched immediates are the per-pixel u, v and light STEPS, and they are mutable state: each scanline ADDS to them the cross term that the bottom-right node at [ESI + 0x1f8] supplies.",
+    "details": "zilog.s04.field proved this routine's cell layout, its pointer advances, the 24-bit sign extension of its u and v deltas and its three light paths, and left the arithmetic UNRECOVERED with two named gaps: the six patched immediates were bound to their writers \"by byte position and to NO VALUE\", and \"the bilinear cross term\" at 0x004121a5 was, in that record's own words, \"a reading, not a measurement\". Both are closed here, and the closing needed more than that record's next probe asked for. THE SIX IMMEDIATES ARE NOT CONSTANTS. Each cell writes them with the per-pixel step derived below, and four further sites (0x004122eb, 0x004122fd, 0x0041230f, 0x0041231b for the lit path; 0x004123e0, 0x004123f2 for the unlit one) ADD the cross term to the immediate in place once per SCANLINE. An extractor that carried only the setup expression -- which is exactly what s04-field's next probe specified -- would have described a bilinear patch as a linear one, and every cell whose four corners are not coplanar would have disagreed with the original. THE ARITHMETIC IS DERIVED, NOT TRANSCRIBED, by a BYTE-ADDRESSED symbolic integer abstract interpretation of 0x004120f0-0x00412253 which models memory and registers one byte at a time. That granularity is the point: the routine reads its accumulators and its row steps TWO BYTES BELOW where they were written (MOV EDX,dword ptr [ESI + -0x2]; ADD EDX,dword ptr [0x0041e962] against the slot at 0x0041e964), so that a 32-bit add of step<<16 touches only the fraction and leaves DL and DH free to carry the two integer steps -- and MOV BP,0x8 / MOV SI,0x8 reuse the low halves of the v and light accumulators as the scanline and pixel counters. A word-granular interpreter cannot represent that; it would have to be told. Per cell, with N00 = node[0x0], N01 = node[0xc], N10 = node[0x1ec], N11 = node[0x1f8]: col = sext24(N01-N00)>>3, row = sext24(N10-N00)>>3, bot = sext24(N11-N10)>>3, cross = (bot-col)>>3, where sext24(x) = (x<<8)>>11 sign-extends from bit 23 AND divides by 8 in one instruction pair -- while the LIGHT component gets a plain SAR 3 on the full 32-bit word and is NOT sign-extended from 24 bits. Per pixel each component adds its step as fraction-plus-carry into a BYTE integer, so u and v wrap modulo 256 by construction rather than by a mask; per scanline the step gains cross and the row start gains row. The identity that makes it bilinear is value(i,j) = N00 + j*row + i*col + i*j*cross, which is N11 exactly at (8,8). THE PROOF OBLIGATION FOR A RASTERISER IS ITS PIXELS, and it is met: extract-s04-raster-evidence.mjs's reference reproduces ALL 256,000 framebuffer bytes the executable itself wrote, from the framebuffer that was there and the inputs the call read, at FOUR captured instants -- and three degraded variants (cross term dropped, row step dropped, lit path treated as unlit) each FAIL to, so no recovered mechanism is counted as proven by a frame that does not constrain it. The call changes 193,810 of those bytes at the order-20 instant, so the match is not the identity. THE LIT AND SATURATED PATHS ARE MEASURED THROUGH A COUNTERFACTUAL, AND THAT IS THE ONLY WAY THEY COULD BE. Section 04's grid is unlit on all 1066 nodes (zilog.s04.field), so its rasteriser always takes the unlit path and no section-04 instant can ever reach the other two; that record therefore had to stop at \"a port of those two paths is unverified code\". ZILOG_S04_RASTER_LIGHT=1 writes a deterministic light pattern into the grid for the duration of ONE call and restores the original grid immediately after, so the real machine code runs on the real texture and the real blend table with light present: 141 unlit, 709 lit and 150 saturated cells, 256 distinct light values, all 256,000 bytes reproduced. The confinement is MEASURED, not asserted -- the grid the field probe dumps at presentation, after the restore, is byte-identical to the grid saved before injecting. THIS PROVES THE ROUTINE AND NOT THE SECTION: nothing here says section 04 ever takes those paths, and a port that renders section 04 through the lit path is rendering dead code. The unlit path copies the texel with ALL FOUR BYTES while the saturated path writes 0x00ffffff with a zero top byte; the two disagree about byte 3 and only a whole-framebuffer comparison sees it. The lit path's lookup is blend[light][channel] -- light in the HIGH index byte via MOV CH -- and the 64 KB table is DUMPED and held against zilog.line-primitive's closed form at all 65,536 entries, so that closed form is a cross-check here rather than a dependency. TWO FURTHER FACTS ARE MEASURED RATHER THAN ASSUMED. The nine interpolation globals at 0x0041e94c..0x0041e98c are SHARED SCRATCH that 21 sites in other rasterisers also write, so nothing about their contents survives a call boundary; what makes this routine self-contained is that its setup rewrites all nine, once each, at the top of every cell, which is counted. And the six .bss gaps the misaligned row-step reads ADD through (0x0041e962, 0x0041e96a, 0x0041e972, 0x0041e97a, 0x0041e982, 0x0041e98a) are scanned across the WHOLE image for any write of any width: there is none, and every one of those bytes is uninitialised data, so the add is exact. PROVENANCE CROSS-CHECK: at the order-20 instant the grid, texture page and word table this probe copies AT THE CALL BOUNDARY hash identically to the dumps zilog.s04.field blessed at PRESENTATION (b121ddb3..., 522435a2..., ae2faa58...). Two probes, two moments in the frame, the same bytes. EXCLUDES, and a port may not claim any of it measured: the TEXTURE PAGE byte -- byte 3 of the u component, which 0x00412205 shifts left by 18 -- is DERIVED from the arithmetic and NEVER EXERCISED, because FUN_00415f2d masks u and v to 24 bits so it is zero at every node of every dump; the CONTENTS of the 0x20000 word table, which is dumped and hashed here as an opaque input to the TEXTURE and whose generator FUN_00404e00 belongs to the s04-warp-table unit (claim zilog.s04.warp-table, which this record deliberately does not depend on because FUN_004120bc never reads that table); whether ANY section ever takes the lit or saturated path; and everything Section 04 does after FUN_004120bc returns."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/s04-raster-evidence.json",
+      "sha256": "d7135e38f79d4f67d97946166e18bc1d2b6de93b4cf479b16f73645fe5682672",
+      "anchors": [
+        "function.callers has exactly one entry, 0x004026f6, found by scanning every CALL in the image",
+        "function.instructions 229 counted from the disassembly, x87Instructions 0",
+        "setup.slots derived by byte-addressed symbolic integer abstract interpretation, not transcribed",
+        "selfPatch[].expression closes s04-field's 'bound to their writers by byte position and to NO VALUE'",
+        "selfPatch[].perScanlineAdd: the immediates are MUTABLE STATE, added to once per scanline",
+        "interpolation.crossTerm closes s04-field's '[ESI + 0x1f8] is a reading, not a measurement'",
+        "interpolation.identity value(i,j) = N00 + j*row + i*col + i*j*cross reaches N11 at (8,8)",
+        "setup.fixedPoint sext24 for u and v, a plain SAR 3 for light",
+        "setup.padding six .bss gaps, zero writers anywhere in the image",
+        "setup.slotsAreSharedScratch 21 writer sites outside this routine, nine rewritten per cell",
+        "texture.wrap by byte registers, not by a mask; texture.pageSelect exercised false",
+        "paths.coverage unlit, lit and saturated all true",
+        "reMeasurement[].bytesReproduced 256000 of 256000 at every dump",
+        "reMeasurement[].degradedVariantMismatches: noCross, noRow and noLight all nonzero",
+        "reMeasurement[].injectionConfinement.restoredGridMatchesPresentation true"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-s04-raster-evidence.mjs",
+        "sha256": "82c31908b48e9d2788d6e5373cf87c5e81510f4d886b8c75943b22a179844c43",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-s04-raster-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S04_RASTER_OBLIGATION.md",
+      "sha256": "5c18be0492a853a0fe9bf4ab86eb02fcfcc9a2b64287fda64c9d2d3793b15ac2",
+      "anchors": [
+        "Required facts: every box CHECKED, including arithmetic and operand order",
+        "the six immediates are mutable state, which s04-field's next probe would not have caught",
+        "STOP reason: the page byte, the word table's contents, and whether any section is ever lit",
+        "the counterfactual proves the ROUTINE and not the SECTION"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/run.json",
+      "sha256": "3a879ef2a3808072b365fc4c69b5d76d2723af8538bf399debae851010769f07",
+      "anchors": [
+        "order 20, T = 61.163368398142893: the same instant zilog.s04.field dumped at presentation",
+        "the grid, texture page and word table copied AT THE CALL BOUNDARY hash to that record's blessed b121ddb3..., 522435a2... and ae2faa58...",
+        "lightInjected false: the CONTROL arm, section 04's own unlit grid, 1000 unlit cells",
+        "exeSha256, dataSha256, stubSourceSha256, stubDllSha256 and wineImage pin the run"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-raster.sh",
+        "sha256": "04ab848f8125af2b8fc3a83450d3382eb6916f84ac5426c0b50bbaee0b89e856",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-raster.sh",
+          "productions/zilog/work/re/runtime/s04-raster/dark-a",
+          "700",
+          "120",
+          "4",
+          "61"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-b/run.json",
+      "sha256": "722675ff4e81fabc0ea63768702631d034a3cf1d37da3be3141f57adf8664bfe",
+      "anchors": [
+        "a second, independent run of the same request: every dump hash is identical to dark-a's",
+        "only stubDllSha256 differs, which is the mingw build's own non-determinism and not the executable's"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-raster.sh",
+        "sha256": "04ab848f8125af2b8fc3a83450d3382eb6916f84ac5426c0b50bbaee0b89e856",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-raster.sh",
+          "productions/zilog/work/re/runtime/s04-raster/dark-b",
+          "700",
+          "120",
+          "4",
+          "61"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/lit-a/run.json",
+      "sha256": "cd140ec0e702d6813b844d6af16dfb1b7b627f0ee9d666453c0da9230d68e19d",
+      "anchors": [
+        "order 21, T = 159.59613537434711, lightInjected true: the COUNTERFACTUAL arm",
+        "804 of 1066 nodes carry an injected light, giving 141 unlit, 709 lit and 150 saturated cells",
+        "the injection is confined to ONE call: the grid restored after it is byte-identical to the grid the field probe dumps at presentation",
+        "the light values are NOT section 04's and are never evidence about section 04's pixels"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-raster.sh",
+        "sha256": "04ab848f8125af2b8fc3a83450d3382eb6916f84ac5426c0b50bbaee0b89e856",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-raster.sh",
+          "productions/zilog/work/re/runtime/s04-raster/lit-a",
+          "700",
+          "120",
+          "4",
+          "150",
+          "1"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/lit-b/run.json",
+      "sha256": "2ab573ed2e9fd3af1c0c2d7ae335255e513c50daa0c2203d856179f94b016a0d",
+      "anchors": [
+        "a second, independent run of the same request: every dump hash is identical to lit-a's",
+        "the injected instant is reproducible, not a one-off"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s04-raster.sh",
+        "sha256": "04ab848f8125af2b8fc3a83450d3382eb6916f84ac5426c0b50bbaee0b89e856",
+        "command": [
+          "productions/zilog/work/oracle/dump-s04-raster.sh",
+          "productions/zilog/work/re/runtime/s04-raster/lit-b",
+          "700",
+          "120",
+          "4",
+          "150",
+          "1"
+        ]
+      }
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/s04-raster-after.bgra",
+      "sha256": "bd44918b94a505d5f9bf1c8a418e87f69f85d40cf186cbc4c93c0f5dca12897a",
+      "anchors": [
+        "256,000 bytes: the framebuffer FUN_004120bc left, at order 20 T = 61.163368398142893",
+        "reproduced 256000/256000 by the reference from s04-raster-before.bgra plus the grid, texture and blend table",
+        "193,810 of those bytes differ from s04-raster-before.bgra, so the match is not the identity"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/s04-raster-before.bgra",
+      "sha256": "c6fcb6a3cbe015da59831c3c2d4f1465bf894db45c62fa54966eb8dbe83b42c1",
+      "anchors": [
+        "256,000 bytes: the framebuffer as the call found it",
+        "the routine writes all 64,000 pixels, so this constrains only that nothing outside them moved"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s04-raster/lit-a/s04-raster-after.bgra",
+      "sha256": "2894b14d4299eecdef33d673ae9f13b38d2e81767f9d34ed3e2fc2627938c391",
+      "anchors": [
+        "256,000 bytes written across ALL THREE light paths, which section 04 alone can never produce",
+        "reproduced 256000/256000; dropping the lit path leaves 134,692 bytes wrong"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/lit-a/s04-raster-grid.i32",
+      "sha256": "ebcf74e6eec694c15f9939e18fe24a8744893e7c74b58a2a66edba74e4889c26",
+      "anchors": [
+        "1066 nodes of three little-endian int32 AS THE CALL RECEIVED THEM, with 804 carrying an INJECTED light",
+        "the extractor counts the three paths out of THIS file, so the injection rule lives only in the stub and is never evidence"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/s04-raster-blend.u8",
+      "sha256": "bbe1881d7536947f1c8c2fe7ea6824113e15c64b70628cf436d624bf9e3402cd",
+      "anchors": [
+        "65,536 bytes at the scratch base, the table the lit path indexes as blend[light][channel]",
+        "all 65,536 entries match zilog.line-primitive's 255 - (((255-a)*(255-b))>>8), re-measured here rather than depended on"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/s04-raster-warp.u16",
+      "sha256": "ae2faa5821ce00a9e828b70ea98f6536c5615db62df2a05bbb7dfaa3087d9380",
+      "anchors": [
+        "65,536 little-endian uint16, the table FUN_00404e00 fills at 0x00402618",
+        "an OPAQUE INPUT to this claim, and an input to the TEXTURE and not to FUN_004120bc, which never reads it",
+        "identical to zilog.s04.field's ae2faa58...; its generator belongs to the s04-warp-table unit"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/s04-raster-clock.txt",
+      "sha256": "88287669e40072d6ea1c01f45ff609ca5b3e588cd6f4b87379544b9aa3d52918",
+      "anchors": [
+        "T = 61.163368398142893 as raw IEEE-754 bits 404e94e9 41739ca0, at order 20 row 11, frame 102",
+        "T is SECTION-LOCAL rows; sectionBase 1191.0995545560068 is zilog.s04.field's rebase, so both records' instants belong to one section-04 pass"
+      ]
+    }
+  ],
+  "dependsOn": [
+    "zilog.s04.field",
+    "zilog.fpu.cw",
+    "zilog.line-primitive",
+    "zilog.clock.t"
+  ],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "the texture PAGE byte (byte 3 of the u component, 0x00412205) is derived and UNEXERCISED: it is zero at every node of every dump because FUN_00415f2d masks u and v to 24 bits. Find a grid generator that writes a nonzero byte 3 -- FUN_004161ab is the other one in the image -- or add an injection arm that sets it, which needs a dump of the whole 1 MB scratch rather than one 256 KB page. The same probe would settle whether any section ever reaches the lit or saturated path, which section 04 never does."
+}

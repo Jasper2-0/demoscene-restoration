@@ -127,7 +127,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "sha256": "0d1517d5130aced03fcbf021987420a14b26e66eb39168f35345a318636a21e5",
       "anchors": [
         "Section 06 — orders 27-31",
         "Section 06 transforms the mesh IN PLACE — and that does NOT make its rotations accumulate",
@@ -137,7 +137,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "sha256": "64693218f78bb9d668fc5978a11112ac20432bebc3b608720b56ddaf108f12fd",
       "anchors": [
         "S6-01",
         "S6-02",
@@ -158,19 +158,19 @@
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "SECTION06_CENTER_Y",
       "mode": "authentic",
-      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+      "sha256": "18943916967841ef125a05ead8908293d30de3050b1a7dde10a9fac4182ba915"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "section06CenterY",
       "mode": "authentic",
-      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+      "sha256": "18943916967841ef125a05ead8908293d30de3050b1a7dde10a9fac4182ba915"
     },
     {
       "path": "productions/zilog/web/js/section06-renderer.js",
       "symbol": "SECTION06_TRANSFORM_SOURCE",
       "mode": "authentic",
-      "sha256": "83953d2b16f44826f68c5c3054e8e9a62d0503c4869c1e1af3e30c6c6cc51081"
+      "sha256": "18943916967841ef125a05ead8908293d30de3050b1a7dde10a9fac4182ba915"
     }
   ],
   "tests": [
@@ -193,5 +193,5 @@
       "sha256": "b6bf68b97085855731d69675fccbd6bfc3a4750cb0ad2fd820e2feff7ff03f33"
     }
   ],
-  "nextProbe": "Recover FUN_0040a6e5 itself — the per-group ftol of (src.z - 500.0) at 0x0040a726-0x0040a72f, its eight clock-driven scalars, and the per-point reconstruction at 0x0040a7f1-0x0040a830 — with an extractor modelled on extract-mesh-deformer-evidence.mjs, checked point by point against s06-accum-deformed.f32 in the committed dump. That routine, not accumulation, is what Section 06's port is missing; until it lands, nothing here authorises changing how the port transforms the mesh. The ledgers that named the refuted cause — PIPELINE.md's Section 06 entry and the section06-fidelity gate's note — now name this one instead; neither the floor (0.49) nor that gate's assertions were touched, because this unit changed no rendered pixel."
+  "nextProbe": "The deformer and centerY ramp are now adopted under zilog.s06.deformer. Next measure the native frame-intensity state and residual raster differences at matching binary clocks; accumulation remains refuted."
 }

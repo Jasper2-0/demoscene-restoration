@@ -1,7 +1,11 @@
 // Section 04's field stage — the three routines called back to back at the top
 // of the section-04 frame loop, from the PROVEN record `zilog.s04.field`
-// (productions/zilog/work/evidence/claims/s04-field.json).
+// (productions/zilog/work/evidence/claims/s04-field.json), plus the one routine
+// that runs BEFORE that loop and produces the word table they consume, from the
+// PROVEN record `zilog.s04.warp-table` (claims/s04-warp-table.json).
 //
+//   0x00402618  FUN_00404e00(dst, src)
+//               the 0x20000-byte word table, built ONCE per section entry
 //   0x004026dc  FUN_004116b0(dst, src, byteTable, wordTable, phase16)
 //               the 256x256 32-bit texture page at scratch+0x40000
 //   0x0040267f  the phase itself, computed in the root
@@ -42,12 +46,129 @@
 //    `zilog.s04.field` [PROVEN] states they never execute in this section
 //    (FUN_00415f2d zeroes every light byte at 0x00416177, so the OR at
 //    0x00412255 is always zero) and no runtime state exercises them.
-//  * the CONTENTS of the 0x20000 word table. FUN_00404e00 fills it at
-//    0x00402618 from textures/pip_h.gfx and is UNRECOVERED; `zilog.s04.field`
-//    [PROVEN] pins the table's identity, size and consumer only. It is a
-//    parameter here and must never be generated.
 //  * every wiring decision — main.js, the section-04 root, the zilog2.gfx
 //    lattice, kph2.mob, the jp0* overlays, the row filter. Another unit.
+//
+// NO LONGER ABSENT, and it is the ONLY thing this second record adds: the
+// CONTENTS of the 0x20000 word table. `zilog.s04.field` [PROVEN] takes it as an
+// opaque input and forbids inventing it; `zilog.s04.warp-table` [PROVEN]
+// recovers FUN_00404e00, which fills it at 0x00402618, and buildWarpTable below
+// is that routine. HOW the table is READ is still s04-field's — buildTexturePage
+// keeps taking the table as a parameter and does not call buildWarpTable.
+
+import { decodeGfxRgba, parseGfx } from './gfx.js';
+
+// FUN_00404e00, 0x00404e00-0x00404ed9, 66 instructions of which ZERO are x87.
+// Called EXACTLY ONCE in the program, at 0x00402618 — before the section-04
+// frame-loop head at 0x00402673 (back edge JLE 0x00402673 at 0x00402b2e) — so
+// the table is built once per section entry, not per frame. It reads nothing
+// but its two arguments: no clock, no global, no second texture. Measured, not
+// argued: the two runtime dumps under work/re/runtime/s04-field/ were taken at
+// different tracker orders (20 and 21) and different T, in independent Wine
+// runs, and they are byte-identical.
+//
+// Per cell (y = 0..255 outer, x = 0..255 inner):
+//
+//   lo = (src[y*256 + ((x-1) & 255)] - src[y*256 + ((x+2) & 255)] + x) & 0xff
+//   hi = (src[((y-1) & 255)*256 + x] - src[((y+2) & 255)*256 + x] + y) & 0xff
+//   dst[y*256 + x] = lo | (hi << 8)        // ONE 16-bit store, stride 2
+//
+// FOUR ASYMMETRIES THAT MUST NOT BE TIDIED. Each is asserted by instruction in
+// s04-warp-table-evidence.json and each is re-measured against the dump:
+//
+//  1. THE TAPS ARE THREE APART AND OFF-CENTRE. LEA EAX,[ECX + -0x1] and
+//     LEA EBX,[EAX + 0x3] give x-1 and x+2 — a difference centred half a texel
+//     to the RIGHT of the cell — and the vertical pair is the same shape, seeded
+//     by MOV EDX,0xffffff00 (row y-1) and reached by LEA ESI,[EDX + 0x300] (row
+//     y+2). A symmetric central difference changes 53,205 of the 65,536 words.
+//  2. THE SUBTRACTION IS EARLIER MINUS LATER. SUB EAX,EBX at 0x00404e68 and
+//     0x00404e8b compute tap(-1) - tap(+2), so the displacement is the NEGATED
+//     gradient of the height field. Reversed it still looks like refraction and
+//     59,437 words are wrong — the integer form of the x87 reversed-operand trap
+//     this repository has shipped bugs for.
+//  3. THE LOW BYTE IS A HORIZONTAL PAIR AND THE HIGH BYTE A VERTICAL ONE, both
+//     of the SAME page. Swapping them changes 65,278 words.
+//  4. THE TWO HALVES ARE DISJOINT, NOT SUMMED. AND EAX,0xff at 0x00404e72 masks
+//     the low half before SHL EAX,0x8 and XOR EBX,EAX, so the XOR is a packing
+//     OR and nothing carries from the u axis into the v axis. Shifting by
+//     anything but 8 changes 65,219 words.
+//
+// The identity ramp — ADD AL,CL (+x) and ADD EAX,ESI (+y) — is what makes this a
+// DISPLACEMENT MAP rather than a difference image: without it, 65,535 of 65,536
+// words are wrong. Everything is integer and modulo 256 per byte; both index
+// axes wrap by masking, so the page is sampled TOROIDALLY; there is no
+// saturation and no clamp.
+//
+// THE SOURCE IS pip_h.gfx, AND THE SLOT IS A TRAP. The argument is read at
+// 0x004025c6 from [ESP + 0xf8] — normalised root slot 0xd4, textures/pip_h.gfx
+// — and that same slot is overwritten with pipesd.gfx+0x16 at 0x0040266c, after
+// this call and before the frame loop, which is what s04-field's composite
+// resolves at 0x004026c9. Resolving the displacement without ordering the writes
+// says this table is built from pipesd. It is not: only pip_h reproduces the
+// dumped table, and every other 8-bit 256x256 texture in the archive misses on
+// more than 65,400 words.
+//
+// `gfxBytes` is the RECORD, not the page: the +0x16 at 0x004025d1 skips the
+// 22-byte GFX header, and pip_h is encoding 2, so the pixels the routine reads
+// are the cumulative-delta-decoded ones. Decoding runs through this production's
+// own gfx.js rather than a second transcription of the loader at 0x00409e04.
+// EVIDENCE: zilog.s04.warp-table [PROVEN]
+export function buildWarpTable(gfxBytes) {
+  // The header this record pins, by SHA-256, in s04-warp-table-evidence.json
+  // `source.header`. The routine has no bounds check of its own — it indexes a
+  // 256-wide, 256-high, one-byte-per-pixel page unconditionally — so a record of
+  // another shape is refused here rather than read past.
+  const header = parseGfx(gfxBytes);
+  if (header.width !== 256 || header.height !== 256) {
+    throw new Error(`GFX: the warp source is ${header.width}x${header.height}, not 256x256`);
+  }
+  if (header.depth !== 8) {
+    throw new Error(`GFX: the warp source is depth ${header.depth}, not 8`);
+  }
+  if (header.encoding !== 2) {
+    throw new Error(`GFX: the warp source encoding is ${header.encoding}, not 2`);
+  }
+  if (header.decodedBytes !== 0x10000) {
+    throw new Error(`GFX: the warp source decodes to ${header.decodedBytes} bytes, not 65536`);
+  }
+  if (header.dataOffset !== 0) {
+    throw new Error(`GFX: the warp source data offset is ${header.dataOffset}, not 0`);
+  }
+
+  // Depth 8 replicates the one stored byte across R, G and B, so lane 0 IS the
+  // page byte FUN_00404e00 loads with MOV AL,byte ptr [EAX + EBP*0x1].
+  //
+  // THE COPY IS NOT DEFENSIVE PROGRAMMING, it is a bug this call would otherwise
+  // have. gfx.js's cumulative-delta pass writes back into `payload.slice(...)`,
+  // and `slice` on a plain Uint8Array copies — but on a node Buffer it is an
+  // ALIAS for subarray, so handing this function a Buffer would delta-decode the
+  // caller's file bytes IN PLACE and leave the second call reading an
+  // already-decoded record. The browser never sees a Buffer; a test, an
+  // extractor or a build step does. `new Uint8Array(view)` copies the elements,
+  // so buildWarpTable stays a pure function of its argument either way.
+  const { rgba } = decodeGfxRgba(new Uint8Array(gfxBytes));
+  const src = new Uint8Array(0x10000);
+  for (let index = 0; index < 0x10000; index += 1) src[index] = rgba[index * 4];
+
+  const dst = new Uint16Array(0x10000);
+  let at = 0;
+  for (let y = 0; y < 256; y += 1) {
+    // MOV EDX,0xffffff00 seeded row y-1 and LEA ESI,[EDX + 0x300] is three rows
+    // on; both are masked with AND ...,0xff00, which is the toroidal wrap.
+    const row = y * 256;
+    const rowBefore = ((y - 1) & 0xff) * 256;
+    const rowAfter = ((y + 2) & 0xff) * 256;
+    for (let x = 0; x < 256; x += 1) {
+      // AND EAX,0xff on each column index: the row wraps within itself.
+      const lo = (src[row + ((x - 1) & 0xff)] - src[row + ((x + 2) & 0xff)] + x) & 0xff;
+      const hi = (src[rowBefore + x] - src[rowAfter + x] + y) & 0xff;
+      // XOR EBX,EAX at 0x00404e96 over a low half already masked at 0x00404e72.
+      dst[at] = lo | (hi << 8);
+      at += 1;
+    }
+  }
+  return dst;
+}
 
 // FUN_004116b0, 0x004116b0-0x0041171e, self-modifying: the three patched
 // immediates at 0x004116ec / 0x004116f3 / 0x004116e3 are filled from arguments

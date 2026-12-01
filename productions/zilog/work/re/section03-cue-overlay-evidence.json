@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "status": "PROVEN",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "producer": {
+    "path": "productions/zilog/work/re/extract-section03-cue-overlay-evidence.mjs",
+    "sha256": "0ee2757ae028e615050c91a8d59c4bd3120897080c46ad1b551550861775e186"
+  },
+  "runtime": {
+    "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/run.json",
+    "sha256": "483df5b14f8e92665bd012d7259973e0ddf989240f7c1b7f3d09e34fd06f79ec"
+  },
+  "inputs": [
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-record.gfx",
+      "sha256": "30a76be60a8052e808a95c08a565b268570b871d889e19d8aecc4c98c019cb7b"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-before.bgra",
+      "sha256": "101336e3452c91bbac7ddc3ca1ff69b437792f7d4927c6f0671aa32910658c04"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-layout.u32",
+      "sha256": "e441d9b4a33af8d319e5542236b2c5764138f52fd984d0d8ef59c16e6f8c637a"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-clock.f64",
+      "sha256": "7d4e66f123ddea2361b1d2169f21e447a0993986b6e8ac8f3420ab35339b5cce"
+    }
+  ],
+  "output": {
+    "path": "productions/zilog/work/re/runtime/section03-completion/mesh-b/overlay-after.bgra",
+    "sha256": "6ad105d923c38dfa2f02912cb26ba0278c50d81ce1c7da69157fa30c7669a59e"
+  },
+  "originalAsset": {
+    "name": "smalpics/jp09.gfx",
+    "sha256": "30a76be60a8052e808a95c08a565b268570b871d889e19d8aecc4c98c019cb7b",
+    "identicalToRuntime": true
+  },
+  "observation": {
+    "order": 15,
+    "effectRow": 1015,
+    "cue": 1,
+    "frame": 137,
+    "T": 112.16066889146839,
+    "sectionBase": 849.0150798026696,
+    "runs": 1077,
+    "compositedPixels": 3154,
+    "coveredPixels": 64000,
+    "exactOutputBytes": 256000
+  },
+  "scope": "Caller overlay integration only; no mesh behavior is authorized."
+}

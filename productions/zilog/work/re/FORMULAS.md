@@ -662,13 +662,64 @@ granularity is ~10⁷ times the transcendental error. A ±1 disagreement in a
 component's last unit (1/65536 of a texel) at some other `T` would not be a
 defect in this record.
 
-Not recovered by these rows, and deliberately not implemented: the CONTENTS of
-the `0x20000` word table (`FUN_00404e00`, `0x404e00–0x404ed9`, called at
-`0x402618` with `pip_h.gfx`+`0x16`) — it is an opaque input here, so the texture
-page can be reproduced from the dump but not generated from the originals; the
-lit and saturated paths of `FUN_004120bc` and its interpolator; and everything
-Section 04 does after `FUN_004120bc` returns, including the `zilog2.gfx`
-lattice, `kph2.mob`, the `jp0*` overlays and the row filter.
+Not recovered by these rows, and deliberately not implemented: the lit and
+saturated paths of `FUN_004120bc` and its interpolator; and everything Section
+04 does after `FUN_004120bc` returns, including the `zilog2.gfx` lattice,
+`kph2.mob`, the `jp0*` overlays and the row filter. The CONTENTS of the
+`0x20000` word table used to be on that list — an opaque input, so the texture
+page could be reproduced from the dump but not generated from the originals.
+They are now S4W-01–S4W-05 below, and the page builds from the originals.
+
+### Section 04 warp table (`FUN_00404e00`)
+
+`FUN_00404e00(dst, src)` is the only producer of the 65,536-word table S4F-01
+indexes as `byteTable[uint16(wordTable[i] + phase16)]`. It is **integer-only** —
+0 x87 instructions in `0x404e00–0x404ed9`, 66 in total — it reads nothing but
+its two arguments (no clock, no global, no second texture), and it is called
+**exactly once** in the program, at `0x402618`, which is **before** the
+section-04 frame-loop head at `0x402673`. The table is therefore a pure function
+of `textures/pip_h.gfx` built once per section entry, and nothing in it is a
+formula in `T`.
+
+```text
+# S4W-01, per cell, y = 0..255 outer and x = 0..255 inner
+lo = (src[y*256 + ((x-1) & 255)] - src[y*256 + ((x+2) & 255)] + x) & 0xff
+hi = (src[((y-1) & 255)*256 + x] - src[((y+2) & 255)*256 + x] + y) & 0xff
+dst[y*256 + x] = lo | (hi << 8)          # ONE 16-bit store, stride 2
+```
+
+`src` is `pip_h.gfx`'s **decoded** 8-bit page — the record's `+0x16` pixels
+after the GFX cumulative-delta pass (`0x4025d1` `ADD EDX,0x16`) — not its stored
+bytes. Everything is integer and modulo 256 per byte; both index axes wrap by
+masking, so the page is sampled **toroidally**; there is no saturation and no
+clamp anywhere in the routine.
+
+| ID | Range | Formula / behavior (operand direction; masks) | Evidence | Verification target |
+|---|---|---|---|---|
+| S4W-01 | `0x404e00–0x404ed9` | The transfer above. 256 rows × 256 columns = 65,536 entries of 2 bytes = `0x20000`; the destination pointer is initialised once (`0x404e03`) and advanced by 2 **continuously across rows** (`0x404ea4`), so the store order is strictly row-major with no per-row reset. The outer row base runs `-256, 0, 256, …, 0xfe00` and exits at `0xff00` (`CMP EDX,0xff00` at `0x404ec2`), which is exactly 256 iterations with `y = 0..255` in lockstep; the inner bound is `CMP ECX,0x100` at `0x404ea7`. The identity ramp — `ADD AL,CL` (`+x`) at `0x404e6e` and `ADD EAX,ESI` (`+y`) at `0x404e91` — is what makes this a **displacement map** rather than a difference image: without it 65,535 of 65,536 words are wrong | `s04-warp-table-evidence.json` `transfer`, `sites.frame`, `sites.counters`, `sites.store`, `function` (66 instructions, 0 x87) | `s04-warp-table-evidence` mode `ramp`; `s04-warp-table-state` (“is the identity ramp `x \| (y << 8)` on a flat page”, and “65536 words row-major and samples the page toroidally”) |
+| S4W-02 | `0x404e45–0x404e60`, `0x404e20`, `0x404e10` | **THE TAPS ARE THREE APART AND OFF-CENTRE.** `LEA EAX,[ECX + -0x1]` and `LEA EBX,[EAX + 0x3]` give `x-1` and `x+2` — a difference centred half a texel to the **right** of the cell — and the vertical pair is the same shape, seeded by `MOV EDX,0xffffff00` (row `y-1`) and reached by `LEA ESI,[EDX + 0x300]` (row `y+2`). A symmetric central difference is not a rounding difference: it changes **53,205** of the 65,536 words horizontally and **45,606** vertically | `s04-warp-table-evidence.json` `sites.low`, `sites.counters`, `refuted[1]`, `refuted[2]` | `s04-warp-table-evidence` mode `taps`; `s04-warp-table-state` (“horizontal taps are x-1 and x+2”, and the vertical pair, each decided on a page lit in exactly one column/row so the SET of moved cells names both offsets) |
+| S4W-03 | `0x404e68`, `0x404e8b` | **THE SUBTRACTION IS EARLIER MINUS LATER.** Both are `SUB EAX,EBX` = `tap(-1) - tap(+2)`, so the displacement is the **negated** gradient of the height field. Reversed, the refraction still looks like refraction and **59,437** words are wrong. This is the integer form of the x87 reversed-operand trap this repository has shipped bugs for (`FDIVR`/`FSUBR`); the operand order is asserted by instruction text at both VAs and re-measured | `s04-warp-table-evidence.json` `sites.low`, `sites.high`, `refuted[3]` | `s04-warp-table-evidence` mode `reverse`; `s04-warp-table-state` (the two moved columns carry `+40` and `-40`, so the sign is **read off** the table rather than asserted) |
+| S4W-04 | `0x404e72`, `0x404e79–0x404e96`, `0x404ea1` | **THE LOW BYTE IS A HORIZONTAL PAIR AND THE HIGH BYTE A VERTICAL ONE, of the same page** (`SHL EAX,0x8` at `0x404e93`), and **the two halves are DISJOINT, not summed**: `AND EAX,0xff` at `0x404e72` masks the low half before the shift, so `XOR EBX,EAX` at `0x404e96` is a packing OR and nothing carries from the u axis into the v axis. Swapping the halves changes **65,278** words; shifting by 4 changes **65,219**. The loads are asymmetric and it does not matter: the horizontal pair is `MOV AL`/`MOV BL` into registers whose upper bytes still hold the index and the vertical pair is `MOVZX BX`/`MOVZX AX` over partly-stale halves, but only bits 0..7 of each 32-bit difference survive, so both readings agree mod 256 — **signed or unsigned is not a question here** | `s04-warp-table-evidence.json` `transfer.packing`, `sites.high`, `sites.store`, `refuted[5]`, `refuted[6]` | `s04-warp-table-evidence` modes `order` and `shift`; `s04-warp-table-state` (“packs two disjoint halves and carries nothing between them”: one changed pixel moves the LOW byte one column on and the HIGH byte one row on and neither the other half of either, and the mask is exhibited on the cells whose unmasked low expression really leaves `0..255`) |
+| S4W-05 | `0x4025c6–0x40262e`, `0x40266c`, `0x4012fe`/`0x40134c` | **The two arguments, and the trap in the source.** `src` is read at `0x4025c6` from `[ESP + 0xf8]` — normalised root slot `0xd4`, `textures/pip_h.gfx` — and that **same slot is overwritten with `pipesd.gfx`+`0x16` at `0x40266c`**, after the call and before the frame loop, which is what S4F-01 resolves at `0x4026c9`. Resolving the displacement without ordering the writes says this table is built from `pipesd`. It is not: only `pip_h` reproduces the dumped table and every other 8-bit 256×256 texture in the archive misses on more than 65,400 words, so **the static slot name is corroboration and the re-measurement is the proof**. `dst` is normalised slot `0x100`, bound to S4F-01's `new(0x20000)` by two independent routes — the slot is unrewritten across `0x4025ec–0x4026d1` with ESP tracked linearly and asserted net-zero, and there is exactly **one** `PUSH 0x20000` in the program (`0x4012fe`) with no ESP movement before the `operator new` at `0x40134c` that consumes it, the analogue of the unique `PUSH 0x31f8` that pins the 41×26 grid. The ESP normalisation offset `0x24` is **solved** from the `lites2.gfx` anchor at `0x4026c2` and cross-checked on `pipesd` and `pip_h` | `s04-warp-table-evidence.json` `arguments`, `slotReuse`, `allocation`, `espNormalisation`, `source` (header and both SHA-256) | `s04-warp-table-evidence` mode `source` (the raw record bytes instead of the delta-decoded page); `s04-warp-table-state` (the port refuses a record that is not `GFX:` 256×256 depth 8 encoding 2 / 65,536 / offset 0, and its own decode is checked against a second, independent transcription of the container) |
+
+Measured against the original running, not argued: **65,536 of 65,536 words**
+reproduced against **each** of the two committed dumps —
+`runtime/s04-field/s04-field-warp.u16` (order 20) and
+`runtime/s04-field/phase-discriminator/run-a/s04-field-warp.u16` (order 21, a
+different `T`, an independent Wine run). The two are byte-identical
+(`warpSha256 ae2faa58…`), which is the measured half of “built once per section
+entry”. Seven wrong readings are re-measured rather than asserted and their
+mismatch counts committed into the record (45,606 to 65,535 words each); a
+reading that also fitted would appear there as a **zero**, and a zero is a
+failure.
+
+Not recovered by these rows: **why** the taps are three apart and offset by half
+a texel — the routine is asserted instruction by instruction and reproduced
+exactly, but the author's intent is not an observable; whether normalised slot
+`0x100` is read anywhere outside `0x4025ec–0x4026d1`; and `pip_h.gfx`'s own
+extraction from `data.dat`. How the table is **consumed** is S4F-01's and stays
+there — `buildTexturePage` still takes the table as a parameter and does not
+call `buildWarpTable`.
 
 ### Section 04 per-row filter
 
@@ -706,8 +757,18 @@ here; S6-01 is the caller fact that changes what S3-T01 means for this section.
 | S6-03 | **`centerY = f32(100.0 - v*v)`**, `FSUBR` at `0x402fde` = `mem - ST(0)`, stored to `mesh+0x08` at `0x402fe4`. `v` is ONE frame slot with TWO writers: `0`, written once by the entry preamble at `0x402f39`, and — only while the gate at `0x402f56` (`E > 1968`) is open — `f32(clampMap(G,1893,1908,0,30))` at `0x402f88`. `v*v` is never stored and stays at working precision. **The ramp runs on `G`, the gate on the absolute effect row `E`, and they are NOT interchangeable**: measured at effect row 1970 the executable wrote `94.14989`, i.e. `v = 2.4187` and `G ≈ 1894.21` — `G` lags `E` by about 76 rows at the section's end, so a port that fed `E` to the ramp would snap to the `-800.0` clamp where the original is a fifth of the way up it. Measured centerY: `100.0` at `E` = 1740/1747/1755/1762, `94.14989` at 1970, `-171.60585` at 1977, `-800.0` (= `100 - 30²`, clamped) at 1984 | `0x402f39`, `0x402f56–0x402f88`, `0x402fd1–0x402fe4`; `FUN_00401040` (G-06); `s06-accumulate-evidence.json` `sectionFrame`; `work/re/runtime/s06-accumulate/late` | byte-confirmed; values measured |
 | S6-04 | **Entry once, loop many.** Section 05 falls into Section 06 at `0x402ec2` (`JG` at `0x402bcb`) and the frame loop is closed by the `JLE` at `0x4033b2`, which jumps to `0x402f51` — *past* the preamble. So `0x402f0d` (centerY 100.0), `0x402f29` (mode 9), `0x402f39` (`v` = 0) and `0x402f41` (frame intensity 255.0) each run exactly ONCE per section entry. Reading them as per-frame code leaves the intensity unable to decay, which is the cross-check that catches the mistake | `0x402bcb`, `0x402ec2`, `0x402f0d–0x402f41`, `0x4033b2`; `s06-accumulate-evidence.json` `sectionFrame.entryPreamble` | byte-confirmed |
 
-`FUN_0040a6e5`'s own ARITHMETIC is **not** in these rows and is not recovered:
-only the addresses it touches are claimed. It stays in the debt table below.
+`FUN_0040a6e5`'s arithmetic is now **PROVEN** in `zilog.s06.deformer`.
+`s06-deformer-evidence.json` contains the mechanically derived scalar and
+per-point expressions, typed constants, group structure and exact runtime
+comparisons. The port consumes generated `section06-deformer-data.js` so the
+binary double immediately below 0.007 is preserved. `S06_DEFORMER_OBLIGATION.md`
+and `S06_DEFORMER_ADOPTION.md` delimit its finite, complete-group input domain.
+
+The caller's three camera angles also cross f32 stores before `FUN_0040ab71`:
+`0x402ffc`, `0x403014`, `0x40302c`. The extractor derives their rates, scale and
+argument order, and matches all 21 captured angle words. Omitting those stores
+changes 41 transformed components in the first captured frame. With them, both
+the deformed and transformed arrays match all 19,089 native components.
 
 ### Section 08 palette conversion
 
@@ -822,9 +883,9 @@ status.
 | Area | Blocking functions |
 |---|---|
 | Section 01 primitives | `FUN_0040b23b`, `FUN_0040b44b` |
-| Sections 03–11 geometry | `FUN_0040a5e7`, `FUN_0040a6e5`, `FUN_0040a84d`, `FUN_0040c877`, and related mesh routines |
+| Sections 03–11 geometry | `FUN_0040a5e7`, `FUN_0040a84d`, `FUN_0040c877`, and related mesh routines |
 | Later byte grids | `FUN_004136e6`, `FUN_00413827` (`FUN_00415f2d` is recovered as S4F-03–S4F-05 under `zilog.s04.field`) |
-| Section 04 field stage, still open | `FUN_00404e00` (the `0x20000` word table, S4F-01's opaque input) and `FUN_004120bc`'s interpolator and two dead light paths (S4F-06) |
+| Section 04 field stage, still open | `FUN_004120bc`'s interpolator and two dead light paths (S4F-06). `FUN_00404e00`, the `0x20000` word table, is no longer on this list: it is recovered as S4W-01–S4W-05 under `zilog.s04.warp-table` and re-measured against both runtime dumps |
 | Procedural mesh creation | `FUN_0040cc9c` and dependent routines |
 
 No inferred expression should be added to this file. A new formula needs its

@@ -233,10 +233,21 @@ header, and `section03-fidelity-check.mjs` guards it as a partial section.
    25×40 cells of 8×8 pixels. `FUN_004120bc` itself stays **U** — the record
    pins its geometry, its 24-bit/32-bit fixed-point asymmetry and its three
    light paths, but not the arithmetic binding its six self-patched immediates
-   to the per-pixel steps — and so do the CONTENTS of the `0x20000` word table
-   `FUN_00404e00` fills at `0x402618` from `textures/pip_h.gfx`, which is the
-   next probe. Until that table has a record the texture page can be reproduced
-   from the dump but not generated from the originals.
+   to the per-pixel steps.
+
+   The `0x20000` word table is no longer the exception it was here. Its CONTENTS
+   are **B** under `zilog.s04.warp-table` (FORMULAS.md S4W-01–S4W-05),
+   implemented as `buildWarpTable` in `section04-field.js`: `FUN_00404e00`, an
+   integer-only routine called **once** at `0x402618` — before this loop head at
+   `0x402673` — fills it from `textures/pip_h.gfx`'s decoded 8-bit page alone, as
+   an identity displacement ramp plus the negated three-apart difference of that
+   page, the horizontal pair in the low byte and the vertical pair in the high.
+   65,536 of 65,536 words reproduce against **each** of the two committed dumps
+   (order 20 and order 21, different `T`, independent Wine runs, byte-identical),
+   so the texture page now builds from the originals rather than only from the
+   dump. The source slot is a trap that ordering settles: normalised slot `0xd4`
+   holds `pip_h.gfx` when this routine reads it at `0x4025c6` and `pipesd.gfx`
+   from `0x40266c` onward, which is what step 1's composite reads at `0x4026c9`.
 2. Traverse the root's fixed 2D lattice and call `FUN_004152e2` for non-`0xff`
    bytes read from `zilog2.gfx`.
 3. Transform/project `kph2.mob`; dispatch one pass, call `FUN_0040c7f1`, then
@@ -296,7 +307,7 @@ is adopted yet.
 ### Section 06 — orders 27–31
 
 1. Sample clock; update the exit state; copy `circles.gfx` to primary.
-2. Transform/project `cones3.mob`; dispatch mode 9 (recovered with Section 01);
+2. Deform `cones3.mob` with `FUN_0040a6e5`, then transform/project it; dispatch mode 9 (recovered with Section 01);
    call `FUN_0040d0f3` — **B**, the projected bounding box, clamped to the
    viewport and published to `0x0041f1d8`/`dc`/`e0`/`e4`. The eight line calls
    in step 3 read those four globals back, so the section draws a frame around
@@ -326,16 +337,18 @@ is adopted yet.
    instead of fading.
 4. Present (`0x4033a2`).
 
-**Section 06 renders but is NOT right: median r 0.435 against the reference
-capture** (6 samples, 2026-08-30, ceiling 0.957 — so the capture is not the
-limit). Every instruction-level gate covering it is green. The background
-(`circles.gfx`) matches; the mesh does not: the port blows the cones out into a
-large saturated wedge where the original shows small delicate forms, which is a
-transform or depth error rather than a shading one.
+**Section 06 after deformer adoption (2026-09-20): median 96.92% identical
+pixels over 34 lit native frames, up from 50.15%, with a 96% regression floor.**
+`zilog.s06.deformer` proves and implements `FUN_0040a6e5`, the three f32 camera
+argument stores, and the regeneration-to-transform wiring. The proven centerY
+exit now receives E and G in both playback and inspection. The frame-intensity
+accumulator remains unwired and the section is not fully adopted.
 
-**A projection singularity is the leading CANDIDATE, and it is not settled** —
-the paragraphs below compute it for UNDEFORMED `z`, and the deformer this port
-does not yet call rewrites `z` before the projection sees it. Tracking ESP
+The earlier capture comparison (2026-08-30, median r 0.435) described the port
+before the deformer: it projected pristine points and drew a saturated wedge.
+The projection argument below applies to that **undeformed** geometry and does
+not establish a native singularity. No projection clamp has been added.
+Tracking ESP
 mechanically across
 `0x00402ec0-0x0040305a` — and cross-checking it against the known mode offset of
 `+0x1c` — gives the mesh field layout, identical in both sections:
@@ -380,17 +393,15 @@ output depending on it, which is exactly why the reading was reasonable. A port
 that grew a per-frame accumulating buffer would be inventing behaviour, and would
 have put state inside a `render()` the inspector adapter requires to be pure.
 
-**The remaining U is `FUN_0040a6e5` itself.** Only the addresses it touches are
-claimed: its per-group `_ftol(src.z - 500.0)` at `0x0040a726-0x0040a72f`, the
-eight clock-driven scalars built from `[0x0041f190]` at `0x0040a734-0x0040a7ef`
-and the per-point reconstruction at `0x0040a7f1-0x0040a830` are unrecovered
-(`clock-T-evidence.json` already flagged it as an unimplemented `T` reader). The
-port does not call it at all — it rotates pristine mob points where the original
-rotates deformed ones. That, not accumulation, is what section 06 is missing.
-And because the deformer rewrites `z`, the `z = -420` argument above — which was
-computed for UNDEFORMED `z` in `[-500, +500]` — has to be redone against deformed
-geometry before it is acted on. Clamping the projection would still be inventing
-behaviour.
+**`FUN_0040a6e5` is now recovered and adopted.** The extractor derives its
+nine-point grouping, leader-depth truncation, six f32 scalars and reflection
+from the byte-checked instruction stream. The port reproduces all 19,089 native
+output components at seven captured binary clocks. It then reproduces all
+19,089 transformed components, after restoring the three f32 camera-argument
+stores. See `S06_DEFORMER_ADOPTION.md` for the proof obligation and scope.
+Partial final groups are outside the port's proven input domain; the real
+cones3.mob has complete groups. JavaScript sine/cosine agreement is measured at
+the captured clocks, not asserted for every possible T.
 
 Also **resolved**, and the provenance of `v` with it: `0x00402fd1` writes
 `f32(100.0 - v*v)` to `mesh+0x08`, i.e. it modulates **centerY** — a vertical
@@ -403,9 +414,9 @@ frame the effect-row gate at `0x00402f56` is open. The `FSUBR` at `0x00402fde` i
 `mem - ST(0)`. **The ramp runs on `G` and the gate on the absolute effect row, and
 the two are not interchangeable**: measured at effect row 1970 the executable
 wrote centerY `94.14989`, so `v` is 2.4187 and `G` lags the effect row by about 76
-rows at the section's end. See FORMULAS S6-01–S6-04. `section06CenterY` implements
-it and is deliberately **not wired**, because applying it over geometry that is
-known wrong would move the fidelity median with nothing to attribute it to.
+rows at the section's end. See FORMULAS S6-01–S6-04. `section06CenterY` is now
+**wired with the deformer**, using the recorded E/G split in the fidelity gate
+and the corresponding live clocks during playback.
 
 ### Section 07 — orders 31–35
 
@@ -481,10 +492,10 @@ Section 03 renders **partially** — the generated ring mesh, the deformer, mode
 the `sph1024.mob` point cloud, the centre glow and the cross — measured at median
 **0.8618** identical over 26 lit golden frames and gated by `section03-fidelity`
 at floor **0.85**. That floor guards a partial section: a PASS means *no worse*,
-never *right*. Section 06 renders and is **known wrong**, measured at median
-**0.5015** identical over 34 lit golden frames and gated by `section06-fidelity`
-at floor **0.49** — a floor that guards a broken state against getting worse and
-is explicitly not an adoption. Sections 04, 05 and 07-11 have no renderer.
+never *right*. Section 06 now renders its deformed geometry and exit camera,
+measured at median **0.9692** identical over 34 lit golden frames and gated by
+`section06-fidelity` at floor **0.96**. The frame-intensity accumulator remains
+unwired, so this is still a partial section. Sections 04, 05 and 07-11 have no renderer.
 
 The complete root schedule is mapped, but the following are still **U** and
 must be resolved before further effect code is promoted:

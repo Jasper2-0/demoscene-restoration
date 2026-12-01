@@ -1,0 +1,642 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.section-sweep.20260920",
+  "production": "zilog",
+  "status": "OBSERVED",
+  "claim": {
+    "summary": "The 2026-09-20 audit covers all eleven Zilog sections: four have active browser renderers, Section 03 lacks mesh A and its cue-1 picture, and seven sections have no active renderer.",
+    "details": "418 native fixture frames were inventoried and 163 browser frames compared at their recorded clocks. Median exact RGB agreement is 99.68% over 40 Section 01 cue-0 lit frames, 99.15% over 44 Section 02 frames, 86.18% over 26 Section 03 frames, and 96.92% over 33 Section 06 frames. Missing sections receive no pixel score. The Section 03 b2.mob asset decodes, while its two face passes are absent from the pinned source snapshot. These observations do not establish the missing raster mechanism or authorize effect implementation. Sparse cue/state replay, six-decimal timestamps and the browser XM wrap limit the measurements. The ordinary inspector sweep covers only four sections and reports no issues above its thresholds despite the observed missing geometry."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/report.json",
+      "sha256": "4a7221900b48f1217f701efffddddb22c1eb8c73ef1fb850bca1c04a0db1acbc",
+      "anchors": [
+        "All eleven section windows; actual four-part inspector schedule",
+        "Native sample identities, clock pairing, per-frame browser metadata and pixel scores",
+        "Decoded section03MeshA asset; source snapshot hashes; final browser XM wrap limitation"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/sheets.json",
+      "sha256": "a6a93c5ac8fc69ae299bb21c3960f628cf482ae489b28c354ebee29387c646e7",
+      "anchors": [
+        "Pinned native/port comparison images; missing-renderer panels explicitly labelled"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/SECTION_SWEEP_2026-09-20.md",
+      "sha256": "5fe8ffb17a0523e30a22d07d97d8873b4f10b718979622b0c76963e3b273a25e",
+      "anchors": [
+        "Coverage and measurements",
+        "Section 03 diagnosis",
+        "Why the ordinary sweep missed completeness",
+        "Next bounded recovery: Section 03 mesh A"
+      ]
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/standard-sweep.json",
+      "sha256": "cc9143755eed709148d1b980f630b1134205b1d72c9146cacaeded4ca21c63a8",
+      "anchors": [
+        "38 samples, four parts, empty issues array; this excludes seven sections"
+      ],
+      "producer": {
+        "path": "tools/inspect/sweep.mjs",
+        "sha256": "c3068396f4ad2709ebf55d64b9a8aab336c71c9533d0b13678730339d8c529c5",
+        "command": [
+          "node",
+          "tools/inspect/sweep.mjs",
+          "zilog",
+          "--step=2",
+          "--tag=section-audit-20260920"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/standard-sweep.md",
+      "sha256": "a843b6664fe6aed453c2cd100ad62a42beb4d3bc5e4107a8c7c6346b10598d26",
+      "anchors": [
+        "No issues above threshold; Section 03 residual; only four parts"
+      ]
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-01-f000036-native.png",
+      "sha256": "b908d250364f840aba753c4b6050622295040053a2ba661c4e23343530755dba",
+      "anchors": [
+        "section-01, native, frame 36, order 2, row 38"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-01-f000036-port.png",
+      "sha256": "ec6ccc0f2f3b671a9c435cae2770c0aad865d9998fe0fe15b29e956a58598ed1",
+      "anchors": [
+        "section-01, port, frame 36, order 2, row 38"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-02-f000048-native.png",
+      "sha256": "c6bb82be26c25826cb6607aaecd0c4ce5e96bf894884479ed39b4ae4fd4d0fae",
+      "anchors": [
+        "section-02, native, frame 48, order 9, row 47"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-02-f000048-port.png",
+      "sha256": "66ef6db92d9f6e74006fc7b31ab77146ee5edb71a4427cf23bcb5c1880980283",
+      "anchors": [
+        "section-02, port, frame 48, order 9, row 47"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000078-native.png",
+      "sha256": "48aad659b87083452480cd0032fa0fd5c4560b6f48c29a3fe221c6270a90056a",
+      "anchors": [
+        "section-03, native, frame 78, order 15, row 52"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000078-port.png",
+      "sha256": "e8a42d1bc86cdbe65238b4aee37ec6c12e746cb0db19944fdd22401387c274b1",
+      "anchors": [
+        "section-03, port, frame 78, order 15, row 52"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000090-native.png",
+      "sha256": "4c7d8d084b0b70a7d8630d40edb0fe619f3b45ac900010a7f207be8b48381458",
+      "anchors": [
+        "section-03, native, frame 90, order 18, row 15"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000090-port.png",
+      "sha256": "948b7d01a8a304f60f506ed9e4c43ef4d5978c66db9a7e1a33d67968b6c12285",
+      "anchors": [
+        "section-03, port, frame 90, order 18, row 15"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000072-native.png",
+      "sha256": "71617dcd12120860fb85e17763acbc259020451bd464decce1a86d57435f6f72",
+      "anchors": [
+        "section-03, native, frame 72, order 14, row 38"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f000072-port.png",
+      "sha256": "bf4fe4e480cf0844bd1f4e044a021d76e337333e3de5eb248e3ef43cedf6928d",
+      "anchors": [
+        "section-03, port, frame 72, order 14, row 38"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-04-f000106-native.png",
+      "sha256": "4ecd850228113a6623ceaf62cfece09c9547f0cebaa3c4d667ecae539ae76b7c",
+      "anchors": [
+        "section-04, native, frame 106, order 20, row 63"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-05-f000126-native.png",
+      "sha256": "023105419ad20b576e40f8bd4dee95b2202dce1ecbea55fc33fb5422cb43f65e",
+      "anchors": [
+        "section-05, native, frame 126, order 25, row 3"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-06-f000255-native.png",
+      "sha256": "a6daa1bb9bd9cb5ff2ecf2d4917ce1a2babc42b58488f37d219ca2c8ad03f525",
+      "anchors": [
+        "section-06, native, frame 255, order 29, row 2"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-06-f000255-port.png",
+      "sha256": "cfef8ca45a8d1ea8aa7e2315bb9a1e62d6eead4621c729d9556b8dd29afd00cc",
+      "anchors": [
+        "section-06, port, frame 255, order 29, row 2"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-07-f000166-native.png",
+      "sha256": "79eb80ef32ec7cc64d529e4f3f5a08d442fb8cbc4c0b8f29c997604b61f03d6f",
+      "anchors": [
+        "section-07, native, frame 166, order 33, row 10"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-08-f000190-native.png",
+      "sha256": "82c7764c617f567de8ddcebb29733bbcfc3a5bf79f11017eb34dc3eff5746713",
+      "anchors": [
+        "section-08, native, frame 190, order 38, row 1"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-09-f000225-native.png",
+      "sha256": "7a276a4fc4ea3562f5d39533ea0ee05f88e8233b79dcacec91535686c0a95552",
+      "anchors": [
+        "section-09, native, frame 225, order 45, row 7"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-10-f000581-native.png",
+      "sha256": "20e1ddbcad52e7223e49a3e3c6f5f88a862f1b8d6dcf2abff3b65f70514cd30d",
+      "anchors": [
+        "section-10, native, frame 581, order 49, row 63"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-11-f000645-native.png",
+      "sha256": "aca262b155f32cf0076d4bf2919ba2d9097cf0ca6a98cda0cd0a52296282709a",
+      "anchors": [
+        "section-11, native, frame 645, order 55, row 35"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/all-sections-sweep.mjs",
+        "sha256": "c526ebfd70a0ce581a21d578a5784b0ca0c58582da4dfc85238fec4929003165",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/all-sections-sweep.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-01-f36-pair.png",
+      "sha256": "8fc69405da61f02f50e3bc5fa5069f56b16165ef65df7ad7e89ef7bab098b4b3",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-02-f48-pair.png",
+      "sha256": "22944869a45dd577242b818c2264cd23353367168ba5a95a27b198c2396e2a9b",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f78-pair.png",
+      "sha256": "fc60e82527d77412bdd82f866f79b906b58149ddefed13b22b8a63be51a615af",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f90-pair.png",
+      "sha256": "1e3222145ccc078c42bbbaf10cd905b7ece7305b3372f0e0c2015bdaa3622d45",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f72-pair.png",
+      "sha256": "069b1a73960a8682b0ea53aab9c6d21544cd978d6b1a28b53e9abb19c5780883",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-04-f106-pair.png",
+      "sha256": "0f093d142170285f847a2877e46ceee03b99d978cc1871384c3d728da6a1767f",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-05-f126-pair.png",
+      "sha256": "961eb7bbd7337d55ecdf728605b8574a5508fe043cdf1845689bbf7202e9bda2",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-06-f255-pair.png",
+      "sha256": "e22808d2eadd2c1804dc0ab0c6077260bfa9e545b3d153d59807fc4d7b4fb39e",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-07-f166-pair.png",
+      "sha256": "77b3b7f71aa051490a7612a6f3f16821e1840771fddbbc32ed0a334b727cab3b",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-08-f190-pair.png",
+      "sha256": "5e4f2fb7017a44e1a557e3ecae741b1b8ad3a1a6d2ceab6656b064b44fc573e3",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-09-f225-pair.png",
+      "sha256": "515933798318493729e65d97f0bc7b28e6d17be07cce5dd24aa76cee22de4ae9",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-10-f581-pair.png",
+      "sha256": "579fceadef261d5dd84987b9237415a3a2c315d9f007c28de4fac6231ebc0d71",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-11-f645-pair.png",
+      "sha256": "650eac701578b7ca144da98e6be2cd64dae351c5ba5619f896d4e7a666478778",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/all-sections.png",
+      "sha256": "4cb70dcbdca8b5bd1b4278af7d224236104f7d5207d70aa5e4c490ade0be91bf",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-comparison.png",
+      "sha256": "16e635578a63d0d19335b7138d7fe5ce43372ed1ea2fe9b05cef03c11fb0ddce",
+      "anchors": [
+        "Labelled original / browser comparison; absent renderers have no browser image or score"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+        "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/make-section-sweep-sheets.mjs"
+        ]
+      }
+    }
+  ],
+  "dependsOn": [
+    "zilog.section03.root",
+    "zilog.assets.slots",
+    "zilog.overlay"
+  ],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Capture b2.mob mutable point, normal, projected-coordinate and texture inputs at FUN_0040c2a6 and FUN_0040c40c, their emitted raster arguments and outputs, and the producing FUN_0040af6b/FUN_0040b075 state. Probe depth, clipping, degeneration and frame boundaries before implementing either face pass."
+}

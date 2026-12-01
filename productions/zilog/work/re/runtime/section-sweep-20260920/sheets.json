@@ -1,0 +1,73 @@
+{
+  "status": "OBSERVED",
+  "producer": {
+    "path": "productions/zilog/work/verify/make-section-sweep-sheets.mjs",
+    "sha256": "2e6044b8cf4e2cfbe56a7ba72136292423aefd357537a12dd9851cce59417c53"
+  },
+  "input": {
+    "path": "productions/zilog/work/re/runtime/section-sweep-20260920/report.json",
+    "sha256": "4a7221900b48f1217f701efffddddb22c1eb8c73ef1fb850bca1c04a0db1acbc"
+  },
+  "pairs": [
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-01-f36-pair.png",
+      "sha256": "8fc69405da61f02f50e3bc5fa5069f56b16165ef65df7ad7e89ef7bab098b4b3"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-02-f48-pair.png",
+      "sha256": "22944869a45dd577242b818c2264cd23353367168ba5a95a27b198c2396e2a9b"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f78-pair.png",
+      "sha256": "fc60e82527d77412bdd82f866f79b906b58149ddefed13b22b8a63be51a615af"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f90-pair.png",
+      "sha256": "1e3222145ccc078c42bbbaf10cd905b7ece7305b3372f0e0c2015bdaa3622d45"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-f72-pair.png",
+      "sha256": "069b1a73960a8682b0ea53aab9c6d21544cd978d6b1a28b53e9abb19c5780883"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-04-f106-pair.png",
+      "sha256": "0f093d142170285f847a2877e46ceee03b99d978cc1871384c3d728da6a1767f"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-05-f126-pair.png",
+      "sha256": "961eb7bbd7337d55ecdf728605b8574a5508fe043cdf1845689bbf7202e9bda2"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-06-f255-pair.png",
+      "sha256": "e22808d2eadd2c1804dc0ab0c6077260bfa9e545b3d153d59807fc4d7b4fb39e"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-07-f166-pair.png",
+      "sha256": "77b3b7f71aa051490a7612a6f3f16821e1840771fddbbc32ed0a334b727cab3b"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-08-f190-pair.png",
+      "sha256": "5e4f2fb7017a44e1a557e3ecae741b1b8ad3a1a6d2ceab6656b064b44fc573e3"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-09-f225-pair.png",
+      "sha256": "515933798318493729e65d97f0bc7b28e6d17be07cce5dd24aa76cee22de4ae9"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-10-f581-pair.png",
+      "sha256": "579fceadef261d5dd84987b9237415a3a2c315d9f007c28de4fac6231ebc0d71"
+    },
+    {
+      "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-11-f645-pair.png",
+      "sha256": "650eac701578b7ca144da98e6be2cd64dae351c5ba5619f896d4e7a666478778"
+    }
+  ],
+  "overview": {
+    "path": "productions/zilog/work/re/runtime/section-sweep-20260920/all-sections.png",
+    "sha256": "4cb70dcbdca8b5bd1b4278af7d224236104f7d5207d70aa5e4c490ade0be91bf"
+  },
+  "section03": {
+    "path": "productions/zilog/work/re/runtime/section-sweep-20260920/section-03-comparison.png",
+    "sha256": "16e635578a63d0d19335b7138d7fe5ce43372ed1ea2fe9b05cef03c11fb0ddce"
+  }
+}

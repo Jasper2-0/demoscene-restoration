@@ -1,0 +1,679 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_0040c572",
+    "range": [
+      "0x0040c572",
+      "0x0040c615"
+    ],
+    "bytes": 163,
+    "instructions": 63,
+    "sliceSha256": "60c6a44348fd0f92e47b4a4c7f1461e45ac06849300646cd5c3f406b32f6976d"
+  },
+  "domain": "finite float32 projected coordinates and shade values; the mesh arrays are inputs, not outputs, of this claim, and a signalling NaN in mesh+0x48 is excluded because the one FLD/FSTP pair would quieten it",
+  "stateLayout": {
+    "meshPointer": "state+0x00",
+    "mode": "state+0x1c (read by FUN_0040b44b, never by this function)",
+    "submode": "state+0x20 (read by FUN_0040b44b, never by this function)"
+  },
+  "meshLayout": {
+    "faceIndices": "mesh+0x1c (three uint32 per face, stride 12)",
+    "depthKeys": "mesh+0x24 (int32 per visible element) — WRITTEN by FUN_0040b364, never read here",
+    "visibleFaces": "mesh+0x28 (uint32 face index per visible element, stride 4)",
+    "visibleCount": "mesh+0x2c",
+    "projected": "mesh+0x44 (float32 x,y per vertex, stride 8)",
+    "shade": "mesh+0x48 (per-vertex record, stride 8; only the float32 at +0 is read)",
+    "faceAreas": "mesh+0x4c (int32 per face) — WRITTEN by FUN_0040b23b, never read here",
+    "agreementWith": "productions/zilog/work/re/mode4-evidence.json meshLayout and productions/zilog/work/re/mode6-evidence.json meshLayout, independently derived"
+  },
+  "callSites": [
+    {
+      "section": 9,
+      "window": [
+        "0x00403b9c",
+        "0x00403c04"
+      ],
+      "instructionsWalked": 24,
+      "descriptorFrameOffset": "+0xe0",
+      "argumentsOfFUN_0040c572": [
+        {
+          "argument": 1,
+          "name": "rendererState",
+          "value": "frame(+0xe0)",
+          "note": "the same block FUN_0040ab71, FUN_0040b148 and FUN_0040b44b receive"
+        }
+      ],
+      "calls": [
+        {
+          "site": "0x00403bbe",
+          "target": "0x0040ab71",
+          "arguments": [
+            "frame(+0xe0)",
+            "dword@frame(+0x4c)",
+            "dword@frame(+0x20)",
+            "dword@frame(+0x1c)"
+          ]
+        },
+        {
+          "site": "0x00403bd6",
+          "target": "0x0040b148",
+          "arguments": [
+            "frame(+0xe0)"
+          ]
+        },
+        {
+          "site": "0x00403bf7",
+          "target": "0x0040c572",
+          "arguments": [
+            "frame(+0xe0)"
+          ]
+        },
+        {
+          "site": "0x00403c04",
+          "target": "0x0040b44b",
+          "arguments": [
+            "frame(+0xe0)"
+          ]
+        }
+      ],
+      "modeWordWrites": [
+        {
+          "site": "0x00403bb3",
+          "field": "state+0x1c",
+          "value": 0
+        },
+        {
+          "site": "0x00403bca",
+          "field": "state+0x1c",
+          "value": 6
+        }
+      ],
+      "submodeWordWrites": [],
+      "dispatch": "0x00403c04"
+    },
+    {
+      "section": 10,
+      "window": [
+        "0x00404041",
+        "0x004040cf"
+      ],
+      "instructionsWalked": 37,
+      "descriptorFrameOffset": "+0x18",
+      "argumentsOfFUN_0040c572": [
+        {
+          "argument": 1,
+          "name": "rendererState",
+          "value": "frame(+0x18)",
+          "note": "the same block FUN_0040ab71, FUN_0040b148 and FUN_0040b44b receive"
+        }
+      ],
+      "calls": [
+        {
+          "site": "0x00404088",
+          "target": "0x0040a5e7",
+          "arguments": [
+            "dword@frame(+0x18)"
+          ]
+        },
+        {
+          "site": "0x004040a9",
+          "target": "0x0040ab71",
+          "arguments": [
+            "frame(+0x18)",
+            "dword@frame(+0x40)",
+            "dword@frame(+0x14)",
+            "dword@frame(+0x10)"
+          ]
+        },
+        {
+          "site": "0x004040bb",
+          "target": "0x0040b148",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        },
+        {
+          "site": "0x004040c5",
+          "target": "0x0040c572",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        },
+        {
+          "site": "0x004040cf",
+          "target": "0x0040b44b",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        }
+      ],
+      "modeWordWrites": [
+        {
+          "site": "0x004040a1",
+          "field": "state+0x1c",
+          "value": 0
+        },
+        {
+          "site": "0x004040b2",
+          "field": "state+0x1c",
+          "value": 6
+        }
+      ],
+      "submodeWordWrites": [],
+      "dispatch": "0x004040cf"
+    },
+    {
+      "section": 11,
+      "window": [
+        "0x004047df",
+        "0x00404850"
+      ],
+      "instructionsWalked": 32,
+      "descriptorFrameOffset": "+0x18",
+      "argumentsOfFUN_0040c572": [
+        {
+          "argument": 1,
+          "name": "rendererState",
+          "value": "frame(+0x18)",
+          "note": "the same block FUN_0040ab71, FUN_0040b148 and FUN_0040b44b receive"
+        }
+      ],
+      "calls": [
+        {
+          "site": "0x0040480d",
+          "target": "0x0040aa4b",
+          "arguments": [
+            "dword@frame(+0x18)",
+            "reg:EBX",
+            "reg:ECX"
+          ]
+        },
+        {
+          "site": "0x00404822",
+          "target": "0x0040ab71",
+          "arguments": [
+            "frame(+0x18)",
+            "reg:EBP",
+            "reg:EDI",
+            "reg:ESI"
+          ]
+        },
+        {
+          "site": "0x0040483c",
+          "target": "0x0040b148",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        },
+        {
+          "site": "0x00404846",
+          "target": "0x0040c572",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        },
+        {
+          "site": "0x00404850",
+          "target": "0x0040b44b",
+          "arguments": [
+            "frame(+0x18)"
+          ]
+        }
+      ],
+      "modeWordWrites": [
+        {
+          "site": "0x0040481a",
+          "field": "state+0x1c",
+          "value": 0
+        },
+        {
+          "site": "0x0040482b",
+          "field": "state+0x1c",
+          "value": 6
+        }
+      ],
+      "submodeWordWrites": [
+        {
+          "site": "0x00404834",
+          "field": "state+0x20",
+          "value": 0
+        }
+      ],
+      "dispatch": "0x00404850"
+    }
+  ],
+  "prePasses": [
+    {
+      "site": "0x0040c580",
+      "target": "0x0040b23b",
+      "argument": "mesh",
+      "role": "per-face signed area into mesh+0x4c (zilog.mode4 step 1)"
+    },
+    {
+      "site": "0x0040c587",
+      "target": "0x0040b364",
+      "argument": "mesh",
+      "role": "cull on area < 0 then ascending depth sort into mesh+0x24/+0x28/+0x2c (zilog.mode4 steps 2 and 3)"
+    }
+  ],
+  "elementLoop": {
+    "countFrom": "mesh+0x2c",
+    "emptyWhen": "visibleCount <= 0 — returns at 0x0040c5a4 before touching any array",
+    "cursor": "mesh+0x28, advancing 4 bytes per element",
+    "perElement": "faceRecord = mesh+0x1c + visibleFaces[n] * 12",
+    "iterations": "exactly visibleCount when visibleCount > 0, in the SORTED order FUN_0040b364 left",
+    "perElementRejection": "none in this function"
+  },
+  "vertexRecord": {
+    "strideBytes": 20,
+    "countPerElement": 3,
+    "frameBase": "EBP-0x40",
+    "writtenBytesPerRecord": 12,
+    "windingIsSwapped": "face[0] , face[2] , face[1]",
+    "records": [
+      {
+        "record": 0,
+        "frameBase": "EBP-0x40",
+        "members": [
+          {
+            "offsetInRecord": "0x0",
+            "frameSlot": "EBP-0x40",
+            "site": "0x0040c5bc",
+            "kind": "dword",
+            "expression": "u32[projected + (face[0] << 3)]"
+          },
+          {
+            "offsetInRecord": "0x4",
+            "frameSlot": "EBP-0x3c",
+            "site": "0x0040c5c3",
+            "kind": "dword",
+            "expression": "u32[projected + (face[0] << 3) + 0x4]"
+          },
+          {
+            "offsetInRecord": "0x8",
+            "frameSlot": "EBP-0x38",
+            "site": "0x0040c5c9",
+            "kind": "f32",
+            "expression": "f32(f32[shade + (face[0] << 3)])"
+          }
+        ],
+        "face": "0"
+      },
+      {
+        "record": 1,
+        "frameBase": "EBP-0x2c",
+        "members": [
+          {
+            "offsetInRecord": "0x0",
+            "frameSlot": "EBP-0x2c",
+            "site": "0x0040c5ee",
+            "kind": "dword",
+            "expression": "u32[projected + (face[2] << 3)]"
+          },
+          {
+            "offsetInRecord": "0x4",
+            "frameSlot": "EBP-0x28",
+            "site": "0x0040c5f5",
+            "kind": "dword",
+            "expression": "u32[projected + (face[2] << 3) + 0x4]"
+          },
+          {
+            "offsetInRecord": "0x8",
+            "frameSlot": "EBP-0x24",
+            "site": "0x0040c5fe",
+            "kind": "f32",
+            "expression": "f32(f32[shade + (face[2] << 3)])"
+          }
+        ],
+        "face": "2"
+      },
+      {
+        "record": 2,
+        "frameBase": "EBP-0x18",
+        "members": [
+          {
+            "offsetInRecord": "0x0",
+            "frameSlot": "EBP-0x18",
+            "site": "0x0040c5d5",
+            "kind": "dword",
+            "expression": "u32[projected + (face[1] << 3)]"
+          },
+          {
+            "offsetInRecord": "0x4",
+            "frameSlot": "EBP-0x14",
+            "site": "0x0040c5dc",
+            "kind": "dword",
+            "expression": "u32[projected + (face[1] << 3) + 0x4]"
+          },
+          {
+            "offsetInRecord": "0x8",
+            "frameSlot": "EBP-0x10",
+            "site": "0x0040c5e2",
+            "kind": "f32",
+            "expression": "f32(f32[shade + (face[1] << 3)])"
+          }
+        ],
+        "face": "1"
+      }
+    ],
+    "members": [
+      "+0x00 float32 projected x — copied as a raw dword by MOV, no FPU",
+      "+0x04 float32 projected y — copied as a raw dword by MOV, no FPU",
+      "+0x08 float32 shade — the FIRST float of the mesh+0x48 slot, through one FLD/FSTP",
+      "+0x0c NEVER WRITTEN by this function, and never read by the callee before it stores zero over the corresponding field (FLDZ at 0x0040e3b2, 0x0040e3de, 0x0040e405)",
+      "+0x10 int32 clip outcode — WRITTEN BY THE CALLEE (0x0040e26a, 0x0040e273, 0x0040e27b), never by this function"
+    ]
+  },
+  "x87": {
+    "controlWord": "0x027f, PC = 53-bit double — MEASURED by zilog.fpu.cw; irrelevant here because this function performs no arithmetic",
+    "transfers": 6,
+    "arithmetic": 0,
+    "pairs": "three FLD float ptr / FSTP float ptr pairs, one per record, each balanced",
+    "f32Boundaries": "exactly one, per record: the FSTP dword at 0x0040c5c9 / 0x0040c5e2 / 0x0040c5fe. The load and the store are both single precision, so the pair is a value-preserving copy for every finite operand and the port may copy the f32 bits verbatim.",
+    "integerConversions": "none — no _ftol call, no FIST, no FILD",
+    "stackDiscipline": "maximum depth 1, empty on entry and on exit"
+  },
+  "call": {
+    "target": "0x0040e251",
+    "site": "0x0040c602",
+    "convention": "cdecl, one dword argument, released by the caller POP ECX at 0x0040c60d",
+    "argument": "frame(-0x40)",
+    "soleCallSite": "FUN_0040e251 is called from 0x0040c602 and nowhere else in the image, so every triangle it ever receives was built by this loop",
+    "note": "the callee is NOT part of this claim; what it draws with record field 2 is unrecovered"
+  },
+  "negatives": {
+    "counts": {
+      "rasterCalls": 1,
+      "prePassCalls": 2,
+      "otherCalls": 0,
+      "ftolCalls": 0,
+      "fpuArithmetic": 0,
+      "x87Transfers": 6,
+      "readsOfStateMode": 0,
+      "storesOutsideTheFrame": 0,
+      "readsOfMeshEdges": 0
+    },
+    "meaning": {
+      "rasterCalls": "one per visible face, unconditionally — this function DRAWS.",
+      "otherCalls": "none besides the two pre-passes and the rasteriser.",
+      "ftolCalls": "none — there is no fixed-point conversion anywhere in this function, unlike modes 6, 7 and 8, which convert every coordinate to 16.16.",
+      "fpuArithmetic": "none — the only x87 instructions are three FLD/FSTP copy pairs.",
+      "readsOfStateMode": "none — unlike its two siblings FUN_0040c2a6 and FUN_0040c40c, this function has NO mode gate and runs whatever value the section left in state+0x1c.",
+      "storesOutsideTheFrame": "none — every store is EBP-relative. This function writes nothing into the mesh, the renderer state or any global; its only mesh-side effects are the ones FUN_0040b23b and FUN_0040b364 make.",
+      "readsOfMeshEdges": "none — mesh+0x38, mesh+0x3c and mesh+0x40 are the edge list modes 6, 7 and 8 walk. This loop walks FACES through mesh+0x1c and mesh+0x28, so it is a different traversal of the same mesh, not a second pass over the same elements."
+    },
+    "siblings": [
+      {
+        "site": "0x0040c2b2",
+        "instruction": "MOV EAX,dword ptr [EBX + 0x1c]",
+        "why": "FUN_0040c2a6 reads the mode word"
+      },
+      {
+        "site": "0x0040c2bc",
+        "instruction": "JNZ 0x0040c407",
+        "why": "FUN_0040c2a6 returns unless the mode is 0 or 1"
+      },
+      {
+        "site": "0x0040c418",
+        "instruction": "MOV EAX,dword ptr [EBX + 0x1c]",
+        "why": "FUN_0040c40c reads the mode word"
+      },
+      {
+        "site": "0x0040c422",
+        "instruction": "JNZ 0x0040c56d",
+        "why": "FUN_0040c40c returns unless the mode is 0 or 1"
+      }
+    ]
+  },
+  "renderTargetRedirect": {
+    "section": 9,
+    "sites": [
+      {
+        "site": "0x00403bdb",
+        "instruction": "MOV EAX,[0x0041f1f0]",
+        "why": "the object whose +0x8 is the second global"
+      },
+      {
+        "site": "0x00403be0",
+        "instruction": "MOV ESI,dword ptr [0x0041f1c4]",
+        "why": "save the current target"
+      },
+      {
+        "site": "0x00403bed",
+        "instruction": "MOV dword ptr [0x0041f1c4],EBX",
+        "why": "point it at EBX before the pair"
+      },
+      {
+        "site": "0x00403bf4",
+        "instruction": "MOV dword ptr [EAX + 0x8],EBX",
+        "why": "and the object field with it"
+      },
+      {
+        "site": "0x00403c11",
+        "instruction": "MOV dword ptr [0x0041f1c4],ESI",
+        "why": "restore after the dispatch"
+      },
+      {
+        "site": "0x00403c17",
+        "instruction": "MOV dword ptr [EAX + 0x8],ESI",
+        "why": "restore the object field"
+      }
+    ],
+    "absentInSections": [
+      10,
+      11
+    ],
+    "writesInEachWindow": [
+      {
+        "section": 9,
+        "writesToTheTargetGlobals": 1
+      },
+      {
+        "section": 10,
+        "writesToTheTargetGlobals": 0
+      },
+      {
+        "section": 11,
+        "writesToTheTargetGlobals": 0
+      }
+    ],
+    "windowNote": "the section-09 window ends at the FUN_0040b44b dispatch, so it contains the set-up write at 0x00403bed but not the restore at 0x00403c11; both are asserted above.",
+    "meaning": "section 09 redirects the target around the pair; sections 10 and 11 write neither global inside their windows, so FUN_0040c572 draws wherever the section already pointed. What the two globals ARE belongs to the framebuffer-routing unit, not to this claim."
+  },
+  "calleeRecordUse": {
+    "strideAndCount": [
+      {
+        "site": "0x0040e25e",
+        "instruction": "LEA EBX,[EDI + 0x14]",
+        "why": "the record stride is 0x14"
+      },
+      {
+        "site": "0x0040e261",
+        "instruction": "LEA ESI,[EDI + 0x28]",
+        "why": "three records, so 0x3c bytes in all"
+      }
+    ],
+    "outcodeWrites": [
+      {
+        "site": "0x0040e26a",
+        "instruction": "MOV dword ptr [EDI + 0x10],EAX",
+        "why": "record 0 +0x10 is an OUTPUT"
+      },
+      {
+        "site": "0x0040e273",
+        "instruction": "MOV dword ptr [EBX + 0x10],EAX",
+        "why": "record 1 +0x10"
+      },
+      {
+        "site": "0x0040e27b",
+        "instruction": "MOV dword ptr [ESI + 0x10],EAX",
+        "why": "record 2 +0x10"
+      }
+    ],
+    "fieldThreeZeroed": [
+      {
+        "site": "0x0040e3b2",
+        "instruction": "FLDZ",
+        "why": "zero for record 0 field 3 of the callee's own block"
+      },
+      {
+        "site": "0x0040e3be",
+        "instruction": "FSTP float ptr [0x0041f7ec]",
+        "why": "stored over it before any clipping"
+      },
+      {
+        "site": "0x0040e3de",
+        "instruction": "FLDZ",
+        "why": "record 1"
+      },
+      {
+        "site": "0x0040e3e5",
+        "instruction": "FSTP float ptr [0x0041f800]",
+        "why": "record 1"
+      },
+      {
+        "site": "0x0040e405",
+        "instruction": "FLDZ",
+        "why": "record 2"
+      },
+      {
+        "site": "0x0040e40c",
+        "instruction": "FSTP float ptr [0x0041f814]",
+        "why": "record 2"
+      }
+    ],
+    "readsOfCallerRecordFieldThree": 0,
+    "meaning": "the callee reads the caller's records at +0x00, +0x04 and +0x08 only, writes the clip outcode into +0x10, and copies the first three fields into its own global block whose fourth field it zeroes. Record +0x0c is therefore dead in both directions: FUN_0040c572 leaves whatever the stack held and nothing ever reads it."
+  },
+  "effectOnModeSix": {
+    "counts": {
+      "readsOfDepthKeys": 0,
+      "readsOfVisibleList": 0,
+      "readsOfVisibleCount": 0,
+      "ownAreaPrePassCalls": 1,
+      "readsOfFaceAreas": 1
+    },
+    "conclusion": "NONE. FUN_0040b364 publishes mesh+0x24, mesh+0x28 and mesh+0x2c; the mode-6 body (0x0040b532-0x0040b674) reads none of the three. It calls FUN_0040b23b itself at 0x0040b53b, so the per-face area array at mesh+0x4c is refilled from the same projected coordinates before mode 6 reads it. Everything FUN_0040c572 leaves in the mesh is dead by the time the dispatch three instructions later runs. FUN_0040c572 is a RENDER pass whose only output is pixels, drawn UNDER the silhouette gradient lines mode 6 then draws.",
+    "doesNotWrite": [
+      "intensities",
+      "edge flags",
+      "visibility consumed by mode 6",
+      "any mesh field directly"
+    ]
+  },
+  "crossUnitObservations": [
+    {
+      "what": "the submode word at state+0x20 when the mode-6 dispatch runs",
+      "measured": "section 10: 5 at both instants, and the section-10 window contains NO write to state+0x20 (submodeWordWrites is empty), so the 5 is inherited state. Section 11: 0, written at 0x00404834 inside the window.",
+      "belongsTo": "zilog.mode6 and the section-10 / section-11 root units",
+      "note": "recorded because it is what the dump measured at this function's call sites, NOT claimed: which primitive mode 6 then reaches is that unit's question. PIPELINE.md records it as UNKNOWN pending a ZILOG_DUMP_MODE6 hook."
+    },
+    {
+      "what": "the section-09 call site at 0x00403bf7",
+      "measured": "zero entries in this run, over a virtual clock that had already passed section 09 (orders 41-49) when the flush happened — the first captured instant is order 49, section 10.",
+      "belongsTo": "the section-09 root unit",
+      "note": "OBSERVED, not proven dead. The site sits inside the hand-drawn branch's \"from order 47 onward\" sub-branch that PIPELINE.md describes as transforming cub_tun2.mob INTO SECONDARY, and it is bracketed by the render-target swap recorded under renderTargetRedirect. Zero entries means this run did not take that sub-branch, not that nothing does. A probe that forces the other branch is what would settle it."
+    }
+  ],
+  "runtime": {
+    "dump": "productions/zilog/work/re/runtime/tunnel/",
+    "producer": "productions/zilog/work/oracle/dump-tunnel.sh",
+    "entries": {
+      "section09": 0,
+      "section10": 17,
+      "section11": 1,
+      "triangleBufferOverflowed": false
+    },
+    "events": [
+      {
+        "event": 0,
+        "callSite": "0x004040c5",
+        "vertexCount": 963,
+        "faceCount": 1386,
+        "visibleCountBefore": 0,
+        "visibleCountAfter": 703,
+        "triangles": 703,
+        "mode": 6,
+        "submode": 5,
+        "order": 49,
+        "row": 13,
+        "moduleMs": 162238,
+        "entryIndexAtThisSite": 0,
+        "recordedDwords": 6327,
+        "dwordsDisagreeingWithTheDerivation": 0,
+        "visibleListIsInAscendingFaceOrder": false,
+        "depthKeysAscending": true,
+        "shadeSecondFloatAllZero": false
+      },
+      {
+        "event": 1,
+        "callSite": "0x004040c5",
+        "vertexCount": 963,
+        "faceCount": 1386,
+        "visibleCountBefore": 708,
+        "visibleCountAfter": 711,
+        "triangles": 711,
+        "mode": 6,
+        "submode": 5,
+        "order": 50,
+        "row": 23,
+        "moduleMs": 166028,
+        "entryIndexAtThisSite": 10,
+        "recordedDwords": 6399,
+        "dwordsDisagreeingWithTheDerivation": 0,
+        "visibleListIsInAscendingFaceOrder": false,
+        "depthKeysAscending": true,
+        "shadeSecondFloatAllZero": false
+      },
+      {
+        "event": 2,
+        "callSite": "0x00404846",
+        "vertexCount": 242,
+        "faceCount": 468,
+        "visibleCountBefore": 0,
+        "visibleCountAfter": 265,
+        "triangles": 265,
+        "mode": 6,
+        "submode": 0,
+        "order": 51,
+        "row": 11,
+        "moduleMs": 168662,
+        "entryIndexAtThisSite": 0,
+        "recordedDwords": 2385,
+        "dwordsDisagreeingWithTheDerivation": 0,
+        "visibleListIsInAscendingFaceOrder": false,
+        "depthKeysAscending": true,
+        "shadeSecondFloatAllZero": false
+      }
+    ],
+    "argumentDwordsReMeasured": 15111,
+    "mismatches": 0
+  },
+  "note": "FUN_0040c572 is the filled pass of sections 10 and 11. It culls and depth-sorts with the same FUN_0040b23b / FUN_0040b364 machine code mode 4 uses — compared against zilog.mode4, not re-derived — and then hands one three-vertex block per visible face, nearest last, to FUN_0040e251, whose only call site in the image this is. The block is mode 4's 20-byte record with a different payload: projected x and y copied as raw dwords, then ONE float32 from mesh+0x48 where mode 4 puts two, in the same (0,2,1) winding. Eight of the twenty bytes are never written on the way in. The two pre-pass calls make it look like a preparation for the mode-6 dispatch that follows; it is not — mode 6 reads none of the three fields the sort publishes and refills the area array itself.",
+  "unresolved": [
+    {
+      "what": "what FUN_0040e251 draws. Its argument is proven; its body (0x0040e251-0x0040e493), the clipper FUN_0040d591, the outcode helpers FUN_0040e494/FUN_0040e4bd, the polygon clipper FUN_0040e4e8 and the span filler FUN_0040fd99 have no evidence record. Until they do, sections 10 and 11 have a proven triangle stream and no pixels.",
+      "nextProbe": "a dedicated obligation and extractor for FUN_0040e251 modelled on this one, starting from the two paths its outcode AND/OR at 0x0040e287/0x0040e2f8 selects; runtime/tunnel/ already supplies 3 instants of real three-vertex blocks as input."
+    },
+    {
+      "what": "what record field 2 MEANS. The callee treats it as the interpolated third coordinate of a plane (0x0040e2c8-0x0040e2e5 divides its cross product by the xy cross product), which is consistent with a Gouraud intensity and equally consistent with a depth or a texture coordinate. This record proves only WHERE it comes from.",
+      "nextProbe": "the FUN_0040e251 unit; or extend dump-tunnel.sh to copy the framebuffer either side of one call and compare against the recorded block."
+    },
+    {
+      "what": "the producers of mesh+0x44 and mesh+0x48 for cub_tun2.mob and zilog1.mob. This record treats both arrays as inputs; mesh+0x48's second float is recorded as an observation (shadeSecondFloatAllZero) and not claimed.",
+      "nextProbe": "the section-10 and section-11 root units, and zilog.section01.pipeline's FUN_0040b148 for the projection that fills mesh+0x44."
+    },
+    {
+      "what": "section 09's call site at 0x00403bf7. It is hooked and counted by dump-tunnel.sh but deliberately not dumped, and PIPELINE.md's section-09 ledger does not mention this routine at all. The entry count in runtime.entries.section09 says whether that is an omission in the ledger or a branch the show never takes.",
+      "nextProbe": "the section-09 unit; or raise dump-tunnel.sh's event table to four and capture the section-09 site the same way."
+    }
+  ]
+}

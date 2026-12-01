@@ -1,0 +1,522 @@
+{
+  "schema": 1,
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_00404e00",
+    "range": [
+      "0x00404e00",
+      "0x00404ed9"
+    ],
+    "instructions": 66,
+    "x87Instructions": 0,
+    "convention": "cdecl(dst, src), caller pops 8 bytes"
+  },
+  "callSites": [
+    "0x00402618"
+  ],
+  "builtOncePerSectionEntry": {
+    "call": "0x00402618",
+    "frameLoopHead": "0x00402673",
+    "frameLoopBackEdge": "0x00402b2e",
+    "why": "the call precedes the loop head, so the table is not rebuilt per frame; the two dumps, taken at different orders and different T, are byte-identical"
+  },
+  "allocation": {
+    "argumentPush": "0x004012fe",
+    "operatorNew": "0x0040134c",
+    "callee": "0x00407030",
+    "resultStoredAt": "0x00401357",
+    "bytes": 131072,
+    "words": 65536,
+    "uniqueInProgram": true
+  },
+  "arguments": [
+    {
+      "index": 1,
+      "role": "destination word table",
+      "register": "EAX",
+      "readAt": "0x004025ec",
+      "normalisedSlot": "0x00000100",
+      "value": "new(0x20000)",
+      "via": "the same normalised slot FUN_004116b0 takes its word table from at 0x004026d1, with no store to it in between (zilog.s04.field wiring)"
+    },
+    {
+      "index": 2,
+      "role": "source page",
+      "register": "EDX",
+      "readAt": "0x004025c6",
+      "normalisedSlot": "0x000000d4",
+      "value": "gfx:textures/pip_h.gfx+0x16",
+      "via": "zilog.assets.slots names the normalised slot; the identity is PROVEN by re-measurement, since only pip_h reproduces the dumped table"
+    }
+  ],
+  "espNormalisation": {
+    "origin": "ESP at FUN_00401170 entry (zilog.assets.slots)",
+    "offsetAtCallSite": "0x24",
+    "solvedFrom": "FUN_004116b0 byte table read at 0x004026c2 from [ESP + 0x104], resolved to textures/lites2.gfx by zilog.s04.field, normalised 0x000000e0 by zilog.assets.slots",
+    "crossChecks": [
+      {
+        "readAt": "0x0040265b",
+        "raw": "0x74",
+        "normalisedSlot": "0x00000050",
+        "asset": "textures/pipesd.gfx"
+      },
+      {
+        "readAt": "0x004026c2",
+        "raw": "0x104",
+        "normalisedSlot": "0x000000e0",
+        "asset": "textures/lites2.gfx"
+      },
+      {
+        "readAt": "0x004025c6",
+        "raw": "0xf8",
+        "normalisedSlot": "0x000000d4",
+        "asset": "textures/pip_h.gfx"
+      }
+    ]
+  },
+  "slotReuse": {
+    "sites": [
+      {
+        "site": "0x0040265b",
+        "instruction": "MOV EDX,dword ptr [ESP + 0x74]",
+        "why": "pipesd's record pointer"
+      },
+      {
+        "site": "0x00402662",
+        "instruction": "ADD EDX,0x16",
+        "why": "its pixel base"
+      },
+      {
+        "site": "0x0040266c",
+        "instruction": "MOV dword ptr [ESP + 0xf8],EDX",
+        "why": "slot 0xd4 STOPS being pip_h here — after the call at 0x00402618"
+      },
+      {
+        "site": "0x004026c9",
+        "instruction": "MOV EDX,dword ptr [ESP + 0xf8]",
+        "why": "the same displacement, now pipesd: s04-field resolves it there"
+      }
+    ],
+    "finding": "normalised slot 0xd4 holds textures/pip_h.gfx when FUN_00404e00 reads it at 0x004025c6 and textures/pipesd.gfx+0x16 from 0x0040266c onward. Resolving the raw displacement without ordering the writes reports pipesd."
+  },
+  "sites": {
+    "frame": [
+      {
+        "site": "0x00404e00",
+        "instruction": "SUB ESP,0xc",
+        "why": "three dword locals"
+      },
+      {
+        "site": "0x00404e03",
+        "instruction": "MOV EAX,dword ptr [ESP + 0x10]",
+        "why": "argument 1, the destination word table, straight off the caller frame"
+      },
+      {
+        "site": "0x00404e09",
+        "instruction": "MOV EBP,dword ptr [ESP + 0x1c]",
+        "why": "argument 2, the source page base; EBP is the base of every load below"
+      },
+      {
+        "site": "0x00404ed6",
+        "instruction": "ADD ESP,0xc",
+        "why": "the callee restores only its own locals"
+      },
+      {
+        "site": "0x00404ed9",
+        "instruction": "RET",
+        "why": "cdecl: the caller pops the two arguments"
+      }
+    ],
+    "counters": [
+      {
+        "site": "0x00404e0e",
+        "instruction": "XOR ESI,ESI",
+        "why": "the row counter y starts at 0"
+      },
+      {
+        "site": "0x00404e10",
+        "instruction": "MOV EDX,0xffffff00",
+        "why": "the row base starts at -256, i.e. row y-1 for y = 0"
+      },
+      {
+        "site": "0x00404e16",
+        "instruction": "MOV dword ptr [ESP + 0x10],ESI",
+        "why": "y spilled"
+      },
+      {
+        "site": "0x00404e1a",
+        "instruction": "MOV dword ptr [ESP + 0x14],EDX",
+        "why": "the row base spilled"
+      },
+      {
+        "site": "0x00404e1e",
+        "instruction": "MOV EDI,ESI",
+        "why": "the outer loop head reloads y"
+      },
+      {
+        "site": "0x00404e20",
+        "instruction": "LEA ESI,[EDX + 0x300]",
+        "why": "row base + 3 rows: the +2 vertical tap, three rows past the -1 tap"
+      },
+      {
+        "site": "0x00404e26",
+        "instruction": "AND EDI,0xff",
+        "why": "y wraps at 256"
+      },
+      {
+        "site": "0x00404e2c",
+        "instruction": "AND ESI,0xff00",
+        "why": "the +2 row wraps at 256 rows"
+      },
+      {
+        "site": "0x00404e32",
+        "instruction": "XOR ECX,ECX",
+        "why": "the column counter x starts at 0"
+      },
+      {
+        "site": "0x00404e34",
+        "instruction": "MOV dword ptr [ESP + 0x24],ESI",
+        "why": "the +2 row base spilled"
+      },
+      {
+        "site": "0x00404e38",
+        "instruction": "SHL EDI,0x8",
+        "why": "row y base = (y & 0xff) * 256: the page is 256 wide"
+      },
+      {
+        "site": "0x00404e3b",
+        "instruction": "AND EDX,0xff00",
+        "why": "the -1 row wraps at 256 rows"
+      },
+      {
+        "site": "0x00404eb7",
+        "instruction": "INC ESI",
+        "why": "y advances by one row"
+      },
+      {
+        "site": "0x00404eb8",
+        "instruction": "ADD EDX,0x100",
+        "why": "the row base advances by one row"
+      },
+      {
+        "site": "0x00404ec2",
+        "instruction": "CMP EDX,0xff00",
+        "why": "the outer bound: 256 rows"
+      },
+      {
+        "site": "0x00404ecc",
+        "instruction": "JL 0x00404e1e",
+        "why": "the outer back edge"
+      },
+      {
+        "site": "0x00404ea7",
+        "instruction": "CMP ECX,0x100",
+        "why": "the inner bound: 256 columns"
+      },
+      {
+        "site": "0x00404eb1",
+        "instruction": "JL 0x00404e45",
+        "why": "the inner back edge"
+      }
+    ],
+    "low": [
+      {
+        "site": "0x00404e45",
+        "instruction": "LEA EAX,[ECX + -0x1]",
+        "why": "the -1 horizontal tap"
+      },
+      {
+        "site": "0x00404e50",
+        "instruction": "LEA EBX,[EAX + 0x3]",
+        "why": "the +2 horizontal tap: three columns on, NOT the symmetric +1"
+      },
+      {
+        "site": "0x00404e53",
+        "instruction": "AND EAX,0xff",
+        "why": "the -1 tap wraps within the row"
+      },
+      {
+        "site": "0x00404e58",
+        "instruction": "AND EBX,0xff",
+        "why": "the +2 tap wraps within the row"
+      },
+      {
+        "site": "0x00404e5e",
+        "instruction": "ADD EAX,EDI",
+        "why": "both taps stay on row y"
+      },
+      {
+        "site": "0x00404e60",
+        "instruction": "ADD EBX,EDI",
+        "why": "both taps stay on row y"
+      },
+      {
+        "site": "0x00404e62",
+        "instruction": "MOV AL,byte ptr [EAX + EBP*0x1]",
+        "why": "one source byte, unsigned load"
+      },
+      {
+        "site": "0x00404e65",
+        "instruction": "MOV BL,byte ptr [EBX + EBP*0x1]",
+        "why": "the other source byte"
+      },
+      {
+        "site": "0x00404e68",
+        "instruction": "SUB EAX,EBX",
+        "why": "tap(-1) - tap(+2), earlier minus later"
+      },
+      {
+        "site": "0x00404e6e",
+        "instruction": "ADD AL,CL",
+        "why": "plus x: the identity ramp of the u axis"
+      },
+      {
+        "site": "0x00404e72",
+        "instruction": "AND EAX,0xff",
+        "why": "the low half is one byte and carries nothing"
+      },
+      {
+        "site": "0x00404e7e",
+        "instruction": "MOV dword ptr [ESP + 0x18],EAX",
+        "why": "the low half is parked"
+      }
+    ],
+    "high": [
+      {
+        "site": "0x00404e48",
+        "instruction": "MOV ESI,ECX",
+        "why": "the column index for the vertical taps"
+      },
+      {
+        "site": "0x00404e4a",
+        "instruction": "AND ESI,0xff",
+        "why": "x wraps at 256"
+      },
+      {
+        "site": "0x00404e6a",
+        "instruction": "MOV EBX,dword ptr [ESP + 0x24]",
+        "why": "the +2 row base"
+      },
+      {
+        "site": "0x00404e70",
+        "instruction": "ADD EBX,ESI",
+        "why": "column x of row y+2"
+      },
+      {
+        "site": "0x00404e77",
+        "instruction": "ADD ESI,EDX",
+        "why": "column x of row y-1"
+      },
+      {
+        "site": "0x00404e79",
+        "instruction": "MOVZX BX,byte ptr [EBX + EBP*0x1]",
+        "why": "row y+2, zero-extended into the 16-bit BX"
+      },
+      {
+        "site": "0x00404e82",
+        "instruction": "MOVZX AX,byte ptr [ESI + EBP*0x1]",
+        "why": "row y-1, zero-extended into the 16-bit AX"
+      },
+      {
+        "site": "0x00404e87",
+        "instruction": "MOV ESI,dword ptr [ESP + 0x10]",
+        "why": "y reloaded for the ramp"
+      },
+      {
+        "site": "0x00404e8b",
+        "instruction": "SUB EAX,EBX",
+        "why": "tap(-1) - tap(+2), earlier minus later"
+      },
+      {
+        "site": "0x00404e91",
+        "instruction": "ADD EAX,ESI",
+        "why": "plus y: the identity ramp of the v axis"
+      },
+      {
+        "site": "0x00404e93",
+        "instruction": "SHL EAX,0x8",
+        "why": "the vertical result becomes the HIGH byte of the word"
+      },
+      {
+        "site": "0x00404e96",
+        "instruction": "XOR EBX,EAX",
+        "why": "disjoint halves: the low byte was masked, so this is a packing OR"
+      }
+    ],
+    "store": [
+      {
+        "site": "0x00404e98",
+        "instruction": "MOV EAX,dword ptr [ESP + 0x20]",
+        "why": "the walking destination pointer"
+      },
+      {
+        "site": "0x00404e9c",
+        "instruction": "INC ECX",
+        "why": "x advances by one column"
+      },
+      {
+        "site": "0x00404ea1",
+        "instruction": "MOV word ptr [EAX],BX",
+        "why": "ONE 16-BIT STORE per cell"
+      },
+      {
+        "site": "0x00404ea4",
+        "instruction": "ADD EAX,0x2",
+        "why": "stride 2: the table is words, written row-major"
+      },
+      {
+        "site": "0x00404ead",
+        "instruction": "MOV dword ptr [ESP + 0x20],EAX",
+        "why": "the pointer runs on across rows"
+      }
+    ],
+    "wiring": [
+      {
+        "site": "0x004025c6",
+        "instruction": "MOV EDX,dword ptr [ESP + 0xf8]",
+        "why": "the source GFX record pointer"
+      },
+      {
+        "site": "0x004025d1",
+        "instruction": "ADD EDX,0x16",
+        "why": "skip the 22-byte GFX header: this is the PIXEL base"
+      },
+      {
+        "site": "0x004025e3",
+        "instruction": "PUSH EDX",
+        "why": "argument 2 pushed first"
+      },
+      {
+        "site": "0x004025ec",
+        "instruction": "MOV EAX,dword ptr [ESP + 0x128]",
+        "why": "the destination table pointer"
+      },
+      {
+        "site": "0x004025f7",
+        "instruction": "PUSH EAX",
+        "why": "argument 1 pushed last"
+      },
+      {
+        "site": "0x00402618",
+        "instruction": "CALL 0x00404e00",
+        "why": "the only call"
+      },
+      {
+        "site": "0x0040262e",
+        "instruction": "ADD ESP,0x8",
+        "why": "cdecl, two arguments"
+      }
+    ],
+    "loop": [
+      {
+        "site": "0x00402673",
+        "instruction": "MOV EDI,dword ptr [ESP + 0x120]",
+        "why": "the section-04 frame-loop head"
+      },
+      {
+        "site": "0x00402b2e",
+        "instruction": "JLE 0x00402673",
+        "why": "the frame-loop back edge"
+      }
+    ]
+  },
+  "source": {
+    "path": "productions/zilog/work/unpacked/data/textures/pip_h.gfx",
+    "sha256": "93b0f99ac3ca5451943b451a0f114359fd12835c0dc87af8740a32d867ca3941",
+    "header": {
+      "magic": "GFX:",
+      "width": 256,
+      "height": 256,
+      "depth": 8,
+      "encoding": 2,
+      "decodedBytes": 65536,
+      "dataOffset": 0
+    },
+    "headerBytes": 22,
+    "decode": "payload at +0x16, then a cumulative byte delta (encoding bit 1); no sparse expansion (bit 0 clear) and no plane interleave (bit 2 clear)",
+    "pageSha256": "f18297d14ffb13013d95feeb141dbdacd7c4a2f011fe7e99500db14862816fb4",
+    "layout": {
+      "width": 256,
+      "height": 256,
+      "bytesPerPixel": 1,
+      "rowStride": 256
+    }
+  },
+  "transfer": {
+    "entries": 65536,
+    "entryBytes": 2,
+    "storeOrder": "row-major, one 16-bit store per cell, destination advanced by 2",
+    "lowByte": "(src[y*256 + ((x-1) & 255)] - src[y*256 + ((x+2) & 255)] + x) & 0xff",
+    "highByte": "(src[((y-1) & 255)*256 + x] - src[((y+2) & 255)*256 + x] + y) & 0xff",
+    "word": "lowByte | (highByte << 8)",
+    "wrap": "both axes wrap at 256 by masking the tap index, so the table is toroidal",
+    "packing": "the two halves are disjoint: the low byte is masked to 0xff before the XOR at 0x00404e96, so nothing carries from the u axis into the v axis",
+    "meaning": "an identity displacement map plus the negated three-apart difference of the pip_h height field: low byte = u, high byte = v, in the same (v<<8)|u packing that lets FUN_004116b0 scroll both axes with one 16-bit add"
+  },
+  "measurements": [
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-field/s04-field-warp.u16",
+      "sha256": "ae2faa5821ce00a9e828b70ea98f6536c5615db62df2a05bbb7dfaa3087d9380",
+      "order": 20,
+      "T": null,
+      "words": 65536,
+      "wordsExact": 65536
+    },
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-field/phase-discriminator/run-a/s04-field-warp.u16",
+      "sha256": "ae2faa5821ce00a9e828b70ea98f6536c5615db62df2a05bbb7dfaa3087d9380",
+      "order": 21,
+      "T": 159.5961353743471,
+      "words": 65536,
+      "wordsExact": 65536
+    }
+  ],
+  "refuted": [
+    {
+      "reading": "the source is the RAW record bytes, without the GFX delta pass",
+      "words": 59437
+    },
+    {
+      "reading": "the horizontal taps are symmetric (x-1, x+1)",
+      "words": 53205
+    },
+    {
+      "reading": "the vertical taps are symmetric (y-1, y+1)",
+      "words": 45606
+    },
+    {
+      "reading": "the subtraction is later minus earlier",
+      "words": 59437
+    },
+    {
+      "reading": "there is no identity ramp",
+      "words": 65535
+    },
+    {
+      "reading": "the vertical difference is the LOW byte",
+      "words": 65278
+    },
+    {
+      "reading": "the high byte is shifted by 4",
+      "words": 65219
+    }
+  ],
+  "unresolved": [
+    {
+      "what": "why the taps are three apart and offset by half a texel (x-1, x+2)",
+      "why": "the routine is asserted instruction by instruction and re-measured exactly; the author's intent is not an observable and is not claimed here."
+    },
+    {
+      "what": "how the table is CONSUMED",
+      "why": "FUN_004116b0's per-texel rule, its scroll phase and its saturation belong to zilog.s04.field; this record establishes only what is in the table."
+    }
+  ],
+  "note": "FUN_00404e00 is integer-only and reads nothing but its two arguments: no clock, no global, no second texture. The table is therefore a pure function of textures/pip_h.gfx and is built once per section-04 entry."
+}

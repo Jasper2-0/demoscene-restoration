@@ -39,7 +39,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "sha256": "0d1517d5130aced03fcbf021987420a14b26e66eb39168f35345a318636a21e5",
       "anchors": [
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
       ]
@@ -73,7 +73,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "S6-L: the gradient line fades between endpoints, antialiases, and clips",
       "kind": "unit",
-      "sha256": "b501c960af8bacc78c22ff14933560ccb867278b1c781db19e86470e35f5899f"
+      "sha256": "d87b9f27d42c7b70c40aa34fdfaf693a0725adfe0fe77350171718b4ab4897a9"
     }
   ]
 }

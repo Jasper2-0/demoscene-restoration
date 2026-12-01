@@ -1,8 +1,8 @@
 // Zilog — Canvas recovery harness for the Win32 software renderer.
-// Pack, asset, XM and sync decoding are adopted, as are Sections 01, 02, 03 and 06.
+// Pack, asset, XM and sync decoding are adopted. Sections 03 and 06 are partial.
 // Sections 01 and 02 are pixel-verified against the executable's own
-// framebuffers (99.68% and 99.15% byte-identical); section 06 renders but is not
-// yet pixel-verified. Frame hashes are review signals, not substitutes for
+// framebuffers (99.68% and 99.15% byte-identical); section 06 measures 96.92%
+// after deformer adoption. Frame hashes are review signals, not substitutes for
 // executable evidence.
 
 import {
@@ -14,7 +14,7 @@ import { decodeGfxRgba } from './gfx.js';
 import { createNativeFont } from './font.js';
 import { parseMob } from './mob.js';
 import {
-  advanceOpeningHorizontalBlur, renderOpeningNative,
+  advanceOpeningHorizontalBlur, renderOpeningNative, SECTION03_OVERLAY_ASSET,
 } from './software-renderer.js';
 import { renderSimulcraDiagnostic } from './simulcra-renderer.js';
 import { renderSection06Native } from './section06-renderer.js';
@@ -290,7 +290,7 @@ try {
   // Section 06 (orders 27-31): circles.gfx behind cones3.mob through render
   // mode 9, framed by the eight gradient lines around its projected bounds.
   // cone_kol.gfx supplies the per-point colours the mode complements.
-  // EVIDENCE: zilog.section06.bounds [PROVEN]
+  // EVIDENCE: zilog.s06.deformer [PROVEN]
   let section06Assets = null;
   async function showSection06(localRow = 0, renderOptions = {}) {
     const row = Number(localRow);
@@ -331,7 +331,8 @@ try {
   // painter split ported as drawNativePointCloudHalf. The direct FUN_0041479c
   // sprite and the four FUN_00413fdb axis lines are recovered too. What is still
   // missing from every frame is mesh A -- b2.mob and its two face passes
-  // FUN_0040c2a6 / FUN_0040c40c, both still U -- and the cue-1 jp09.gfx overlay.
+  // FUN_0040c2a6 / FUN_0040c40c, both still U. The cue-1 jp09.gfx overlay is
+  // wired under zilog.section03.cue-overlay.
   // What this renders is the part that has evidence.
   // EVIDENCE: zilog.section03.mesh [PROVEN]
   let section03Assets = null;
@@ -344,13 +345,15 @@ try {
         pack.get('fullpics/spot.gfx').then(decodeGfxRgba),
         pack.get('fullpics/mask2.gfx').then(decodeGfxRgba),
         pack.get('3d/sph1024.mob').then(parseMob),
+        pack.get(SECTION03_OVERLAY_ASSET),
       ]);
     }
-    const [background, mask, meshB] = await section03Assets;
+    const [background, mask, meshB, cueOverlay] = await section03Assets;
     const frame = renderSection03Native(section03Mesh, {
       background: background.rgba,
       mask: mask.rgba,
       meshB,
+      cueOverlay,
       sectionRow: row,
       ...renderOptions,
     });
@@ -366,6 +369,7 @@ try {
       edgesDrawn: frame.edgesDrawn,
       pointsFar: frame.pointsFar,
       pointsNear: frame.pointsNear,
+      cueOverlayDrawn: frame.cueOverlayDrawn,
     };
     updateStatus();
     return { ...current };
@@ -465,9 +469,11 @@ try {
           // paid for.
           info = await showSection03(animationRow, { globalRow, cue: cue.cue });
         } else if (part === 'section-06') {
-          // The frame fades only past effect row 1968, which is beyond this
-          // section, so it renders at the entry intensity throughout.
-          info = await showSection06(animationRow, { cue: cue.cue });
+          // E gates the exit and G drives its ramp; T drives the geometry.
+          // The separate frame-intensity accumulator remains unwired here.
+          info = await showSection06(animationRow, {
+            globalRow, effectRow: cue.effectRow, cue: cue.cue,
+          });
         } else if (part === 'section-01') {
           info = await showOpening(cue.effectRow, { animationRow, globalRow, cue: cue.cue });
         } else {
@@ -573,7 +579,9 @@ function animateStatus() {
         // fade gate is one of the ABSOLUTE integer clocks it must leave
         // untouched. So this call matches the inspector's shape exactly and
         // the section renders at the entry intensity throughout, in both paths.
-        render = () => section06Render(sectionRow, { cue: cue.cue });
+        render = () => section06Render(sectionRow, {
+          globalRow, effectRow: cue.effectRow, cue: cue.cue,
+        });
       }
       // Sections 04, 05 and 07-11 have no renderer. They are not driven, and
       // the clock still samples them, because the rebase they carry is what

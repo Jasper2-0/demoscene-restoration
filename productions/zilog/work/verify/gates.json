@@ -567,6 +567,42 @@
       "timeoutMs": 30000
     },
     {
+      "name": "s06-deformer-evidence",
+      "note": "FUN_0040a6e5: the complete interpreted instruction stream is byte-checked against the PE, thirteen constants and nine-point grouping are extracted, and both runtime arms reproduce 19,089 output words plus 42 scalar words exactly. Also derives all three camera argument chains and their float32 stores, matching 21 captured angles. Generates section06-deformer-data.js without rounding the PE constants. Missing original exits 77; missing committed runtime evidence fails.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-s06-deformer-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_S06_DEFORMER_SABOTAGE": [
+          "scalar",
+          "operand",
+          "f32",
+          "group",
+          "ftol",
+          "matrix"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s06-deformer-state",
+      "note": "Port output against all native float32 words, all six final-group scalars at seven exact clocks, all camera arguments, and the paired transformed arrays. Replays the renderer from the native transformed inputs to catch missing deformer/exit wiring. A changed nonleader z is a discriminator for the group-leader contract. Partial groups are explicitly outside the API domain. clock substitutes G for T; word corrupts one expected output bit. Both must fail, as must unknown modes.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/s06-deformer.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S06_DEFORMER_STATE_SABOTAGE": [
+          "clock",
+          "word"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
       "name": "overlay-evidence",
       "note": "FUN_004106f2, the cue picture composite: 136 instructions byte-verified against the PE, four dispatch bodies resolved from the branch instructions' own targets and walked with a four-lane symbolic model of EAX and EBX, twelve saturating adds each checked to be ADD followed by JNC over MOV reg,0xff, the sparse grammar's terminator/sign/skip sites, the self-modified dense row advance, the census that asserts the ABSENCE of clipping and of a colour key (six memory writes, seven comparisons, zero floating point) over a range it PARTITIONS -- the listing covers 348 of the function's 356 bytes and the other eight are decoded out of the PE and named, a dead JMP at 0x0041075f and a dead SECOND POPAD/LEAVE/RET at 0x004107b1, each asserted to be the target of no branch anywhere in the listing, so an absence claim cannot be made over the part that happened to be disassembled, the three call sites resolved through ESP normalisation against the gated asset-slots map, and all 21 smalpics records decoded.",
       "cmd": [
@@ -699,6 +735,45 @@
           "scroll",
           "saturate",
           "phase"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s04-warp-table-evidence",
+      "note": "FUN_00404e00, the routine that fills Section 04's 0x20000-byte word table at 0x00402618 — the OPAQUE INPUT s04-field pins the identity, size and consumer of and forbids inventing. It is integer-only (the extractor counts 66 instructions and ZERO x87 in 0x00404e00-0x00404ed9, against the 40 S04_FIELD_OBLIGATION.md stated in prose with no extractor behind it), it is called EXACTLY ONCE in the program, and it reads nothing but its two arguments — no clock, no global, no second texture — so the table is a pure function of textures/pip_h.gfx built once per section entry, the call preceding the frame-loop head at 0x00402673 (back edge JLE at 0x00402b2e). Nothing is transcribed: every literal is asserted by instruction text at its VA, the destination is bound to s04-field's new(0x20000) by two independent routes (normalised slot 0x100 unrewritten across 0x004025ec-0x004026d1 with ESP tracked linearly and asserted net-zero, and the unique PUSH 0x20000 at 0x004012fe consumed by operator new at 0x0040134c with no ESP movement in between — the analogue of the unique PUSH 0x31f8 that pins the 41x26 grid), and the source's ESP normalisation offset 0x24 is SOLVED from one anchor and cross-checked twice. THE SOURCE SLOT IS A TRAP: normalised slot 0xd4 holds pip_h.gfx when this routine reads it at 0x004025c6 and is overwritten with pipesd.gfx+0x16 at 0x0040266c — after the call, before the frame loop — which is what s04-field resolves at 0x004026c9, so a reader who resolves the displacement without ordering the writes reports that pip_h's table is built from pipesd. The static name is only corroboration; the proof is re-measurement, and it is the whole table: the recovered loop rebuilds 65536/65536 words of BOTH committed dumps (order 20 and order 21, different T, independent Wine runs, byte-identical warpSha256 ae2faa58...), and every other 8-bit 256x256 texture in the archive misses on more than 65,400 words. Seven wrong readings are re-measured rather than asserted and their mismatch counts committed (45,606 to 65,535 words each); a reading that also fitted would appear there as a zero, and a zero is a failure. Modes: taps makes the horizontal pair symmetric, shift packs the high byte with SHL 4, order swaps the two bytes, source reads the raw record bytes instead of the delta-decoded page, ramp drops the +x/+y identity ramp, reverse reverses both subtractions — each fails in the 65,536-word re-measurement and not only in the instruction text. The unpacked executable and pip_h.gfx are gitignored, so this exits 77 on a fresh clone; a MISSING COMMITTED DUMP exits 1, because a committed dump's absence is a defect and not a precondition.",
+      "cmd": [
+        "node",
+        "productions/zilog/work/re/extract-s04-warp-table-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ZILOG_S04_WARP_TABLE_SABOTAGE": [
+          "taps",
+          "shift",
+          "order",
+          "source",
+          "ramp",
+          "reverse"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "s04-warp-table-state",
+      "note": "The port of FUN_00404e00 — buildWarpTable in web/js/section04-field.js — against the executable's own table. Measured: all 65,536 words of BOTH committed dumps (work/re/runtime/s04-field/s04-field-warp.u16 at order 20 and phase-discriminator/run-a/s04-field-warp.u16 at order 21, a different T and an independent Wine run), rebuilt from textures/pip_h.gfx through this production's own gfx.js, with EXACT integer equality — the routine is integer-only, so 'close' is a different table — and every one of the seven readings the record refutes re-measured against the same dump and required to be wrong on exactly the count the record committed. Each dump is checked against the sha256 its own run.json records, so a silently re-recorded or truncated dump is a failure rather than a new baseline; a MISSING committed dump FAILS rather than skipping (docs/EVIDENCE.md: node --test turns a child exit 77 into its own exit 1, so the precondition guard belongs in the extractor). pip_h.gfx is gitignored, so only the two arms that need it skip, with the reason printed. STATED, BECAUSE NO DUMP CAN STATE IT — both dumps are one source image through one routine, so they pin the answer without exhibiting its shape, and each of the four asymmetries is decided on a page constructed for it: a page lit in exactly ONE COLUMN moves exactly two columns of the table and WHICH two names both horizontal tap offsets (x-1 and x+2, three apart and off-centre, not a symmetric central difference), while the VALUES those two carry (+40 and -40) read the sign off the table instead of asserting it, so 'earlier minus later' is measured; the same construction turned ninety degrees does the vertical pair (y-1 and y+2) and shows it landing in the HIGH byte; one changed source pixel moves the LOW byte of the cell one column on and the HIGH byte of the cell one row on and neither the other half of either, which is disjointness, and the mask at 0x00404e72 is then exhibited on the cells whose UNMASKED low expression really does leave 0..255, where an unmasked packing would carry into the vertical byte. On an ALL-ZERO page the table must be exactly x | (y << 8), which pins the identity ramp, the shift and which half is which in one equality. Also stated: 65,536 words row-major, both axes sampled TOROIDALLY (decided at the wrap, on a page lit only on the far edge), the header the routine has no bounds check for refused rather than read past, and purity — gfx.js's delta pass writes back into payload.slice(...), which COPIES for a plain Uint8Array and ALIASES for a node Buffer, so the port copies and both shapes are exercised with the argument required to survive the call. The bulk expectation is COMPILED OUT OF s04-warp-table-evidence.json transfer.lowByte/.highByte/.word rather than re-typed, so a wrong expression in the record fails here instead of being corrected by a second transcription. ZILOG_S04_WARP_TABLE_STATE_SABOTAGE flips one EXPECTED value: taps (expect the horizontal pair symmetric), reverse (expect later minus earlier), order (expect the vertical difference in the low byte), shift (expect SHL 4), ramp (expect no identity ramp). An unknown mode is refused rather than run as the clean arm.",
+      "cmd": [
+        "node",
+        "--test",
+        "productions/zilog/work/verify/s04-warp-table.test.mjs"
+      ],
+      "sabotage": {
+        "ZILOG_S04_WARP_TABLE_STATE_SABOTAGE": [
+          "taps",
+          "reverse",
+          "order",
+          "shift",
+          "ramp"
         ]
       },
       "timeoutMs": 30000
@@ -904,7 +979,7 @@
     },
     {
       "name": "section06-fidelity",
-      "note": "Section 06 against the ORIGINAL's own framebuffer, exact RGB bytes. THE FLOOR GUARDS A BROKEN SECTION AND IS NOT AN ADOPTION: the measured median is 0.5015 over 34 lit frames on 2026-08-30, where sections 01 and 02 reach 0.9968 and 0.9915. Section 06 renders but is wrong -- the sweep scores it at r 0.435. WHAT IS WRONG IS NOT WHAT THIS NOTE USED TO SAY. It asserted that mode 0 transforms in place 'so rotations ACCUMULATE frame over frame' and that the rotated z therefore reaches the projection singularity at z = -420. zilog.s06.accumulate REFUTED the accumulation: the source/destination aliasing at 0x0040ac38/0x0040ac3b is real, but FUN_0040a6e5 REGENERATES the destination one instruction earlier (three destination writes, zero destination reads, over all 909 points), and two runs of the executable identical but for overwriting every one of those points with 0x7f7f7f7f immediately before the deformer produce byte-identical transformed arrays. The port's rotation is not the defect either: fed the deformer's own output it reproduces all 19,089 float32 components the executable stored across seven captured frames, while both rival sources reproduce zero. What is missing is FUN_0040a6e5 itself -- unrecovered, so the port rotates PRISTINE mob points where the original rotates deformed ones -- and section06CenterY, which is proven and deliberately not wired because moving the median over geometry known to be wrong would attribute the change to nothing. The z = -420 argument was computed for undeformed z in [-500, +500] and has to be redone against deformed geometry before it is acted on; PIPELINE.md now carries it as a candidate rather than the cause. A PASS here means 'no worse', not 'right', and the floor is raised in the commit that lands the deformer, never by loosening it. Exits 77 without a golden set, which is not committed. ONE WEAKNESS, RECORDED RATHER THAN LEFT IMPLIED: of the three sabotage modes, `clock` bites by making the page time out under puppeteer rather than by producing a FAIL line, so it demonstrates that the arm is load-bearing but not that this check would report a clock defect cleanly.",
+      "note": "Section 06 against the original framebuffer, exact RGB pixels. After adopting FUN_0040a6e5, the three f32 camera-angle stores and the centerY exit ramp, the measured median improves from 0.5015 to 0.9692 over the same 34 lit golden frames. The floor is raised from 0.49 to 0.96. Frames receive the recorded T/G/E and the golden index and each framebuffer are pinned by s06-fidelity-evidence.json. This is still a partial section: the frame-intensity accumulator remains unwired and numeric/raster differences remain; the first order-27 sample is the outgoing section boundary frame. The floor prevents regression and does not certify full adoption. Exits 77 when the optional golden set is absent.",
       "cmd": [
         "node",
         "productions/zilog/work/verify/section06-fidelity-check.mjs"

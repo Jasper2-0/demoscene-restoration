@@ -13,6 +13,8 @@ import {
   drawMeshMode9, drawNativeClippedGradientLine, projectedBounds, projectNative,
   rotateNative,
 } from './software-renderer.js';
+import { deformSection06Mesh } from './section06-deformer.js';
+import { SECTION06_DEFORMER_DATA } from './section06-deformer-data.js';
 
 // 0x0041d290. The inner rectangle is inset by five pixels on every side.
 const FRAME_INSET = 5;
@@ -94,12 +96,13 @@ export function renderSection06Frame(rgba, projected, intensity, options = {}) {
 // (0x00402f05-0x00402f1d vs 0x00401894-0x004018b2) and differ in exactly one
 // value: the z offset is 3.0 here and 6.5 there. Everything else — the 160/100
 // centre and the 140 focal length — is identical.
-// EVIDENCE: zilog.section06.bounds [PROVEN]
+// All three angles pass through float32 locals before the transform call.
+// EVIDENCE: zilog.s06.deformer [PROVEN]
 export function section06Camera(localRow) {
+  const [angleXY, angleXZ, angleYZ] = SECTION06_DEFORMER_DATA.camera
+    .map(({ rate, scale }) => Math.fround(Math.sin(localRow * rate) * scale));
   return {
-    angleXY: Math.sin(localRow * 0.01) * 0.5,   // 0x0041d300
-    angleXZ: Math.sin(localRow * 0.02) * 0.5,   // 0x0041d2e8
-    angleYZ: Math.sin(localRow * 0.03) * 0.5,   // 0x0041d1e0
+    angleXY, angleXZ, angleYZ,
     centerX: 160,
     centerY: 100,
     zOffset: 3,                                  // 0x00402f1d — 6.5 in section 01
@@ -140,7 +143,7 @@ export const SECTION06_CENTER_Y = Object.freeze({
   // FUN_00401040 at 0x00402f83, arguments decoded from the pushed immediates.
   ramp: Object.freeze({ clock: 'G', t0: 1893, t1: 1908, v0: 0, v1: 30 }),
   gate: '0x00402f56, effect row > 1968',
-  status: 'formula and the provenance of v both recovered; not wired (see below)',
+  status: 'adopted with the deformer; gate on E, ramp on G',
 });
 
 // centerY for one frame of section 06, as the executable computes it.
@@ -155,12 +158,8 @@ export const SECTION06_CENTER_Y = Object.freeze({
 // exit therefore slides over the section's last frames instead of snapping.
 // Driving this ramp from the effect row yields -800.0 on that same frame.
 //
-// NOT WIRED, deliberately. renderSection06Native below still rotates pristine
-// mob points because FUN_0040a6e5, the per-frame deformer section 06 calls at
-// 0x00403030, is unrecovered; applying this modulation on top of geometry that
-// is known wrong would move section06-fidelity's median with nothing to
-// attribute the movement to. It lands with the deformer, in the commit that
-// re-measures the floor.
+// Applied by renderSection06Native with the caller's E and G. T alone cannot
+// determine this exit: the section base depends on the rendering cadence.
 // EVIDENCE: zilog.s06.accumulate [PROVEN]
 export function section06CenterY(effectRow, showRows) {
   // The ramp is FUN_00401040 (FORMULAS G-06): the argument crosses as float32,
@@ -183,7 +182,8 @@ export function section06CenterY(effectRow, showRows) {
   return Math.fround(100 - v * v);
 }
 
-// THE MEASURED DEFECT (median r 0.435). cones3.mob spans z in [-500, +500] and
+// HISTORICAL DEFECT, before deformer adoption (median r 0.435 against capture).
+// cones3.mob spans z in [-500, +500] and
 // section 06 projects with zOffset 3.0 and focalLength 140, so the projection's
 // denominator z/140 + 3 crosses ZERO at z = -420: a point at z = -419 yields a
 // 3640-pixel sprite. That is the saturated white wedge the sweep shows.
@@ -200,7 +200,7 @@ export function section06CenterY(effectRow, showRows) {
 // projection would still be inventing behaviour to move a number.
 export const SECTION06_PROJECTION_SINGULARITY = Object.freeze({
   crossesZeroAtZ: -420, meshZRange: [-500, 500], zOffset: 3, focalLength: 140,
-  measured: 'median r 0.435 against the reference capture, ceiling 0.957',
+  measured: 'before deformer adoption: median r 0.435 against capture, ceiling 0.957',
   scope: 'computed for the UNDEFORMED mob z range; FUN_0040a6e5 rewrites z per '
     + 'frame, so this analysis is open, not concluded',
 });
@@ -227,11 +227,8 @@ export const SECTION06_PROJECTION_SINGULARITY = Object.freeze({
 // before(k+1) is byte-identical to transformed(k) -- which is why the reading
 // was reasonable; persistence is not dependence.
 //
-// So the port must NOT grow a per-frame accumulating buffer, and render() stays
-// a pure function of its arguments. The section's actual gap is FUN_0040a6e5
-// itself, which the port does not implement at all: it rotates pristine mob
-// points where the original rotates deformed ones. Its arithmetic is
-// unrecovered and is its own unit.
+// render() stays a pure function of its arguments. FUN_0040a6e5 is now supplied
+// by zilog.s06.deformer; each frame transforms its newly regenerated points.
 // EVIDENCE: zilog.s06.accumulate [PROVEN]
 export const SECTION06_TRANSFORM_SOURCE = Object.freeze({
   sourceSelection: 'S3-T01: modes 0 and 2 read [record+0x8], others [record+0x4]',
@@ -244,7 +241,7 @@ export const SECTION06_TRANSFORM_SOURCE = Object.freeze({
   regeneratedBy: Object.freeze({
     routine: 'FUN_0040a6e5', callSite: '0x00403030',
     writes: ['dst+0 @0x0040a814', 'dst+4 @0x0040a826', 'dst+8 @0x0040a830'],
-    destinationReads: 0, points: 909, arithmetic: 'UNRECOVERED',
+    destinationReads: 0, points: 909, arithmetic: 'zilog.s06.deformer',
   }),
   accumulates: false,
   counterfactual: 'poisoning [record+0x8] before the deformer changes nothing '
@@ -253,7 +250,7 @@ export const SECTION06_TRANSFORM_SOURCE = Object.freeze({
 
 // The whole section: background, transformed mesh through render mode 9, then
 // the eight-line frame around its projected bounds.
-// EVIDENCE: zilog.section06.bounds [PROVEN]
+// EVIDENCE: zilog.s06.deformer [PROVEN]
 export function renderSection06Native(mesh, colourMapRgba, localRow, options = {}) {
   const width = options.width ?? 320;
   const height = options.height ?? 200;
@@ -265,7 +262,14 @@ export function renderSection06Native(mesh, colourMapRgba, localRow, options = {
   }
 
   const camera = section06Camera(localRow);
-  const rotated = rotateNative(mesh.points, camera.angleXY, camera.angleXZ, camera.angleYZ);
+  if (options.effectRow !== undefined) {
+    if (!Number.isFinite(options.effectRow) || !Number.isFinite(options.globalRow)) {
+      throw new RangeError('Section 06 exit camera needs finite effectRow and globalRow');
+    }
+    camera.centerY = section06CenterY(options.effectRow, options.globalRow);
+  }
+  const deformed = deformSection06Mesh(mesh.points, localRow);
+  const rotated = rotateNative(deformed, camera.angleXY, camera.angleXZ, camera.angleYZ);
   const projected = projectNative(rotated, camera);
   // Section 06 reveals nothing: every point is drawn, unlike section 01, which
   // shrinks the mesh's own count field per frame.

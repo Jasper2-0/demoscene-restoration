@@ -263,6 +263,10 @@ productions/zilog/work/verify/oracle-s2/
 #      productions/zilog/work/verify/oracle-s10-11 300 1 720 170000 212000 2
 # — run.json inside it records the exe/data/stub hashes the frames came from.
 productions/zilog/work/verify/oracle-s10-11/
+# zilog: the section sweep's frames (the original running, and port/native pairs) are regenerated
+# by work/verify/all-sections-sweep.mjs; its report.json and the write-up are what is kept.
+productions/zilog/work/re/runtime/section-sweep-*/*.png
+
 # wunderbar: a straight unzip of the pinned original — the release exe, its
 # DLLs, and the author's own textures, meshes and soundtrack, loose on disk.
 # Small and (the DLL/EXE rules above aside) header-innocent, so this entry is

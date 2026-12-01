@@ -8,17 +8,18 @@ order/row synchronization tables, and presents the 320x200 software picture
 through Canvas 2D. The twelve `MOB:` meshes are parsed and ready for the
 software-rasterizer port.
 
-The opening renderer is the **adopted Section 01 native pipeline**: its clocks,
-transform, projection, modes 5/9, cue text, primitives and blur routing are
-byte-confirmed in `work/re/FORMULAS.md`. It has not yet been compared against
-the original's own pixels, so it is recovered, not signed off.
+Sections 01 and 02 have adopted native pipelines, measured against the
+executable's own framebuffer at 99.68% and 99.15% median identical pixels.
+Section 03 is partial (86.18%). Section 06 now deforms cones3.mob before its
+transform, preserves the camera's float32 angle stores, and applies the vertical
+exit camera with separate effect-row and global clocks. It measures 96.92%, up
+from 50.15%, with a 96% regression floor; its frame-intensity fade remains
+unwired. Sections 04, 05 and 07–11 have no live effect renderer yet.
 
-The “simulcra” renderer remains a **provisional diagnostic**, not a recovered
-scene. Its warp raster is adopted, but the grid feeding it still approximates
-the executable's x87 generator, its particle driver does not implement the
-recovered S2-P, and the order-10 warped framebuffer-inversion pass is absent.
-It remains useful for exercising the asset and Canvas paths, but no
-diagnostic-frame pixel hash is accepted as reference-correctness evidence.
+`work/re/ADOPTION.md` records the evidence and remaining boundaries. The new
+Section 06 unit matches all 19,089 captured deformed float32 components and all
+19,089 transformed components before its frame comparison. This is scoped
+native evidence, not a claim that the full show is complete.
 
 ## Run
 
@@ -34,10 +35,10 @@ Arrow keys cycle all recovered GFX records, including masks and font atlases.
 `?opening=160&frame=1` renders the first-section diagnostic at combined
 order/row position 160. It is labelled as a diagnostic because the
 remaining sections are not ported yet. Starting the soundtrack drives this
-diagnostic from the XM clock. Orders 5–13 continue into the provisional
+diagnostic from the XM clock. Orders 5–13 continue into the adopted
 simulcra implementation; `?simulcra=840&frame=1` isolates its byte-confirmed
-`mask5.gfx` exit wipe. After order 14 the music continues while the renderers
-are being recovered.
+`mask5.gfx` exit wipe. Sections 03 and 06 also render during playback; the music continues through
+sections whose effects are still being recovered.
 
 The runtime deliberately loads the byte-exact pack rather than exported PNGs
 or converted audio. `web/js/pack.js`, `gfx.js`, `mob.js`, and `sync.js` are the

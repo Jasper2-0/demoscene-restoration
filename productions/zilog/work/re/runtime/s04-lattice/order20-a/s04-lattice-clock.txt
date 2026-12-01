@@ -1,0 +1,2 @@
+# frame order row effectRow T_bits_hi T_bits_lo T sectionBase moduleSeconds fadeBits
+105 20 50 1330 40588523 88af9560 98.080293818920381 1191.0995545560068 69.492999999999995 00000000

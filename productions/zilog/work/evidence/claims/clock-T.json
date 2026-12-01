@@ -102,7 +102,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "sha256": "64693218f78bb9d668fc5978a11112ac20432bebc3b608720b56ddaf108f12fd",
       "anchors": [
         "G-05 T = x87(G) - sectionBase, FSUB not FSUBR, stored as a double",
         "G-06 clampMap, five float32 parameters, FDIVP ST(1)/ST(0), f32 argument boundary",
@@ -117,7 +117,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/ADOPTION.md",
-      "sha256": "2ec9bc6d9c6ff13061952df95d06bb956f62fae9a6fbd0181cc3218cf7e352f7",
+      "sha256": "a33da22d1bfc1c3222a739ba5eb6b7b08ab91179967f10a6574973cd7ed961b7",
       "anchors": [
         "The section rebase — how the port got it wrong, and what it does now",
         "The live player HAS a sectionBase as of the zilog.clock.t unit",
@@ -129,7 +129,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "sha256": "0d1517d5130aced03fcbf021987420a14b26e66eb39168f35345a318636a21e5",
       "anchors": [
         "Clock and section schedule: the sectionBase writer column, none for 09 and 10",
         "the crossing frame is rendered by the outgoing section",
@@ -158,7 +158,7 @@
       "path": "productions/zilog/web/js/main.js",
       "symbol": "sectionClock",
       "mode": "authentic",
-      "sha256": "ac3a512b129796190f99895a1a1f7a1ea1ebc307d7c07bfdbe52f1b2246cf063"
+      "sha256": "caba2726e53f5cf680d4459f9b0435896927079d5d09588e2a56bf61d84fb6c9"
     },
     {
       "path": "productions/zilog/web/js/software-renderer.js",

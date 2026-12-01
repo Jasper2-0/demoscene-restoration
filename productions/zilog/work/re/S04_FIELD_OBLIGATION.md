@@ -260,12 +260,26 @@ STOP reason, if any:
 are open.**
 
 1. **The `0x20000` word table's CONTENTS.** `FUN_00404e00`
-   (`0x00404e00`–`0x00404ed9`, 40 instructions, integer only) fills it at
+   (`0x00404e00`–`0x00404ed9`, **66 instructions**, integer only) fills it at
    `0x00402618` from `textures/pip_h.gfx`, and its transfer function is **not
    recovered here**. The implementer may take the table as an opaque input and
-   may **not** invent it. Next probe: an extractor over `FUN_00404e00` modelled
-   on this one, cross-checked bit-exact against
-   `runtime/s04-field/s04-field-warp.u16`.
+   may **not** invent it — and inside `zilog.s04.field` that is still the whole
+   of it: `buildTexturePage` keeps taking the table as a parameter.
+
+   *This line used to say 40 instructions.* Nothing here depended on the number
+   — the routine is an excluded opaque input — but it was prose in a STOP
+   paragraph that no extractor produced, which is the same defect this document
+   records having fixed twice above. The count now comes from
+   `s04-warp-table-evidence.json` `function.instructions`, computed from the
+   disassembly over `0x00404e00`–`0x00404ed9`.
+
+   The probe this paragraph asked for has since been run: `zilog.s04.warp-table`
+   (`extract-s04-warp-table-evidence.mjs`, `S04_WARP_TABLE_OBLIGATION.md`)
+   recovers the transfer function and re-measures it bit-exact against both
+   `runtime/s04-field/s04-field-warp.u16` dumps, 65,536 of 65,536 words each. It
+   does not change this record's scope: how the table is READ — the per-texel
+   rule, the 16-bit scroll add, the phase and the channel saturation — is still
+   this one's, and is excluded from that one.
 2. **The lit and saturated paths of `FUN_004120bc` have never executed.** They
    are asserted statically and the blend table's closed form comes from
    `zilog.line-primitive`, but no runtime state exercises them, because section

@@ -6,9 +6,9 @@
 // MODE        CHECK — exits 1 when the median identical-pixel fraction over LIT
 //             section-06 frames falls below the measured floor, or when too few
 //             frames qualify to mean anything. 77 without a golden set.
-//             ITS FLOOR GUARDS A BROKEN SECTION. Section 06 is measured at 50.15%
-//             against the original's own framebuffer where sections 01 and 02
-//             reach 99.68% and 99.15%. A PASS here means "no worse", not "right".
+//             The deformer adoption improved the measured median from 50.15%
+//             to 96.92%. The floor guards that improvement; the section still
+//             omits its frame-intensity accumulator and has pixel differences.
 // OBSERVABLE  exact RGB bytes: the port's canvas against
 //             work/verify/oracle-s6/f*.bgra, paired by the module position each
 //             golden frame recorded.
@@ -33,11 +33,9 @@
 //             NEXT golden one; =floor raises the floor above the measured value;
 //             =clock feeds the GLOBAL row where the section-local one belongs,
 //             which moves the camera by a whole section. Each must exit 1.
-// FALSE FINDING PREVENTED  a section 06 that draws a plausible frame around the
-//             wrong projection. The 100.0 - v*v centerY term at 0x00402fd1 is now
-//             recovered, ramp and all (FORMULAS S6-03, zilog.s06.accumulate), and
-//             is still deliberately NOT applied in the port; this is the
-//             instrument that can say whether that omission matters.
+// FALSE FINDING PREVENTED  a plausible frame around the wrong geometry, or an
+//             exit driven by E rather than G. The native deformer and centerY
+//             ramp are now adopted; each sample receives its recorded T/G/E.
 // LIMITATIONS  the golden set is not committed; it is reproducible from
 //             work/oracle/record-frames.sh and this exits 77 without it.
 // STATUS      active
@@ -48,29 +46,22 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFramesIndex } from './frames-index.mjs';
 import { withPage } from '../../../../tools/harness/index.mjs';
+import { createHash } from 'node:crypto';
+
+// EVIDENCE-TEST: zilog.s06.deformer [PROVEN]
+const CHECK_NAME = 'Zilog Section 06 framebuffer comparison';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const dir = resolve(here, 'oracle-s6');
 const sab = process.env.ZILOG_S6_FIDELITY_SABOTAGE ?? '';
+if (!['', 'shift', 'floor', 'clock'].includes(sab)) throw new Error(`unknown sabotage mode: ${sab}`);
 const W = 320, H = 200, RPS = 18.551218804410908;
-// MEASURED 2026-08-30 against work/verify/oracle-s6: median 0.5015 over 34 lit
-// frames. THIS FLOOR IS NOT AN ADOPTION. Section 06 is KNOWN WRONG -- the sweep
-// scores it at r 0.435 and the defect is named in PIPELINE.md -- and half the
-// frame matching is the background, not the mesh. The floor exists so the broken
-// state cannot silently get worse while the defect is open; it is raised to a
-// real one in the commit that fixes the mesh, never by loosening it.
-//
-// WHICH DEFECT, since this note used to point at the wrong one. It is NOT that
-// the mode-0 transform accumulates rotations frame over frame: that reading is
-// REFUTED, statically and by a runtime intervention (zilog.s06.accumulate, gate
-// s06-accumulate-evidence -- FUN_0040a6e5 regenerates the destination array
-// before every transform, and poisoning it changes nothing downstream). It is
-// that same routine's ARITHMETIC, which is unrecovered: section 06 calls it at
-// 0x00403030 every frame and the port does not implement it, so the port rotates
-// pristine mob points where the original rotates deformed ones. This median does
-// not move until that lands, and neither does the floor.
-const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S6_FLOOR ?? '0.49');
+// MEASURED after the deformer/exit adoption over the same 34 lit frames. The
+// six-decimal printed clocks and absent intensity accumulator remain limits.
+const FLOOR = sab === 'floor' ? 0.999 : Number(process.env.ZILOG_S6_FLOOR ?? '0.96');
 const MIN_FRAMES = Number(process.env.ZILOG_S6_MIN_FRAMES ?? '12');
+const sha256 = value => createHash('sha256').update(value).digest('hex');
+const reportPath = resolve(here, '../re/s06-fidelity-evidence.json');
 
 if (!existsSync(join(dir, 'frames.idx'))) {
   console.log('skip: no golden set — run productions/zilog/work/oracle/record-frames.sh '
@@ -80,6 +71,10 @@ if (!existsSync(join(dir, 'frames.idx'))) {
 const golden = readFramesIndex(join(dir, 'frames.idx')).rows
   .filter((g) => g.order >= 27 && g.order < 31);
 if (!golden.length) { console.log('skip: no section-06 frames'); process.exit(77); }
+const recorded = process.argv.includes('--write-report') ? null : JSON.parse(readFileSync(reportPath));
+if (recorded && sha256(readFileSync(join(dir, 'frames.idx'))) !== recorded.goldenIndexSha256) {
+  throw new Error('Section 06 golden index differs from the measured evidence');
+}
 
 const tmp = mkdtempSync(join(tmpdir(), 'zilog-s6-fid-'));
 const pngToRgb = (png) => {
@@ -105,19 +100,26 @@ try {
     for (let i = 0; i < golden.length; i += 1) {
       const g = golden[i];
       const localRow = sab === 'clock' ? g.moduleSeconds * RPS : g.showRows;
-      const png = await page.evaluate(async (row) => {
-        await window.__zilog.section06(row);
+      const png = await page.evaluate(async ({ row, globalRow, effectRow }) => {
+        await window.__zilog.section06(row, { globalRow, effectRow });
         return document.querySelector('#screen').toDataURL('image/png');
-      }, localRow);
+      }, { row: localRow, globalRow: g.showRows + g.sectionBase, effectRow: g.effectRow });
       const pair = sab === 'shift' ? (golden[i + 1] ?? g) : g;
-      const theirs = bgraToRgb(readFileSync(join(dir, `f${String(pair.frame).padStart(6, '0')}.bgra`)));
+      const native = readFileSync(join(dir, `f${String(pair.frame).padStart(6, '0')}.bgra`));
+      if (recorded && sha256(native) !== recorded.rows.find(r => r.frame === pair.frame)?.nativeSha256) {
+        throw new Error(`Section 06 golden frame ${pair.frame} differs from the measured evidence`);
+      }
+      const theirs = bgraToRgb(native);
       const ours = pngToRgb(Buffer.from(png.split(',')[1], 'base64'));
       let id = 0, lit = 0;
       for (let k = 0; k < theirs.length; k += 3) {
         if (ours[k] === theirs[k] && ours[k + 1] === theirs[k + 1] && ours[k + 2] === theirs[k + 2]) id += 1;
         if (theirs[k] || theirs[k + 1] || theirs[k + 2]) lit += 1;
       }
-      rows.push({ identical: id / (W * H), lit: lit / (W * H), order: g.order });
+      rows.push({ frame: g.frame, order: g.order, effectRow: g.effectRow,
+        T: localRow, G: g.showRows + g.sectionBase,
+        identical: id / (W * H), lit: lit / (W * H),
+        nativeSha256: sha256(native), portRgbSha256: sha256(ours) });
     }
   });
 } finally { rmSync(tmp, { recursive: true, force: true }); }
@@ -125,7 +127,21 @@ try {
 const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
 const lit = rows.filter((r) => r.lit >= 0.01);
 const value = lit.length ? med(lit.map((r) => r.identical)) : 0;
-console.log(`lit section-06 frames: ${lit.length}  median identical: ${(value * 100).toFixed(2)}%`);
+console.log(`${CHECK_NAME}: ${lit.length} lit frames, median identical ${(value * 100).toFixed(2)}%`);
+if (process.argv.includes('--write-report')) {
+  if (sab) throw new Error('a sabotaged run cannot replace the measured report');
+  writeFileSync(reportPath, JSON.stringify({
+    schema: 'zilog-section06-fidelity/1',
+    producer: 'productions/zilog/work/verify/section06-fidelity-check.mjs',
+    command: ['node', 'productions/zilog/work/verify/section06-fidelity-check.mjs', '--write-report'],
+    goldenIndexSha256: sha256(readFileSync(join(dir, 'frames.idx'))),
+    baselineMedianIdentical: 0.5015, medianIdentical: value, litFrames: lit.length, floor: FLOOR,
+    limitations: ['Frame intensity remains at its entry value.',
+      'Golden T and G are printed to six decimals.',
+      'The first recorded order-27 frame still belongs to the outgoing section.'],
+    rows,
+  }, null, 2) + '\n');
+}
 if (!FLOOR) {
   console.log('REPORT ONLY: no floor set. Measure first, then pin ZILOG_S6_FLOOR into this file.');
   process.exit(0);
@@ -142,6 +158,6 @@ if (!(value >= FLOOR)) {
 }
 if (!failed) {
   console.log(`PASS  section 06 has not regressed below ${(FLOOR * 100).toFixed(2)}% `
-    + '— NOT an adoption: this section is known wrong (see PIPELINE.md)');
+    + '— remaining differences are recorded in ADOPTION.md');
 }
 process.exit(failed);

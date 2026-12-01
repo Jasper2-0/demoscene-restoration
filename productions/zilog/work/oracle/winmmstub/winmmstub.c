@@ -85,6 +85,26 @@
  *                         each row stamped with GetCurrentThreadId, into
  *                         <ZILOG_DUMP>/fpu-cw.txt. Reads only; it restores the
  *                         word it observed.
+ *   ZILOG_DUMP_S04_RASTER=1
+ *                         patch the ONE CALL rel32 that reaches FUN_004120bc
+ *                         (0x004026f6) and dump, around a single intercepted
+ *                         call, the whole 320x200 framebuffer BEFORE and AFTER
+ *                         it together with every input it reads: the warp grid
+ *                         as passed, the 256x256 texture page, and the 64 KB
+ *                         blend table at the scratch base. REQUIRES
+ *                         ZILOG_DUMP_S04_FIELD=1 alongside, which is what
+ *                         catches the 0x20000 word table.
+ *   ZILOG_S04_RASTER_T_MIN=<t>
+ *                         with the above, capture the first call at or past
+ *                         section-local clock T (ROWS). Unset means the first
+ *                         call of the section.
+ *   ZILOG_S04_RASTER_LIGHT=1
+ *                         with the above, write a deterministic light pattern
+ *                         into the grid's third component for the duration of
+ *                         that ONE call and restore the original grid straight
+ *                         after. Section 04's own grid is unlit on every node,
+ *                         so without this counterfactual two of the routine's
+ *                         three paths never execute and cannot be measured.
  *   ZILOG_NO_MMX=1        force [0x0041e014]=0, selecting the rep-movsd copy
  *                         instead of the MMX one at FUN_00406270
  *   ZILOG_STEP_NUM/DEN    virtual milliseconds per PRESENTED FRAME, as a
@@ -99,6 +119,48 @@
  *   ZILOG_BARRIER_MS      how long to wait for the mixer thread to catch up
  *                         before giving up. Exceeded is a FAILURE, not a
  *                         slower run: see the boundary-frame note below.
+ *   ZILOG_DUMP_TUNNEL=1   rewrite the rel32 of the THREE call sites of
+ *                         FUN_0040c572 and of the single call site of its
+ *                         rasteriser FUN_0040e251, and record, at two instants
+ *                         in section 10 and one in section 11, the mesh arrays
+ *                         either side of that call and every triangle it built.
+ *                         See the TUNNEL PROBE block.
+ *   ZILOG_TUNNEL_HIT2     which section-10 entry (0-based) the second
+ *                         section-10 instant is taken at; default 10.
+ *   ZILOG_DUMP_S06_DEFORMER=1
+ *                         patch the CALL rel32 at 0x00403030 alone and record,
+ *                         per captured frame, the clock double at 0x0041f190
+ *                         that FUN_0040a6e5 reads, the source array, the
+ *                         deformed [record+0x8], and the routine's OWN stack
+ *                         frame as it stands at RET -- which still holds the
+ *                         last group's six float32 scalars. T is what the
+ *                         S06_ACCUM dump does not carry, and without it no
+ *                         reference implementation can be held against that
+ *                         dump at all. Refuses to install when
+ *                         ZILOG_DUMP_S06_ACCUM is set: they patch the same site.
+ *   ZILOG_S06D_FROM_ROW=n with the above, capture only at or past effect row n.
+ *   ZILOG_S06D_EVENTS=n   with the above, how many frames to capture before
+ *                         writing (default 4, max 8). The late window holds
+ *                         fewer frames than the early one, and a probe that
+ *                         only writes on a full buffer would write nothing at
+ *                         all -- so the count is a stated parameter of the run.
+ *   ZILOG_DUMP_S04_LATTICE=1
+ *                         patch the CALL rel32s at 0x0040283e (FUN_004152e2,
+ *                         Section 04's lattice blob) and 0x00402b00
+ *                         (FUN_00411b87, its per-row filter) and record, for
+ *                         ONE section-04 frame, every blob argument tuple, the
+ *                         200 row offsets, the two 64 KB byte tables the blob
+ *                         reads, and whole 320x200 framebuffers either side of
+ *                         both passes. See the SECTION 04 LATTICE block.
+ *   ZILOG_S04L_T_MIN=<t>  with the above, hold the capture back until the
+ *                         section-local clock T (0x0041f190, in ROWS) has
+ *                         reached <t>. Unset means the first frame of the
+ *                         order window.
+ *   ZILOG_S04L_ORDER_LO/HI
+ *                         with the above, the tracker-order window the capture
+ *                         may land in (default 19..22). The row filter only
+ *                         runs from order 21, so which regime is dumped is
+ *                         chosen here rather than discovered.
  */
 /* _WINMM_ makes mmsystem.h declare these as EXPORTS rather than dllimports,
    which is what we are: without it every definition below warns that it
@@ -1591,6 +1653,1082 @@ static void __cdecl zz_rect_s05(void *fb, int x1, int y1, int x2, int y2, void *
   zrect_hit(1, fb, x1, y1, x2, y2, t);
 }
 
+/* ------------------------------------------------------------------------
+ * TUNNEL PROBE  (ZILOG_DUMP_TUNNEL=1)
+ *
+ * FUN_0040c572 is the 64-instruction routine that sections 09, 10 and 11 call
+ * between projecting their mesh and dispatching mode 6. Read statically it
+ * culls (FUN_0040b23b), depth-sorts (FUN_0040b364) and then, for every face of
+ * the sorted visible list, builds three 20-byte vertex records out of
+ * [mesh+0x44] and [mesh+0x48] in the (0,2,1) winding and hands their base to
+ * FUN_0040e251 -- whose ONLY call site in the whole image is the one inside
+ * this function. This probe measures both sides of that derivation, at three
+ * instants, so the closed form can be re-evaluated against the executable's own
+ * bits rather than believed.
+ *
+ * WHY IT PATCHES CODE. Nothing here crosses an import: the caller, the callee
+ * and both pre-passes are internal, and the facts under test are WHICH faces
+ * survive the cull, in WHAT order they are handed over, and WHAT the three
+ * records hold. Four CALL rel32 displacements are rewritten -- the three call
+ * sites of FUN_0040c572 and the single call site of FUN_0040e251 inside it --
+ * and patch_call refuses unless the site already holds 0xE8 with a displacement
+ * that resolves to the named target, so a shifted address is a missing MARK
+ * file and a failed run, never a silently redirected call.
+ *
+ * ONE TRAMPOLINE PER CALL SITE, so the section that arrived is the CALL that
+ * fired and not an inference from a clock reading. Section 09's site is hooked
+ * and COUNTED but not dumped: PIPELINE.md's section-09 ledger does not mention
+ * this routine at all, and a count is what decides whether that is an omission
+ * or a dead branch.
+ *
+ * +0xc AND +0x10 OF EACH RECORD ARE NOT DUMPED. FUN_0040c572 writes only 12 of
+ * each record's 20 bytes. +0xc is never written by it, and +0x10 is the clip
+ * outcode FUN_0040e251 fills inside the callee. Dumping either would make the
+ * artifact depend on whatever the stack happened to hold, so 36 of each
+ * triangle's 60 bytes are recorded.
+ *
+ * No heap address is ever written to a file.
+ * --------------------------------------------------------------------- */
+#define ZT_SITE_S09     0x00403bf7u
+#define ZT_SITE_S10     0x004040c5u
+#define ZT_SITE_S11     0x00404846u
+#define ZT_FUN_C572     0x0040c572u
+#define ZT_SITE_E251    0x0040c602u
+#define ZT_FUN_E251     0x0040e251u
+#define ZT_EVENTS       3u
+#define ZT_MAX_TRIS     16384u
+#define ZT_MAX_COUNT    65536u
+#define ZT_TRI_BYTES    36u          /* 3 records x 12 written bytes */
+#define ZT_WORDS        16u          /* uint32 header words per event */
+
+static int      g_zt = 0;            /* the probe is enabled */
+static unsigned g_zt_hit2 = 10;      /* which section-10 entry is event 1 */
+static unsigned g_zt_seen[3];        /* entries per site: s09, s10, s11 */
+static int      g_zt_done[ZT_EVENTS];
+static int      g_zt_written = 0;
+static int      g_zt_capture = -1;   /* event index while inside the call */
+static unsigned g_zt_tris = 0;
+static int      g_zt_overflow = 0;
+static unsigned char *g_zt_rec = NULL;
+static unsigned g_zt_layout[ZT_EVENTS * ZT_WORDS + 8u];
+
+static void (__cdecl *real_c572_s09)(void *) = NULL;
+static void (__cdecl *real_c572_s10)(void *) = NULL;
+static void (__cdecl *real_c572_s11)(void *) = NULL;
+static void (__cdecl *real_e251)(void *) = NULL;
+
+static unsigned *zt_copy(const void *src, unsigned dwords) {
+  unsigned *out;
+  if (!src || !dwords || dwords > ZT_MAX_COUNT * 3u) return NULL;
+  out = (unsigned *)malloc(dwords * 4u);
+  if (out) memcpy(out, src, dwords * 4u);
+  return out;
+}
+
+static int zt_dump_array(const char *stem, unsigned ev, const void *p, unsigned dwords) {
+  char name[64];
+  unsigned *copy = zt_copy(p, dwords);
+  int ok;
+  if (!copy) return 0;
+  sprintf(name, "tunnel-e%u-%s", ev, stem);
+  ok = zwrite(name, copy, (size_t)dwords * 4u);
+  free(copy);
+  return ok;
+}
+
+/* Every triangle FUN_0040c572 builds, captured between it and its rasteriser.
+   FUN_0040e251 has exactly one call site in the image, so nothing else can
+   reach this trampoline. */
+static void __cdecl zt_e251(void *records) {
+  if (g_zt_capture >= 0 && g_zt_rec && records) {
+    if (g_zt_tris >= ZT_MAX_TRIS) {
+      g_zt_overflow = 1;
+    } else {
+      const unsigned char *r = (const unsigned char *)records;
+      unsigned char *o = g_zt_rec + (size_t)g_zt_tris * ZT_TRI_BYTES;
+      memcpy(o +  0, r + 0x00, 12);
+      memcpy(o + 12, r + 0x14, 12);
+      memcpy(o + 24, r + 0x28, 12);
+      g_zt_tris += 1;
+    }
+  }
+  real_e251(records);
+}
+
+static void zt_flush(void) {
+  if (g_zt_written) return;
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 0] = g_zt_seen[0];
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 1] = g_zt_seen[1];
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 2] = g_zt_seen[2];
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 3] = (unsigned)g_zt_overflow;
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 4] = ZT_TRI_BYTES;
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 5] = ZT_WORDS;
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 6] = ZT_EVENTS;
+  g_zt_layout[ZT_EVENTS * ZT_WORDS + 7] = g_zt_hit2;
+  /* LAST, because the harness polls for it: every array is complete by now. */
+  if (!zwrite("tunnel-layout.u32", g_zt_layout, sizeof(g_zt_layout))) return;
+  g_zt_written = 1;
+  mark("MARK-tunnel-dumped.txt");
+}
+
+/* site: 0 = section 09, 1 = section 10, 2 = section 11.
+   Returns the event index to capture, or -1. */
+static int zt_want(unsigned site) {
+  unsigned n = g_zt_seen[site];
+  if (site == 1u) {
+    if (n == 0u && !g_zt_done[0]) return 0;
+    if (n == g_zt_hit2 && !g_zt_done[1]) return 1;
+  } else if (site == 2u) {
+    if (n == 0u && !g_zt_done[2]) return 2;
+  }
+  return -1;
+}
+
+static void zt_enter(unsigned site, void *descriptor,
+                     void (__cdecl *real)(void *)) {
+  unsigned *d = (unsigned *)descriptor;
+  unsigned *m = d ? (unsigned *)(UINT_PTR)d[0] : NULL;
+  unsigned *w;
+  int ev, order, row;
+  unsigned ms, verts, faces, visBefore;
+  ev = (!g_zt || g_zt_written || !m || !g_zt_rec) ? -1 : zt_want(site);
+  g_zt_seen[site] += 1;
+  if (ev < 0) { real(descriptor); return; }
+  verts = m[0];                                   /* mesh+0x00 */
+  faces = m[6];                                   /* mesh+0x18 */
+  visBefore = m[11];                              /* mesh+0x2c */
+  if (!verts || verts >= ZT_MAX_COUNT || !faces || faces >= ZT_MAX_COUNT) {
+    real(descriptor);
+    return;
+  }
+  zfm_now(&order, &row, &ms);
+  g_zt_tris = 0;
+  g_zt_capture = ev;
+  real(descriptor);
+  g_zt_capture = -1;
+  w = g_zt_layout + (unsigned)ev * ZT_WORDS;
+  w[0]  = site == 0u ? ZT_SITE_S09 : site == 1u ? ZT_SITE_S10 : ZT_SITE_S11;
+  w[1]  = verts;
+  w[2]  = faces;
+  w[3]  = visBefore;
+  w[4]  = m[11];                                  /* mesh+0x2c after */
+  w[5]  = g_zt_tris;
+  w[6]  = d[7];                                   /* descriptor+0x1c mode */
+  w[7]  = d[8];                                   /* descriptor+0x20 submode */
+  w[8]  = (unsigned)order;
+  w[9]  = (unsigned)row;
+  w[10] = ms;
+  w[11] = g_frames;
+  w[12] = g_zt_seen[site] - 1u;                   /* which entry this was */
+  w[13] = (unsigned)(m[17] != 0) | ((unsigned)(m[18] != 0) << 1);  /* +0x44,+0x48 */
+  w[14] = (unsigned)(m[9] != 0) | ((unsigned)(m[10] != 0) << 1);   /* +0x24,+0x28 */
+  w[15] = 0;
+  if (m[11] > faces) return;
+  if (!zt_dump_array("projxy.f32",  (unsigned)ev, (void *)(UINT_PTR)m[17], verts * 2u)) return;
+  if (!zt_dump_array("shade.f32",   (unsigned)ev, (void *)(UINT_PTR)m[18], verts * 2u)) return;
+  if (!zt_dump_array("faces.u32",   (unsigned)ev, (void *)(UINT_PTR)m[7],  faces * 3u)) return;
+  if (!zt_dump_array("areas.i32",   (unsigned)ev, (void *)(UINT_PTR)m[19], faces)) return;
+  if (!zt_dump_array("visible.u32", (unsigned)ev, (void *)(UINT_PTR)m[10], m[11])) return;
+  if (!zt_dump_array("keys.i32",    (unsigned)ev, (void *)(UINT_PTR)m[9],  m[11])) return;
+  {
+    char name[64];
+    sprintf(name, "tunnel-e%u-tris.f32", (unsigned)ev);
+    if (!zwrite(name, g_zt_rec, (size_t)g_zt_tris * ZT_TRI_BYTES)) return;
+  }
+  w[15] = 1;
+  g_zt_done[ev] = 1;
+  mark("MARK-tunnel-caught.txt");
+  if (g_zt_done[0] && g_zt_done[1] && g_zt_done[2]) zt_flush();
+}
+
+static void __cdecl zt_c572_s09(void *d) { zt_enter(0u, d, real_c572_s09); }
+static void __cdecl zt_c572_s10(void *d) { zt_enter(1u, d, real_c572_s10); }
+static void __cdecl zt_c572_s11(void *d) { zt_enter(2u, d, real_c572_s11); }
+
+static void zt_install(void) {
+  g_zt_rec = (unsigned char *)malloc((size_t)ZT_MAX_TRIS * ZT_TRI_BYTES);
+  real_c572_s09 = (void (__cdecl *)(void *))
+    patch_call(ZT_SITE_S09, ZT_FUN_C572, (void *)zt_c572_s09);
+  real_c572_s10 = (void (__cdecl *)(void *))
+    patch_call(ZT_SITE_S10, ZT_FUN_C572, (void *)zt_c572_s10);
+  real_c572_s11 = (void (__cdecl *)(void *))
+    patch_call(ZT_SITE_S11, ZT_FUN_C572, (void *)zt_c572_s11);
+  real_e251 = (void (__cdecl *)(void *))
+    patch_call(ZT_SITE_E251, ZT_FUN_E251, (void *)zt_e251);
+  /* All four or none: a half-installed set would pair records with the wrong
+     section, or dump arrays with no records, and either reads like a finding. */
+  mark((g_zt_rec && real_c572_s09 && real_c572_s10 && real_c572_s11 && real_e251)
+       ? "MARK-tunnel-patched.txt" : "MARK-tunnel-patch-failed.txt");
+}
+
+/* ------------------------------------------------------------------------
+ * SECTION 04 RASTERISER MICRO-ORACLE  (ZILOG_DUMP_S04_RASTER=1)
+ *
+ * FUN_004120bc is the routine that turns Section 04's warp grid and texture
+ * page into pixels, and it has exactly ONE caller in the image (0x004026f6,
+ * inside the section-04 frame loop). So one CALL rel32 patch sees every
+ * invocation there will ever be, and a captured call is a section-04 call by
+ * CONSTRUCTION rather than by a time or order window -- which is the failure
+ * mode the field probe had to defend against with its order >= 20 gate.
+ *
+ * WHY A BEFORE/AFTER PAIR OF WHOLE FRAMEBUFFERS. A rasteriser's only honest
+ * proof obligation is that a reference reproduces the pixels it wrote, from the
+ * pixels that were there and the inputs it read -- ALL of them, not a sample.
+ * So this dumps the 320x200x4 framebuffer immediately before the call and
+ * immediately after it, plus every input the routine reads: the 0x31f8 grid AS
+ * PASSED, the 0x40000 texture page, and the 64 KB blend table at the scratch
+ * base that the lit path indexes (zilog.line-primitive pins its closed form;
+ * dumping it anyway keeps this unit's re-measurement self-contained and turns
+ * that closed form into a cross-check instead of a dependency).
+ *
+ * THE WORD TABLE COMES FROM THE FIELD PROBE. FUN_004120bc does not read it --
+ * it is FUN_004116b0's input -- but a raster dump with no way to reproduce the
+ * texture page beside it is a dump whose provenance stops at "some 256 KB". It
+ * is caught at `operator new` by the field probe's hook, so this probe REQUIRES
+ * ZILOG_DUMP_S04_FIELD=1 alongside and refuses to capture a table it did not
+ * see; dump-s04-raster.sh sets both and checks the marker.
+ *
+ * THE LIGHT INJECTION IS A COUNTERFACTUAL, AND IT IS THE ONLY WAY TO SEE TWO OF
+ * THE THREE PATHS. FUN_00415f2d writes the grid's light component as ZERO on
+ * every node (0x00416177, and 0 of 1066 measured), so in section 04 the OR at
+ * 0x00412219..0x0041222f is always zero and the routine ALWAYS takes the unlit
+ * path at 0x0041238e. The lit path (0x0041226a) and the saturated path
+ * (0x0041245f) are unexecuted code: a port of them written from the
+ * disassembly alone is unverified, and no section-04 instant can ever change
+ * that. With ZILOG_S04_RASTER_LIGHT=1 this probe writes a deterministic light
+ * pattern into the grid's third component IMMEDIATELY BEFORE the call and
+ * restores the original grid IMMEDIATELY AFTER it, so exactly one invocation
+ * sees it and every later frame -- including the field probe's own dump at
+ * presentation -- sees the executable's own state. The pattern is 4x4 node
+ * blocks of zero / 0xff / pseudorandom, which makes whole cells unlit, whole
+ * cells saturated, and everything on a block boundary lit. WHAT THE PATTERN IS
+ * IS NOT EVIDENCE OF ANYTHING: the extractor reads the DUMPED grid and counts
+ * the three paths out of it, so the rule lives in one place and no reader has
+ * to trust that it did what this comment says.
+ *
+ * WHAT IT STILL CANNOT REACH: byte 3 of the u component, which 0x00412205
+ * shifts left by 18 to select a 256 KB texture PAGE. FUN_00415f2d masks both
+ * components to 24 bits, so that byte is zero at every node, and injecting one
+ * would send the routine reading scratch a quarter megabyte past the page this
+ * dump carries. It is derived statically and recorded as unexercised.
+ * --------------------------------------------------------------------- */
+#define ZS4R_SITE        0x004026f6u
+#define ZS4R_TARGET      0x004120bcu
+#define ZS4R_BLEND_BYTES 0x10000u          /* 256 * 256, FUN_00404cc0's table   */
+#define ZS4R_NODES       (41u * 26u)
+#define ZS4R_PRIMARY     (*(void **)0x0041f1c4u)
+
+static void (__cdecl *real_s4r)(void *, void *, void *) = NULL;
+static int      g_s4r = 0;
+static int      g_s4r_done = 0;
+static int      g_s4r_light = 0;
+static int      g_s4r_t_min_set = 0;
+static double   g_s4r_t_min = 0.0;
+static unsigned g_s4r_calls = 0;
+static unsigned g_s4r_injected = 0;      /* patterns read back after writing   */
+static unsigned char g_s4r_before[ZFB_BYTES];
+static unsigned char g_s4r_grid_orig[ZGRID_BYTES];
+static unsigned char g_s4r_grid_used[ZGRID_BYTES];
+
+/* Deterministic, and deliberately NOT a smooth field: block boundaries are
+   where the three light paths meet, and a smooth injection would only ever
+   produce lit cells. Knuth's multiplicative hash supplies the varying arm; its
+   integer byte is forced into 1..254 so that arm can be neither fast path, and
+   its fraction is nonzero so the per-pixel light carry is exercised too. */
+static void zs4r_inject(unsigned *g) {
+  unsigned n;
+  for (n = 0; n < ZS4R_NODES; n += 1) {
+    unsigned r = n / 41u, c = n % 41u;
+    unsigned band = ((r >> 2) + (c >> 2)) & 3u;
+    unsigned v;
+    if (band == 0u) v = 0u;
+    else if (band == 1u) v = 0x00ff0000u;
+    else {
+      unsigned hsh = (n + 1u) * 2654435761u;
+      v = ((1u + (hsh >> 24) % 254u) << 16) | ((hsh >> 8) & 0xffffu);
+    }
+    g[n * 3u + 2u] = v;
+  }
+  /* An intervention that silently did not happen is the same file twice
+     (ZILOG_S06_POISON's lesson). Read the BUFFER back -- not the loop's own
+     variables -- and require both arms of the pattern to be present, because
+     the point of the injection is coverage and a pattern that reached only one
+     band would exercise only one path. */
+  {
+    unsigned nz = 0, sat = 0;
+    for (n = 0; n < ZS4R_NODES; n += 1) {
+      unsigned v = g[n * 3u + 2u];
+      if (v) nz += 1;
+      if (v == 0x00ff0000u) sat += 1;
+    }
+    if (nz && sat) g_s4r_injected += 1;
+  }
+}
+
+static void __cdecl zz_s4r(void *fb, void *tex, void *grid) {
+  unsigned layout[20];
+  unsigned char *scratch = ZS4_SCRATCH_BASE;
+  double t = ZTB_SHOWROWS;
+  int order, row;
+  unsigned ms;
+  int capture;
+  zfm_now(&order, &row, &ms);
+  g_s4r_calls += 1;
+  capture = (g_s4r && g_dump && !g_s4r_done && fb && tex && grid && scratch
+             && g_s04_table && (!g_s4r_t_min_set || t >= g_s4r_t_min));
+  if (!capture) { real_s4r(fb, tex, grid); return; }
+  memcpy(g_s4r_grid_orig, grid, ZGRID_BYTES);
+  if (g_s4r_light) zs4r_inject((unsigned *)grid);
+  memcpy(g_s4r_grid_used, grid, ZGRID_BYTES);
+  memcpy(g_s4r_before, fb, ZFB_BYTES);
+  real_s4r(fb, tex, grid);
+  /* The routine reads the grid and never writes it, so the copy above is the
+     grid it saw; restore first, so that a failed write cannot leave the demo
+     running on an injected grid. */
+  memcpy(grid, g_s4r_grid_orig, ZGRID_BYTES);
+  layout[0]  = ZFB_W;
+  layout[1]  = ZFB_H;
+  layout[2]  = 41u;
+  layout[3]  = 26u;
+  layout[4]  = 12u;                       /* bytes per node                    */
+  layout[5]  = ZGRID_BYTES;
+  layout[6]  = ZS4_TEX_BYTES;
+  layout[7]  = ZS4R_BLEND_BYTES;
+  layout[8]  = ZS4_TABLE_BYTES;
+  layout[9]  = (unsigned)g_s4r_light;
+  layout[10] = g_s4r_injected;
+  layout[11] = g_s4r_calls;
+  layout[12] = (unsigned)(fb == ZS4R_PRIMARY);
+  /* The texture argument MUST be scratch+0x40000 and the scratch base MUST be
+     64 KB aligned, or `MOV ECX,[0x0041f1a4]` with CH replaced by the light byte
+     is not `blend[light][channel]` and `SHR EBX,2` is not a texel index. Both
+     are recorded as measurements rather than asserted in a comment. */
+  layout[13] = (unsigned)((unsigned char *)tex - scratch);
+  layout[14] = (unsigned)((UINT_PTR)scratch & 0xffffu);
+  layout[15] = ZS4R_NODES;
+  layout[16] = (unsigned)order;
+  layout[17] = (unsigned)row;
+  layout[18] = ZS4R_TARGET;
+  layout[19] = ZS4R_SITE;
+  if (!zwrite("s04-raster-grid.i32", g_s4r_grid_used, ZGRID_BYTES)) return;
+  if (!zwrite("s04-raster-grid-orig.i32", g_s4r_grid_orig, ZGRID_BYTES)) return;
+  if (!zwrite("s04-raster-texture.bgra", tex, ZS4_TEX_BYTES)) return;
+  if (!zwrite("s04-raster-blend.u8", scratch, ZS4R_BLEND_BYTES)) return;
+  if (!zwrite("s04-raster-warp.u16", g_s04_table, ZS4_TABLE_BYTES)) return;
+  if (!zwrite("s04-raster-before.bgra", g_s4r_before, ZFB_BYTES)) return;
+  if (!zwrite("s04-raster-after.bgra", fb, ZFB_BYTES)) return;
+  {
+    char p[MAX_PATH + 64];
+    FILE *o;
+    unsigned bits[2];
+    memcpy(bits, &t, sizeof bits);
+    sprintf(p, "%s/s04-raster-clock.txt", g_dump_dir);
+    o = fopen(p, "w");
+    if (!o) return;
+    fprintf(o, "# frame order row effectRow T_bits_hi T_bits_lo T sectionBase moduleSeconds\n"
+               "%u %d %d %d %08x %08x %.17g %.17g %.17g\n",
+            g_frames, order, row, order * 64 + row, bits[1], bits[0],
+            t, ZTB_SECTIONBASE, ZTB_MODULESECONDS);
+    fclose(o);
+  }
+  /* LAST, because the harness polls for it. */
+  if (!zwrite("s04-raster-layout.u32", layout, sizeof(layout))) return;
+  g_s4r_done = 1;
+  mark("MARK-s04-raster-dumped.txt");
+}
+
+static void zs4r_install(void) {
+  real_s4r = (void (__cdecl *)(void *, void *, void *))
+    patch_call(ZS4R_SITE, ZS4R_TARGET, (void *)zz_s4r);
+  mark(real_s4r ? "MARK-s04-raster-patched.txt"
+                : "MARK-s04-raster-patch-failed.txt");
+}
+
+/* ------------------------------------------------------------------------
+ * SECTION 06 DEFORMER PROBE  (ZILOG_DUMP_S06_DEFORMER=1)
+ *
+ * s06-accumulate-evidence.json established WHICH addresses FUN_0040a6e5 touches
+ * and left its ARITHMETIC as the section's open obligation. Recovering that
+ * arithmetic means holding a reference implementation against the dumped output
+ * point for point -- and the S06_ACCUM dump cannot support that, because the
+ * routine's only non-geometry input is the double at 0x0041f190 and that dump
+ * never recorded it. Fitting T out of the geometry gets within about 1e-7, which
+ * is four orders of magnitude short of a bit-exact comparison: the fitted arrays
+ * differ from the dumped ones in 20% of their float32 words, ALL by one ulp.
+ * That is what this probe exists to remove.
+ *
+ * WHAT IT RECORDS, per captured frame: the clock double read immediately before
+ * the call, the deformed destination array read immediately after it, and the
+ * routine's OWN STACK FRAME as it stands at RET.
+ *
+ * THE STACK FRAME IS THE POINT OF THE ASM. FUN_0040a6e5 keeps its per-group
+ * scalars in stack slots ([EBP-0x1c] .. [EBP-0x4]) and in the caller's argument
+ * slot ([EBP+0x8], which it OVERWRITES with a float), and the last group's are
+ * still there when it returns. So this hook pushes the argument itself instead
+ * of letting the compiler place it: after the CALL returns, ESP is the argument
+ * slot, the callee's EBP was ESP-8, and ZS6D_FRAME_WORDS dwords from
+ * ESP+ZS6D_FRAME_LOW are the frame. They are copied in the same asm block,
+ * before anything else can push. The words are copied RAW and decoded by
+ * extract-s06-deformer-evidence.mjs against the disassembly's own local
+ * offsets -- this file names no scalar and no formula.
+ *
+ * IT VALIDATES ITSELF. [EBP-0x14] holds the source base and [EBP-0x10] the
+ * group counter, which is zero at RET. Both are recorded in the meta table, so
+ * an archaeology that landed on the wrong bytes is a visible zero rather than
+ * six plausible floats.
+ *
+ * ONE SITE, DELIBERATELY. The transform at 0x00403051 is not patched: this probe
+ * measures the deformer alone, and the destination it reads back is therefore
+ * the deformer's output and not the transform's. That is also why it refuses to
+ * install when ZILOG_DUMP_S06_ACCUM is set -- both would patch 0x00403030, and
+ * the second patch_call would silently see a target it does not expect.
+ * --------------------------------------------------------------------- */
+#define ZS6D_SITE_REGEN    0x00403030u
+#define ZS6D_FUN_REGEN     0x0040a6e5u
+#define ZS6D_CLOCK_T       0x0041f190u   /* the double the routine reads */
+#define ZS6D_EFFECT_ROW    0x0041f1d0u
+#define ZS6D_MAX_POINTS    4096
+#define ZS6D_MAX_EVENTS    8
+/* The window copied out of the callee's frame, relative to the argument slot
+   the trampoline pushed (== ESP just after the CALL returns). The callee's EBP
+   is that slot minus 8, so -36 is [EBP-0x1c] and the tenth dword is [EBP+0x8].
+   extract-s06-deformer-evidence.mjs re-derives both numbers from the
+   disassembly and fails if they stop agreeing with these. */
+#define ZS6D_FRAME_LOW     (-36)
+#define ZS6D_FRAME_WORDS   10
+#define ZS6D_META_WORDS    8
+
+static void (__cdecl *real_s6d_regen)(void *) = NULL;
+static int      g_s6d = 0;
+static int      g_s6d_done = 0;
+static unsigned g_s6d_events = 0;
+static unsigned g_s6d_want = 4;
+static unsigned g_s6d_from_row = 0;
+static unsigned g_s6d_count = 0;
+static unsigned g_s6d_src_changed = 0;
+static void    *g_s6d_record = NULL;
+static void    *g_s6d_source = NULL;
+static void    *g_s6d_dest = NULL;
+static void    *g_s6d_mask = NULL;
+static float    g_s6d_source0[ZS6D_MAX_POINTS * 3];
+static float    g_s6d_deformed[ZS6D_MAX_EVENTS * ZS6D_MAX_POINTS * 3];
+/* The clock is carried as BITS, in dword pairs. Copying it through a `double`
+   made the compiler emit FLD/FSTP, and this probe has no business touching the
+   x87 stack of the routine it is measuring. */
+static unsigned g_s6d_clock[ZS6D_MAX_EVENTS * 2];
+static unsigned g_s6d_frame[ZS6D_MAX_EVENTS * ZS6D_FRAME_WORDS];
+static unsigned g_s6d_meta[ZS6D_MAX_EVENTS * ZS6D_META_WORDS];
+
+/* Call the real routine with an argument slot at a known address, then copy the
+   frame it just left behind. EBX, ESI and EDI are callee-saved and the routine
+   restores all three (PUSH EBX/ESI/EDI ... POP EDI/ESI/EBX), so holding the
+   target in EBX across the CALL is safe.
+   LIMIT: the copy reads below ESP. Nothing between the RET and the REP MOVSL
+   pushes, so only an asynchronous write could reach those bytes; the meta
+   table's two invariants are what turns that from an assumption into a check. */
+static void zs6d_call(void (__cdecl *fn)(void *), void *record, unsigned *out) {
+  void *r = record;
+  unsigned *o = out;
+  __asm__ __volatile__ (
+      "pushl %%esi\n\t"              /* the argument -- this fixes the frame */
+      "call  *%2\n\t"                /* on return ESP == that argument slot  */
+      "leal  %c3(%%esp), %%esi\n\t"  /* the callee's [EBP-0x1c]              */
+      "movl  %4, %%ecx\n\t"
+      "cld\n\t"
+      "rep movsl\n\t"
+      "addl  $4, %%esp\n\t"
+      : "+S" (r), "+D" (o)
+      : "b" (fn), "i" (ZS6D_FRAME_LOW), "i" (ZS6D_FRAME_WORDS)
+      : "eax", "ecx", "edx", "cc", "memory");
+}
+
+static void zs6d_dump(void) {
+  unsigned layout[12];
+  size_t span = (size_t)g_s6d_count * 12;
+  size_t stride = (size_t)ZS6D_MAX_POINTS * 3;
+  unsigned e;
+  static float packed[ZS6D_MAX_EVENTS * ZS6D_MAX_POINTS * 3];
+  if (!g_dump || g_s6d_done || !g_s6d_events) return;
+  layout[0]  = g_s6d_count;
+  layout[1]  = g_s6d_events;
+  layout[2]  = g_s6d_want;
+  layout[3]  = (unsigned)(g_s6d_mask != NULL);
+  layout[4]  = (unsigned)(g_s6d_source != g_s6d_dest);
+  layout[5]  = 12;                            /* bytes per point            */
+  layout[6]  = ZS6D_FRAME_WORDS;
+  layout[7]  = (unsigned)ZS6D_FRAME_LOW;      /* signed, read back as int32 */
+  layout[8]  = g_s6d_src_changed;
+  layout[9]  = g_s6d_from_row;
+  layout[10] = ZS6D_MAX_EVENTS;
+  layout[11] = ZS6D_META_WORDS;
+  if (!zwrite("s06-def-source.f32", g_s6d_source0, span)) return;
+  for (e = 0; e < g_s6d_events; e += 1)
+    memcpy((char *)packed + e * span, g_s6d_deformed + (size_t)e * stride, span);
+  if (!zwrite("s06-def-deformed.f32", packed, (size_t)g_s6d_events * span)) return;
+  if (!zwrite("s06-def-clock.f64", g_s6d_clock, (size_t)g_s6d_events * 8)) return;
+  if (!zwrite("s06-def-frame.u32", g_s6d_frame,
+              (size_t)g_s6d_events * ZS6D_FRAME_WORDS * 4)) return;
+  if (!zwrite("s06-def-meta.u32", g_s6d_meta,
+              (size_t)g_s6d_events * ZS6D_META_WORDS * 4)) return;
+  /* LAST, because the harness polls for it. */
+  if (!zwrite("s06-def-layout.u32", layout, sizeof(layout))) return;
+  g_s6d_done = 1;
+  mark("MARK-s06-deformer-dumped.txt");
+}
+
+static void __cdecl zz_s6d_regen(void *record) {
+  unsigned *r = (unsigned *)record;
+  unsigned *fw;
+  size_t bytes;
+  int order, row;
+  unsigned ms;
+  if (!g_s6d || g_s6d_done || g_s6d_events >= g_s6d_want
+      || (unsigned)*(int *)ZS6D_EFFECT_ROW < g_s6d_from_row
+      || !r || (g_s6d_record && g_s6d_record != record)
+      || !r[0] || r[0] > ZS6D_MAX_POINTS || !r[1] || !r[2]) {
+    real_s6d_regen(record);
+    return;
+  }
+  g_s6d_record = record;
+  g_s6d_count  = r[0];
+  g_s6d_source = (void *)r[1];
+  g_s6d_dest   = (void *)r[2];
+  g_s6d_mask   = (void *)r[3];
+  bytes = (size_t)g_s6d_count * 12;
+  /* The source is dumped ONCE and then only compared, so a run in which it
+     moved under the probe reports a count instead of a quiet average. */
+  if (!g_s6d_events) memcpy(g_s6d_source0, g_s6d_source, bytes);
+  else if (memcmp(g_s6d_source0, g_s6d_source, bytes) != 0) g_s6d_src_changed += 1;
+  /* BEFORE the call, because that is the value the routine will read. */
+  memcpy(g_s6d_clock + (size_t)g_s6d_events * 2, (const void *)ZS6D_CLOCK_T, 8);
+  fw = g_s6d_frame + (size_t)g_s6d_events * ZS6D_FRAME_WORDS;
+  zs6d_call(real_s6d_regen, record, fw);
+  memcpy(g_s6d_deformed + (size_t)g_s6d_events * ZS6D_MAX_POINTS * 3,
+         g_s6d_dest, bytes);
+  zfm_now(&order, &row, &ms);
+  {
+    unsigned *m = g_s6d_meta + (size_t)g_s6d_events * ZS6D_META_WORDS;
+    m[0] = (unsigned)*(int *)ZS6D_EFFECT_ROW;
+    m[1] = (unsigned)order;
+    m[2] = (unsigned)row;
+    m[3] = g_frames;
+    m[4] = g_s6d_count;
+    m[5] = ms;
+    /* The two frame invariants, recorded rather than asserted here: the source
+       base the routine saved, and its group counter, which is zero at RET. */
+    m[6] = (unsigned)(fw[2] == r[1]);
+    m[7] = fw[3];
+  }
+  g_s6d_events += 1;
+  mark("MARK-s06-deformer-caught.txt");
+  if (g_s6d_events >= g_s6d_want) zs6d_dump();
+}
+
+static void zs6d_install(void) {
+  real_s6d_regen = (void (__cdecl *)(void *))
+    patch_call(ZS6D_SITE_REGEN, ZS6D_FUN_REGEN, (void *)zz_s6d_regen);
+  mark(real_s6d_regen ? "MARK-s06-deformer-patched.txt"
+                      : "MARK-s06-deformer-patch-failed.txt");
+}
+
+/* ------------------------------------------------------------------------
+ * SECTION 04 LATTICE + ROW-FILTER MICRO-ORACLE  (ZILOG_DUMP_S04_LATTICE=1)
+ *
+ * Two passes of Section 04's root, measured in ONE frame so they belong to one
+ * instant of one clock:
+ *
+ *   step 2  the root's fixed 2D lattice (0x0040270f..0x00402870) reads a byte
+ *           of zilog2.gfx per node and, when it is not 0xff, calls
+ *           FUN_004152e2 at 0x0040283e with six arguments.
+ *   step 6  from order 21 the root builds 200 row offsets (0x00402a87..
+ *           0x00402aef) and calls FUN_00411b87 at 0x00402b00 to filter
+ *           framebuffer A into framebuffer B.
+ *
+ * WHY THE CALL SITES AND NOT A TIME WINDOW. 0x0040283e is the ONLY call site of
+ * FUN_004152e2 in section 04, and 0x00402b00 is the only call site of
+ * FUN_00411b87 in the image; a captured call is therefore a section-04 call by
+ * construction. patch_call refuses unless the site already holds 0xE8 with a
+ * displacement resolving to the named target, so a shifted address is a missing
+ * MARK file, never a silently redirected call.
+ *
+ * WHY WHOLE FRAMEBUFFERS EITHER SIDE OF EACH PASS. The proof obligation for a
+ * blob rasteriser and for a per-row filter is the same: a reference must
+ * reproduce the pixels they wrote, from the pixels that were there and from
+ * every input they read. A sample cannot carry that, and the argument log alone
+ * cannot: FUN_004152e2's fast path is guarded by four asymmetric bounds tests
+ * (0x13f against x, 0xc7 against y) and its clipped path re-derives the
+ * sub-pixel phase, which is exactly where a plausible port goes wrong. So the
+ * lattice pass is bracketed by a before-image taken at its FIRST intercepted
+ * call and an after-image refreshed after EVERY one, and the row pass by the
+ * source A it read plus B before and after.
+ *
+ * THE TWO BYTE TABLES ARE DUMPED, NOT ASSUMED. FUN_004152e2 reads two 64 KB
+ * tables it is not passed as sized objects: the falloff table it receives as
+ * argument 5 (scratch+0x20000, filled by FUN_00404b80 at 0x00401393) and the
+ * table at the global 0x0041f1ac (scratch+0x10000, filled by FUN_00404cc0 at
+ * 0x00401398). Both are generated data — facts belong to extractors — so the
+ * bytes travel with the dump and any closed form is a cross-check against them,
+ * never their source.
+ *
+ * ONE INSTANT PER RUN, CHOSEN BY T. The lattice runs on every section-04 frame
+ * and the row filter only from order 21, so a single gate cannot reach both
+ * regimes: the caller asks for an instant with ZILOG_S04L_T_MIN (section-local
+ * clock T in ROWS, the double at 0x0041f190) and the recorded order says which
+ * regime arrived. The order gate reads the demo's OWN sampled order at
+ * 0x0041f1d4 — the value the section loop itself tests — rather than the mixer
+ * ring, so the frame this probe calls order 21 is the frame the root did.
+ *
+ * WHAT IS NOT CAPTURED. Nothing here reads the lattice's loop counters: they
+ * live in registers and stack slots of the root, and reading them would make
+ * the dump agree with the reading of the loop it is supposed to test. The call
+ * ORDER is recorded instead, and a reference has to reproduce which nodes call
+ * and in what sequence. No heap address is ever written to a file.
+ * --------------------------------------------------------------------- */
+#define ZS4L_BLOB_SITE    0x0040283eu
+#define ZS4L_BLOB_TARGET  0x004152e2u
+#define ZS4L_ROWS_SITE    0x00402b00u
+#define ZS4L_ROWS_TARGET  0x00411b87u
+#define ZS4L_ROWS         200u
+#define ZS4L_TABLE_BYTES  0x10000u        /* 256 * 256 bytes, both tables      */
+#define ZS4L_MAX_CALLS    1024u
+#define ZS4L_FIELDS       8u
+#define ZS4L_MUL_TABLE    (*(unsigned char **)0x0041f1acu)
+#define ZS4L_SCRATCH      (*(unsigned char **)0x0041f1a4u)
+#define ZS4L_PRIMARY      (*(void **)0x0041f1c4u)
+#define ZS4L_DEMO_ORDER   (*(int *)0x0041f1d4u)
+#define ZS4L_FADE         (*(unsigned *)0x0041f1ccu)   /* the f32 at 0x0041f1cc */
+
+static void (__cdecl *real_s4l_blob)(int, int, int, int, void *, void *) = NULL;
+static void (__cdecl *real_s4l_rows)(void *, void *, void *) = NULL;
+
+static int      g_s4l = 0;
+static int      g_s4l_state = 0;         /* 0 waiting, 1 capturing, 2 done     */
+static int      g_s4l_t_min_set = 0;
+static double   g_s4l_t_min = 0.0;
+static int      g_s4l_order_lo = 19, g_s4l_order_hi = 22;
+static unsigned g_s4l_frame = 0;
+static unsigned g_s4l_logged = 0;
+static unsigned g_s4l_calls = 0;         /* every call, whole run              */
+static unsigned g_s4l_overflow = 0;
+static unsigned g_s4l_has_rows = 0;
+static unsigned g_s4l_falloff_off = 0;
+static unsigned g_s4l_mul_off = 0;
+static int      g_s4l_order = -1, g_s4l_row = -1;
+static double   g_s4l_t = 0.0, g_s4l_base = 0.0, g_s4l_secs = 0.0;
+static unsigned g_s4l_fade = 0;
+static unsigned g_s4l_log[ZS4L_MAX_CALLS * ZS4L_FIELDS];
+static int      g_s4l_rows_val[ZS4L_ROWS];
+static unsigned char g_s4l_before[ZFB_BYTES];
+static unsigned char g_s4l_after[ZFB_BYTES];
+static unsigned char g_s4l_rows_src[ZFB_BYTES];
+static unsigned char g_s4l_rows_dst_before[ZFB_BYTES];
+static unsigned char g_s4l_rows_dst_after[ZFB_BYTES];
+static unsigned char g_s4l_falloff[ZS4L_TABLE_BYTES];
+static unsigned char g_s4l_mul[ZS4L_TABLE_BYTES];
+
+static void zs4l_flush(void) {
+  unsigned layout[24];
+  char p[MAX_PATH + 64];
+  FILE *o;
+  unsigned bits[2];
+  if (g_s4l_state != 1) return;
+  g_s4l_state = 2;
+  if (!g_dump) return;
+  layout[0]  = ZFB_W;
+  layout[1]  = ZFB_H;
+  layout[2]  = g_s4l_logged;
+  layout[3]  = g_s4l_calls;
+  layout[4]  = ZS4L_FIELDS;
+  layout[5]  = g_s4l_overflow;
+  layout[6]  = g_s4l_has_rows;
+  layout[7]  = ZS4L_ROWS;
+  layout[8]  = ZS4L_TABLE_BYTES;
+  layout[9]  = ZS4L_TABLE_BYTES;
+  layout[10] = (unsigned)g_s4l_order;
+  layout[11] = (unsigned)g_s4l_row;
+  layout[12] = g_s4l_frame;
+  /* The scratch base MUST be 64 KB aligned or neither table is indexable by a
+     byte pair, and both offsets MUST be the ones the root computed at
+     0x00401313 / 0x0040132a. Measured, not asserted in a comment. */
+  layout[13] = (unsigned)((UINT_PTR)ZS4L_SCRATCH & 0xffffu);
+  layout[14] = g_s4l_falloff_off;
+  layout[15] = g_s4l_mul_off;
+  layout[16] = ZS4L_BLOB_SITE;
+  layout[17] = ZS4L_BLOB_TARGET;
+  layout[18] = ZS4L_ROWS_SITE;
+  layout[19] = ZS4L_ROWS_TARGET;
+  layout[20] = g_s4l_fade;
+  layout[21] = (unsigned)ZS4L_DEMO_ORDER;
+  layout[22] = g_s4l_logged * ZS4L_FIELDS;
+  layout[23] = ZS4L_MAX_CALLS;
+  if (!zwrite("s04-lattice-calls.u32", g_s4l_log,
+              (size_t)g_s4l_logged * ZS4L_FIELDS * 4)) return;
+  if (!zwrite("s04-lattice-falloff.u8", g_s4l_falloff, ZS4L_TABLE_BYTES)) return;
+  if (!zwrite("s04-lattice-mul.u8", g_s4l_mul, ZS4L_TABLE_BYTES)) return;
+  if (!zwrite("s04-lattice-before.bgra", g_s4l_before, ZFB_BYTES)) return;
+  if (!zwrite("s04-lattice-after.bgra", g_s4l_after, ZFB_BYTES)) return;
+  if (g_s4l_has_rows) {
+    if (!zwrite("s04-lattice-rowoffsets.i32", g_s4l_rows_val,
+                sizeof(g_s4l_rows_val))) return;
+    if (!zwrite("s04-lattice-rows-src.bgra", g_s4l_rows_src, ZFB_BYTES)) return;
+    if (!zwrite("s04-lattice-rows-before.bgra", g_s4l_rows_dst_before,
+                ZFB_BYTES)) return;
+    if (!zwrite("s04-lattice-rows-after.bgra", g_s4l_rows_dst_after,
+                ZFB_BYTES)) return;
+  }
+  /* T IS THE SECTION-LOCAL CLOCK IN ROWS (clock-T-evidence.json); it is the
+     sole clock input of both passes, and moduleSeconds is what the row pass's
+     fade ramp is a function of. Both in raw IEEE-754 bits, because a port that
+     reproduces 200 offsets to the last bit has to start from the same double. */
+  sprintf(p, "%s/s04-lattice-clock.txt", g_dump_dir);
+  o = fopen(p, "w");
+  if (!o) return;
+  memcpy(bits, &g_s4l_t, sizeof bits);
+  fprintf(o, "# frame order row effectRow T_bits_hi T_bits_lo T sectionBase "
+             "moduleSeconds fadeBits\n%u %d %d %d %08x %08x %.17g %.17g %.17g "
+             "%08x\n",
+          g_s4l_frame, g_s4l_order, g_s4l_row, g_s4l_order * 64 + g_s4l_row,
+          bits[1], bits[0], g_s4l_t, g_s4l_base, g_s4l_secs, g_s4l_fade);
+  fclose(o);
+  /* LAST, because the harness polls for it: every array is complete by now. */
+  if (!zwrite("s04-lattice-layout.u32", layout, sizeof(layout))) return;
+  mark("MARK-s04-lattice-dumped.txt");
+}
+
+static void __cdecl zz_s4l_blob(int x, int y, int size, int b,
+                                void *falloff, void *fb) {
+  unsigned char *scratch = ZS4L_SCRATCH;
+  unsigned char *mul = ZS4L_MUL_TABLE;
+  double t = ZTB_SHOWROWS;
+  int order = ZS4L_DEMO_ORDER;
+  g_s4l_calls += 1;
+  /* A capture that has run out of frame is written from here, because the only
+     event that can follow the last blob of a section-04 frame with no row pass
+     is the FIRST blob of the next one. */
+  if (g_s4l_state == 1 && g_frames != g_s4l_frame) zs4l_flush();
+  if (g_s4l_state == 0 && g_s4l && g_dump && fb && falloff && scratch && mul
+      && order >= g_s4l_order_lo && order <= g_s4l_order_hi
+      && (!g_s4l_t_min_set || t >= g_s4l_t_min)) {
+    int ringOrder, ringRow;
+    unsigned ringMs;
+    zfm_now(&ringOrder, &ringRow, &ringMs);
+    g_s4l_order = order;                 /* the root's own sample, not the ring */
+    g_s4l_row = ringRow;
+    g_s4l_t = t;
+    g_s4l_base = ZTB_SECTIONBASE;
+    g_s4l_secs = ZTB_MODULESECONDS;
+    g_s4l_fade = ZS4L_FADE;
+    g_s4l_frame = g_frames;
+    g_s4l_logged = 0;
+    g_s4l_has_rows = 0;
+    g_s4l_overflow = 0;
+    g_s4l_falloff_off = (unsigned)((unsigned char *)falloff - scratch);
+    g_s4l_mul_off = (unsigned)(mul - scratch);
+    memcpy(g_s4l_before, fb, ZFB_BYTES);
+    memcpy(g_s4l_falloff, falloff, ZS4L_TABLE_BYTES);
+    memcpy(g_s4l_mul, mul, ZS4L_TABLE_BYTES);
+    g_s4l_state = 1;
+  }
+  if (g_s4l_state == 1 && g_frames == g_s4l_frame) {
+    if (g_s4l_logged >= ZS4L_MAX_CALLS) {
+      g_s4l_overflow = 1;
+    } else {
+      unsigned *r = g_s4l_log + g_s4l_logged * ZS4L_FIELDS;
+      r[0] = (unsigned)x;
+      r[1] = (unsigned)y;
+      r[2] = (unsigned)size;
+      r[3] = (unsigned)b;
+      r[4] = (unsigned)((unsigned char *)falloff - scratch);
+      r[5] = (unsigned)(fb == ZS4L_PRIMARY);
+      r[6] = (unsigned)(mul - scratch);
+      r[7] = g_s4l_logged;
+      g_s4l_logged += 1;
+    }
+    real_s4l_blob(x, y, size, b, falloff, fb);
+    /* Refreshed after EVERY call: the last refresh is the state after the loop,
+       and no hook exists at the loop's exit that does not also change what the
+       root does next. */
+    memcpy(g_s4l_after, fb, ZFB_BYTES);
+    return;
+  }
+  real_s4l_blob(x, y, size, b, falloff, fb);
+}
+
+static void __cdecl zz_s4l_rows(void *dst, void *src, void *rows) {
+  int capture = (g_s4l_state == 1 && g_frames == g_s4l_frame
+                 && dst && src && rows);
+  if (!capture) { real_s4l_rows(dst, src, rows); return; }
+  memcpy(g_s4l_rows_val, rows, sizeof(g_s4l_rows_val));
+  memcpy(g_s4l_rows_src, src, ZFB_BYTES);
+  memcpy(g_s4l_rows_dst_before, dst, ZFB_BYTES);
+  real_s4l_rows(dst, src, rows);
+  memcpy(g_s4l_rows_dst_after, dst, ZFB_BYTES);
+  g_s4l_has_rows = 1;
+  g_s4l_fade = ZS4L_FADE;      /* written by the root just before this call    */
+  zs4l_flush();
+}
+
+static void zs4l_install(void) {
+  void *a = patch_call(ZS4L_BLOB_SITE, ZS4L_BLOB_TARGET, (void *)zz_s4l_blob);
+  void *b = patch_call(ZS4L_ROWS_SITE, ZS4L_ROWS_TARGET, (void *)zz_s4l_rows);
+  real_s4l_blob = (void (__cdecl *)(int, int, int, int, void *, void *))a;
+  real_s4l_rows = (void (__cdecl *)(void *, void *, void *))b;
+  /* Both or neither: a half-installed pair would dump a lattice with no row
+     filter, or row offsets with no lattice, and either reads like a finding
+     about the section rather than about this probe. */
+  mark((a && b) ? "MARK-s04-lattice-patched.txt"
+                : "MARK-s04-lattice-patch-failed.txt");
+}
+
+/* ------------------------------------------------------------------------
+ * FILLED-TRIANGLE RASTERISER PROBE  (ZILOG_DUMP_TRI_E251=1)
+ *
+ * FUN_0040e251 (0x0040e251-0x0040e493) is the routine FUN_0040c572 hands one
+ * three-vertex block to per visible face, and it has exactly ONE call site in
+ * the image (0x0040c602, inside that loop). zilog.tunnel proved WHAT arrives
+ * there and explicitly left WHAT IT DRAWS unrecovered. This probe closes that
+ * gap the only way a rasteriser can be closed: it records the framebuffer
+ * IMMEDIATELY BEFORE the first FUN_0040e251 call of a FUN_0040c572 pass, every
+ * record handed over in order, and the framebuffer AFTER the last one, so a
+ * reference implementation can be replayed onto the BEFORE image and compared
+ * with the AFTER image byte for byte. A dump of one side proves nothing.
+ *
+ * WHY THE PER-CALL CHECKSUM. before/after alone localises a defect no further
+ * than "somewhere in 703 triangles". g_zte_sums holds one FNV-1a of the whole
+ * framebuffer per call, so a replay that diverges names the triangle INDEX at
+ * which it first diverged instead of a pixel count. It is a diagnostic for the
+ * extractor, never the pass criterion: the criterion is the 256,000 bytes.
+ *
+ * WHY IT READS [0x0041f1f0] LIVE. FUN_0040fd99 addresses its destination
+ * through that global -- row base = [[0x0041f1f0]+0x8] + y*[[0x0041f1f0]]*4 --
+ * and section 09 SWAPS it around its own call of the same pass. Hard-coding
+ * the DDraw back buffer would silently measure the wrong surface, so the probe
+ * dereferences the same global the rasteriser does and REFUSES the event
+ * unless the pitch it finds is 320 pixels. It also records whether the other
+ * framebuffer candidate 0x0041f1c4 points at the same bytes, because "which of
+ * the two globals is the target" is the question the record has to answer.
+ *
+ * WHY IT RECORDS FIVE FLOAT GLOBALS. The clip rectangle FUN_0040d591 tests
+ * (0x0041ffe0 / 0x0041ffe4 / 0x0041e7d8 / 0x0041e7dc) and the 16.16 scale
+ * 0x0041e7d4 are read-only in the whole image, so the executable's own bytes
+ * are the authority -- but a value read LIVE at the captured instant is what
+ * proves nothing rewrote them through a pointer, which a static read cannot.
+ *
+ * IT WILL NOT SHARE 0x0040c602 WITH THE TUNNEL PROBE. Both patch that CALL;
+ * the second patch_call would find a displacement it does not expect and
+ * return NULL, and "both probes on, one silently off" is exactly the run that
+ * gets read as a measurement. So this one refuses to install when
+ * ZILOG_DUMP_TUNNEL is set and says so in a MARK file.
+ *
+ * No heap address is ever written to a file.
+ * --------------------------------------------------------------------- */
+#define ZTE_SITE_S10    0x004040c5u
+#define ZTE_SITE_S11    0x00404846u
+#define ZTE_FUN_C572    0x0040c572u
+#define ZTE_SITE_E251   0x0040c602u
+#define ZTE_FUN_E251    0x0040e251u
+#define ZTE_EVENTS      2u
+#define ZTE_MAX_TRIS    16384u
+#define ZTE_TRI_BYTES   36u          /* 3 records x 12 meaningful bytes */
+#define ZTE_WORDS       24u          /* uint32 header words per event */
+#define ZTE_RT_SLOT     0x0041f1f0u  /* -> {pitchPixels, ?, bits} */
+#define ZTE_FB_SLOT     0x0041f1c4u  /* the other framebuffer candidate */
+#define ZTE_SCALE       0x0041e7d4u  /* float 16.16 scale */
+#define ZTE_XMAX        0x0041e7d8u  /* float clip right  */
+#define ZTE_YMAX        0x0041e7dcu  /* float clip bottom */
+#define ZTE_XMIN        0x0041ffe0u  /* float clip left   */
+#define ZTE_YMIN        0x0041ffe4u  /* float clip top    */
+
+static int      g_zte = 0;
+static unsigned g_zte_hit10 = 0;     /* which section-10 entry is event 0 */
+static unsigned g_zte_hit11 = 0;     /* which section-11 entry is event 1 */
+static unsigned g_zte_seen[2];
+static int      g_zte_done[ZTE_EVENTS];
+static int      g_zte_written = 0;
+static int      g_zte_capture = -1;
+static int      g_zte_have_before = 0;
+static unsigned g_zte_tris = 0;
+static int      g_zte_overflow = 0;
+static int      g_zte_badpitch = 0;
+static unsigned char *g_zte_rec = NULL;
+static unsigned *g_zte_sums = NULL;
+static unsigned char g_zte_before[ZFB_BYTES];
+static unsigned char g_zte_after[ZFB_BYTES];
+static unsigned g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 8u];
+
+static void (__cdecl *real_zte_c572_s10)(void *) = NULL;
+static void (__cdecl *real_zte_c572_s11)(void *) = NULL;
+static void (__cdecl *real_zte_e251)(void *) = NULL;
+
+static unsigned zte_word(unsigned va) {
+  return *(volatile unsigned *)(UINT_PTR)va;
+}
+
+/* The destination FUN_0040fd99 itself addresses: [[0x0041f1f0]+0x8], with
+   [[0x0041f1f0]+0x0] as the pitch in PIXELS. */
+static unsigned char *zte_fb(unsigned *pitch, unsigned *word1) {
+  unsigned *surf = (unsigned *)(UINT_PTR)zte_word(ZTE_RT_SLOT);
+  if (!surf) return NULL;
+  if (pitch) *pitch = surf[0];
+  if (word1) *word1 = surf[1];
+  return (unsigned char *)(UINT_PTR)surf[2];
+}
+
+static unsigned zte_sum(const unsigned char *fb) {
+  const unsigned *p = (const unsigned *)fb;
+  unsigned h = 2166136261u, i;
+  for (i = 0; i < (unsigned)(ZFB_BYTES / 4); i += 1) { h ^= p[i]; h *= 16777619u; }
+  return h;
+}
+
+/* FUN_0040e251 has exactly one call site in the image, so nothing but
+   FUN_0040c572's loop can reach this trampoline. */
+static void __cdecl zte_e251(void *records) {
+  unsigned pitch = 0;
+  unsigned char *fb;
+  if (g_zte_capture < 0 || !g_zte_rec || !g_zte_sums || !records) {
+    real_zte_e251(records);
+    return;
+  }
+  fb = zte_fb(&pitch, NULL);
+  if (!fb || pitch != (unsigned)ZFB_W) {
+    g_zte_badpitch = 1;
+    real_zte_e251(records);
+    return;
+  }
+  if (!g_zte_have_before) {
+    memcpy(g_zte_before, fb, ZFB_BYTES);
+    g_zte_have_before = 1;
+  }
+  if (g_zte_tris >= ZTE_MAX_TRIS) {
+    g_zte_overflow = 1;
+    real_zte_e251(records);
+    return;
+  }
+  {
+    const unsigned char *r = (const unsigned char *)records;
+    unsigned char *o = g_zte_rec + (size_t)g_zte_tris * ZTE_TRI_BYTES;
+    memcpy(o +  0, r + 0x00, 12);
+    memcpy(o + 12, r + 0x14, 12);
+    memcpy(o + 24, r + 0x28, 12);
+  }
+  real_zte_e251(records);
+  memcpy(g_zte_after, fb, ZFB_BYTES);
+  g_zte_sums[g_zte_tris] = zte_sum(fb);
+  g_zte_tris += 1;
+}
+
+static void zte_flush(void) {
+  if (g_zte_written) return;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 0] = g_zte_seen[0];
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 1] = g_zte_seen[1];
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 2] = (unsigned)g_zte_overflow;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 3] = (unsigned)g_zte_badpitch;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 4] = ZTE_TRI_BYTES;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 5] = ZTE_WORDS;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 6] = g_zte_hit10;
+  g_zte_layout[ZTE_EVENTS * ZTE_WORDS + 7] = g_zte_hit11;
+  /* LAST, because the harness polls for it: every array is complete by now. */
+  if (!zwrite("tri-e251-layout.u32", g_zte_layout, sizeof(g_zte_layout))) return;
+  g_zte_written = 1;
+  mark("MARK-tri-e251-dumped.txt");
+}
+
+/* site: 0 = section 10, 1 = section 11. Returns the event index, or -1. */
+static int zte_want(unsigned site) {
+  unsigned n = g_zte_seen[site];
+  if (site == 0u && n == g_zte_hit10 && !g_zte_done[0]) return 0;
+  if (site == 1u && n == g_zte_hit11 && !g_zte_done[1]) return 1;
+  return -1;
+}
+
+static void zte_enter(unsigned site, void *descriptor,
+                      void (__cdecl *real)(void *)) {
+  unsigned *d = (unsigned *)descriptor;
+  unsigned *w;
+  unsigned pitch = 0, word1 = 0, changed = 0, first = 0xffffffffu, i;
+  unsigned char *fb;
+  int ev, order, row;
+  unsigned ms;
+  ev = (!g_zte || g_zte_written || !d || !g_zte_rec) ? -1 : zte_want(site);
+  g_zte_seen[site] += 1;
+  if (ev < 0) { real(descriptor); return; }
+  zfm_now(&order, &row, &ms);
+  g_zte_tris = 0;
+  g_zte_have_before = 0;
+  g_zte_capture = ev;
+  real(descriptor);
+  g_zte_capture = -1;
+  fb = zte_fb(&pitch, &word1);
+  w = g_zte_layout + (unsigned)ev * ZTE_WORDS;
+  w[0]  = site == 0u ? ZTE_SITE_S10 : ZTE_SITE_S11;
+  w[1]  = g_zte_tris;
+  w[2]  = (unsigned)order;
+  w[3]  = (unsigned)row;
+  w[4]  = ms;
+  w[5]  = g_frames;
+  w[6]  = g_zte_seen[site] - 1u;
+  w[7]  = d[7];                                   /* state+0x1c mode    */
+  w[8]  = d[8];                                   /* state+0x20 submode */
+  w[9]  = zte_word(ZTE_SCALE);
+  w[10] = zte_word(ZTE_XMAX);
+  w[11] = zte_word(ZTE_YMAX);
+  w[12] = zte_word(ZTE_XMIN);
+  w[13] = zte_word(ZTE_YMIN);
+  w[14] = pitch;
+  w[15] = word1;
+  w[16] = (unsigned)(fb != NULL && (UINT_PTR)fb == (UINT_PTR)zte_word(ZTE_FB_SLOT));
+  w[17] = (unsigned)ZFB_BYTES;
+  w[18] = (unsigned)ZFB_W;
+  w[19] = (unsigned)ZFB_H;
+  w[22] = 0;
+  w[23] = 0;
+  if (!g_zte_have_before || !g_zte_tris || g_zte_overflow || g_zte_badpitch) return;
+  for (i = 0; i < (unsigned)(ZFB_BYTES / 4); i += 1) {
+    if (((const unsigned *)g_zte_before)[i] != ((const unsigned *)g_zte_after)[i]) {
+      if (first == 0xffffffffu) first = i;
+      changed += 1;
+    }
+  }
+  w[20] = changed;
+  w[21] = first;
+  {
+    char name[64];
+    sprintf(name, "tri-e251-e%u-tris.f32", (unsigned)ev);
+    if (!zwrite(name, g_zte_rec, (size_t)g_zte_tris * ZTE_TRI_BYTES)) return;
+    sprintf(name, "tri-e251-e%u-sums.u32", (unsigned)ev);
+    if (!zwrite(name, g_zte_sums, (size_t)g_zte_tris * 4u)) return;
+    sprintf(name, "tri-e251-e%u-before.bgra", (unsigned)ev);
+    if (!zwrite(name, g_zte_before, ZFB_BYTES)) return;
+    sprintf(name, "tri-e251-e%u-after.bgra", (unsigned)ev);
+    if (!zwrite(name, g_zte_after, ZFB_BYTES)) return;
+  }
+  w[22] = 1;
+  g_zte_done[ev] = 1;
+  mark("MARK-tri-e251-caught.txt");
+  if (g_zte_done[0] && g_zte_done[1]) zte_flush();
+}
+
+static void __cdecl zte_c572_s10(void *d) { zte_enter(0u, d, real_zte_c572_s10); }
+static void __cdecl zte_c572_s11(void *d) { zte_enter(1u, d, real_zte_c572_s11); }
+
+static void zte_install(void) {
+  g_zte_rec = (unsigned char *)malloc((size_t)ZTE_MAX_TRIS * ZTE_TRI_BYTES);
+  g_zte_sums = (unsigned *)malloc((size_t)ZTE_MAX_TRIS * 4u);
+  real_zte_c572_s10 = (void (__cdecl *)(void *))
+    patch_call(ZTE_SITE_S10, ZTE_FUN_C572, (void *)zte_c572_s10);
+  real_zte_c572_s11 = (void (__cdecl *)(void *))
+    patch_call(ZTE_SITE_S11, ZTE_FUN_C572, (void *)zte_c572_s11);
+  real_zte_e251 = (void (__cdecl *)(void *))
+    patch_call(ZTE_SITE_E251, ZTE_FUN_E251, (void *)zte_e251);
+  /* All three or none: a half-installed set would pair a framebuffer with the
+     wrong section, or record records with no pixels, and either reads like a
+     finding. */
+  mark((g_zte_rec && g_zte_sums && real_zte_c572_s10 && real_zte_c572_s11
+        && real_zte_e251)
+       ? "MARK-tri-e251-patched.txt" : "MARK-tri-e251-patch-failed.txt");
+}
+
 BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
   (void)h; (void)r;
   if (reason != DLL_PROCESS_ATTACH) return TRUE;
@@ -1673,10 +2811,72 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID r) {
     real_rect = (void (__cdecl *)(void *, int, int, int, int, void *))a;
     if (a && b && a == b) mark("MARK-rect-patched.txt");
   }
+  g_zt = getenv("ZILOG_DUMP_TUNNEL") != NULL;
+  if (g_zt) {
+    /* By VALUE: which section-10 entry the second instant is taken at, so the
+       two section-10 samples are a stated parameter of the run rather than
+       whatever the first frame happened to be. */
+    const char *hit2 = getenv("ZILOG_TUNNEL_HIT2");
+    if (hit2 && hit2[0]) g_zt_hit2 = (unsigned)atoi(hit2);
+    zt_install();
+  }
   if (g_dump_grid || g_dump_s3_mesh || g_dump_s04_field) {
     real_operator_new = (void *(__cdecl *)(unsigned))
       patch_slot(SLOT_OperatorNew, (void *)zz_operator_new);
     if (real_operator_new) mark("MARK-new-patched.txt");
+  }
+  g_s4r = getenv("ZILOG_DUMP_S04_RASTER") != NULL;
+  if (g_s4r) {
+    /* By PRESENCE for the gate and by VALUE for the injection, for the two
+       reasons this file already records: T = 0 is a legal instant, and a
+       control arm that also injects makes the diff between the arms vacuous. */
+    const char *tmin = getenv("ZILOG_S04_RASTER_T_MIN");
+    const char *lit = getenv("ZILOG_S04_RASTER_LIGHT");
+    if (tmin && tmin[0]) { g_s4r_t_min = atof(tmin); g_s4r_t_min_set = 1; }
+    g_s4r_light = lit && lit[0] && lit[0] != '0';
+    zs4r_install();
+    /* The word table is caught at `operator new` by the field probe's hook. If
+       the field probe did not also install it, this probe would silently record
+       no table, so patch the slot here too rather than depend on ordering --
+       and never twice, because a second patch would trampoline into itself. */
+    if (!real_operator_new) {
+      real_operator_new = (void *(__cdecl *)(unsigned))
+        patch_slot(SLOT_OperatorNew, (void *)zz_operator_new);
+      if (real_operator_new) mark("MARK-new-patched.txt");
+    }
+  }
+  g_s6d = getenv("ZILOG_DUMP_S06_DEFORMER") != NULL;
+  if (g_s6d) {
+    /* By VALUE for both: the window and the event count are what distinguish
+       one arm of this probe from another, so they are stated parameters of the
+       run rather than whatever the first bound frame happened to be. */
+    const char *from = getenv("ZILOG_S06D_FROM_ROW");
+    const char *want = getenv("ZILOG_S06D_EVENTS");
+    if (from && from[0]) g_s6d_from_row = (unsigned)atoi(from);
+    if (want && want[0]) g_s6d_want = (unsigned)atoi(want);
+    if (!g_s6d_want || g_s6d_want > ZS6D_MAX_EVENTS) g_s6d_want = ZS6D_MAX_EVENTS;
+    /* 0x00403030 can carry ONE trampoline. With the accumulation probe already
+       on it the second patch_call would find a target it does not expect and
+       return NULL, which is a missing MARK file rather than a wrong dump -- but
+       say so explicitly, because "both probes on, one silently off" is exactly
+       the kind of run that gets read as a measurement. */
+    if (g_s6) mark("MARK-s06-deformer-refused.txt");
+    else zs6d_install();
+  }
+  g_s4l = getenv("ZILOG_DUMP_S04_LATTICE") != NULL;
+  if (g_s4l) {
+    /* By PRESENCE for the clock gate, for the reason this file already records:
+       T = 0 is a legal instant, so "unset" and "zero" have to be different
+       states. By VALUE for the order window, because which regime the dump
+       lands in — lattice only, or lattice plus row filter — is a stated
+       parameter of the run and not a property of whichever frame arrived. */
+    const char *tmin = getenv("ZILOG_S04L_T_MIN");
+    const char *lo = getenv("ZILOG_S04L_ORDER_LO");
+    const char *hi = getenv("ZILOG_S04L_ORDER_HI");
+    if (tmin && tmin[0]) { g_s4l_t_min = atof(tmin); g_s4l_t_min_set = 1; }
+    if (lo && lo[0]) g_s4l_order_lo = atoi(lo);
+    if (hi && hi[0]) g_s4l_order_hi = atoi(hi);
+    zs4l_install();
   }
   if (getenv("ZILOG_NO_MMX")) {
     DWORD old;

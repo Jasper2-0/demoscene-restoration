@@ -1,0 +1,295 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "zilog.s06.deformer",
+  "production": "zilog",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "FUN_0040a6e5 regenerates Section 06 geometry from model points and T, in nine-point groups, before the mode-0 transform.",
+    "details": "The group index truncates the leader z minus the extracted origin toward zero. The instruction-derived scalar expressions, reflection, operand order and six float32 scalar boundaries reproduce all 19,089 captured output words and 42 captured scalar words at seven binary clocks. Runtime scope: finite float32 triples in complete groups of nine, with int32 group indices; empty input writes nothing. Partial groups, NaNs, infinities and integer overflow are excluded. Math.sin/Math.cos stand in for x87 FSIN/FCOS; agreement is measured at the recorded clocks and is not universal bit-exactness. The existing section06CenterY is adopted with E for its gate and G for its ramp; no frame-intensity claim is made. The camera caller also stores all three angles as float32 before the transform; the extractor resolves their rates, scale, store sites and argument order, and matches all 21 native argument words. The adopted renderer matches 19,089 transformed words after those boundaries."
+  },
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/zilog/work/re/s06-deformer-evidence.json",
+      "sha256": "6649dea31acf456196c092eb11bf1bb65bfa0024277e47a67723c386083fe8c0",
+      "anchors": [
+        "routine and executable bytes",
+        "structure and group leader",
+        "constants",
+        "scalars and perPoint",
+        "runtime exact output and scalar comparisons",
+        "centerY clock role",
+        "camera.arguments and camera.frames: three float32 stores, 21 exact native angles"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/re/extract-s06-deformer-evidence.mjs",
+        "sha256": "79aa7711fae1bc58f79491c1430e10995565ea9da584661cbd49501afbb19b20",
+        "command": [
+          "node",
+          "productions/zilog/work/re/extract-s06-deformer-evidence.mjs",
+          "--check"
+        ]
+      }
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S06_DEFORMER_OBLIGATION.md",
+      "sha256": "a53af37e494fc5e2bcdc93241056948acf43b1ec1bf43f1c6f3a5e8aa45226b1",
+      "anchors": [
+        "Required facts",
+        "The re-measurement",
+        "The one thing that is not the executable's"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/zilog/work/re/S06_DEFORMER_ADOPTION.md",
+      "sha256": "8e4353c4329d77e24f686b18a3e4aee67ce2a026a8511fa16fea72f650ddf436",
+      "anchors": [
+        "Required facts",
+        "Scope and exclusions",
+        "Verification"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/run.json",
+      "sha256": "531aede959e25eece5717f2675a7e065ae2df30685e2bd8fc180d6fa049bbb62",
+      "anchors": [
+        "artifact and data hashes",
+        "probe and container identity",
+        "all recorded file hashes"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s06-deformer.sh",
+        "sha256": "8d6c68826b99f43650bba6c75fb0ddcc8fa620c7f025289d4bec7d6887e77cac",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-s06-deformer.sh",
+          "productions/zilog/work/re/runtime/s06-deformer/early/",
+          "early",
+          "4",
+          "400",
+          "400",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-source.f32",
+      "sha256": "36d1eef4c79fc14aa2c6491ca82e7e825ba6ee83b0e9f575b468efbcbb01b7fe",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-clock.f64",
+      "sha256": "df43a6e9c769ad68b5ac4b48fddad112617683fe541bd04a77f1a3ce946e42ec",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-deformed.f32",
+      "sha256": "5aea67a4eedb72e595340204902d4885cd856ce0c60e29bc550e2bf79092ea65",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-frame.u32",
+      "sha256": "48ba0f0c072841cb6718b4362db147d4071851f54ff06fb1b8005b14633223ab",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-meta.u32",
+      "sha256": "1c386fdfa019273b9a09dc36a610e28d77d70cba8e86755d38284d4346a40dd9",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/early/s06-def-layout.u32",
+      "sha256": "4b9bd151e48598473bf8b2659bf9369c3c6828eb6c1eeda615e02640368a1e6a",
+      "anchors": [
+        "early runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/run.json",
+      "sha256": "0efb658c7e5c831ed628be8cdc1f1dcdb0e954d80b5e8216997240fb6cd493ab",
+      "anchors": [
+        "artifact and data hashes",
+        "probe and container identity",
+        "all recorded file hashes"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/oracle/dump-s06-deformer.sh",
+        "sha256": "8d6c68826b99f43650bba6c75fb0ddcc8fa620c7f025289d4bec7d6887e77cac",
+        "command": [
+          "sh",
+          "productions/zilog/work/oracle/dump-s06-deformer.sh",
+          "productions/zilog/work/re/runtime/s06-deformer/late/",
+          "late",
+          "3",
+          "400",
+          "400",
+          "2"
+        ]
+      }
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-source.f32",
+      "sha256": "36d1eef4c79fc14aa2c6491ca82e7e825ba6ee83b0e9f575b468efbcbb01b7fe",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "input-dump",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-clock.f64",
+      "sha256": "fe38dd8b41d10bec90491576320a979b4158149979a8e5be6d36a7c1dd15ad10",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-deformed.f32",
+      "sha256": "170e094756aa2eae7b5f26a21113d3291f58b64edad23f9bf2f85403dc07b61d",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "micro-oracle",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-frame.u32",
+      "sha256": "897b9ef1e335c363903ceaf6d9479ef3650e2195cfce92dac540371f6252106c",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-meta.u32",
+      "sha256": "b8313ac43c44aa66eca04d1893bb0752ec3c37317bc7235a187d5280f5a3ddea",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "runtime-trace",
+      "path": "productions/zilog/work/re/runtime/s06-deformer/late/s06-def-layout.u32",
+      "sha256": "57be0a9c30344f76451450ef565f2913dceae0b5c075a19e1a978f74f1c719df",
+      "anchors": [
+        "late runtime capture; decoded and hash-checked by the extractor"
+      ]
+    },
+    {
+      "kind": "capture",
+      "path": "productions/zilog/work/re/s06-fidelity-evidence.json",
+      "sha256": "a50c35ccd8a3cbdfc33ee60bc70ef314db0d7bcd84abb4b821ce4adb38faf53b",
+      "anchors": [
+        "goldenIndexSha256 and per-frame nativeSha256",
+        "T/G/E clocks used by each frame",
+        "medianIdentical and the raised floor",
+        "remaining limitations"
+      ],
+      "producer": {
+        "path": "productions/zilog/work/verify/section06-fidelity-check.mjs",
+        "sha256": "aada36dc61ace49258e7ffa75a60f821e6c56435a892a869d12f577347d7cef8",
+        "command": [
+          "node",
+          "productions/zilog/work/verify/section06-fidelity-check.mjs",
+          "--write-report"
+        ]
+      }
+    }
+  ],
+  "dependsOn": [
+    "zilog.s06.accumulate",
+    "zilog.clock.t",
+    "zilog.fpu.cw"
+  ],
+  "implementation": [
+    {
+      "path": "productions/zilog/web/js/section06-deformer-data.js",
+      "symbol": "SECTION06_DEFORMER_DATA",
+      "mode": "authentic",
+      "sha256": "bd68588ee7739058020cc3ae03b1ea9a03d443615e9963208ce848df591889a2"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-deformer.js",
+      "symbol": "section06DeformerGroup",
+      "mode": "authentic",
+      "sha256": "238d50609ee5db12ac0a8b4b20509f3f23a1a592e7c12900dcc27be1289a59fd"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-deformer.js",
+      "symbol": "deformSection06Mesh",
+      "mode": "authentic",
+      "sha256": "238d50609ee5db12ac0a8b4b20509f3f23a1a592e7c12900dcc27be1289a59fd"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "section06Camera",
+      "mode": "authentic",
+      "sha256": "18943916967841ef125a05ead8908293d30de3050b1a7dde10a9fac4182ba915"
+    },
+    {
+      "path": "productions/zilog/web/js/section06-renderer.js",
+      "symbol": "renderSection06Native",
+      "mode": "authentic",
+      "sha256": "18943916967841ef125a05ead8908293d30de3050b1a7dde10a9fac4182ba915"
+    },
+    {
+      "path": "productions/zilog/web/js/main.js",
+      "symbol": "showSection06",
+      "mode": "authentic",
+      "sha256": "caba2726e53f5cf680d4459f9b0435896927079d5d09588e2a56bf61d84fb6c9"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/zilog/work/verify/s06-deformer.test.mjs",
+      "name": "Zilog Section 06 deformer matches every captured output and scalar word",
+      "kind": "state-oracle",
+      "sha256": "d58477f00848d9b7b656e48a4ead89f57afc4b550bb87c9d12413b24f4eaf36e"
+    },
+    {
+      "path": "productions/zilog/work/verify/s06-deformer.test.mjs",
+      "name": "Zilog Section 06 renderer consumes regenerated geometry and the recorded exit camera",
+      "kind": "state-oracle",
+      "sha256": "d58477f00848d9b7b656e48a4ead89f57afc4b550bb87c9d12413b24f4eaf36e"
+    },
+    {
+      "path": "productions/zilog/work/verify/s06-deformer.test.mjs",
+      "name": "Zilog Section 06 group parameters read only the leader depth",
+      "kind": "micro-oracle",
+      "sha256": "d58477f00848d9b7b656e48a4ead89f57afc4b550bb87c9d12413b24f4eaf36e"
+    },
+    {
+      "path": "productions/zilog/work/verify/section06-fidelity-check.mjs",
+      "name": "Zilog Section 06 framebuffer comparison",
+      "kind": "differential",
+      "sha256": "aada36dc61ace49258e7ffa75a60f821e6c56435a892a869d12f577347d7cef8"
+    }
+  ],
+  "nextProbe": "If another clock disagrees, dump the six scalars for every group and the x87 transcendental outputs; do not adjust constants or introduce tolerances to fit a frame."
+}

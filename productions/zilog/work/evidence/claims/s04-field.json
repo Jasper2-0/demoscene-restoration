@@ -171,7 +171,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/S04_FIELD_OBLIGATION.md",
-      "sha256": "efbf8fbfd890028a7bc334611cc7923bed135d5982eba9063d7df3329bd2d76b",
+      "sha256": "579f4e3dbf18d593b49deed08e448f650bc354b9784ebe061e51e818cca7edbe",
       "anchors": [
         "Required facts: checked for FUN_004116b0, the scroll phase and FUN_00415f2d; UNCHECKED for FUN_004120bc's per-cell arithmetic",
         "the phase truncates once, of the sum, with the divergence statistics and both dumped instants",
@@ -183,7 +183,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/PIPELINE.md",
-      "sha256": "48ab9272046e3ed9f570147fb0bbd3f72aeb12d401719517bf6c089d6bcc417d",
+      "sha256": "0d1517d5130aced03fcbf021987420a14b26e66eb39168f35345a318636a21e5",
       "anchors": [
         "Section 04 - orders 19-23",
         "The line primitive (FUN_00413d11 / FUN_00413fdb)"
@@ -200,19 +200,19 @@
       "path": "productions/zilog/web/js/section04-field.js",
       "symbol": "buildTexturePage",
       "mode": "authentic",
-      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+      "sha256": "2269ddcec880148dc3bd22038f16a95afa302056314ff1026d3730fee6147633"
     },
     {
       "path": "productions/zilog/web/js/section04-field.js",
       "symbol": "sectionPhase",
       "mode": "authentic",
-      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+      "sha256": "2269ddcec880148dc3bd22038f16a95afa302056314ff1026d3730fee6147633"
     },
     {
       "path": "productions/zilog/web/js/section04-field.js",
       "symbol": "buildWarpGrid",
       "mode": "authentic",
-      "sha256": "6b85ed2cb395ac1ebf23ab21d08d312a533eec4c42a98691e60081c93b073c81"
+      "sha256": "2269ddcec880148dc3bd22038f16a95afa302056314ff1026d3730fee6147633"
     }
   ],
   "tests": [

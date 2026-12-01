@@ -1,0 +1,5 @@
+# frame realMs fmodMs order row effectRow syncIndex moduleSeconds showRows sectionBase mixrate blockSamples ringTotal
+# realMs  = WALL TIME, the instant this frame was commanded at
+# fmodMs  = MiniFMOD's OWN counter, ticks * trunc(2500/bpm) = 5.3% SLOW
+# THESE ARE DIFFERENT UNITS. Three successive wrong findings came from
+# reading one as the other; moduleSeconds and showRows derive from fmodMs.

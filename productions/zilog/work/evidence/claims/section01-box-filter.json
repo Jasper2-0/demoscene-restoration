@@ -46,7 +46,7 @@
     {
       "kind": "analysis",
       "path": "productions/zilog/work/re/FORMULAS.md",
-      "sha256": "d75c6b1a57f8c3712ea44e0f9408beeff56cc33a17c7fb734fcf322a0f27a02d",
+      "sha256": "64693218f78bb9d668fc5978a11112ac20432bebc3b608720b56ddaf108f12fd",
       "anchors": [
         "S1-12 exact box-filter kernel"
       ]
@@ -72,7 +72,7 @@
       "path": "productions/zilog/work/verify/formats.test.mjs",
       "name": "Zilog box filters preserve the native zero-padded integer kernel",
       "kind": "unit",
-      "sha256": "b501c960af8bacc78c22ff14933560ccb867278b1c781db19e86470e35f5899f"
+      "sha256": "d87b9f27d42c7b70c40aa34fdfaf693a0725adfe0fe77350171718b4ab4897a9"
     }
   ]
 }

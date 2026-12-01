@@ -1,0 +1,1205 @@
+{
+  "schema": 1,
+  "id": "zilog.s04.raster",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "function": {
+    "name": "FUN_004120bc",
+    "range": [
+      "0x004120bc",
+      "0x004124b8"
+    ],
+    "instructions": 229,
+    "x87Instructions": 0,
+    "selfModifying": true,
+    "callers": [
+      "0x004026f6"
+    ],
+    "signature": [
+      {
+        "argument": 1,
+        "stack": "[EBP + 0x8]",
+        "global": "0x0041e9bc",
+        "role": "framebuffer A, the DESTINATION cursor, 320x200x4"
+      },
+      {
+        "argument": 2,
+        "stack": "[EBP + 0xc]",
+        "global": "0x0041e9b4",
+        "role": "the 256x256 texture page, 0x40000-aligned"
+      },
+      {
+        "argument": 3,
+        "stack": "[EBP + 0x10]",
+        "global": "0x0041e9b8",
+        "role": "the 41x26 warp grid, three int32 per node"
+      }
+    ],
+    "frame": [
+      {
+        "site": "0x004120bc",
+        "instruction": "ENTER 0x0,0x0",
+        "why": "the routine frame"
+      },
+      {
+        "site": "0x004120c0",
+        "instruction": "PUSHAD",
+        "why": "it saves every register, so it clobbers none"
+      },
+      {
+        "site": "0x004120c1",
+        "instruction": "MOV EAX,dword ptr [EBP + 0x8]",
+        "why": "argument 1"
+      },
+      {
+        "site": "0x004120c4",
+        "instruction": "MOV EBX,dword ptr [EBP + 0xc]",
+        "why": "argument 2"
+      },
+      {
+        "site": "0x004120c7",
+        "instruction": "MOV ECX,dword ptr [EBP + 0x10]",
+        "why": "argument 3"
+      },
+      {
+        "site": "0x004120cb",
+        "instruction": "MOV [0x0041e9bc],EAX",
+        "why": "argument 1 is the DESTINATION cursor"
+      },
+      {
+        "site": "0x004120d0",
+        "instruction": "MOV dword ptr [0x0041e9b8],ECX",
+        "why": "argument 3 is the GRID cursor"
+      },
+      {
+        "site": "0x004120d6",
+        "instruction": "MOV dword ptr [0x0041e9b4],EBX",
+        "why": "argument 2 is the TEXTURE base"
+      },
+      {
+        "site": "0x0041238d",
+        "instruction": "RET",
+        "why": "the lit path returns"
+      },
+      {
+        "site": "0x0041245e",
+        "instruction": "RET",
+        "why": "the unlit path returns"
+      },
+      {
+        "site": "0x004124b8",
+        "instruction": "RET",
+        "why": "the saturated path returns"
+      }
+    ]
+  },
+  "layout": {
+    "cellRows": 25,
+    "cellColumns": 40,
+    "cellPixels": "8x8",
+    "framebuffer": "320x200x4",
+    "gridColumns": 41,
+    "gridRows": 26,
+    "nodeBytes": 12,
+    "gridRowStride": "0x000001ec",
+    "scanlineAdvance": "0x000004e0",
+    "cellAdvance": "0x00000020",
+    "cellRowAdvance": "0x00002300",
+    "sites": [
+      {
+        "site": "0x004120dc",
+        "instruction": "MOV dword ptr [0x0041e9ac],0x19",
+        "why": "25 cell rows"
+      },
+      {
+        "site": "0x004120e6",
+        "instruction": "MOV dword ptr [0x0041e9b0],0x28",
+        "why": "40 cell columns"
+      },
+      {
+        "site": "0x004120f0",
+        "instruction": "MOV ESI,dword ptr [0x0041e9b8]",
+        "why": "the cell loop reloads the grid cursor"
+      },
+      {
+        "site": "0x00412231",
+        "instruction": "MOV EDI,dword ptr [0x0041e9bc]",
+        "why": "and the destination cursor"
+      },
+      {
+        "site": "0x0041216a",
+        "instruction": "MOV ECX,dword ptr [ESI + 0x1ec]",
+        "why": "row stride 0x1ec = 492 = 41 nodes of 12 bytes: the grid is 41 WIDE"
+      },
+      {
+        "site": "0x004121a5",
+        "instruction": "MOV ECX,dword ptr [ESI + 0x1f8]",
+        "why": "the BOTTOM-RIGHT node, 0x1ec + 0xc: one row down and one column right"
+      },
+      {
+        "site": "0x00412353",
+        "instruction": "ADD dword ptr [0x0041e9b8],0xc",
+        "why": "one grid node per cell"
+      },
+      {
+        "site": "0x0041235a",
+        "instruction": "ADD dword ptr [0x0041e9bc],0x20",
+        "why": "the next cell is 8 pixels right"
+      },
+      {
+        "site": "0x00412361",
+        "instruction": "DEC dword ptr [0x0041e9b0]",
+        "why": "count the 40 cells of the row"
+      },
+      {
+        "site": "0x0041236d",
+        "instruction": "ADD dword ptr [0x0041e9b8],0xc",
+        "why": "skip the 41st node at the row end"
+      },
+      {
+        "site": "0x00412374",
+        "instruction": "ADD dword ptr [0x0041e9bc],0x2300",
+        "why": "8960 = 7 * 320 * 4: the next cell row, its first scanline already counted"
+      },
+      {
+        "site": "0x0041237e",
+        "instruction": "DEC dword ptr [0x0041e9ac]",
+        "why": "count the 25 cell rows"
+      },
+      {
+        "site": "0x00412266",
+        "instruction": "MOV BP,0x8",
+        "why": "the lit path: 8 scanlines, counted in BP"
+      },
+      {
+        "site": "0x00412288",
+        "instruction": "MOV SI,0x8",
+        "why": "the lit path: 8 pixels, counted in SI"
+      },
+      {
+        "site": "0x004122c0",
+        "instruction": "ADD EDI,0x4",
+        "why": "one pixel is 4 bytes"
+      },
+      {
+        "site": "0x004122df",
+        "instruction": "ADD EDI,0x4e0",
+        "why": "1248 = 320*4 - 8*4: back to the cell, one scanline down"
+      },
+      {
+        "site": "0x0041234b",
+        "instruction": "DEC BP",
+        "why": "8 scanlines per cell"
+      }
+    ],
+    "counterAliasing": [
+      {
+        "site": "0x00412240",
+        "instruction": "MOV EBP,dword ptr [ESI + 0x2]",
+        "why": "EBP high half = the v fraction; its low half is junk that MOV BP,0x8 then reuses as the scanline counter"
+      },
+      {
+        "site": "0x00412246",
+        "instruction": "MOV ESI,dword ptr [ESI + 0x6]",
+        "why": "ESI high half = the light fraction; MOV SI,0x8 reuses its low half as the pixel counter"
+      },
+      {
+        "site": "0x0041223a",
+        "instruction": "MOV EDX,dword ptr [ESI + -0x2]",
+        "why": "EDX high half = the u fraction; DL and DH then take the two integer steps"
+      }
+    ]
+  },
+  "setup": {
+    "window": [
+      "0x004120f0",
+      "0x00412253"
+    ],
+    "method": "byte-addressed symbolic integer abstract interpretation; every expression below is the interpreter's output, none is transcribed",
+    "slots": {
+      "colU": {
+        "address": "0x0041e94c",
+        "expression": "(((node[0xc] - node[0x0]) << 0x8) >> 0xb)"
+      },
+      "colV": {
+        "address": "0x0041e954",
+        "expression": "(((node[0x10] - node[0x4]) << 0x8) >> 0xb)"
+      },
+      "colL": {
+        "address": "0x0041e95c",
+        "expression": "((node[0x14] - node[0x8]) >> 0x3)"
+      },
+      "rowU": {
+        "address": "0x0041e964",
+        "expression": "(((node[0x1ec] - node[0x0]) << 0x8) >> 0xb)"
+      },
+      "rowV": {
+        "address": "0x0041e96c",
+        "expression": "(((node[0x1f0] - node[0x4]) << 0x8) >> 0xb)"
+      },
+      "rowL": {
+        "address": "0x0041e974",
+        "expression": "((node[0x1f4] - node[0x8]) >> 0x3)"
+      },
+      "crossU": {
+        "address": "0x0041e97c",
+        "expression": "(((((node[0x1f8] - node[0x1ec]) << 0x8) >> 0xb) - (((node[0xc] - node[0x0]) << 0x8) >> 0xb)) >> 0x3)"
+      },
+      "crossV": {
+        "address": "0x0041e984",
+        "expression": "(((((node[0x1fc] - node[0x1f0]) << 0x8) >> 0xb) - (((node[0x10] - node[0x4]) << 0x8) >> 0xb)) >> 0x3)"
+      },
+      "crossL": {
+        "address": "0x0041e98c",
+        "expression": "((((node[0x200] - node[0x1f4]) >> 0x3) - ((node[0x14] - node[0x8]) >> 0x3)) >> 0x3)"
+      }
+    },
+    "fixedPoint": [
+      {
+        "site": "0x004120ff",
+        "instruction": "SUB EAX,dword ptr [ESI]",
+        "why": "the u delta along the cell top edge"
+      },
+      {
+        "site": "0x00412107",
+        "instruction": "SHL EAX,0x8",
+        "why": "shift the 24-bit component up so that"
+      },
+      {
+        "site": "0x0041210a",
+        "instruction": "SAR EAX,0xb",
+        "why": "...SAR 11 SIGN-EXTENDS FROM BIT 23 and divides by 8 in one instruction"
+      },
+      {
+        "site": "0x0041210d",
+        "instruction": "SHL EBX,0x8",
+        "why": "the v delta, same treatment"
+      },
+      {
+        "site": "0x00412110",
+        "instruction": "SAR EBX,0xb",
+        "why": "v sign-extended from bit 23"
+      },
+      {
+        "site": "0x00412113",
+        "instruction": "SAR EDI,0x3",
+        "why": "the light delta is a PLAIN 32-bit arithmetic shift, NOT sign-extended from 24 bits. The three components are not treated alike."
+      },
+      {
+        "site": "0x004121de",
+        "instruction": "SAR ECX,0x3",
+        "why": "the cross term is divided by 8 a SECOND time"
+      },
+      {
+        "site": "0x004121d8",
+        "instruction": "SUB ECX,EAX",
+        "why": "bottom-edge step minus top-edge step"
+      }
+    ],
+    "accumulators": [
+      {
+        "component": "u",
+        "fraction": "EDX bits 16..31",
+        "integer": "BL",
+        "stepFraction": "the immediate at 0x00412295 / 0x004123b1",
+        "stepInteger": "DL",
+        "wrapsAt": 256
+      },
+      {
+        "component": "v",
+        "fraction": "EBP bits 16..31",
+        "integer": "BH",
+        "stepFraction": "the immediate at 0x004122a1 / 0x004123b9",
+        "stepInteger": "DH",
+        "wrapsAt": 256
+      },
+      {
+        "component": "light",
+        "fraction": "ESI bits 16..31",
+        "integer": "CH",
+        "stepFraction": "the immediate at 0x004122b7",
+        "stepInteger": "the immediate at 0x004122bd",
+        "wrapsAt": 256
+      }
+    ],
+    "rowStep": {
+      "readAt": [
+        "0x0041e962",
+        "0x0041e96a",
+        "0x0041e972"
+      ],
+      "carryByteAt": [
+        "0x0041e966",
+        "0x0041e96e",
+        "0x0041e976"
+      ],
+      "why": "read TWO BYTES BELOW the slot, so the fraction lands in the high half of the 32-bit add and the integer byte is taken separately"
+    },
+    "padding": [
+      {
+        "address": "0x0041e962",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e962",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      },
+      {
+        "address": "0x0041e96a",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e96a",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      },
+      {
+        "address": "0x0041e972",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e972",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      },
+      {
+        "address": "0x0041e97a",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e97a",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      },
+      {
+        "address": "0x0041e982",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e982",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      },
+      {
+        "address": "0x0041e98a",
+        "bytes": 2,
+        "storage": "file",
+        "writersInImage": 0,
+        "readBy": "0x0041e98a",
+        "why": "the low half of a misaligned row-step read; nonzero here would carry into the fraction"
+      }
+    ],
+    "slotWriters": [
+      {
+        "site": "0x00412116",
+        "instruction": "MOV [0x0041e94c],EAX",
+        "address": "0x0041e94c",
+        "width": 4
+      },
+      {
+        "site": "0x0041211b",
+        "instruction": "MOV dword ptr [0x0041e954],EBX",
+        "address": "0x0041e954",
+        "width": 4
+      },
+      {
+        "site": "0x00412121",
+        "instruction": "MOV dword ptr [0x0041e95c],EDI",
+        "address": "0x0041e95c",
+        "width": 4
+      },
+      {
+        "site": "0x00412193",
+        "instruction": "MOV dword ptr [0x0041e964],ECX",
+        "address": "0x0041e964",
+        "width": 4
+      },
+      {
+        "site": "0x00412199",
+        "instruction": "MOV dword ptr [0x0041e96c],EDX",
+        "address": "0x0041e96c",
+        "width": 4
+      },
+      {
+        "site": "0x0041219f",
+        "instruction": "MOV dword ptr [0x0041e974],EBP",
+        "address": "0x0041e974",
+        "width": 4
+      },
+      {
+        "site": "0x004121e7",
+        "instruction": "MOV dword ptr [0x0041e97c],ECX",
+        "address": "0x0041e97c",
+        "width": 4
+      },
+      {
+        "site": "0x004121ed",
+        "instruction": "MOV dword ptr [0x0041e984],EDX",
+        "address": "0x0041e984",
+        "width": 4
+      },
+      {
+        "site": "0x004121f3",
+        "instruction": "MOV dword ptr [0x0041e98c],EBP",
+        "address": "0x0041e98c",
+        "width": 4
+      },
+      {
+        "site": "0x00412d14",
+        "instruction": "MOV [0x0041e94c],EAX",
+        "address": "0x0041e94c",
+        "width": 4
+      },
+      {
+        "site": "0x00412d19",
+        "instruction": "MOV dword ptr [0x0041e954],EBX",
+        "address": "0x0041e954",
+        "width": 4
+      },
+      {
+        "site": "0x00412d1f",
+        "instruction": "MOV dword ptr [0x0041e95c],EDI",
+        "address": "0x0041e95c",
+        "width": 4
+      },
+      {
+        "site": "0x00412d91",
+        "instruction": "MOV dword ptr [0x0041e964],ECX",
+        "address": "0x0041e964",
+        "width": 4
+      },
+      {
+        "site": "0x00412d97",
+        "instruction": "MOV dword ptr [0x0041e96c],EDX",
+        "address": "0x0041e96c",
+        "width": 4
+      },
+      {
+        "site": "0x00412d9d",
+        "instruction": "MOV dword ptr [0x0041e974],EBP",
+        "address": "0x0041e974",
+        "width": 4
+      },
+      {
+        "site": "0x00412de5",
+        "instruction": "MOV dword ptr [0x0041e97c],ECX",
+        "address": "0x0041e97c",
+        "width": 4
+      },
+      {
+        "site": "0x00412deb",
+        "instruction": "MOV dword ptr [0x0041e984],EDX",
+        "address": "0x0041e984",
+        "width": 4
+      },
+      {
+        "site": "0x00412df1",
+        "instruction": "MOV dword ptr [0x0041e98c],EBP",
+        "address": "0x0041e98c",
+        "width": 4
+      },
+      {
+        "site": "0x004130e4",
+        "instruction": "MOV [0x0041e94c],EAX",
+        "address": "0x0041e94c",
+        "width": 4
+      },
+      {
+        "site": "0x004130e9",
+        "instruction": "MOV dword ptr [0x0041e95c],EDI",
+        "address": "0x0041e95c",
+        "width": 4
+      },
+      {
+        "site": "0x00413137",
+        "instruction": "MOV dword ptr [0x0041e964],ECX",
+        "address": "0x0041e964",
+        "width": 4
+      },
+      {
+        "site": "0x0041313d",
+        "instruction": "MOV dword ptr [0x0041e974],EBP",
+        "address": "0x0041e974",
+        "width": 4
+      },
+      {
+        "site": "0x0041316e",
+        "instruction": "MOV dword ptr [0x0041e97c],ECX",
+        "address": "0x0041e97c",
+        "width": 4
+      },
+      {
+        "site": "0x00413174",
+        "instruction": "MOV dword ptr [0x0041e98c],EBP",
+        "address": "0x0041e98c",
+        "width": 4
+      },
+      {
+        "site": "0x0041340b",
+        "instruction": "MOV [0x0041e94c],EAX",
+        "address": "0x0041e94c",
+        "width": 4
+      },
+      {
+        "site": "0x00413410",
+        "instruction": "MOV dword ptr [0x0041e95c],EDI",
+        "address": "0x0041e95c",
+        "width": 4
+      },
+      {
+        "site": "0x0041345e",
+        "instruction": "MOV dword ptr [0x0041e964],ECX",
+        "address": "0x0041e964",
+        "width": 4
+      },
+      {
+        "site": "0x00413464",
+        "instruction": "MOV dword ptr [0x0041e974],EBP",
+        "address": "0x0041e974",
+        "width": 4
+      },
+      {
+        "site": "0x00413495",
+        "instruction": "MOV dword ptr [0x0041e97c],ECX",
+        "address": "0x0041e97c",
+        "width": 4
+      },
+      {
+        "site": "0x0041349b",
+        "instruction": "MOV dword ptr [0x0041e98c],EBP",
+        "address": "0x0041e98c",
+        "width": 4
+      }
+    ],
+    "slotsAreSharedScratch": {
+      "writtenOutsideThisRoutine": [
+        "0x00412d14",
+        "0x00412d19",
+        "0x00412d1f",
+        "0x00412d91",
+        "0x00412d97",
+        "0x00412d9d",
+        "0x00412de5",
+        "0x00412deb",
+        "0x00412df1",
+        "0x004130e4",
+        "0x004130e9",
+        "0x00413137",
+        "0x0041313d",
+        "0x0041316e",
+        "0x00413174",
+        "0x0041340b",
+        "0x00413410",
+        "0x0041345e",
+        "0x00413464",
+        "0x00413495",
+        "0x0041349b"
+      ],
+      "why": "the nine slots at 0x0041e94c..0x0041e98c are a scratch area other rasterisers in the image write too, so NOTHING about their contents survives a call boundary. What makes this routine self-contained is that its setup rewrites all nine at the top of every cell.",
+      "rewrittenPerCell": 9
+    }
+  },
+  "selfPatch": [
+    {
+      "field": "0x00412295",
+      "fieldWidth": 4,
+      "writtenAt": "0x0041212a",
+      "expression": "((((node[0xc] - node[0x0]) << 0x8) >> 0xb) << 0x10)",
+      "patchedInstruction": {
+        "site": "0x00412293",
+        "instruction": "ADD EDX,0x11111111"
+      },
+      "perScanlineAdd": {
+        "site": "0x004122eb",
+        "instruction": "ADD dword ptr [0x00412295],EBX",
+        "carry": "ADC DL,byte ptr [0x0041e97e]"
+      },
+      "role": "the FRACTION of a per-pixel step, mutated once per scanline by the cross term"
+    },
+    {
+      "field": "0x004122a1",
+      "fieldWidth": 4,
+      "writtenAt": "0x00412137",
+      "expression": "((((node[0x10] - node[0x4]) << 0x8) >> 0xb) << 0x10)",
+      "patchedInstruction": {
+        "site": "0x0041229f",
+        "instruction": "ADD EBP,0x11111111"
+      },
+      "perScanlineAdd": {
+        "site": "0x004122fd",
+        "instruction": "ADD dword ptr [0x004122a1],EBX",
+        "carry": "ADC DH,byte ptr [0x0041e986]"
+      },
+      "role": "the FRACTION of a per-pixel step, mutated once per scanline by the cross term"
+    },
+    {
+      "field": "0x004122b7",
+      "fieldWidth": 4,
+      "writtenAt": "0x00412146",
+      "expression": "(((node[0x14] - node[0x8]) >> 0x3) << 0x10)",
+      "patchedInstruction": {
+        "site": "0x004122b5",
+        "instruction": "ADD ESI,0x11111111"
+      },
+      "perScanlineAdd": {
+        "site": "0x0041230f",
+        "instruction": "ADD dword ptr [0x004122b7],EBX",
+        "carry": "ADC byte ptr [0x004122bd],BL"
+      },
+      "role": "the FRACTION of a per-pixel step, mutated once per scanline by the cross term"
+    },
+    {
+      "field": "0x004122bd",
+      "fieldWidth": 1,
+      "writtenAt": "0x00412154",
+      "expression": "byte0((((node[0x14] - node[0x8]) >> 0x3) >> 0x10))",
+      "patchedInstruction": {
+        "site": "0x004122bb",
+        "instruction": "ADC CH,0x11"
+      },
+      "perScanlineAdd": {
+        "site": "0x0041231b",
+        "instruction": "ADC byte ptr [0x004122bd],BL",
+        "carry": null
+      },
+      "role": "the INTEGER byte of the per-pixel light step"
+    },
+    {
+      "field": "0x004123b1",
+      "fieldWidth": 4,
+      "writtenAt": "0x0041212f",
+      "expression": "((((node[0xc] - node[0x0]) << 0x8) >> 0xb) << 0x10)",
+      "patchedInstruction": {
+        "site": "0x004123af",
+        "instruction": "ADD EDX,0x11111111"
+      },
+      "perScanlineAdd": {
+        "site": "0x004123e0",
+        "instruction": "ADD dword ptr [0x004123b1],EBX",
+        "carry": "ADC DL,byte ptr [0x0041e97e]"
+      },
+      "role": "the FRACTION of a per-pixel step, mutated once per scanline by the cross term"
+    },
+    {
+      "field": "0x004123b9",
+      "fieldWidth": 4,
+      "writtenAt": "0x0041213d",
+      "expression": "((((node[0x10] - node[0x4]) << 0x8) >> 0xb) << 0x10)",
+      "patchedInstruction": {
+        "site": "0x004123b7",
+        "instruction": "ADD EBP,0x11111111"
+      },
+      "perScanlineAdd": {
+        "site": "0x004123f2",
+        "instruction": "ADD dword ptr [0x004123b9],EBX",
+        "carry": "ADC DH,byte ptr [0x0041e986]"
+      },
+      "role": "the FRACTION of a per-pixel step, mutated once per scanline by the cross term"
+    }
+  ],
+  "interpolation": {
+    "shape": "bilinear, in 8.16 fixed point, with the per-pixel step itself advancing once per scanline",
+    "perPixel": "acc = acc + step (fraction 16 bits, integer 8 bits, ADD/ADC)",
+    "perScanline": "step = step + cross; acc = rowStart + row; rowStart advances by `row`",
+    "identity": "value(i, j) = N00 + j*row + i*col + i*j*cross, which reaches N11 at (8, 8)",
+    "corners": {
+      "topLeft": "node[0x0]",
+      "topRight": "node[0xc]",
+      "bottomLeft": "node[0x1ec]",
+      "bottomRight": "node[0x1f8]"
+    },
+    "crossTerm": {
+      "site": "0x004121a5",
+      "derivation": "the per-pixel step along the BOTTOM edge minus the per-pixel step along the TOP edge, divided by 8",
+      "wasUnresolved": "zilog.s04.field recorded [ESI + 0x1f8] as \"a reading, not a measurement\"; it is now derived from the arithmetic and re-measured"
+    }
+  },
+  "texture": {
+    "sites": [
+      {
+        "site": "0x004121ff",
+        "instruction": "MOV EBX,dword ptr [0x0041e9b4]",
+        "why": "the texture base"
+      },
+      {
+        "site": "0x00412205",
+        "instruction": "MOVZX EAX,byte ptr [ESI + 0x3]",
+        "why": "byte 3 of u is the texture PAGE"
+      },
+      {
+        "site": "0x00412209",
+        "instruction": "SHL EAX,0x12",
+        "why": "page * 0x40000 bytes"
+      },
+      {
+        "site": "0x0041220c",
+        "instruction": "ADD EBX,EAX",
+        "why": "added to the base"
+      },
+      {
+        "site": "0x0041220e",
+        "instruction": "SHR EBX,0x2",
+        "why": "the base becomes a TEXEL index, so BL and BH below ARE the u and v texel coordinates and the base must be 0x40000-aligned for them to be"
+      },
+      {
+        "site": "0x00412237",
+        "instruction": "MOV BL,byte ptr [ESI + 0x2]",
+        "why": "u integer = byte 2 of component 0"
+      },
+      {
+        "site": "0x0041223d",
+        "instruction": "MOV BH,byte ptr [ESI + 0x6]",
+        "why": "v integer = byte 2 of component 1"
+      },
+      {
+        "site": "0x0041228c",
+        "instruction": "MOV EAX,dword ptr [EBX*0x4 + 0x0]",
+        "why": "the texel: EBX is a dword index whose low 16 bits are (v << 8) | u"
+      },
+      {
+        "site": "0x00412249",
+        "instruction": "MOV DL,byte ptr [0x0041e94e]",
+        "why": "byte 2 of the u step: its INTEGER part"
+      },
+      {
+        "site": "0x0041224f",
+        "instruction": "MOV DH,byte ptr [0x0041e956]",
+        "why": "byte 2 of the v step"
+      },
+      {
+        "site": "0x00412293",
+        "instruction": "ADD EDX,0x11111111",
+        "why": "the u fraction advances by the patched step"
+      },
+      {
+        "site": "0x0041229b",
+        "instruction": "ADC BL,DL",
+        "why": "and the u TEXEL by the integer step plus the fraction carry, in a BYTE register, so it wraps modulo 256"
+      },
+      {
+        "site": "0x0041229f",
+        "instruction": "ADD EBP,0x11111111",
+        "why": "the v fraction likewise"
+      },
+      {
+        "site": "0x004122a7",
+        "instruction": "ADC BH,DH",
+        "why": "and the v texel, wrapping modulo 256"
+      }
+    ],
+    "pageStride": 65536,
+    "pageSelect": {
+      "from": "byte 3 of the node u component",
+      "site": "0x00412205",
+      "shift": 18,
+      "exercised": false,
+      "why": "FUN_00415f2d masks u and v to 24 bits, so it is zero at every dumped node"
+    },
+    "texelIndex": "(v & 0xff) << 8 | (u & 0xff)",
+    "wrap": "by construction: the coordinates live in BL and BH and the adds are ADC on BYTE registers"
+  },
+  "paths": {
+    "predicate": {
+      "unlit": "the OR of the four corner light BYTES (bit 16..23 of each light word) is zero",
+      "saturated": "their AND is 0xff",
+      "lit": "otherwise",
+      "sites": [
+        {
+          "site": "0x00412211",
+          "instruction": "MOV AL,byte ptr [ESI + 0xa]",
+          "why": "light of the top-left node"
+        },
+        {
+          "site": "0x00412214",
+          "instruction": "MOV AH,AL",
+          "why": "AH starts the AND, AL starts the OR"
+        },
+        {
+          "site": "0x00412216",
+          "instruction": "MOV CL,byte ptr [ESI + 0x16]",
+          "why": "top-right node light"
+        },
+        {
+          "site": "0x0041221d",
+          "instruction": "MOV CL,byte ptr [ESI + 0x1f6]",
+          "why": "bottom-left node light"
+        },
+        {
+          "site": "0x00412227",
+          "instruction": "MOV CL,byte ptr [ESI + 0x202]",
+          "why": "bottom-right node light"
+        },
+        {
+          "site": "0x00412219",
+          "instruction": "OR AL,CL",
+          "why": "AL accumulates the OR of the four corner lights"
+        },
+        {
+          "site": "0x0041221b",
+          "instruction": "AND AH,CL",
+          "why": "AH accumulates their AND"
+        },
+        {
+          "site": "0x00412255",
+          "instruction": "OR AL,AL",
+          "why": "is any corner lit?"
+        },
+        {
+          "site": "0x00412257",
+          "instruction": "JZ 0x0041238e",
+          "why": "no: the UNLIT path, a straight texel copy"
+        },
+        {
+          "site": "0x0041225d",
+          "instruction": "CMP AH,0xff",
+          "why": "are all four corners fully lit?"
+        },
+        {
+          "site": "0x00412260",
+          "instruction": "JZ 0x0041245f",
+          "why": "yes: the SATURATED path"
+        },
+        {
+          "site": "0x004121f9",
+          "instruction": "MOV ECX,dword ptr [0x0041f1a4]",
+          "why": "the lit path indexes the 64 KB blend table at the scratch base"
+        },
+        {
+          "site": "0x00412243",
+          "instruction": "MOV CH,byte ptr [ESI + 0xa]",
+          "why": "the light integer lands in the HIGH byte of the index, so the lookup is blend[light][channel] and not blend[channel][light]"
+        },
+        {
+          "site": "0x00412299",
+          "instruction": "MOV CL,AL",
+          "why": "channel 0 (blue) into the low index byte"
+        },
+        {
+          "site": "0x0041229d",
+          "instruction": "MOV AL,byte ptr [ECX]",
+          "why": "and back, blended"
+        },
+        {
+          "site": "0x004122a5",
+          "instruction": "MOV CL,AH",
+          "why": "channel 1 (green)"
+        },
+        {
+          "site": "0x004122ab",
+          "instruction": "ROR EAX,0x8",
+          "why": "rotate so that channel 2 (red) reaches AH"
+        },
+        {
+          "site": "0x004122b2",
+          "instruction": "ROL EAX,0x8",
+          "why": "and rotate back: byte 3 is never touched"
+        },
+        {
+          "site": "0x004122be",
+          "instruction": "MOV dword ptr [EDI],EAX",
+          "why": "the lit path stores all four bytes"
+        },
+        {
+          "site": "0x004123bf",
+          "instruction": "MOV dword ptr [EDI],EAX",
+          "why": "the unlit path stores the texel verbatim"
+        },
+        {
+          "site": "0x00412467",
+          "instruction": "MOV dword ptr [EDI],0xffffff",
+          "why": "the saturated path writes white with a ZERO top byte, which the unlit path does not — the two disagree about byte 3"
+        },
+        {
+          "site": "0x004122b5",
+          "instruction": "ADD ESI,0x11111111",
+          "why": "the light fraction advances per pixel"
+        },
+        {
+          "site": "0x004122bb",
+          "instruction": "ADC CH,0x11",
+          "why": "and the light integer, wrapping modulo 256"
+        }
+      ]
+    },
+    "unlit": {
+      "entry": "0x0041238e",
+      "writes": "the texel verbatim, all four bytes including byte 3"
+    },
+    "lit": {
+      "entry": "0x0041226a",
+      "writes": "blend[light][channel] on channels 0, 1 and 2; byte 3 is carried through the ROR/ROL pair untouched",
+      "blendTable": {
+        "address": "0x0041f1a4",
+        "bytes": 65536,
+        "index": "(light << 8) | channel",
+        "closedForm": "255 - (((255 - light) * (255 - channel)) >> 8)",
+        "from": "zilog.line-primitive, re-measured here against the dumped table",
+        "indexOrderIsInvisibleInPixels": "the table is SYMMETRIC in its two bytes (0 asymmetric entries of 65536, measured), so blend[light][channel] and blend[channel][light] produce identical frames. Only 0x00412243 — MOV CH, not MOV CL — decides it, which is why the `blend` sabotage mode has a static arm and no runtime one."
+      }
+    },
+    "saturated": {
+      "entry": "0x0041245f",
+      "writes": "0x00ffffff, with a ZERO top byte"
+    },
+    "coverage": {
+      "unlit": true,
+      "lit": true,
+      "saturated": true
+    }
+  },
+  "reMeasurement": [
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-raster/dark-a",
+      "runJson": {
+        "path": "productions/zilog/work/re/runtime/s04-raster/dark-a/run.json",
+        "sha256": "3a879ef2a3808072b365fc4c69b5d76d2723af8538bf399debae851010769f07"
+      },
+      "order": 20,
+      "T": 61.16336839814289,
+      "lightInjected": false,
+      "layout": {
+        "width": 320,
+        "height": 200,
+        "gridColumns": 41,
+        "gridRows": 26,
+        "nodeBytes": 12,
+        "gridBytes": 12792,
+        "textureBytes": 262144,
+        "blendBytes": 65536,
+        "wordTableBytes": 131072,
+        "lightInjected": 0,
+        "injectionReadBack": 0,
+        "callIndex": 5,
+        "framebufferIsPrimary": 1,
+        "textureOffsetFromScratch": 262144,
+        "scratchBaseLow16": 0,
+        "nodes": 1066,
+        "order": 20,
+        "row": 11,
+        "target": "0x004120bc",
+        "site": "0x004026f6"
+      },
+      "nodesWithNonZeroLight": 0,
+      "injectionConfinement": {
+        "fieldGridPresent": true,
+        "restoredGridMatchesPresentation": true,
+        "injectedGridDiffersFromOriginal": false
+      },
+      "cells": {
+        "unlit": 1000,
+        "lit": 0,
+        "saturated": 0
+      },
+      "texturePagesUsed": [
+        0
+      ],
+      "distinctLightValues": 0,
+      "framebufferBytes": 256000,
+      "bytesReproduced": 256000,
+      "bytesChangedByTheCall": 193810,
+      "blendTableEntriesMatchingClosedForm": 65536,
+      "blendTableAsymmetricEntries": 0,
+      "degradedVariantMismatches": {
+        "noCross": 20849,
+        "noRow": 138648,
+        "noLight": "not applicable: no lit cell"
+      }
+    },
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-raster/dark-b",
+      "runJson": {
+        "path": "productions/zilog/work/re/runtime/s04-raster/dark-b/run.json",
+        "sha256": "722675ff4e81fabc0ea63768702631d034a3cf1d37da3be3141f57adf8664bfe"
+      },
+      "order": 20,
+      "T": 61.16336839814289,
+      "lightInjected": false,
+      "layout": {
+        "width": 320,
+        "height": 200,
+        "gridColumns": 41,
+        "gridRows": 26,
+        "nodeBytes": 12,
+        "gridBytes": 12792,
+        "textureBytes": 262144,
+        "blendBytes": 65536,
+        "wordTableBytes": 131072,
+        "lightInjected": 0,
+        "injectionReadBack": 0,
+        "callIndex": 5,
+        "framebufferIsPrimary": 1,
+        "textureOffsetFromScratch": 262144,
+        "scratchBaseLow16": 0,
+        "nodes": 1066,
+        "order": 20,
+        "row": 11,
+        "target": "0x004120bc",
+        "site": "0x004026f6"
+      },
+      "nodesWithNonZeroLight": 0,
+      "injectionConfinement": {
+        "fieldGridPresent": true,
+        "restoredGridMatchesPresentation": true,
+        "injectedGridDiffersFromOriginal": false
+      },
+      "cells": {
+        "unlit": 1000,
+        "lit": 0,
+        "saturated": 0
+      },
+      "texturePagesUsed": [
+        0
+      ],
+      "distinctLightValues": 0,
+      "framebufferBytes": 256000,
+      "bytesReproduced": 256000,
+      "bytesChangedByTheCall": 193810,
+      "blendTableEntriesMatchingClosedForm": 65536,
+      "blendTableAsymmetricEntries": 0,
+      "degradedVariantMismatches": {
+        "noCross": 20849,
+        "noRow": 138648,
+        "noLight": "not applicable: no lit cell"
+      }
+    },
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-raster/lit-a",
+      "runJson": {
+        "path": "productions/zilog/work/re/runtime/s04-raster/lit-a/run.json",
+        "sha256": "cd140ec0e702d6813b844d6af16dfb1b7b627f0ee9d666453c0da9230d68e19d"
+      },
+      "order": 21,
+      "T": 159.5961353743471,
+      "lightInjected": true,
+      "layout": {
+        "width": 320,
+        "height": 200,
+        "gridColumns": 41,
+        "gridRows": 26,
+        "nodeBytes": 12,
+        "gridBytes": 12792,
+        "textureBytes": 262144,
+        "blendBytes": 65536,
+        "wordTableBytes": 131072,
+        "lightInjected": 1,
+        "injectionReadBack": 1,
+        "callIndex": 13,
+        "framebufferIsPrimary": 1,
+        "textureOffsetFromScratch": 262144,
+        "scratchBaseLow16": 0,
+        "nodes": 1066,
+        "order": 21,
+        "row": 51,
+        "target": "0x004120bc",
+        "site": "0x004026f6"
+      },
+      "nodesWithNonZeroLight": 804,
+      "injectionConfinement": {
+        "fieldGridPresent": true,
+        "restoredGridMatchesPresentation": true,
+        "injectedGridDiffersFromOriginal": true
+      },
+      "cells": {
+        "unlit": 141,
+        "lit": 709,
+        "saturated": 150
+      },
+      "texturePagesUsed": [
+        0
+      ],
+      "distinctLightValues": 256,
+      "framebufferBytes": 256000,
+      "bytesReproduced": 256000,
+      "bytesChangedByTheCall": 194919,
+      "blendTableEntriesMatchingClosedForm": 65536,
+      "blendTableAsymmetricEntries": 0,
+      "degradedVariantMismatches": {
+        "noCross": 78109,
+        "noRow": 138607,
+        "noLight": 134692
+      }
+    },
+    {
+      "dump": "productions/zilog/work/re/runtime/s04-raster/lit-b",
+      "runJson": {
+        "path": "productions/zilog/work/re/runtime/s04-raster/lit-b/run.json",
+        "sha256": "2ab573ed2e9fd3af1c0c2d7ae335255e513c50daa0c2203d856179f94b016a0d"
+      },
+      "order": 21,
+      "T": 159.5961353743471,
+      "lightInjected": true,
+      "layout": {
+        "width": 320,
+        "height": 200,
+        "gridColumns": 41,
+        "gridRows": 26,
+        "nodeBytes": 12,
+        "gridBytes": 12792,
+        "textureBytes": 262144,
+        "blendBytes": 65536,
+        "wordTableBytes": 131072,
+        "lightInjected": 1,
+        "injectionReadBack": 1,
+        "callIndex": 13,
+        "framebufferIsPrimary": 1,
+        "textureOffsetFromScratch": 262144,
+        "scratchBaseLow16": 0,
+        "nodes": 1066,
+        "order": 21,
+        "row": 51,
+        "target": "0x004120bc",
+        "site": "0x004026f6"
+      },
+      "nodesWithNonZeroLight": 804,
+      "injectionConfinement": {
+        "fieldGridPresent": true,
+        "restoredGridMatchesPresentation": true,
+        "injectedGridDiffersFromOriginal": true
+      },
+      "cells": {
+        "unlit": 141,
+        "lit": 709,
+        "saturated": 150
+      },
+      "texturePagesUsed": [
+        0
+      ],
+      "distinctLightValues": 256,
+      "framebufferBytes": 256000,
+      "bytesReproduced": 256000,
+      "bytesChangedByTheCall": 194919,
+      "blendTableEntriesMatchingClosedForm": 65536,
+      "blendTableAsymmetricEntries": 0,
+      "degradedVariantMismatches": {
+        "noCross": 78109,
+        "noRow": 138607,
+        "noLight": 134692
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "what": "the CONTENTS of the 0x20000 word table dumped beside every capture",
+      "why": "FUN_00404e00 fills it at 0x00402618 from textures/pip_h.gfx and this record does not derive it. It is an input to the TEXTURE, not to this routine, and is dumped and hashed so the texture page has provenance.",
+      "nextProbe": "the s04-warp-table unit: an extractor over FUN_00404e00 held bit-exact against s04-raster-warp.u16 / s04-field-warp.u16"
+    },
+    {
+      "what": "the texture PAGE byte, byte 3 of the u component (0x00412205)",
+      "why": "derived from the arithmetic and never exercised: it is zero at every one of the 1066 nodes at every dumped instant, because FUN_00415f2d masks both components to 24 bits. A port may implement it only as the derived expression and may not claim it measured.",
+      "nextProbe": "a grid generator that writes a nonzero byte 3 — FUN_004161ab is the other one in the image — or an injection arm that sets it, which needs a dump of the whole 1 MB scratch rather than one page"
+    },
+    {
+      "what": "whether any section ever takes the lit or saturated path",
+      "why": "section 04 never does: its grid is unlit on all 1066 nodes at both dumped instants. The two paths are proven here as a FUNCTION, from light values the probe INJECTED for the duration of one call.",
+      "nextProbe": "FUN_004161ab, the other grid generator, and the sections that call it"
+    }
+  ],
+  "dependsOn": [
+    "zilog.s04.field",
+    "zilog.fpu.cw",
+    "zilog.line-primitive",
+    "zilog.clock.t"
+  ]
+}

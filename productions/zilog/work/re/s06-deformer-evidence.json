@@ -1,0 +1,1543 @@
+{
+  "schema": "s06-deformer/1",
+  "artifact": {
+    "path": "productions/zilog/work/unpacked/win32/zilog_win32.unpacked.exe",
+    "sha256": "61816324598b5e0c15e7effc7ef7e852e592aa338e835cd09393840335a08d77"
+  },
+  "disassembly": {
+    "path": "productions/zilog/work/re/disasm.asm",
+    "sha256": "9210cbe7685622f51c612e2fcd828ceb8cc21448af05c61a79461c29341297d7"
+  },
+  "routine": {
+    "entry": "0x0040a6e5",
+    "body": "0x0040a6f8-0x0040a84c",
+    "calledFrom": "0x00403030 (section 06, once per frame, with the cones3.mob record)",
+    "argument": "the mesh record: +0x00 count, +0x04 source, +0x08 destination, +0x0c mask",
+    "anchors": [
+      {
+        "site": "0x0040a6e5",
+        "instruction": "PUSH EBP",
+        "why": "the routine begins here"
+      },
+      {
+        "site": "0x0040a6eb",
+        "instruction": "MOV ECX,dword ptr [EBP + 0x8]",
+        "why": "the record pointer, the only argument"
+      },
+      {
+        "site": "0x0040a6f0",
+        "instruction": "MOV EAX,dword ptr [ECX]",
+        "why": "record+0x00 is the point count"
+      },
+      {
+        "site": "0x0040a6f2",
+        "instruction": "MOV ESI,dword ptr [ECX + 0x4]",
+        "why": "record+0x04 is the source array"
+      },
+      {
+        "site": "0x0040a6f5",
+        "instruction": "MOV EBX,dword ptr [ECX + 0x8]",
+        "why": "record+0x08 is the destination array"
+      },
+      {
+        "site": "0x0040a6f8",
+        "instruction": "MOV dword ptr [EBP + -0x14],ESI",
+        "why": "the source base is saved for the y read"
+      },
+      {
+        "site": "0x0040a6fd",
+        "instruction": "JLE 0x0040a849",
+        "why": "a non-positive count writes nothing at all"
+      },
+      {
+        "site": "0x0040a704",
+        "instruction": "PUSH 0x9",
+        "why": "the group size, as an immediate"
+      },
+      {
+        "site": "0x0040a706",
+        "instruction": "ADD EAX,0x8",
+        "why": "count + 8, so the division rounds up"
+      },
+      {
+        "site": "0x0040a709",
+        "instruction": "XOR EDX,EDX",
+        "why": "the high half of the dividend"
+      },
+      {
+        "site": "0x0040a70b",
+        "instruction": "POP ECX",
+        "why": "ECX = 9, the divisor"
+      },
+      {
+        "site": "0x0040a70c",
+        "instruction": "LEA EDI,[EBX + 0x4]",
+        "why": "the destination cursor starts at dst+4, i.e. dst[0].y"
+      },
+      {
+        "site": "0x0040a70f",
+        "instruction": "DIV ECX",
+        "why": "UNSIGNED: (count + 8) / 9 groups"
+      },
+      {
+        "site": "0x0040a723",
+        "instruction": "MOV dword ptr [EBP + -0x10],EAX",
+        "why": "the group counter"
+      },
+      {
+        "site": "0x0040a726",
+        "instruction": "FLD float ptr [ESI + 0x8]",
+        "why": "the GROUP LEADER z, once per group"
+      },
+      {
+        "site": "0x0040a729",
+        "instruction": "FSUB float ptr [0x0041d528]",
+        "why": "minus the float at 0x0041d528"
+      },
+      {
+        "site": "0x0040a72f",
+        "instruction": "CALL 0x00407036",
+        "why": "_ftol: truncates toward zero and POPS"
+      },
+      {
+        "site": "0x0040a734",
+        "instruction": "FLD double ptr [0x0041f190]",
+        "why": "T, the section-local clock in rows"
+      },
+      {
+        "site": "0x0040a73a",
+        "instruction": "FLD ST0",
+        "why": "a second copy of T"
+      },
+      {
+        "site": "0x0040a73c",
+        "instruction": "FMUL ST4",
+        "why": "ST(4) is 0x0041d300 (0.01), NOT 0x0041d218 — see Ghidra"
+      },
+      {
+        "site": "0x0040a73e",
+        "instruction": "MOV dword ptr [EBP + 0x8],EAX",
+        "why": "the _ftol result lands in the ARGUMENT slot"
+      },
+      {
+        "site": "0x0040a744",
+        "instruction": "PUSH 0x9",
+        "why": "the inner loop trip count, as an immediate"
+      },
+      {
+        "site": "0x0040a746",
+        "instruction": "MOV EAX,EDI",
+        "why": "the destination cursor for this group"
+      },
+      {
+        "site": "0x0040a748",
+        "instruction": "SUB ECX,EBX",
+        "why": "srcBase - dstBase, the y read displacement"
+      },
+      {
+        "site": "0x0040a74a",
+        "instruction": "POP EDX",
+        "why": "EDX = 9 points per group"
+      },
+      {
+        "site": "0x0040a74b",
+        "instruction": "FSTP double ptr [EBP + -0x20]",
+        "why": "T * 0.01 kept as a DOUBLE"
+      },
+      {
+        "site": "0x0040a74e",
+        "instruction": "FILD dword ptr [EBP + 0x8]",
+        "why": "n, read back as an integer"
+      },
+      {
+        "site": "0x0040a76e",
+        "instruction": "FMUL ST6",
+        "why": "ST(6) is 0x0041d300 again — phi's slow term"
+      },
+      {
+        "site": "0x0040a776",
+        "instruction": "FSTP float ptr [EBP + -0x4]",
+        "why": "sinPhi, rounded to float32"
+      },
+      {
+        "site": "0x0040a77b",
+        "instruction": "FSTP float ptr [EBP + -0xc]",
+        "why": "cosPhi, rounded to float32"
+      },
+      {
+        "site": "0x0040a793",
+        "instruction": "FSTP float ptr [EBP + 0x8]",
+        "why": "ox OVERWRITES the argument slot"
+      },
+      {
+        "site": "0x0040a7a4",
+        "instruction": "FSTP float ptr [EBP + -0x8]",
+        "why": "oy, rounded to float32"
+      },
+      {
+        "site": "0x0040a7bf",
+        "instruction": "FSTP float ptr [EBP + -0x18]",
+        "why": "sx, rounded to float32"
+      },
+      {
+        "site": "0x0040a7d2",
+        "instruction": "FSTP float ptr [EBP + -0x1c]",
+        "why": "sy, rounded to float32"
+      },
+      {
+        "site": "0x0040a7d5",
+        "instruction": "FSTP ST0",
+        "why": "n * 0.0001 is dropped once both scales are built"
+      },
+      {
+        "site": "0x0040a7e7",
+        "instruction": "FMUL double ptr [0x0041d4b8]",
+        "why": "z0 is scaled by 200 and NEVER stored"
+      },
+      {
+        "site": "0x0040a7ed",
+        "instruction": "FSTP ST2",
+        "why": "z0 replaces T in the stack"
+      },
+      {
+        "site": "0x0040a7ef",
+        "instruction": "FSTP ST0",
+        "why": "n leaves the stack; the inner loop starts on z0"
+      },
+      {
+        "site": "0x0040a7f1",
+        "instruction": "FLD float ptr [ESI]",
+        "why": "src.x"
+      },
+      {
+        "site": "0x0040a7f3",
+        "instruction": "FSUB float ptr [EBP + 0x8]",
+        "why": "minus ox, read back out of the argument slot"
+      },
+      {
+        "site": "0x0040a7f6",
+        "instruction": "ADD ESI,0xc",
+        "why": "the source cursor steps one 12-byte point"
+      },
+      {
+        "site": "0x0040a7fc",
+        "instruction": "FLD float ptr [ECX + EAX*0x1]",
+        "why": "src.y, via the srcBase - dstBase displacement"
+      },
+      {
+        "site": "0x0040a80f",
+        "instruction": "FADDP",
+        "why": "dst.x ADDS the two products"
+      },
+      {
+        "site": "0x0040a814",
+        "instruction": "FSTP float ptr [EAX + -0x4]",
+        "why": "dst.x"
+      },
+      {
+        "site": "0x0040a824",
+        "instruction": "FSUBP",
+        "why": "REVERSED: ST(1) = ST(1) - ST(0), which is what makes it a reflection"
+      },
+      {
+        "site": "0x0040a826",
+        "instruction": "FSTP float ptr [EAX]",
+        "why": "dst.y"
+      },
+      {
+        "site": "0x0040a828",
+        "instruction": "ADD EAX,0xc",
+        "why": "the destination cursor steps one 12-byte point"
+      },
+      {
+        "site": "0x0040a82b",
+        "instruction": "DEC EDX",
+        "why": "nine points, then out"
+      },
+      {
+        "site": "0x0040a830",
+        "instruction": "FST float ptr [EAX + -0x8]",
+        "why": "dst.z, and FST does NOT pop"
+      },
+      {
+        "site": "0x0040a833",
+        "instruction": "JNZ 0x0040a7f1",
+        "why": "the inner loop"
+      },
+      {
+        "site": "0x0040a835",
+        "instruction": "DEC dword ptr [EBP + -0x10]",
+        "why": "one group done"
+      },
+      {
+        "site": "0x0040a838",
+        "instruction": "MOV EDI,EAX",
+        "why": "the destination cursor carries into the next group"
+      },
+      {
+        "site": "0x0040a83a",
+        "instruction": "FSTP ST0",
+        "why": "z0 is popped once per GROUP, not once per point"
+      },
+      {
+        "site": "0x0040a83c",
+        "instruction": "JNZ 0x0040a726",
+        "why": "the outer loop"
+      },
+      {
+        "site": "0x0040a84c",
+        "instruction": "RET",
+        "why": "the routine ends here"
+      }
+    ],
+    "instructionCount": 134,
+    "bytesSha256": "d3a04cabc5511a4bbb07df69513b8bac5185812dbe5019896328d2f878a83fe0"
+  },
+  "structure": {
+    "groupSize": 9,
+    "groupCountFormula": "(count + 8) / 9, unsigned",
+    "innerTripCount": 9,
+    "pointStride": 12,
+    "outerHead": "0x0040a726",
+    "innerHead": "0x0040a7f1",
+    "pointerRoles": [
+      {
+        "what": "ESI at the outer head",
+        "form": "srcBase"
+      },
+      {
+        "what": "EAX at the inner head",
+        "form": "dstBase + 4"
+      },
+      {
+        "what": "ECX, the y displacement",
+        "form": "-1*dstBase + srcBase"
+      },
+      {
+        "what": "EDI, the group cursor",
+        "form": "dstBase + 4"
+      }
+    ],
+    "memoryOperands": [
+      {
+        "site": "0x0040a711",
+        "operand": "double ptr [0x0041d300]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a717",
+        "operand": "double ptr [0x0041d218]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a71d",
+        "operand": "double ptr [0x0041d530]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a726",
+        "operand": "float ptr [ESI + 0x8]",
+        "width": "float",
+        "role": "source"
+      },
+      {
+        "site": "0x0040a729",
+        "operand": "float ptr [0x0041d528]",
+        "width": "float",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a734",
+        "operand": "double ptr [0x0041f190]",
+        "width": "double",
+        "role": "clock"
+      },
+      {
+        "site": "0x0040a74b",
+        "operand": "double ptr [EBP + -0x20]",
+        "width": "double",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a74e",
+        "operand": "dword ptr [EBP + 0x8]",
+        "width": "dword",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a753",
+        "operand": "double ptr [0x0041d208]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a75d",
+        "operand": "double ptr [0x0041d2e8]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a767",
+        "operand": "double ptr [EBP + -0x20]",
+        "width": "double",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a776",
+        "operand": "float ptr [EBP + -0x4]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a77b",
+        "operand": "float ptr [EBP + -0xc]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a780",
+        "operand": "double ptr [0x0041d4f8]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a788",
+        "operand": "double ptr [EBP + -0x20]",
+        "width": "double",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a793",
+        "operand": "float ptr [EBP + 0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a798",
+        "operand": "double ptr [0x0041d4e8]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7a4",
+        "operand": "float ptr [EBP + -0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a7a9",
+        "operand": "double ptr [0x0041d520]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7b1",
+        "operand": "double ptr [0x0041d518]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7bf",
+        "operand": "float ptr [EBP + -0x18]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a7c4",
+        "operand": "double ptr [0x0041d510]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7d2",
+        "operand": "float ptr [EBP + -0x1c]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a7dd",
+        "operand": "double ptr [0x0041d340]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7e7",
+        "operand": "double ptr [0x0041d4b8]",
+        "width": "double",
+        "role": "rdata"
+      },
+      {
+        "site": "0x0040a7f1",
+        "operand": "float ptr [ESI]",
+        "width": "float",
+        "role": "source"
+      },
+      {
+        "site": "0x0040a7f3",
+        "operand": "float ptr [EBP + 0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a7f9",
+        "operand": "float ptr [EBP + -0x18]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a7fc",
+        "operand": "float ptr [ECX + EAX*0x1]",
+        "width": "float",
+        "role": "source"
+      },
+      {
+        "site": "0x0040a7ff",
+        "operand": "float ptr [EBP + -0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a802",
+        "operand": "float ptr [EBP + -0x1c]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a807",
+        "operand": "float ptr [EBP + -0xc]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a80c",
+        "operand": "float ptr [EBP + -0x4]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a811",
+        "operand": "float ptr [EBP + 0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a814",
+        "operand": "float ptr [EAX + -0x4]",
+        "width": "float",
+        "role": "destination"
+      },
+      {
+        "site": "0x0040a819",
+        "operand": "float ptr [EBP + -0x4]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a81c",
+        "operand": "float ptr [EBP + -0x8]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a821",
+        "operand": "float ptr [EBP + -0xc]",
+        "width": "float",
+        "role": "local"
+      },
+      {
+        "site": "0x0040a826",
+        "operand": "float ptr [EAX]",
+        "width": "float",
+        "role": "destination"
+      },
+      {
+        "site": "0x0040a830",
+        "operand": "float ptr [EAX + -0x8]",
+        "width": "float",
+        "role": "destination"
+      }
+    ],
+    "destinationReads": 0,
+    "stackAtOuterHead": [
+      "0.006999999999999999",
+      "0.04",
+      "0.01"
+    ],
+    "stackAtInnerHead": [
+      "(cos(((T * 0.04) + (n * 0.008))) * 200)",
+      "0.006999999999999999",
+      "0.04",
+      "0.01"
+    ],
+    "slotOverlap": {
+      "slots": [
+        "[EBP-0x20] double",
+        "[EBP-0x1c] float"
+      ],
+      "lastReadOfDouble": "0x0040a788",
+      "firstWriteOfFloat": "0x0040a7d2",
+      "disjoint": true,
+      "why": "MSVC coloured a double and a float over the same 4 bytes; only their disjoint lifetimes inside one group make that safe."
+    },
+    "argumentSlot": {
+      "slot": "[EBP+0x8]",
+      "holds": [
+        "the record pointer (the caller's argument)",
+        "the _ftol result as an int32 (0x0040a73e, read at 0x0040a74e)",
+        "ox as a float32 (0x0040a793, read at 0x0040a7f3 and 0x0040a811)"
+      ]
+    }
+  },
+  "constants": [
+    {
+      "address": "0x0041d208",
+      "width": "double",
+      "value": 0.032
+    },
+    {
+      "address": "0x0041d218",
+      "width": "double",
+      "value": 0.04
+    },
+    {
+      "address": "0x0041d2e8",
+      "width": "double",
+      "value": 0.02
+    },
+    {
+      "address": "0x0041d300",
+      "width": "double",
+      "value": 0.01
+    },
+    {
+      "address": "0x0041d340",
+      "width": "double",
+      "value": 0.008
+    },
+    {
+      "address": "0x0041d4b8",
+      "width": "double",
+      "value": 200
+    },
+    {
+      "address": "0x0041d4e8",
+      "width": "double",
+      "value": 0.07
+    },
+    {
+      "address": "0x0041d4f8",
+      "width": "double",
+      "value": 0.13
+    },
+    {
+      "address": "0x0041d510",
+      "width": "double",
+      "value": 0.014
+    },
+    {
+      "address": "0x0041d518",
+      "width": "double",
+      "value": 0.033
+    },
+    {
+      "address": "0x0041d520",
+      "width": "double",
+      "value": 0.0001
+    },
+    {
+      "address": "0x0041d528",
+      "width": "float",
+      "value": 500
+    },
+    {
+      "address": "0x0041d530",
+      "width": "double",
+      "value": 0.006999999999999999
+    }
+  ],
+  "groupIndex": {
+    "expr": "trunc((src.z - 500))",
+    "site": "0x0040a726-0x0040a72f",
+    "conversion": "_ftol at 0x00407036: truncation TOWARD ZERO",
+    "read": "the z of the group's FIRST point, i.e. src[9g].z",
+    "meaning": "cones3.mob lays its 909 points out as rings of constant z; n is the ring offset in model units and is what makes every per-group scalar a function of DEPTH as well as of time. Measured range over the committed dumps: see runtime.groupIndexRange."
+  },
+  "scalars": [
+    {
+      "slot": "s[EBP-0x20]",
+      "site": "0x0040a74b",
+      "width": "double",
+      "expr": "(T * 0.01)"
+    },
+    {
+      "slot": "s[EBP-0x04]",
+      "site": "0x0040a776",
+      "width": "float",
+      "expr": "f32(sin((cos((sin((T * 0.032)) + (T * 0.02))) + ((sin(s[EBP-0x20]) * n) * 0.01))))"
+    },
+    {
+      "slot": "s[EBP-0x0c]",
+      "site": "0x0040a77b",
+      "width": "float",
+      "expr": "f32(cos((cos((sin((T * 0.032)) + (T * 0.02))) + ((sin(s[EBP-0x20]) * n) * 0.01))))"
+    },
+    {
+      "slot": "s[EBP+0x08]",
+      "site": "0x0040a793",
+      "width": "float",
+      "expr": "f32((((sin((T * 0.13)) * cos(s[EBP-0x20])) * n) * 0.04))"
+    },
+    {
+      "slot": "s[EBP-0x08]",
+      "site": "0x0040a7a4",
+      "width": "float",
+      "expr": "f32(((sin((T * 0.07)) * n) * 0.04))"
+    },
+    {
+      "slot": "s[EBP-0x18]",
+      "site": "0x0040a7bf",
+      "width": "float",
+      "expr": "f32(((sin(((T * 0.033) - (n * 0.0001))) * n) * 0.006999999999999999))"
+    },
+    {
+      "slot": "s[EBP-0x1c]",
+      "site": "0x0040a7d2",
+      "width": "float",
+      "expr": "f32(((cos(((T * 0.014) - (n * 0.0001))) * n) * 0.006999999999999999))"
+    },
+    {
+      "slot": "ST(0)",
+      "site": "0x0040a7d7-0x0040a7ed",
+      "width": "x87 register (never stored)",
+      "expr": "(cos(((T * 0.04) + (n * 0.008))) * 200)"
+    }
+  ],
+  "perPoint": {
+    "dst.x": {
+      "site": "0x0040a814",
+      "expr": "f32((((((src.x - s[EBP+0x08]) * s[EBP-0x18]) * s[EBP-0x0c]) + (((src.y - s[EBP-0x08]) * s[EBP-0x1c]) * s[EBP-0x04])) + s[EBP+0x08]))"
+    },
+    "dst.y": {
+      "site": "0x0040a826",
+      "expr": "f32((((((src.x - s[EBP+0x08]) * s[EBP-0x18]) * s[EBP-0x04]) + s[EBP-0x08]) - (((src.y - s[EBP-0x08]) * s[EBP-0x1c]) * s[EBP-0x0c])))"
+    },
+    "dst.z": {
+      "site": "0x0040a830",
+      "expr": "f32((cos(((T * 0.04) + (n * 0.008))) * 200))",
+      "storeIsFST": true
+    },
+    "note": "X and Y live in the x87 stack across both stores and are NEVER rounded to float32; only the three destination words are. The 2x2 is [[cosPhi, sinPhi], [sinPhi, -cosPhi]], determinant -1: a REFLECTION."
+  },
+  "runtime": {
+    "producer": {
+      "path": "productions/zilog/work/oracle/dump-s06-deformer.sh",
+      "command": [
+        "sh",
+        "productions/zilog/work/oracle/dump-s06-deformer.sh",
+        "<outdir>",
+        "<early|late>",
+        "<events>",
+        "400",
+        "400",
+        "2"
+      ]
+    },
+    "arms": [
+      {
+        "arm": "early",
+        "dir": "productions/zilog/work/re/runtime/s06-deformer/early",
+        "pointCount": 909,
+        "events": 4,
+        "groups": 101,
+        "fromEffectRow": 0,
+        "stepMs": 400,
+        "frames": [
+          {
+            "event": 0,
+            "T": 7.030911926871568,
+            "effectRow": 1740,
+            "order": 27,
+            "row": 12,
+            "moduleMs": 90395,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 26.961286866677618,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": -6.862637042999268,
+                "captured": -6.862637042999268,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -2.2816741466522217,
+                "captured": -2.2816741466522217,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": 0.9731923937797546,
+                "captured": 0.9731923937797546,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": -18.90135955810547,
+                "captured": -18.90135955810547,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": 0.22999246418476105,
+                "captured": 0.22999246418476105,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -31.600282669067383,
+                "captured": -31.600282669067383,
+                "exact": true
+              }
+            ]
+          },
+          {
+            "event": 1,
+            "T": 14.080375072547895,
+            "effectRow": 1747,
+            "order": 27,
+            "row": 19,
+            "moduleMs": 90775,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 81.03982685729201,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": -6.69327449798584,
+                "captured": -6.69327449798584,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -3.7458553314208984,
+                "captured": -3.7458553314208984,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": 0.7962853312492371,
+                "captured": 0.7962853312492371,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": -33.3447265625,
+                "captured": -33.3447265625,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": -0.6049212217330933,
+                "captured": -0.6049212217330933,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -38.276580810546875,
+                "captured": -38.276580810546875,
+                "exact": true
+              }
+            ]
+          },
+          {
+            "event": 2,
+            "T": 21.111286999419463,
+            "effectRow": 1755,
+            "order": 27,
+            "row": 27,
+            "moduleMs": 91154,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 128.6036952711593,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": -6.459471702575684,
+                "captured": -6.459471702575684,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -5.005236625671387,
+                "captured": -5.005236625671387,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": -0.02499784342944622,
+                "captured": -0.02499784342944622,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": -39.82712173461914,
+                "captured": -39.82712173461914,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": -0.9996874928474426,
+                "captured": -0.9996874928474426,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -15.127283096313477,
+                "captured": -15.127283096313477,
+                "exact": true
+              }
+            ]
+          },
+          {
+            "event": 3,
+            "T": 28.123647707486725,
+            "effectRow": 1762,
+            "order": 27,
+            "row": 34,
+            "moduleMs": 91532,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 165.97990197358524,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": -6.163995265960693,
+                "captured": -6.163995265960693,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -5.994163990020752,
+                "captured": -5.994163990020752,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": -0.8313387036323547,
+                "captured": -0.8313387036323547,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": -36.87570571899414,
+                "captured": -36.87570571899414,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": -0.5557661056518555,
+                "captured": -0.5557661056518555,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": 18.910043716430664,
+                "captured": 18.910043716430664,
+                "exact": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "arm": "late",
+        "dir": "productions/zilog/work/re/runtime/s06-deformer/late",
+        "pointCount": 909,
+        "events": 3,
+        "groups": 101,
+        "fromEffectRow": 1969,
+        "stepMs": 400,
+        "frames": [
+          {
+            "event": 0,
+            "T": 224.30278656413225,
+            "effectRow": 1970,
+            "order": 30,
+            "row": 50,
+            "moduleMs": 102107,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 112.71131140409827,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": 6.965968608856201,
+                "captured": 6.965968608856201,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -6.570820331573486,
+                "captured": -6.570820331573486,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": 0.5272539258003235,
+                "captured": 0.5272539258003235,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": -0.2707262635231018,
+                "captured": -0.2707262635231018,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": -0.8497077822685242,
+                "captured": -0.8497077822685242,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -19.278162002563477,
+                "captured": -19.278162002563477,
+                "exact": true
+              }
+            ]
+          },
+          {
+            "event": 1,
+            "T": 231.33369849100404,
+            "effectRow": 1977,
+            "order": 30,
+            "row": 57,
+            "moduleMs": 102486,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 62.42869158605784,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": 6.864498615264893,
+                "captured": 6.864498615264893,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -6.949686050415039,
+                "captured": -6.949686050415039,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": 0.9368820190429688,
+                "captured": 0.9368820190429688,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": 18.66233253479004,
+                "captured": 18.66233253479004,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": -0.3496456444263458,
+                "captured": -0.3496456444263458,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -26.34499168395996,
+                "captured": -26.34499168395996,
+                "exact": true
+              }
+            ]
+          },
+          {
+            "event": 2,
+            "T": 238.36461041787584,
+            "effectRow": 1984,
+            "order": 31,
+            "row": 0,
+            "moduleMs": 102865,
+            "groups": 101,
+            "lastGroupN": -1000,
+            "lastGroupZ0": 7.240799294222931,
+            "sourceBaseCaptured": "0x00a40398",
+            "componentsCompared": 2727,
+            "componentsDiffering": 0,
+            "scalarsCompared": 6,
+            "scalarsDiffering": 0,
+            "scalarValues": [
+              {
+                "slot": "s[EBP-0x1c]",
+                "derived": 6.696572303771973,
+                "captured": 6.696572303771973,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x18]",
+                "derived": -6.95610237121582,
+                "captured": -6.95610237121582,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x0c]",
+                "derived": 0.964866578578949,
+                "captured": 0.964866578578949,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x08]",
+                "derived": 33.1654167175293,
+                "captured": 33.1654167175293,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP-0x04]",
+                "derived": 0.26274028420448303,
+                "captured": 0.26274028420448303,
+                "exact": true
+              },
+              {
+                "slot": "s[EBP+0x08]",
+                "derived": -12.071179389953613,
+                "captured": -12.071179389953613,
+                "exact": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "componentsCompared": 19089,
+    "componentsDiffering": 0,
+    "scalarsCompared": 42,
+    "scalarsDiffering": 0,
+    "groupIndexRange": {
+      "min": -1000,
+      "max": 0,
+      "groupsEvaluated": 707,
+      "note": "computed from the committed source arrays by the derived _ftol expression"
+    },
+    "reference": "float64 evaluation of the trees in `scalars` and `perPoint`, exact at the measured control word 0x027F for + - *, with Math.sin/Math.cos standing in for FSIN/FCOS (see LIMITATIONS)."
+  },
+  "centerY": {
+    "sites": [
+      {
+        "site": "0x00402f56",
+        "instruction": "CMP dword ptr [0x0041f1d0],0x7b0",
+        "why": "the gate is on the EFFECT ROW (1968)"
+      },
+      {
+        "site": "0x00402f62",
+        "instruction": "FLD double ptr [0x0041f1e8]",
+        "why": "moduleSeconds, the ABSOLUTE clock in seconds"
+      },
+      {
+        "site": "0x00402f68",
+        "instruction": "FMUL double ptr [0x0041e000]",
+        "why": "times rowsPerSecond: G, computed inline"
+      },
+      {
+        "site": "0x00402f80",
+        "instruction": "FSTP float ptr [ESP]",
+        "why": "the ramp argument is ROUNDED TO FLOAT32"
+      },
+      {
+        "site": "0x00402f83",
+        "instruction": "CALL 0x00401040",
+        "why": "clampedRamp (clock-T-evidence.json)"
+      },
+      {
+        "site": "0x00402f88",
+        "instruction": "FSTP float ptr [ESP + 0x5c]",
+        "why": "v, stored as float32"
+      },
+      {
+        "site": "0x00402fd1",
+        "instruction": "FLD float ptr [ESP + 0x50]",
+        "why": "the same slot, read back"
+      },
+      {
+        "site": "0x00402fde",
+        "instruction": "FSUBR float ptr [0x0041d2e0]",
+        "why": "REVERSED: 100.0 - v*v, not v*v - 100.0"
+      }
+    ],
+    "rowsPerSecond": {
+      "address": "0x0041e000",
+      "value": 18.551218804410908
+    },
+    "millisecondScale": {
+      "address": "0x0041d0f8",
+      "value": 0.001
+    },
+    "base": {
+      "address": "0x0041d2e0",
+      "value": 100
+    },
+    "rampArguments": [
+      1893,
+      1908,
+      0,
+      30
+    ],
+    "formula": "centerY = f32(100.0 - v*v), v = f32(clampedRamp(f32(G), 1893, 1908, 0, 30)), G = moduleSeconds * rowsPerSecond, computed inline at 0x00402f62-0x00402f68",
+    "gate": {
+      "site": "0x00402f56",
+      "on": "the effect row",
+      "threshold": 1968
+    },
+    "clock": "G, the ABSOLUTE clock in rows. NOT T and NOT the effect row: the GATE is on the effect row (> 1968) and the RAMP is on G, and the two are different scales. Measured section-06 base (G - T) over both arms: 1669.906512.",
+    "frames": [
+      {
+        "arm": "early",
+        "event": 0,
+        "effectRow": 1740,
+        "moduleMs": 90395,
+        "G": 1676.937423824724,
+        "T": 7.030911926871568,
+        "sectionBase": 1669.9065118978524,
+        "v": 0,
+        "predicted": 100,
+        "measured": 100,
+        "exact": true,
+        "gateOpen": false
+      },
+      {
+        "arm": "early",
+        "event": 1,
+        "effectRow": 1747,
+        "moduleMs": 90775,
+        "G": 1683.9868869704003,
+        "T": 14.080375072547895,
+        "sectionBase": 1669.9065118978524,
+        "v": 0,
+        "predicted": 100,
+        "measured": 100,
+        "exact": true,
+        "gateOpen": false
+      },
+      {
+        "arm": "early",
+        "event": 2,
+        "effectRow": 1755,
+        "moduleMs": 91154,
+        "G": 1691.0177988972719,
+        "T": 21.111286999419463,
+        "sectionBase": 1669.9065118978524,
+        "v": 0,
+        "predicted": 100,
+        "measured": 100,
+        "exact": true,
+        "gateOpen": false
+      },
+      {
+        "arm": "early",
+        "event": 3,
+        "effectRow": 1762,
+        "moduleMs": 91532,
+        "G": 1698.0301596053391,
+        "T": 28.123647707486725,
+        "sectionBase": 1669.9065118978524,
+        "v": 0,
+        "predicted": 100,
+        "measured": 100,
+        "exact": true,
+        "gateOpen": false
+      },
+      {
+        "arm": "late",
+        "event": 0,
+        "effectRow": 1970,
+        "moduleMs": 102107,
+        "G": 1894.2092984619846,
+        "T": 224.30278656413225,
+        "sectionBase": 1669.9065118978524,
+        "v": 2.418701171875,
+        "predicted": 94.14988708496094,
+        "measured": 94.14988708496094,
+        "exact": true,
+        "gateOpen": true
+      },
+      {
+        "arm": "late",
+        "event": 1,
+        "effectRow": 1977,
+        "moduleMs": 102486,
+        "G": 1901.2402103888564,
+        "T": 231.33369849100404,
+        "sectionBase": 1669.9065118978524,
+        "v": 16.48046875,
+        "predicted": -171.60585021972656,
+        "measured": -171.60585021972656,
+        "exact": true,
+        "gateOpen": true
+      },
+      {
+        "arm": "late",
+        "event": 2,
+        "effectRow": 1984,
+        "moduleMs": 102865,
+        "G": 1908.2711223157282,
+        "T": 238.36461041787584,
+        "sectionBase": 1669.9065118978524,
+        "v": 30,
+        "predicted": -800,
+        "measured": -800,
+        "exact": true,
+        "gateOpen": true
+      }
+    ],
+    "exactFrames": 7,
+    "insideTheRamp": 2
+  },
+  "camera": {
+    "arguments": [
+      {
+        "rate": {
+          "address": "0x0041d300",
+          "value": 0.01
+        },
+        "scale": {
+          "address": "0x0041d2d8",
+          "value": 0.5
+        },
+        "store": "0x00402ffc",
+        "slot": "0x4c",
+        "rounding": "float32 before the call"
+      },
+      {
+        "rate": {
+          "address": "0x0041d2e8",
+          "value": 0.02
+        },
+        "scale": {
+          "address": "0x0041d2d8",
+          "value": 0.5
+        },
+        "store": "0x00403014",
+        "slot": "0x20",
+        "rounding": "float32 before the call"
+      },
+      {
+        "rate": {
+          "address": "0x0041d1e0",
+          "value": 0.03
+        },
+        "scale": {
+          "address": "0x0041d2d8",
+          "value": 0.5
+        },
+        "store": "0x0040302c",
+        "slot": "0x1c",
+        "rounding": "float32 before the call"
+      }
+    ],
+    "frames": [
+      {
+        "arm": "early",
+        "event": 0,
+        "angles": [
+          {
+            "derived": 0.035125602036714554,
+            "captured": 0.035125602036714554,
+            "exact": true
+          },
+          {
+            "derived": 0.07007763534784317,
+            "captured": 0.07007763534784317,
+            "exact": true
+          },
+          {
+            "derived": 0.10468339920043945,
+            "captured": 0.10468339920043945,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "early",
+        "event": 1,
+        "angles": [
+          {
+            "derived": 0.07016947865486145,
+            "captured": 0.07016947865486145,
+            "exact": true
+          },
+          {
+            "derived": 0.13895009458065033,
+            "captured": 0.13895009458065033,
+            "exact": true
+          },
+          {
+            "derived": 0.20498047769069672,
+            "captured": 0.20498047769069672,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "early",
+        "event": 2,
+        "angles": [
+          {
+            "derived": 0.1047740951180458,
+            "captured": 0.1047740951180458,
+            "exact": true
+          },
+          {
+            "derived": 0.20489586889743805,
+            "captured": 0.20489586889743805,
+            "exact": true
+          },
+          {
+            "derived": 0.2959195673465729,
+            "captured": 0.2959195673465729,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "early",
+        "event": 3,
+        "angles": [
+          {
+            "derived": 0.1387718766927719,
+            "captured": 0.1387718766927719,
+            "exact": true
+          },
+          {
+            "derived": 0.2666398882865906,
+            "captured": 0.2666398882865906,
+            "exact": true
+          },
+          {
+            "derived": 0.3735569417476654,
+            "captured": 0.3735569417476654,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "late",
+        "event": 0,
+        "angles": [
+          {
+            "derived": 0.3912169933319092,
+            "captured": 0.3912169933319092,
+            "exact": true
+          },
+          {
+            "derived": -0.48724788427352905,
+            "captured": -0.48724788427352905,
+            "exact": true
+          },
+          {
+            "derived": 0.21563425660133362,
+            "captured": 0.21563425660133362,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "late",
+        "event": 1,
+        "angles": [
+          {
+            "derived": 0.3683765232563019,
+            "captured": 0.3683765232563019,
+            "exact": true
+          },
+          {
+            "derived": -0.4981643557548523,
+            "captured": -0.4981643557548523,
+            "exact": true
+          },
+          {
+            "derived": 0.30530303716659546,
+            "captured": 0.30530303716659546,
+            "exact": true
+          }
+        ]
+      },
+      {
+        "arm": "late",
+        "event": 2,
+        "angles": [
+          {
+            "derived": 0.3437157869338989,
+            "captured": 0.3437157869338989,
+            "exact": true
+          },
+          {
+            "derived": -0.49924659729003906,
+            "captured": -0.49924659729003906,
+            "exact": true
+          },
+          {
+            "derived": 0.3814390301704407,
+            "captured": 0.3814390301704407,
+            "exact": true
+          }
+        ]
+      }
+    ]
+  },
+  "note": "zilog.s06.accumulate proved which addresses FUN_0040a6e5 touches and explicitly excluded its arithmetic. This record is that arithmetic, and it is held against the executable's own output word for word on every point of every captured frame of both arms.",
+  "unresolved": [
+    {
+      "what": "FSIN and FCOS are Math.sin and Math.cos",
+      "why": "the x87 transcendentals ignore the precision-control field and return extended-precision results, so the reference is a float64 STAND-IN for them. It reproduces every float32 word of both committed arms, which is a measurement over T in [7.03, 238.36] and not a proof for every T.",
+      "nextProbe": "if a future frame ever disagrees, dump the six scalars for ALL 101 groups (the probe currently captures the last group only) and compare the transcendental results directly rather than through the point reconstruction."
+    },
+    {
+      "what": "the meaning of n beyond \"the group leader's z minus 500, truncated\"",
+      "why": "this record derives the value and measures it; it does not derive why cones3.mob's rings are 10 model units apart or what the 500.0 at 0x0041d528 is relative to. That is the mesh asset's business.",
+      "nextProbe": "extend extract-section03-mesh-evidence.mjs's reading of the MOB PNTS payload to cones3.mob and state the ring layout as a fact of the asset rather than as a range observed at one instant."
+    },
+    {
+      "what": "the projection singularity PIPELINE.md raises at z = -420",
+      "why": "that analysis was done for UNDEFORMED z in [-500, +500]. This routine rewrites z to f32(cos(0.04 T + 0.008 n) * 200), i.e. into [-200, +200], which is a different question — but it is the SECTION ROOT's question, because nothing here projects anything.",
+      "nextProbe": "redo the z = -420 analysis against the deformed range in the section-06 root unit, and clamp nothing until it says something."
+    }
+  ]
+}

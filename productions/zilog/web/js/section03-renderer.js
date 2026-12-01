@@ -12,7 +12,8 @@
 import { applyMaskThresholdNative } from './simulcra-renderer.js';
 import {
   POINT_FALLOFF, deformNativeMesh, drawMeshMode7, drawNativeAddSprite,
-  drawNativeGradientLine, drawNativePointCloudHalf, projectNative, rotateNative,
+  drawNativeGradientLine, drawNativePointCloudHalf, drawNativeOverlay,
+  projectNative, rotateNative, section03OverlayDraws,
 } from './software-renderer.js';
 
 const DEFAULT_WIDTH = 320;
@@ -200,6 +201,13 @@ export function packProjectedXY(projected) {
   return xy;
 }
 
+// EVIDENCE: zilog.section03.cue-overlay [PROVEN]
+export function drawSection03CueOverlay(rgba, cue, record) {
+  if (!section03OverlayDraws(cue) || !record) return false;
+  drawNativeOverlay(rgba, record);
+  return true;
+}
+
 // The part of Section 03 that has evidence, and only that part.
 //
 // Ported: spot.gfx into A, the generated mesh through the deformer, the
@@ -208,8 +216,8 @@ export function packProjectedXY(projected) {
 //
 // NOT ported, and therefore missing from every frame this returns: mesh A
 // (b2.mob) with its two unrecovered face passes FUN_0040c2a6 / FUN_0040c40c,
-// and the cue-1 jp09.gfx overlay. Both are named in PIPELINE.md's Section 03
-// table as U, and nothing here invents them.
+// whose inputs and rasterizer remain under investigation. The cue-1 jp09.gfx
+// overlay follows the near point cloud and precedes the mask, as in the root.
 // EVIDENCE: zilog.section03.mesh [PROVEN]
 export function renderSection03Native(mesh, options = {}) {
   const width = options.width ?? DEFAULT_WIDTH;
@@ -296,12 +304,13 @@ export function renderSection03Native(mesh, options = {}) {
     );
   }
 
+  const cueOverlayDrawn = drawSection03CueOverlay(rgba, options.cue, options.cueOverlay);
   const maskThreshold = section03MaskThreshold(globalRow);
   const maskApplied = maskThreshold < SECTION03_MASK_LIMIT && Boolean(options.mask);
   if (maskApplied) applyMaskThresholdNative(rgba, options.mask, maskThreshold);
 
   return {
     rgba, width, height, camera, maskThreshold, maskApplied,
-    edgesDrawn: mesh.edgeCount, pointsFar, pointsNear,
+    edgesDrawn: mesh.edgeCount, pointsFar, pointsNear, cueOverlayDrawn,
   };
 }
