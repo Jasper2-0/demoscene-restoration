@@ -21,7 +21,8 @@
 //             4x with area filtering (2026-12-01): mean |difference| under 2 levels per colour channel
 //             and under 1.2 in alpha for all seven — the same pictures, registered, alpha not inverted. The
 //             sharpened credits-tekst (2026-12-01) differs by 3.5 levels at zero offset, 7.6+ one pixel off;
-//             credroto-bottom/-top (1024², opaque) by 0.19 / 0.14 at zero offset, 1.6+ one pixel off.
+//             credroto-bottom/-top (1024², opaque) by 0.19 / 0.14 at zero offset, 1.6+ one pixel off;
+//             abc (2048x512, cropped and resampled as below) by 6.1 at zero offset, 12+ one pixel off.
 // FALSE FINDING PREVENTED: a remaster texture silently replaced by a different export (a crop, a
 //             shifted or premultiplied alpha) than the one checked.
 // LIMITATIONS: JPEG re-encodes the PNGs (q 2); the alpha of cred-thumb/credbk-N is a second JPEG, as
@@ -44,6 +45,10 @@ const MAP = {
   'credits/cred-thumb.jpg': 'cred-thumb-4x.png',
   'credits/credroto-bottom.jpg': 'credroto-bottom-4x.png',
   'credits/credroto-top.jpg': 'credroto-top-4x.png',
+  // the font sheet: made from coat / Solar's 2170x725 up-rez ("Two-row geometric alphabet strip.png",
+  // the sheet as a black band at 4.24x between white margins) by
+  //   ffmpeg -i "Two-row geometric alphabet strip.png" -vf "crop=2170:543:0:91,scale=2048:512:flags=lanczos,format=rgb24" abc-4x.png
+  'letters/abc.jpg': 'abc-4x.png',
   ...Object.fromEntries([1, 2, 3, 4, 5].map((k) => [`credits/credbk-${k}-image.jpg`, `credbk-${k}-4x.png`])),
 };
 const haveSrc = fs.existsSync(SRC);

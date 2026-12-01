@@ -18,7 +18,7 @@ Chosen with coat / Solar, 2026-11-30 .. 2026-12-01.
 | the zoomer: 5 plates at once with radial feather, mipmapped; shun pinned to plate 9 (+90°) and the zoom/spin decelerated onto it | `effects/zoomer.js`, `backend-gl.js` `remasterQuad` | coat / Solar's standalone recreation; the girl's face registers with the still |
 | linefx's rings as one draw instead of one per triangle; credit3's smear on the GPU; grid1fx's colour fields interpolated from the original grid | `effects/jace.js`, `backend-gl.js` `smearCard`, `effects/bally.js` | CPU cost on slower machines and phones (see Credit3 at 4x) |
 | poetry: constant letter gap (7.02 sheet px) plus optical kerning from the font sheet | `effects/letters.js` | `0x41cb00` lays the 6x6 grid in steps of w/6, so each letter is followed by a gap of w/6 of its own width (I 1.6 px, W 11.4) |
-| the credit art at 4x: credits-tekst (sharpened), cred-thumb, credbk-1..5, credroto-bottom/-top | `web/remaster/` (`work/tools/pack-remaster.mjs`, gate `remaster-textures`), `effects/bally.js`, `main.js` | coat / Solar's up-rezzes; each matches its original scaled down 4x (mean difference < 2 levels per colour channel, < 1.2 in alpha) |
+| the credit art and the font sheet at 4x: credits-tekst (sharpened), cred-thumb, credbk-1..5, credroto-bottom/-top, letters/abc (texture only: the metrics stay the original's) | `web/remaster/` (`work/tools/pack-remaster.mjs`, gate `remaster-textures`), `effects/bally.js`, `main.js` | coat / Solar's up-rezzes; each matches its original scaled down 4x (mean difference < 2 levels per colour channel, < 1.2 in alpha) |
 
 ## Credit3 at 4x
 
