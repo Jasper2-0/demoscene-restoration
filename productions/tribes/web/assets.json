@@ -1,0 +1,1611 @@
+{
+  "production": "tribes",
+  "builds": [
+    "final",
+    "party"
+  ],
+  "assets": [
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END0.JPG",
+      "path": "unpacked/tribes_tp7/END0.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 26625
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END1.JPG",
+      "path": "unpacked/tribes_tp7/END1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 31696
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCRIPT.UNR",
+      "path": "unpacked/tribes_tp7/SCRIPT.UNR",
+      "decoder": "raw",
+      "codec": "0",
+      "bytes": 2084
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDBODY2.JPG",
+      "path": "unpacked/tribes_tp7/KIDBODY2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 48078
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE2.EXP",
+      "path": "unpacked/tribes_tp7/SCENE2.EXP",
+      "decoder": "raw",
+      "codec": "0",
+      "bytes": 84120
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE5.EXP",
+      "path": "unpacked/tribes_tp7/SCENE5.EXP",
+      "decoder": "raw",
+      "codec": "0",
+      "bytes": 273222
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCRIPT2.UNR",
+      "path": "unpacked/tribes_tp7/SCRIPT2.UNR",
+      "decoder": "raw",
+      "codec": "0",
+      "bytes": 3438
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "DOFTXT1.RAW",
+      "path": "unpacked/tribes_tp7/DOFTXT1.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CREDS.EXP",
+      "path": "unpacked/tribes_tp7/CREDS.EXP",
+      "decoder": "raw",
+      "codec": "0",
+      "bytes": 92534
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "ENDGRL.RAW",
+      "path": "unpacked/tribes_tp7/ENDGRL.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDBODY.PNG",
+      "path": "unpacked/tribes_tp7/KIDBODY.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 37341
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END6.JPG",
+      "path": "unpacked/tribes_tp7/END6.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 22214
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END5.JPG",
+      "path": "unpacked/tribes_tp7/END5.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 9795
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END4.JPG",
+      "path": "unpacked/tribes_tp7/END4.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 16949
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END3.JPG",
+      "path": "unpacked/tribes_tp7/END3.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 20204
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "END2.JPG",
+      "path": "unpacked/tribes_tp7/END2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 25680
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TOBE.RAW",
+      "path": "unpacked/tribes_tp7/TOBE.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "ENDGAF.RAW",
+      "path": "unpacked/tribes_tp7/ENDGAF.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "ENDJAK.RAW",
+      "path": "unpacked/tribes_tp7/ENDJAK.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TRIBES.PIC",
+      "path": "unpacked/tribes_tp7/TRIBES.PIC",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 32768
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE4.EXP",
+      "path": "unpacked/tribes_tp7/SCENE4.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 189898
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE3.EXP",
+      "path": "unpacked/tribes_tp7/SCENE3.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 127106
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE1.EXP",
+      "path": "unpacked/tribes_tp7/SCENE1.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 52140
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDBODY3.JPG",
+      "path": "unpacked/tribes_tp7/KIDBODY3.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 41618
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE6.EXP",
+      "path": "unpacked/tribes_tp7/SCENE6.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 257190
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CRDALX.RGB",
+      "path": "unpacked/tribes_tp7/CRDALX.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TPLGRD.PNG",
+      "path": "unpacked/tribes_tp7/TPLGRD.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 26388
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "BEGIN.XM",
+      "path": "unpacked/tribes_tp7/BEGIN.XM",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 1033504
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "ALEX.XM",
+      "path": "unpacked/tribes_tp7/ALEX.XM",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 899852
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GIRL.EXP",
+      "path": "unpacked/tribes_tp7/GIRL.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 36308
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE7.EXP",
+      "path": "unpacked/tribes_tp7/SCENE7.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 286598
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE8.EXP",
+      "path": "unpacked/tribes_tp7/SCENE8.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 252406
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "COMEIN3.JPG",
+      "path": "unpacked/tribes_tp7/COMEIN3.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 43146
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CRDFLN.RGB",
+      "path": "unpacked/tribes_tp7/CRDFLN.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CRDCML.RGB",
+      "path": "unpacked/tribes_tp7/CRDCML.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRLARM.JPG",
+      "path": "unpacked/tribes_tp7/GRLARM.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 3942
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "DOFTXT2.RAW",
+      "path": "unpacked/tribes_tp7/DOFTXT2.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KAG_P3.RAW",
+      "path": "unpacked/tribes_tp7/KAG_P3.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KAG_P2.RAW",
+      "path": "unpacked/tribes_tp7/KAG_P2.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KAG_P1.RAW",
+      "path": "unpacked/tribes_tp7/KAG_P1.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TPLROOF.PNG",
+      "path": "unpacked/tribes_tp7/TPLROOF.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 38493
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "ETHNO.RGB",
+      "path": "unpacked/tribes_tp7/ETHNO.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDT04.PNG",
+      "path": "unpacked/tribes_tp7/GRDT04.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 50242
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDT03.PNG",
+      "path": "unpacked/tribes_tp7/GRDT03.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 53868
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDT02.PNG",
+      "path": "unpacked/tribes_tp7/GRDT02.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 53542
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDT01.PNG",
+      "path": "unpacked/tribes_tp7/GRDT01.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 51343
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TRAVEL.EXP",
+      "path": "unpacked/tribes_tp7/TRAVEL.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 169828
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "PETFACE.PNG",
+      "path": "unpacked/tribes_tp7/PETFACE.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 43807
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "PETBODY.PNG",
+      "path": "unpacked/tribes_tp7/PETBODY.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 56635
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "HANDY1.JPG",
+      "path": "unpacked/tribes_tp7/HANDY1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 84799
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "HANDY0.JPG",
+      "path": "unpacked/tribes_tp7/HANDY0.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 70482
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "YELLOHND.JPG",
+      "path": "unpacked/tribes_tp7/YELLOHND.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12606
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "EYEPEOP.EXP",
+      "path": "unpacked/tribes_tp7/EYEPEOP.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 102644
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "EYE2.JPG",
+      "path": "unpacked/tribes_tp7/EYE2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 90311
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "EYETUN.EXP",
+      "path": "unpacked/tribes_tp7/EYETUN.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 18102
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDFACE2.PNG",
+      "path": "unpacked/tribes_tp7/KIDFACE2.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 33348
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDBODY3.PNG",
+      "path": "unpacked/tribes_tp7/KIDBODY3.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 32981
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCENE9.EXP",
+      "path": "unpacked/tribes_tp7/SCENE9.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 240348
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD3A.PNG",
+      "path": "unpacked/tribes_tp7/GRD3A.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 58581
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD3B.PNG",
+      "path": "unpacked/tribes_tp7/GRD3B.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 55913
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD3C.PNG",
+      "path": "unpacked/tribes_tp7/GRD3C.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 58633
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD3D.PNG",
+      "path": "unpacked/tribes_tp7/GRD3D.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 57950
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDVOLC.PNG",
+      "path": "unpacked/tribes_tp7/GRDVOLC.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 54128
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "WELL.PNG",
+      "path": "unpacked/tribes_tp7/WELL.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 37312
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GSTFACE2.PNG",
+      "path": "unpacked/tribes_tp7/GSTFACE2.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 59007
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TPLWALL.JPG",
+      "path": "unpacked/tribes_tp7/TPLWALL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 45008
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "TPLPIL2.JPG",
+      "path": "unpacked/tribes_tp7/TPLPIL2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 30124
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CTYLAME.JPG",
+      "path": "unpacked/tribes_tp7/CTYLAME.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 30154
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "STN01C.JPG",
+      "path": "unpacked/tribes_tp7/STN01C.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 106639
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CTYWALL2.JPG",
+      "path": "unpacked/tribes_tp7/CTYWALL2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 39259
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CTYTMPL.JPG",
+      "path": "unpacked/tribes_tp7/CTYTMPL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 66806
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "CTYTOWER.JPG",
+      "path": "unpacked/tribes_tp7/CTYTOWER.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 44303
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRDREPT1.JPG",
+      "path": "unpacked/tribes_tp7/GRDREPT1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 42616
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SGARGL.JPG",
+      "path": "unpacked/tribes_tp7/SGARGL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 11148
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "BLACK.JPG",
+      "path": "unpacked/tribes_tp7/BLACK.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 48511
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6CLIF.JPG",
+      "path": "unpacked/tribes_tp7/GRD6CLIF.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 81791
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SPTSUP1.JPG",
+      "path": "unpacked/tribes_tp7/SPTSUP1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 21871
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SPTSUP21.JPG",
+      "path": "unpacked/tribes_tp7/SPTSUP21.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 21967
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SKY03.JPG",
+      "path": "unpacked/tribes_tp7/SKY03.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 10001
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SKY7.JPG",
+      "path": "unpacked/tribes_tp7/SKY7.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14530
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GOOFACE.JPG",
+      "path": "unpacked/tribes_tp7/GOOFACE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 27883
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6TOP.JPG",
+      "path": "unpacked/tribes_tp7/GRD6TOP.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14551
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRLBODY2.JPG",
+      "path": "unpacked/tribes_tp7/GRLBODY2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 7445
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRLFACE.JPG",
+      "path": "unpacked/tribes_tp7/GRLFACE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 47713
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SBAK.JPG",
+      "path": "unpacked/tribes_tp7/SBAK.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 11430
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SCOQUE.JPG",
+      "path": "unpacked/tribes_tp7/SCOQUE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14133
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SFRT1.JPG",
+      "path": "unpacked/tribes_tp7/SFRT1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12649
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SPTINF.JPG",
+      "path": "unpacked/tribes_tp7/SPTINF.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12857
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "SSTAIRS.JPG",
+      "path": "unpacked/tribes_tp7/SSTAIRS.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 13236
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "FLARE1.UNR",
+      "path": "unpacked/tribes_tp7/FLARE1.UNR.png",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 2854
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "KIDFACE2.JPG",
+      "path": "unpacked/tribes_tp7/KIDFACE2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 13636
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6A.PNG",
+      "path": "unpacked/tribes_tp7/GRD6A.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 22878
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6B.PNG",
+      "path": "unpacked/tribes_tp7/GRD6B.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 23312
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6C.PNG",
+      "path": "unpacked/tribes_tp7/GRD6C.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 20321
+    },
+    {
+      "build": "final",
+      "container": "TRIBES.TP7",
+      "name": "GRD6D.PNG",
+      "path": "unpacked/tribes_tp7/GRD6D.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 20123
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCRIPT2.UNR",
+      "path": "unpacked/engine_arc/SCRIPT2.UNR",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 2268
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TPLGRD.PNG",
+      "path": "unpacked/engine_arc/TPLGRD.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 26388
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCRIPT.UNR",
+      "path": "unpacked/engine_arc/SCRIPT.UNR",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 2076
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "BEGIN.XM",
+      "path": "unpacked/engine_arc/BEGIN.XM",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 1033504
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "ALEX.XM",
+      "path": "unpacked/engine_arc/ALEX.XM",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 899852
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GIRL.EXP",
+      "path": "unpacked/engine_arc/GIRL.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 36308
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE7.EXP",
+      "path": "unpacked/engine_arc/SCENE7.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 286598
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE8.EXP",
+      "path": "unpacked/engine_arc/SCENE8.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 252406
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "COMEIN3.JPG",
+      "path": "unpacked/engine_arc/COMEIN3.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 43146
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE6.EXP",
+      "path": "unpacked/engine_arc/SCENE6.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 245090
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE5.EXP",
+      "path": "unpacked/engine_arc/SCENE5.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 244914
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CRDFLN.RGB",
+      "path": "unpacked/engine_arc/CRDFLN.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CRDCML.RGB",
+      "path": "unpacked/engine_arc/CRDCML.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRLARM.JPG",
+      "path": "unpacked/engine_arc/GRLARM.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 3942
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "DOFTXT2.RAW",
+      "path": "unpacked/engine_arc/DOFTXT2.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "DOFTXT1.RAW",
+      "path": "unpacked/engine_arc/DOFTXT1.RAW",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 128012
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CRDALX.RGB",
+      "path": "unpacked/engine_arc/CRDALX.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KAG_P3.RAW",
+      "path": "unpacked/engine_arc/KAG_P3.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KAG_P2.RAW",
+      "path": "unpacked/engine_arc/KAG_P2.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KAG_P1.RAW",
+      "path": "unpacked/engine_arc/KAG_P1.RAW",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TRIBES.PIC",
+      "path": "unpacked/engine_arc/TRIBES.PIC",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 32768
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TPLROOF.PNG",
+      "path": "unpacked/engine_arc/TPLROOF.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 38493
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "ETHNO.RGB",
+      "path": "unpacked/engine_arc/ETHNO.RGB",
+      "decoder": "raw",
+      "codec": "3",
+      "bytes": 192000
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDT04.PNG",
+      "path": "unpacked/engine_arc/GRDT04.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 50242
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDT03.PNG",
+      "path": "unpacked/engine_arc/GRDT03.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 53868
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDT02.PNG",
+      "path": "unpacked/engine_arc/GRDT02.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 53542
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDT01.PNG",
+      "path": "unpacked/engine_arc/GRDT01.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 51343
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TRAVEL.EXP",
+      "path": "unpacked/engine_arc/TRAVEL.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 169828
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE2.EXP",
+      "path": "unpacked/engine_arc/SCENE2.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 84148
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDBODY.PNG",
+      "path": "unpacked/engine_arc/KIDBODY.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 37341
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE1.EXP",
+      "path": "unpacked/engine_arc/SCENE1.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 52140
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "PETFACE.PNG",
+      "path": "unpacked/engine_arc/PETFACE.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 43807
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "PETBODY.PNG",
+      "path": "unpacked/engine_arc/PETBODY.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 56635
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "HANDY1.JPG",
+      "path": "unpacked/engine_arc/HANDY1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 84799
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "HANDY0.JPG",
+      "path": "unpacked/engine_arc/HANDY0.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 70482
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "YELLOHND.JPG",
+      "path": "unpacked/engine_arc/YELLOHND.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12606
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "EYEPEOP.EXP",
+      "path": "unpacked/engine_arc/EYEPEOP.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 102644
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "EYE2.JPG",
+      "path": "unpacked/engine_arc/EYE2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 90311
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "EYETUN.EXP",
+      "path": "unpacked/engine_arc/EYETUN.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 18102
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDFACE2.PNG",
+      "path": "unpacked/engine_arc/KIDFACE2.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 33348
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDBODY3.PNG",
+      "path": "unpacked/engine_arc/KIDBODY3.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 32981
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE9.EXP",
+      "path": "unpacked/engine_arc/SCENE9.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 240348
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE4.EXP",
+      "path": "unpacked/engine_arc/SCENE4.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 189898
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCENE3.EXP",
+      "path": "unpacked/engine_arc/SCENE3.EXP",
+      "decoder": "raw",
+      "codec": "2",
+      "bytes": 127106
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD3A.PNG",
+      "path": "unpacked/engine_arc/GRD3A.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 58581
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD3B.PNG",
+      "path": "unpacked/engine_arc/GRD3B.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 55913
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD3C.PNG",
+      "path": "unpacked/engine_arc/GRD3C.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 58633
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD3D.PNG",
+      "path": "unpacked/engine_arc/GRD3D.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 57950
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDVOLC.PNG",
+      "path": "unpacked/engine_arc/GRDVOLC.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 54128
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDBODY2.JPG",
+      "path": "unpacked/engine_arc/KIDBODY2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 48046
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "WELL.PNG",
+      "path": "unpacked/engine_arc/WELL.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 37312
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GSTFACE2.PNG",
+      "path": "unpacked/engine_arc/GSTFACE2.PNG",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 59007
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TPLWALL.JPG",
+      "path": "unpacked/engine_arc/TPLWALL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 45008
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "TPLPIL2.JPG",
+      "path": "unpacked/engine_arc/TPLPIL2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 30124
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CTYLAME.JPG",
+      "path": "unpacked/engine_arc/CTYLAME.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 30154
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "STN01C.JPG",
+      "path": "unpacked/engine_arc/STN01C.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 106639
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CTYWALL2.JPG",
+      "path": "unpacked/engine_arc/CTYWALL2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 39259
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CTYTMPL.JPG",
+      "path": "unpacked/engine_arc/CTYTMPL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 66806
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "CTYTOWER.JPG",
+      "path": "unpacked/engine_arc/CTYTOWER.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 44303
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRDREPT1.JPG",
+      "path": "unpacked/engine_arc/GRDREPT1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 42616
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SGARGL.JPG",
+      "path": "unpacked/engine_arc/SGARGL.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 11148
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "BLACK.JPG",
+      "path": "unpacked/engine_arc/BLACK.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 48511
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDBODY3.JPG",
+      "path": "unpacked/engine_arc/KIDBODY3.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 42335
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6CLIF.JPG",
+      "path": "unpacked/engine_arc/GRD6CLIF.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 81791
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SPTSUP1.JPG",
+      "path": "unpacked/engine_arc/SPTSUP1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 21871
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SPTSUP21.JPG",
+      "path": "unpacked/engine_arc/SPTSUP21.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 21967
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SKY03.JPG",
+      "path": "unpacked/engine_arc/SKY03.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 10001
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SKY7.JPG",
+      "path": "unpacked/engine_arc/SKY7.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14530
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GOOFACE.JPG",
+      "path": "unpacked/engine_arc/GOOFACE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 27883
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6TOP.JPG",
+      "path": "unpacked/engine_arc/GRD6TOP.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14551
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRLBODY2.JPG",
+      "path": "unpacked/engine_arc/GRLBODY2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 7445
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRLFACE.JPG",
+      "path": "unpacked/engine_arc/GRLFACE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 47713
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SBAK.JPG",
+      "path": "unpacked/engine_arc/SBAK.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 11430
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SCOQUE.JPG",
+      "path": "unpacked/engine_arc/SCOQUE.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 14133
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SFRT1.JPG",
+      "path": "unpacked/engine_arc/SFRT1.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12649
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SPTINF.JPG",
+      "path": "unpacked/engine_arc/SPTINF.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 12857
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "SSTAIRS.JPG",
+      "path": "unpacked/engine_arc/SSTAIRS.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 13236
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "FLARE1.UNR",
+      "path": "unpacked/engine_arc/FLARE1.UNR.png",
+      "decoder": "png",
+      "codec": "p",
+      "bytes": 2854
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "KIDFACE2.JPG",
+      "path": "unpacked/engine_arc/KIDFACE2.JPG",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 13636
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6A.PNG",
+      "path": "unpacked/engine_arc/GRD6A.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 22878
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6B.PNG",
+      "path": "unpacked/engine_arc/GRD6B.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 23312
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6C.PNG",
+      "path": "unpacked/engine_arc/GRD6C.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 20321
+    },
+    {
+      "build": "party",
+      "container": "ENGINE.ARC",
+      "name": "GRD6D.PNG",
+      "path": "unpacked/engine_arc/GRD6D.PNG.jpg",
+      "decoder": "jpeg",
+      "codec": "j",
+      "bytes": 20123
+    }
+  ]
+}

@@ -27,6 +27,6 @@ COPY sdlhook.c /oracle/sdlhook.c
 # loudly here rather than producing a 64-bit shim that silently never loads.
 RUN gcc -m32 -shared -fPIC -O2 -o /oracle/sdlhook.so /oracle/sdlhook.c -ldl
 
-COPY run-oracle.sh /oracle/run-oracle.sh
+COPY run-virtri.sh /oracle/run-oracle.sh
 RUN chmod +x /oracle/run-oracle.sh
 ENTRYPOINT ["/oracle/run-oracle.sh"]

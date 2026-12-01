@@ -1,0 +1,64 @@
+# Oracle for Tribes, take two: DOSBox.
+#
+# The virtri attempt is kept in Dockerfile.virtri and is RULED OUT on this
+# machine — see work/re/NOTES.md leg 3. The distinction that decides it:
+#
+#   virtri is a LOADER. It maps the LE image and runs the demo's own 386
+#   instructions natively, so it needs a real x86 CPU. Under qemu-user it
+#   segfaults the moment it loads the image.
+#
+#   DOSBox is an EMULATOR. It interprets the 386 itself, so it does not care
+#   what the host architecture is and runs NATIVELY on arm64 — no qemu, which
+#   also makes it far faster and removes a whole layer of doubt.
+#
+# It is also the better oracle in principle: it runs the shipped TRIBES.EXE
+# under DOS4GW directly, dropping bod's 2003 wrapper and its patch tables out
+# of the trust chain entirely.
+#
+# machine=svga_s3 matters: TECH.NFO says the demo drives PTC at 640x480x16 and
+# 640x480x32, which needs a VESA 2.0 linear-framebuffer card. The default
+# svga_s3 provides it; machine=vga would strand the demo in its fallback path
+# and we would be measuring the wrong picture.
+FROM debian:bookworm-slim
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq && apt-get install -y --no-install-recommends \
+      dosbox xvfb xauth gcc libc6-dev ca-certificates xdotool \
+      matchbox-window-manager \
+ && (apt-get install -y --no-install-recommends libsdl1.2-compat-dev \
+     || apt-get install -y --no-install-recommends libsdl1.2-dev) \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /oracle
+COPY sdlhook.c /oracle/sdlhook.c
+# DOSBox 0.74 speaks the SDL 1.2 API, so the same shim intercepts it. Note the
+# interception is at the SDL 1.2 *API* boundary, which holds whether the distro
+# ships real SDL 1.2 or the SDL2-backed compat layer.
+RUN gcc -shared -fPIC -O2 -o /oracle/sdlhook.so /oracle/sdlhook.c -ldl \
+      $(pkg-config --cflags sdl 2>/dev/null || echo -I/usr/include/SDL)
+
+# The DOS extender. TRIBES.EXE is only the LE image plus a DOS4GW *stub*; the
+# extender itself is in none of the three release archives, so without one the
+# stub dies with "Stub exec failed: dos4gw.exe".
+#
+# BOTH are shipped, selected by EXTENDER= at run time, because the extender is
+# the one non-original component in the chain and therefore a variable worth
+# being able to isolate rather than assume away:
+#
+#   dos4gw  the genuine article, DOS/4GW 1.97 (May 1994) — the version that
+#           shipped with Watcom 10.x and was ubiquitous in 1997, matching the
+#           Watcom 10.x runtime strings in TRIBES.EXE itself. Redistributable
+#           with Watcom-built programs; taken from Open Watcom's distribution.
+#   dos32a  DOS/32A 9.1.2, a free drop-in replacement.
+#
+# Provenance and hashes for both are recorded in work/re/NOTES.md leg 4.
+#
+# This product uses DOS/32 Advanced DOS Extender technology.
+COPY vendor/DOS4GW.EXE /oracle/DOS4GW.EXE
+COPY vendor/DOS32A.EXE /oracle/DOS32A.EXE
+COPY vendor/DOS32A-LICENSE.txt /oracle/DOS32A-LICENSE.txt
+
+COPY dosbox.conf /oracle/dosbox.conf
+COPY run-dosbox.sh /oracle/run-dosbox.sh
+RUN chmod +x /oracle/run-dosbox.sh
+ENTRYPOINT ["/oracle/run-dosbox.sh"]

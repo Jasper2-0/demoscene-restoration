@@ -81,7 +81,17 @@
       "note": "dev build + Win32/Linux wrappers (Sun 3.03)"
     }
   ],
-  "captures": [],
+  "captures": [
+    {
+      "youtube": "enVUWlUNk-c",
+      "path": "productions/tribes/work/reference/tribes_ref.mkv",
+      "format": "bestvideo[height<=1080][fps>=50]+bestaudio/bestvideo[height<=1080]+bestaudio",
+      "sha256": "1f530ce1fefb1b0e968455df97a9509d0c03e8d6542cc8a4c057af9e9160a1fd",
+      "alignmentOffsetMs": null,
+      "captureFps": 60,
+      "note": "FORMAT: 1440x1080 at 60 fps (yt-dlp format 299), not a higher rung. Every comparison tool downscales to 640x480 (tools/inspect/compare.mjs), so resolution above that is wasted; FRAME RATE is what is scarce, because the demo's cues land on module rows and a 30 fps capture can only ever be within 33 ms of one. Same reasoning as state-of-mind's and wonder's notes. | 1440x1080 is natively 4:3, which is what both of the demo's modes were shown at (320x200 at a 5:6 pixel aspect, and 640x480 square), so no captureRect is expected -- to be confirmed against the first frames. | LENGTH 526 s, which is consistent with the scripts' own Play durations summing to 517 s (248 s in SCRIPT.UNR + 269 s in SCRIPT2.UNR) plus lead-in and credits. | NOT YET ALIGNED: alignmentOffsetMs is null rather than 0 on purpose -- 0 is a measurement, null is the absence of one, and the two must not be confused. Alignment is by audio cross-correlation against BEGIN.XM/ALEX.XM rendered to PCM (the exact audio the show is sequenced to), not against a re-encode."
+    }
+  ],
   "status": {
     "web": "none",
     "pagesRepo": null

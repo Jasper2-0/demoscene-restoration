@@ -7,14 +7,26 @@
  *
  * What is hooked and why:
  *
- *   SDL_Flip / SDL_UpperBlit  one finished frame. PTC's model is "fill a
- *                             truecolor surface, show it", which virtri maps
- *                             onto exactly these, so this is the frame edge.
+ *   SDL_Flip                  one finished frame when the target double-
+ *                             buffers. PTC's model is "fill a truecolor
+ *                             surface, show it", which maps onto this exactly.
+ *   SDL_UpdateRect(s)         the other way a finished frame reaches the
+ *                             screen. DOSBox with output=surface presents this
+ *                             way, and it may issue PARTIAL updates, so a
+ *                             frame is only counted when the update spans the
+ *                             full surface height. Counting every call instead
+ *                             would inflate the frame number and silently
+ *                             destroy the mapping from frame index to time.
  *   SDL_GetTicks              the demo's clock. Left alone, wall-clock under
  *                             qemu emulation makes every run different. Under
  *                             ORACLE_VCLOCK it becomes a virtual clock that
  *                             advances a fixed step per presented frame, which
  *                             is what makes goldens reproducible.
+ *   SDL_SetVideoMode          logged, never altered. This is the single most
+ *                             useful diagnostic the boundary offers: it says
+ *                             exactly which modes the demo asks for, so "stuck
+ *                             in text mode" and "rendering but not presenting"
+ *                             stop being indistinguishable.
  *   SDL_PollEvent             injects SDL_QUIT after ORACLE_FRAMES frames so a
  *                             run terminates on its own.
  *   SDL_Delay                 collapsed to zero: sleeping is pure wall-clock
@@ -37,6 +49,11 @@ static int    g_frame       = 0;
 static int    g_max_frames  = 0;      /* 0 = unlimited */
 static int    g_every       = 1;      /* write every Nth frame */
 static int    g_vclock      = 0;
+// ORACLE_PARTIAL=1 accepts partial updates as frames. Off by default because
+// counting them inflates the frame index, but a text-mode menu redraws only its
+// own rows -- so with the filter on, a screen that IS being drawn looks like a
+// screen that is not. Absence of frames is not evidence of absence of output.
+static int    g_partial     = 0;
 static Uint32 g_step_ms     = 20;     /* virtual ms per presented frame */
 static const char *g_out    = "/out";
 static int    g_quit_sent   = 0;
@@ -45,7 +62,9 @@ static Uint32 (*real_GetTicks)(void);
 static int    (*real_Flip)(SDL_Surface *);
 static int    (*real_PollEvent)(SDL_Event *);
 static void   (*real_Delay)(Uint32);
-static int    (*real_UpperBlit)(SDL_Surface *, SDL_Rect *, SDL_Surface *, SDL_Rect *);
+static SDL_Surface *(*real_SetVideoMode)(int, int, int, Uint32);
+static void   (*real_UpdateRect)(SDL_Surface *, Sint32, Sint32, Uint32, Uint32);
+static void   (*real_UpdateRects)(SDL_Surface *, int, SDL_Rect *);
 
 static void init(void)
 {
@@ -57,7 +76,9 @@ static void init(void)
     real_Flip      = dlsym(RTLD_NEXT, "SDL_Flip");
     real_PollEvent = dlsym(RTLD_NEXT, "SDL_PollEvent");
     real_Delay     = dlsym(RTLD_NEXT, "SDL_Delay");
-    real_UpperBlit = dlsym(RTLD_NEXT, "SDL_UpperBlit");
+    real_SetVideoMode = dlsym(RTLD_NEXT, "SDL_SetVideoMode");
+    real_UpdateRect  = dlsym(RTLD_NEXT, "SDL_UpdateRect");
+    real_UpdateRects = dlsym(RTLD_NEXT, "SDL_UpdateRects");
 
     const char *s;
     if ((s = getenv("ORACLE_OUT")))    g_out = s;
@@ -65,9 +86,10 @@ static void init(void)
     if ((s = getenv("ORACLE_EVERY")))  g_every = atoi(s) > 0 ? atoi(s) : 1;
     if ((s = getenv("ORACLE_VCLOCK"))) g_vclock = atoi(s);
     if ((s = getenv("ORACLE_STEP_MS"))) g_step_ms = (Uint32)atoi(s);
+    if ((s = getenv("ORACLE_PARTIAL"))) g_partial = atoi(s);
 
-    fprintf(stderr, "[oracle] out=%s frames=%d every=%d vclock=%d step=%ums\n",
-            g_out, g_max_frames, g_every, g_vclock, g_step_ms);
+    fprintf(stderr, "[oracle] out=%s frames=%d every=%d vclock=%d step=%ums partial=%d\n",
+            g_out, g_max_frames, g_every, g_vclock, g_step_ms, g_partial);
 }
 
 /* Write one frame as binary PPM: no library, no compression, trivially
@@ -117,12 +139,58 @@ static void dump(SDL_Surface *s)
     fclose(f);
 }
 
+SDL_Surface *SDL_SetVideoMode(int w, int h, int bpp, Uint32 flags)
+{
+    init();
+    fprintf(stderr, "[oracle] SetVideoMode %dx%d %dbpp flags=0x%x (at frame %d)\n", w, h, bpp, flags, g_frame);
+    fflush(stderr);
+    // Drop a marker the moment the display stops being the 640x400 DOS text
+    // window. The menu-driving loop watches for it and STOPS TYPING: once the
+    // demo is running a keypress is how you quit it, so trailing keystrokes
+    // meant for the menu will kill the show the instant it starts.
+    if (!(w == 640 && h == 400)) {
+        char path[600];
+        snprintf(path, sizeof path, "%s/.graphics", g_out);
+        FILE *m = fopen(path, "w");
+        if (m) { fprintf(m, "%dx%d %dbpp at frame %d\n", w, h, bpp, g_frame); fclose(m); }
+    }
+    return real_SetVideoMode ? real_SetVideoMode(w, h, bpp, flags) : NULL;
+}
+
 int SDL_Flip(SDL_Surface *screen)
 {
     init();
     dump(screen);
     g_frame++;
     return real_Flip ? real_Flip(screen) : 0;
+}
+
+/* A full-height update is a presented frame; anything smaller is a partial
+ * repaint and must not advance the counter. */
+// ORACLE_PARTIAL=1 accepts partial updates as frames. Off by default because
+// counting them inflates the frame index, but a text-mode menu redraws only its
+// own rows -- so with the filter on, a screen that IS being drawn looks like a
+// screen that is not. Absence of frames is not evidence of absence of output.
+static int full_update(SDL_Surface *s, Uint32 h)
+{
+    if (g_partial) return s != NULL;
+    return s && (h == 0 || (int)h >= s->h);
+}
+
+void SDL_UpdateRect(SDL_Surface *screen, Sint32 x, Sint32 y, Uint32 w, Uint32 h)
+{
+    init();
+    if (full_update(screen, h)) { dump(screen); g_frame++; }
+    if (real_UpdateRect) real_UpdateRect(screen, x, y, w, h);
+}
+
+void SDL_UpdateRects(SDL_Surface *screen, int numrects, SDL_Rect *rects)
+{
+    init();
+    Uint32 h = 0;
+    for (int i = 0; i < numrects; i++) if (rects[i].h > (int)h) h = (Uint32)rects[i].h;
+    if (numrects > 0 && full_update(screen, h)) { dump(screen); g_frame++; }
+    if (real_UpdateRects) real_UpdateRects(screen, numrects, rects);
 }
 
 Uint32 SDL_GetTicks(void)
