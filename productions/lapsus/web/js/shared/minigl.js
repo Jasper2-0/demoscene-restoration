@@ -204,11 +204,11 @@ float combineAlpha(int operation, float a, float b, float c) {
   return a;
 }
 
-vec3 combine4Rgb(int operation, vec3 a, vec3 b, vec3 c, vec3 d) {
+vec3 combine4Rgb(int operation, vec3 a, vec3 b, vec3 c, vec3 d,
+                 bool undefinedModulatePassesPrevious) {
   if (operation == 2) return a * b + c * d;             // ADD
   if (operation == 3) return a * b + c * d - vec3(0.5); // ADD_SIGNED
-  // NV drivers retained the ordinary two/three-source operations here too;
-  // Wonder relies on MODULATE for RGB while its alpha channel uses COMBINE4.
+  if (operation == 1 && undefinedModulatePassesPrevious) return b;
   return combineRgb(operation, a, b, c);
 }
 
@@ -246,13 +246,13 @@ vec4 applyTextureEnv(vec4 previous, vec4 texel, vec4 primary,
   vec4 as1 = sourceValue(alphaSource.y, texel, primary, previous, texture0, texture1, constantColor);
   vec4 as2 = sourceValue(alphaSource.z, texel, primary, previous, texture0, texture1, constantColor);
   vec4 as3 = sourceValue(alphaSource.w, texel, primary, previous, texture0, texture1, constantColor);
-  vec3 rgb = mode == 6
+  vec3 rgb = mode == 6 || mode == 7
     ? combine4Rgb(rgbOp, rgbOperand(rs0, rgbOperandMode.x),
       rgbOperand(rs1, rgbOperandMode.y), rgbOperand(rs2, rgbOperandMode.z),
-      rgbOperand(rs3, rgbOperandMode.w)) * scale.x
+      rgbOperand(rs3, rgbOperandMode.w), mode == 7) * scale.x
     : combineRgb(rgbOp, rgbOperand(rs0, rgbOperandMode.x),
       rgbOperand(rs1, rgbOperandMode.y), rgbOperand(rs2, rgbOperandMode.z)) * scale.x;
-  float alpha = mode == 6
+  float alpha = mode == 6 || mode == 7
     ? combine4Alpha(alphaOp, alphaOperand(as0, alphaOperandMode.x),
       alphaOperand(as1, alphaOperandMode.y), alphaOperand(as2, alphaOperandMode.z),
       alphaOperand(as3, alphaOperandMode.w)) * scale.y
@@ -310,7 +310,10 @@ void main() {
 const MAX_IMM_VERTS = 65536;
 const IMM_FLOATS = 14; // xyz, uv0, uv1, rgba, normal
 
-const ENV_MODES = Object.freeze({ modulate: 0, replace: 1, add: 2, decal: 3, blend: 4, combine: 5, combine4: 6 });
+const ENV_MODES = Object.freeze({
+  modulate: 0, replace: 1, add: 2, decal: 3, blend: 4, combine: 5, combine4: 6,
+  combine4_modulate_previous: 7,
+});
 const COMBINE_OPS = Object.freeze({
   replace: 0, modulate: 1, add: 2, add_signed: 3, interpolate: 4, subtract: 5, dot3: 6,
 });
@@ -783,7 +786,7 @@ export class MiniGL {
         throw new Error(`${channel} combine scale must be 1, 2 or 4`);
       }
     }
-    if (next.mode === 'combine4') {
+    if (next.mode === 'combine4' || next.mode === 'combine4_modulate_previous') {
       for (const channel of ['rgb', 'alpha']) {
         if (next[channel].sources.length !== 4 || next[channel].operands.length !== 4) {
           throw new Error(`${channel} combine4 requires four sources and operands`);

@@ -1,0 +1,115 @@
+{
+  "$schema": "../schema.json",
+  "schemaVersion": 1,
+  "id": "repository.d3d9-layer",
+  "production": "repository",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The Direct3D 9 slice the Noir 3D productions use, on WebGL2 (canonical source shared/d3d9/js, vendored byte for byte by tools/sync-shared-runtime.mjs to wunderbar web/js/d3d and push-the-tempo web/js/d3d): compiled vs_1_1/vs_2_0/ps_2_0 shader bytecode translated instruction for instruction to GLSL ES 3.00, and the device calls the originals are observed to make (render/sampler state, constants by register, streams and declarations, targets, clears) with the conventions that change pixels (half-pixel offset, top-row-first targets, clip z, winding, BGRA vertex colours, invariant positions).",
+    "details": "TESTED BY REPLAY in each consumer: the ORIGINAL's own recorded calls for one frame (constants, vertex and index bytes, texture pixels as read back) executed through this layer reproduce the original's picture of that frame for every oracle recording — wunderbar: its screenshots, within 2.5 levels mean / 0.5% of pixels off by more than 8; push-the-tempo: the frame's own back buffer read back before Present (thresholds in its replay-all). The remainder is llvmpipe-under-Wine vs Chrome rasterisation. NOT A GENERAL DIRECT3D 9: only what the recordings exercise; an unimplemented state warns or throws."
+  },
+  "artifact": {
+    "path": "productions/wunderbar/work/unpacked/wunderbar/BH04 wunderbar.exe",
+    "sha256": "2b6716f432cc980c1f121c52a4791bde0091827a86a11867cdbd262c69e54500",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/wunderbar/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "cf86c14919d14c52445b7a21e80f322993757ceb50916b4795fd7f2db4fb7845"
+      },
+      "sha256": "369a12efe75dd2ca790f4181ce888beedf055e65ce122b28bcb8e2e6885927d3"
+    },
+    {
+      "kind": "analysis",
+      "path": "shared/d3d9/README.md",
+      "anchors": [
+        "Consumers",
+        "Evidence"
+      ],
+      "sha256": "a0452996b1798316e4eb94779aeaf75ecec5a60eb5636b5988c7cd3c08e65429"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "shared/d3d9/js/bytecode.js",
+      "symbol": "parseShader",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "shared/d3d9/js/bytecode.js",
+      "symbol": "toGLSL",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "shared/d3d9/js/device.js",
+      "symbol": "Device",
+      "mode": "authentic",
+      "sha256": "9defbc059c3aafcda42997eaf31451dfb1bafa97a2b23311718cad7e9e35894b"
+    },
+    {
+      "path": "productions/wunderbar/web/js/d3d/bytecode.js",
+      "symbol": "parseShader",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "productions/wunderbar/web/js/d3d/bytecode.js",
+      "symbol": "toGLSL",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "productions/wunderbar/web/js/d3d/device.js",
+      "symbol": "Device",
+      "mode": "authentic",
+      "sha256": "9defbc059c3aafcda42997eaf31451dfb1bafa97a2b23311718cad7e9e35894b"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/d3d/bytecode.js",
+      "symbol": "parseShader",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/d3d/bytecode.js",
+      "symbol": "toGLSL",
+      "mode": "authentic",
+      "sha256": "a75c5c8625d8b0adefe42848b01662b794d19e0e3bb8ee46c9be656cdeabd927"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/d3d/device.js",
+      "symbol": "Device",
+      "mode": "authentic",
+      "sha256": "9defbc059c3aafcda42997eaf31451dfb1bafa97a2b23311718cad7e9e35894b"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/wunderbar/work/verify/replay-all.mjs",
+      "name": "replay-all",
+      "kind": "differential",
+      "sha256": "e70f4e5c4f9ed332e2510050dd5b1dc12acb300677a61ca4467879100a1a367a"
+    },
+    {
+      "path": "productions/push-the-tempo/work/verify/replay-all.mjs",
+      "name": "replay-all",
+      "kind": "differential",
+      "sha256": "e8d02e28782feea65c2b1be58a4fd6a023083b5c4fc59abd99c98932ae3b6d80"
+    }
+  ]
+}

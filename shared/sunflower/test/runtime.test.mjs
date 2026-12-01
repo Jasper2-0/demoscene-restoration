@@ -88,7 +88,7 @@ import {
   buildWonderDesignTunnelSurface, wonderDesignTunnelControlGrid,
   wonderDesignTunnelFade, wonderDesignTunnelState,
 } from '../../../productions/wonder/web/js/effects/design-tunnel.js';
-import { wonderEndFade, wonderEndState } from '../../../productions/wonder/web/js/effects/end.js';
+import { EndEffect, wonderEndFade, wonderEndState } from '../../../productions/wonder/web/js/effects/end.js';
 import { wonderEnergyState } from '../../../productions/wonder/web/js/effects/energy.js';
 import {
   buildWonderShiteGeometry, wonderShiteDesignState,
@@ -715,6 +715,37 @@ test('Wonder end class retains the 0x40c380 bump offsets, scene clock and fades'
   assert.equal(later.sceneFrame, 90);
   assert.ok(Math.abs(later.bumpOffset[0]) < 1e-8);
   assert.ok(Math.abs(later.bumpOffset[1] - 0.005) < 1e-8);
+});
+
+// EVIDENCE-TEST: wonder.end-combine4-modulate [PLACEHOLDER]
+test('Wonder end card opts into the captured TNT2 combine4 RGB behavior', () => {
+  const environments = [];
+  const mgl = new Proxy({
+    SRC_ALPHA: 1,
+    ONE_MINUS_SRC_ALPHA: 2,
+    PROJECTION: 3,
+    MODELVIEW: 4,
+    TEXTURE: 5,
+    QUADS: 6,
+    texEnv: (state) => environments.push(structuredClone(state)),
+  }, {
+    get(target, property) {
+      if (property in target) return target[property];
+      return () => {};
+    },
+  });
+  new EndEffect(mgl, null, {}).drawBumpCard(wonderEndState(1.758667));
+  assert.equal(environments[0].mode, 'combine4_modulate_previous');
+  assert.equal(environments[0].rgb.operation, 'modulate');
+  assert.deepEqual(environments[0].rgb.sources,
+    ['texture', 'previous', 'constant', 'zero']);
+  assert.equal(environments[0].alpha.operation, 'add_signed');
+  assert.deepEqual(environments[0].alpha.sources,
+    ['texture', 'zero', 'texture1', 'zero']);
+  assert.equal(environments[1].rgb.operation, 'add_signed');
+  assert.deepEqual(environments[1].rgb.operands,
+    ['src_color', 'src_alpha', 'src_color']);
+  assert.equal(environments[1].rgb.scale, 2);
 });
 
 test('Wonder energy class retains the 0x40eae0 scene clock, scroll and late fade', () => {

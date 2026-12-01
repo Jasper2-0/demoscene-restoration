@@ -68,6 +68,7 @@ const PACKAGES = {
       'productions/lapsus/web/js/shared',
       'productions/genoaux/web/js/shared',
       'productions/channel-5-sequence/web/js/shared',
+      'productions/liquid-wen/web/js/shared',
     ],
   },
   // The D3D7 immediate-mode shim, written for `lost vegas` and now also the
@@ -116,6 +117,42 @@ const PACKAGES = {
     targets: [
       'productions/genoaux/web/js/shared',
       'productions/channel-5-sequence/web/js/shared',
+      'productions/liquid-wen/web/js/shared',
+    ],
+  },
+  // The XM replayer, for Liquid...Wen? alone among the Haujobb sites. Liquid ships
+  // TWO shows in one container — an mp3 one of 355 s (SCRIPT.TXT) and an XM one of
+  // 238 s (SCRIPT2.TXT) — and the engine loads both soundtracks at startup, which its
+  // own BASS calls show: StreamCreateFile(data\\vicdemo2.mp3) then
+  // MusicLoad(data\\joo.xm). A separate entry rather than adding the site to the
+  // `tribes` package, which would also vendor three modules this page never imports.
+  //
+  // sonnet's xm.js (web/js/, in place) was already byte-identical to this canonical copy
+  // and is now under the same drift gate.
+  haujobbXm: {
+    source: 'shared/sunflower/js',
+    files: ['xm.js'],
+    targets: [
+      'productions/liquid-wen/web/js/shared',
+      'productions/zilog/web/js/shared',
+      'productions/sonnet/web/js',
+    ],
+  },
+  // The Direct3D 9 slice for Noir3D productions: compiled vs_1_1 / ps_2_0 bytecode
+  // translated instruction for instruction to GLSL, and the device calls the engine makes,
+  // on WebGL2. Written for wunderbar (Noir 3D, Aug 2005) and lifted out of its tree for
+  // push-the-tempo (Noir 3D 1.0, Jul 2004), at the owner's request, BEFORE the second
+  // production has passed through it — so under METHOD.md's promotion rule it is shared
+  // in location and still single-consumer in evidence until push-the-tempo vendors it.
+  // wunderbar is vendored IN PLACE (web/js/d3d/, where the files already lived), as
+  // lost-vegas is for minid3d7: the promotion changes who owns the files, not a line of
+  // the published page.
+  d3d9: {
+    source: 'shared/d3d9/js',
+    files: ['bytecode.js', 'device.js'],
+    targets: [
+      'productions/wunderbar/web/js/d3d',
+      'productions/push-the-tempo/web/js/d3d',
     ],
   },
   minid3d7: {
@@ -124,13 +161,30 @@ const PACKAGES = {
     targets: [
       'productions/lost-vegas/web/js',
       'productions/nowhere/web/js/shared',
+      // contour (TBL, 1999) is Direct3D 6: web/js/engine/backend-gl.js translates its D3D6 states
+      // and TEX1 vertices onto this D3D7 shim rather than changing the shim.
+      'productions/contour/web/js/shared',
+    ],
+  },
+  // The D3D8 fixed-function shim, written for `sonnet` (threestate, Assembly 2001) and
+  // promoted for `synergy` (Nosferatu, Mekka & Symposium 2001) and `synergy-remix` (Solar,
+  // Woest 2002): Direct3D 8, GeForce 256-era, fixed pipeline. Moved at the owner's request
+  // BEFORE synergy has passed through it, so under METHOD.md's promotion rule it is shared
+  // in location and single-consumer in evidence until synergy vendors it. sonnet is
+  // vendored IN PLACE (web/js/, where the files already lived), as lost-vegas is for
+  // minid3d7: the promotion changes who owns the file, not a line of the published page.
+  // Its test stays at productions/sonnet/web/test/minid3d8_test.html (npm run test:shims).
+  minid3d8: {
+    source: 'shared/threestate/js',
+    files: ['minid3d8.js', 'MINID3D8_API.md'],
+    targets: [
+      'productions/sonnet/web/js',
     ],
   },
   // Planned (unification happens one library at a time, each behind the
   // production's own verify gates — see the monorepo plan):
   //   minigl:   OpenGL 1.x FF over WebGL2   (ptct, wonder, energia)
-  //   minid3d8: D3D8 fixed function         (sonnet)
-  //   xm:       XM replayer                 (lost-vegas, sonnet, sunflower pair)
+  //   xm:       XM replayer                 (lost-vegas; sonnet joined haujobbXm above)
   //   (haujobb landed above once genoaux/web/js/shared/ existed to vendor into.)
 };
 

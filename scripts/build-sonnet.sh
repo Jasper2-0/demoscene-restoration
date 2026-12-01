@@ -31,6 +31,10 @@ SRC="$PWD/productions/sonnet"
 OUT="$PWD/dist/sonnet-webgl"
 [ -f "$SRC/web/index.html" ] || { echo "error: no sonnet production tree at $SRC" >&2; exit 1; }
 
+# ---- guard: the vendored shared runtime (shared/threestate minid3d8, shared/sunflower
+#      xm.js -> web/js) has not drifted from its canonical source
+node tools/sync-shared-runtime.mjs --check
+
 rm -rf "$OUT"
 mkdir -p "$OUT/web/js" "$OUT/web/assets" "$OUT/work/js" "$OUT/work/audio" \
          "$OUT/work/unpacked" "$OUT/work/re/text" "$OUT/work/baked/tex" "$OUT/work/baked/tex_2x" "$OUT/work/extracted"
