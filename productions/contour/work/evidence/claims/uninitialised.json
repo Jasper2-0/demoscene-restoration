@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.uninitialised",
+  "production": "contour",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "Values the original never initialises are modelled by what Wine gave them.",
+    "details": "flash and linefx vertex UVs (no texture bound: recorded as wildcards), bloem/grid1fx base fields +0x78/+0x88/+0x90 (GlobalAlloc'd, never written: behave as 0 under the oracle), the clock before the music opens (uninitialised MMTIME on the stack)."
+  },
+  "artifact": {
+    "path": "originals/tbl/contour.exe",
+    "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/NOTES.md",
+      "sha256": "66cc9f3b773089bbb688582aeb1101946217c6afcbd99d693e15c77fc136f169",
+      "anchors": [
+        "The oracle (2026-11-30"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Run the original on real Windows / another Wine version and compare the first frames and the bloem/grid1fx layers."
+}

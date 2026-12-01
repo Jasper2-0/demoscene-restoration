@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.audio",
+  "production": "contour",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "The music is the FILEDAT MP3 decoded by the browser, not by the exe's decoder; nothing compares the two.",
+    "details": "The exe decodes test.mp3 with its own layer III decoder (0x404000..0x408000) into a 256 KiB ring; the port plays the browser decode of the same bytes. Sample-level agreement is not measured."
+  },
+  "artifact": {
+    "path": "originals/tbl/contour.exe",
+    "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/NOTES.md",
+      "sha256": "66cc9f3b773089bbb688582aeb1101946217c6afcbd99d693e15c77fc136f169",
+      "anchors": [
+        "The oracle (2026-11-30"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Record the ring's bytes in ctwinmm (waveOutWrite buffer at each timer tick) and compare with a reference decode."
+}

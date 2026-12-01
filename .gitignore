@@ -317,3 +317,7 @@ productions/contour/work/reference/
 productions/contour/work/oracle/out/
 productions/contour/web/assets/
 productions/contour/work/oracle/ctwinmm/*.dll
+# ...but the FILEDAT manifest is the extractor's committed output, which its gate checks.
+!productions/contour/work/verify/filedat-manifest.json
+# contour: the artist's source PNGs of the remaster textures (shipped as web/remaster/ JPEG pairs).
+productions/contour/work/remaster/src/

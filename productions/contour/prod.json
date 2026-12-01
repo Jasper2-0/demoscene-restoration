@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "slug": "contour",
+  "title": "Contour",
+  "group": "The Black Lotus",
+  "kind": "restoration",
+  "platform": "Windows (DirectDraw / Direct3D)",
+  "releaseDate": "1999-06-05",
+  "party": {
+    "name": "Takeover 1999",
+    "compo": "PC demo",
+    "ranking": 2
+  },
+  "ids": {
+    "demozoo": 51,
+    "pouet": 31
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/51/",
+    "pouet": "https://www.pouet.net/prod.php?which=31",
+    "youtube": "https://www.youtube.com/watch?v=ky4C5otPfwQ"
+  },
+  "credits": [
+    {
+      "name": "Nix",
+      "role": "Code"
+    },
+    {
+      "name": "Jace",
+      "role": "Code"
+    },
+    {
+      "name": "Balance",
+      "role": "Code"
+    },
+    {
+      "name": "Scid",
+      "role": "Code"
+    },
+    {
+      "name": "Tim",
+      "role": "Code"
+    },
+    {
+      "name": "Saffron",
+      "role": "Graphics"
+    },
+    {
+      "name": "Sick Sjaak",
+      "role": "Graphics (modelling)"
+    },
+    {
+      "name": "Crystal Score",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/tbl/tbl-contour.zip",
+      "urls": [
+        "https://files.scene.org/get/demos/groups/tbl/pc/tbl-contour.zip"
+      ],
+      "sha256": "831738a7f77422e53937dbed79de4184d7ab1d5bfbe16adab75293eb8b9a549e",
+      "bytes": 5461989,
+      "note": "scene.org group directory: contour.exe (1999-06-06 22:37) + scene.org banner. The exe is byte-identical to the party-directory contour.exe below."
+    },
+    {
+      "path": "originals/tbl/contour.exe",
+      "urls": [
+        "https://files.scene.org/get/parties/1999/takeover99/demo/contour.exe"
+      ],
+      "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+      "bytes": 5972046,
+      "note": "scene.org Takeover 1999 party directory; same bytes as the exe in tbl-contour.zip, though its PE timestamp (1999-06-06 09:40 UTC) is the morning after the 5 June release date."
+    }
+  ],
+  "captures": [
+    {
+      "url": "https://files.scene.org/get/parties/1999/takeover99/demo/contour.avi",
+      "path": "productions/contour/work/reference/contour_party.avi",
+      "bytes": 28509636,
+      "sha256": "7dff1e83345dcba07c83e45f6dfb4449b67a070e94ceacda06d6d4cfa8e2de7d",
+      "alignmentOffsetMs": null,
+      "note": "the party's own recording on scene.org; candidate, unfetched, unaligned"
+    },
+    {
+      "youtube": "ky4C5otPfwQ",
+      "path": "productions/contour/work/reference/contour_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": "c7857f557497ecbaf7026e5048bc225f6a5b12d58596f87146451230700e4e4c",
+      "alignmentOffsetMs": null,
+      "note": "Demozoo's video link; Pouet links G7SSi5hiMUw instead. Candidate, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "creditsSource": "Demozoo production 51 (read 2026-11-30 from the page; the Demozoo API refused unauthenticated requests, HTTP 403, so the fields were filled by hand). Pouet 31 lists only Jace_TBL (code), saffron and sjaak (graphics). Per-part authorship from the binary itself (class names, constructors): see work/re/NOTES.md.",
+  "verify": {
+    "noise": {
+      "//": "frames-vs-oracle.mjs thresholds, MEASURED 2026-11-30 on oracle run full100 (78 grabs, every 25th frame of the show at 100 ms per frame): per-frame minimum 91.3% of pixels within 4 steps (frame 876, bloem's depth-fighting shard edges), show-wide mean 99.08% within 4 steps, 91.4% within 1 step. Steps = 565 units of the largest channel (green halved). Residual: llvmpipe vs the browser's rasteriser and 16-bit blend rounding.",
+      "frameMinWithin4": 0.9,
+      "meanWithin4": 0.985,
+      "meanWithin1": 0.9,
+      "//jace-sheet": "Denser check, NOT the gate's basis: oracle run jace-sheet (every 0.5 s, 49.4..109.4 s, 121 grabs) gives mean 97.33% within 4 steps and frames 861-871 (86-87 s, bloem's shard field + linefx rings) at 87.9-88.5%. Diagnosed 2026-11-30 on frame 861: of the pixels differing by more than 32/255, 95.8% lie on an edge of the original's own image (shard, ring and glyph outlines: triangle edge coverage, llvmpipe vs the browser's rasteriser); interiors agree. The gate's thresholds above stay as measured on full100."
+    }
+  }
+}

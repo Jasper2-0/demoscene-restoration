@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.wine-rendering",
+  "production": "contour",
+  "status": "OBSERVED",
+  "claim": {
+    "summary": "The oracle's pictures are Wine's rendering, which lacks Direct3D 6 texture wrapping (WRAPU/WRAPV); the port implements wrapping and is closer to the original on real hardware there.",
+    "details": "Jace's bloem, grid1fx and flash write each vertex's UV as frac(u + t) and switch WRAPU/WRAPV on. Wine 8 does not wrap, so seam triangles smear the whole texture and the scroll moves in steps (reported from the original). On the party capture at bloem's swirl the port drawn with wrapping is closer than drawn the Wine way: mean |\u0394| per channel 8.76 vs 12.33 at 82 s, 10.58 vs 13.61 at 83 s (work/tools/compare-hardware.mjs). The capture's alignment is assumed (its length equals the show's). frames-vs-oracle draws with ?wine so that it still tests everything else against the oracle."
+  },
+  "artifact": {
+    "path": "productions/contour/work/reference/contour_party.avi",
+    "sha256": "7dff1e83345dcba07c83e45f6dfb4449b67a070e94ceacda06d6d4cfa8e2de7d",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "runtime-trace",
+      "path": "productions/contour/work/verify/oracle-wine-wrap.json",
+      "anchors": [
+        "82.0",
+        "83.0"
+      ],
+      "sha256": "e2ac0f4d5cbc63269af539a6a25a9e595b557bfb60d5056c0604ac6443e03d8e"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/ENGINE.md",
+      "sha256": "0fc57e54b7d47f6c4c12bef864613b144d23d967c7708cbbce2c4c06eec41dff",
+      "anchors": [
+        "Drawing it"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": []
+}

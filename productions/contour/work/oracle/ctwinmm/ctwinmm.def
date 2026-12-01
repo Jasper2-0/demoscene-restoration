@@ -1,0 +1,14 @@
+; contour.exe imports these 11 WINMM functions by their undecorated names (objdump -p).
+LIBRARY WINMM.dll
+EXPORTS
+    waveOutGetNumDevs      = ct_waveOutGetNumDevs@0
+    waveOutGetDevCapsA     = ct_waveOutGetDevCapsA@12
+    waveOutOpen            = ct_waveOutOpen@24
+    waveOutPrepareHeader   = ct_waveOutPrepareHeader@12
+    waveOutUnprepareHeader = ct_waveOutUnprepareHeader@12
+    waveOutWrite           = ct_waveOutWrite@12
+    waveOutGetPosition     = ct_waveOutGetPosition@12
+    waveOutReset           = ct_waveOutReset@4
+    waveOutClose           = ct_waveOutClose@4
+    timeSetEvent           = ct_timeSetEvent@20
+    timeKillEvent          = ct_timeKillEvent@4

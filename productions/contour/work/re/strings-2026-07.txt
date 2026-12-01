@@ -1,0 +1,657 @@
+Contour (The Black Lotus, 1999) -- strings extracted from contour.exe
+Generated 2026-07-25 by walking the PE section table.
+
+METHOD
+  Scanned .rdata and .data only. .text was skipped: it is code, and runs of
+  printable bytes inside it are x86 opcodes, not strings. .rsrc was skipped
+  too -- it holds the FILEDAT container, already unpacked to extracted/.
+
+  Runs of 4+ printable ASCII with at least three letters and a letter ratio of
+  0.45 or better. Offsets are file offsets; VAs assume the 0x00400000 image
+  base from the header.
+
+CAVEAT ON ORDER
+  Listed in address order, which is NOT the order the demo uses them. The
+  compiler emitted string literals in reverse of source order -- visible in the
+  zoomer plates, which appear below as shun-compo then image9a..image0a, and in
+  the on-screen text, whose true running order comes from the record table at
+  0x38590, not from this listing. See README.md.
+
+GROUPING
+  libjpeg (Thomas G. Lane's IJG library) and the MSVC C runtime each ship one
+  contiguous message table, bounded here by address within their own section;
+  imports are matched by name shape; entries with no pronounceable word (no
+  vowel-and-consonant) are set aside as noise, being mostly float constants
+  that happen to land in printable ASCII. Anything naming c:\todemo is forced
+  to the demo. The split is a heuristic, not an authority.
+
+
+==============================================================================
+THE DEMO'S OWN STRINGS  (132)
+==============================================================================
+033ae5  00433ae5  .rdata  lIrq\F
+033c26  00433c26  .rdata  B^AER
+03447f  0043447f  .rdata  @PERT
+036d5c  00436d5c  .rdata  KERNEL32.dll
+036e5c  00436e5c  .rdata  USER32.dll
+036f38  00436f38  .rdata  WINMM.dll
+036f56  00436f56  .rdata  DDRAW.dll
+037552  00437552  .rdata  Viewer.exe
+038074  00438074  .data   error
+03807c  0043807c  .data   FILEDAT
+039768  00439768  .data   zoomer
+039770  00439770  .data   contlogo
+03977c  0043977c  .data   nixfx
+039784  00439784  .data   c:\todemo\data\scenes\dildo.bin
+0397a4  004397a4  .data   credit5
+0397ac  004397ac  .data   credit1
+0397b4  004397b4  .data   credit4
+0397bc  004397bc  .data   bally
+0397c4  004397c4  .data   WITHOUT US CHANGING APPEARANCE
+0397e4  004397e4  .data   I SAW NIGHT CREATE THE DAY
+039800  00439800  .data   BY THE NEED OF KNOWING
+039818  00439818  .data   AND A SINGLE SMILE BETWEEN US
+039838  00439838  .data   THE LIGHT THAT DEPARTS AND RETURNS
+03985c  0043985c  .data   AND OUR WORDS
+03986c  0043986c  .data   THE SILENCE
+039878  00439878  .data   YOUR LIPS
+039884  00439884  .data   YOUR HANDS
+039890  00439890  .data   YOUR EYES
+03989c  0043989c  .data   YOUR VOICE
+0398a8  004398a8  .data   THE BLACK LOTUS
+0398b8  004398b8  .data   c:\todemo\data\scenes\neuron.bin
+0398dc  004398dc  .data   c:\todemo\data\saftext\env1.jpg
+0398fc  004398fc  .data   c:\todemo\data\saftext\fx12.jpg
+03991c  0043991c  .data   c:\todemo\data\saftext\fx10.jpg
+03993c  0043993c  .data   c:\todemo\data\saftext\fx9.jpg
+03995c  0043995c  .data   c:\todemo\data\saftext\fx6.jpg
+03997c  0043997c  .data   c:\todemo\data\saftext\fx5.jpg
+03999c  0043999c  .data   c:\todemo\data\saftext\fx4.jpg
+0399bc  004399bc  .data   c:\todemo\data\scenes\vulkaan.bin
+0399e0  004399e0  .data   c:\todemo\data\scenes\bol4.bin
+039a00  00439a00  .data   credit3
+039a08  00439a08  .data   Letters
+039a10  00439a10  .data   scid
+039a18  00439a18  .data   c:\todemo\data\test.mp3
+039a30  00439a30  .data   flarefx
+039a38  00439a38  .data   grid1fx
+039a40  00439a40  .data   linefx
+039a48  00439a48  .data   bloem
+039a50  00439a50  .data   rogplay
+039a58  00439a58  .data   picflash
+039a64  00439a64  .data   flash
+039a6c  00439a6c  .data   jace
+039a74  00439a74  .data   c:\todemo\data\letters\abc.jpg
+039a94  00439a94  .data   crappy sound card detected...quitting now...
+039ac4  00439ac4  .data   Error
+039acc  00439acc  .data   TBL Contour
+039ad8  00439ad8  .data   ISMVIEW
+039ae4  00439ae4  .data   Error:
+039aec  00439aec  .data   Error opening MP3-file...
+039b0c  00439b0c  .data   shutting down (%s,%s)
+039d9c  00439d9c  .data   MPEG2.0 unsupported
+039db0  00439db0  .data   layer2 unsupported
+039dc4  00439dc4  .data   Can't open mp3 file '%s'
+03de0f  0043de0f  .data   =Hey you fucker, stop spilling your guts over mem..
+03de44  0043de44  .data   SYSINFO
+03de4c  0043de4c  .data   ISMINSTANCE
+03de60  0043de60  .data   STDAPI
+03de68  0043de68  .data   DISPLAY
+03de70  0043de70  .data   INSTANCE
+03eff0  0043eff0  .data   Bogus message code %d
+03f00c  0043f00c  .data   Can't find messagehandler (%s,%s)
+03f030  0043f030  .data   messagehandler
+03f040  0043f040  .data   MSGDIRECT: Can't find messagehandler (%s,%s)
+03f070  0043f070  .data   MSG: Can't find messagehandler (%s,%s)
+03f0d1  0043f0d1  .data   ------- Classbase Cleanup ------
+03f0f4  0043f0f4  .data   SYSTEM
+03f0fc  0043f0fc  .data   TIMER
+03f104  0043f104  .data   IMAGE
+03f10c  0043f10c  .data   MATH
+03f114  0043f114  .data   ISMMATRIX
+03f120  0043f120  .data   FUCKED! (viewport)
+03f134  0043f134  .data   FUCKED! (d3ddev)
+03f148  0043f148  .data   FUCKED! (zbuffer)
+03f15c  0043f15c  .data   FUCKED! (d3dobj)
+03f170  0043f170  .data   INTERNAL
+03f17c  0043f17c  .data   INVLDRCT
+03f188  0043f188  .data   PERINSTANCEAPI2D:   - Texture %x, refcount: %i
+03f1b8  0043f1b8  .data   PERINSTANCEAPI2D: Shutdown. Flushing textures.
+03f1e8  0043f1e8  .data   PERINSTANCEAPI2D: Still has windows attached on shutdown!
+03f224  0043f224  .data   c:\todemo\data\logo.jpg
+03f23c  0043f23c  .data   c:\todemo\data\zoomer\shun-compo.jpg
+03f264  0043f264  .data   c:\todemo\data\zoomer\image9a.jpg
+03f288  0043f288  .data   c:\todemo\data\zoomer\image8a.jpg
+03f2ac  0043f2ac  .data   c:\todemo\data\zoomer\image7a.jpg
+03f2d0  0043f2d0  .data   c:\todemo\data\zoomer\image6a.jpg
+03f2f4  0043f2f4  .data   c:\todemo\data\zoomer\image5a.jpg
+03f318  0043f318  .data   c:\todemo\data\zoomer\image4a.jpg
+03f33c  0043f33c  .data   c:\todemo\data\zoomer\image3a.jpg
+03f360  0043f360  .data   c:\todemo\data\zoomer\image2a.jpg
+03f384  0043f384  .data   c:\todemo\data\zoomer\image1a.jpg
+03f3a8  0043f3a8  .data   c:\todemo\data\zoomer\image0a.jpg
+03f3cc  0043f3cc  .data   c:\todemo\data\contourlogo-overlay-image01.jpg
+03f3fc  0043f3fc  .data   c:\todemo\data\contourlogo-overlay-alpha01.jpg
+03f42c  0043f42c  .data   c:\todemo\data\textures\dildo.jpg
+03f450  0043f450  .data   ARSE
+03f458  0043f458  .data   TimScene.. data = %p
+03f470  0043f470  .data   c:\todemo\data\credits\cred-thumb.jpg
+03f498  0043f498  .data   c:\todemo\data\credits\cred-thumbalpha.jpg
+03f4c4  0043f4c4  .data   c:\todemo\data\Credits\credbk-5-image.jpg
+03f4f0  0043f4f0  .data   c:\todemo\data\Credits\credbk-5-alpha.jpg
+03f51c  0043f51c  .data   c:\todemo\data\Credits\credbk-4-image.jpg
+03f548  0043f548  .data   c:\todemo\data\Credits\credbk-4-alpha.jpg
+03f574  0043f574  .data   c:\todemo\data\Credits\credbk-3-image.jpg
+03f5a0  0043f5a0  .data   c:\todemo\data\Credits\credbk-3-alpha.jpg
+03f5cc  0043f5cc  .data   c:\todemo\data\Credits\credbk-2-image.jpg
+03f5f8  0043f5f8  .data   c:\todemo\data\Credits\credbk-2-alpha.jpg
+03f624  0043f624  .data   c:\todemo\data\Credits\credbk-1-image.jpg
+03f650  0043f650  .data   c:\todemo\data\Credits\credbk-1-alpha.jpg
+03f67c  0043f67c  .data   c:\todemo\data\credits\credroto-top.jpg
+03f6a4  0043f6a4  .data   c:\todemo\data\credits\credroto-bottom.jpg
+03f74e  0043f74e  .data   $Cc:\todemo\data\credits\credits-tekst.jpg
+03f77c  0043f77c  .data   grid fx
+03f784  0043f784  .data   leeg effect
+03f7a8  0043f7a8  .data   Destruct: %x
+03f7b8  0043f7b8  .data   c:\todemo\data\textures\flare1.jpg
+03f7dc  0043f7dc  .data   c:\todemo\data\textures\flare8.jpg
+03f800  0043f800  .data   c:\todemo\data\textures\line6.jpg
+03f824  0043f824  .data   c:\todemo\data\saftext\fx8.jpg
+03fae7  0043fae7  .data   ?pow
+03fb01  0043fb01  .data   fmod
+04113e  0044113e  .data   z?aUY
+0411f4  004411f4  .data   NKeb
+
+
+==============================================================================
+LIBJPEG (IJG) MESSAGE TABLE  (115)
+==============================================================================
+03de7c  0043de7c  .data   Application transferred too many scanlines
+03dea8  0043dea8  .data   Invalid SOS parameters for sequential JPEG
+03ded4  0043ded4  .data   Corrupt JPEG data: found marker 0x%02x instead of RST%d
+03df0c  0043df0c  .data   Premature end of JPEG file
+03df28  0043df28  .data   Warning: unknown JFIF revision number %d.%02d
+03df58  0043df58  .data   Corrupt JPEG data: bad Huffman code
+03df7c  0043df7c  .data   Corrupt JPEG data: premature end of data segment
+03dfb0  0043dfb0  .data   Corrupt JPEG data: %u extraneous bytes before marker 0x%02x
+03dfec  0043dfec  .data   Inconsistent progression sequence for component %d coefficient %d
+03e030  0043e030  .data   Unknown Adobe color transform code %d
+03e058  0043e058  .data   Obtained XMS handle %u
+03e070  0043e070  .data   Freed XMS handle %u
+03e084  0043e084  .data   Unrecognized component IDs %d %d %d, assuming YCbCr
+03e0b8  0043e0b8  .data   Opened temporary file %s
+03e0d4  0043e0d4  .data   Closed temporary file %s
+03e110  0043e110  .data       Component %d: dc=%d ac=%d
+03e130  0043e130  .data   Start Of Scan: %d components
+03e150  0043e150  .data   Start of Image
+03e160  0043e160  .data       Component %d: %dhx%dv q=%d
+03e180  0043e180  .data   Start Of Frame 0x%02x: width=%u, height=%u, components=%d
+03e1bc  0043e1bc  .data   Smoothing not supported with nonstandard sampling ratios
+03e1f8  0043e1f8  .data   RST%d
+03e200  0043e200  .data   At marker 0x%02x, recovery action %d
+03e228  0043e228  .data   Selected %d colors for quantization
+03e24c  0043e24c  .data   Quantizing to %d colors
+03e264  0043e264  .data   Quantizing to %d = %d*%d*%d colors
+03e2b0  0043e2b0  .data   Unexpected marker 0x%02x
+03e2cc  0043e2cc  .data   Skipping marker 0x%02x, length %u
+03e2f0  0043e2f0  .data       with %d x %d thumbnail image
+03e314  0043e314  .data   Unknown JFIF minor revision number %d.%02d
+03e340  0043e340  .data   Warning: thumbnail image size does not match data length %u
+03e37c  0043e37c  .data   JFIF APP0 marker, density %dx%d  %d
+03e3c8  0043e3c8  .data   End Of Image
+03e3d8  0043e3d8  .data   Obtained EMS handle %u
+03e3f0  0043e3f0  .data   Freed EMS handle %u
+03e404  0043e404  .data   Define Restart Interval %u
+03e420  0043e420  .data   Define Quantization Table %d  precision %d
+03e44c  0043e44c  .data   Define Huffman Table 0x%02x
+03e468  0043e468  .data   Define Arithmetic Table 0x%02x: 0x%02x
+03e490  0043e490  .data   Unknown APP14 marker (not Adobe), length %u
+03e4bc  0043e4bc  .data   Unknown APP0 marker (not JFIF), length %u
+03e4e8  0043e4e8  .data   Adobe APP14 marker: version %d, flags 0x%04x 0x%04x, transform %d
+03e52c  0043e52c  .data   Caution: quantization tables are too coarse for baseline JPEG
+03e57c  0043e57c  .data   Copyright (C) 1996, Thomas G. Lane
+03e5a0  0043e5a0  .data   Write to XMS failed
+03e5b4  0043e5b4  .data   Read from XMS failed
+03e5cc  0043e5cc  .data   Image too wide for this implementation
+03e5f4  0043e5f4  .data   Virtual array controller messed up
+03e618  0043e618  .data   Unsupported marker type 0x%02x
+03e638  0043e638  .data   Application transferred too few scanlines
+03e664  0043e664  .data   Write failed on temporary file --- out of disk space?
+03e69c  0043e69c  .data   Seek failed on temporary file
+03e6bc  0043e6bc  .data   Read failed on temporary file
+03e6dc  0043e6dc  .data   Failed to create temporary file %s
+03e700  0043e700  .data   Invalid JPEG file structure: SOS before SOF
+03e72c  0043e72c  .data   Invalid JPEG file structure: two SOI markers
+03e75c  0043e75c  .data   Unsupported JPEG process: SOF type 0x%02x
+03e788  0043e788  .data   Invalid JPEG file structure: missing SOS marker
+03e7b8  0043e7b8  .data   Invalid JPEG file structure: two SOF markers
+03e7e8  0043e7e8  .data   Cannot quantize to more than %d colors
+03e810  0043e810  .data   Cannot quantize to fewer than %d colors
+03e838  0043e838  .data   Cannot quantize more than %d color components
+03e868  0043e868  .data   Insufficient memory (case %d)
+03e888  0043e888  .data   Not a JPEG file: starts with 0x%02x 0x%02x
+03e8b4  0043e8b4  .data   Quantization table 0x%02x was not defined
+03e8e0  0043e8e0  .data   JPEG datastream contains no image
+03e904  0043e904  .data   Huffman table 0x%02x was not defined
+03e92c  0043e92c  .data   Backing store not supported
+03e948  0043e948  .data   Requested feature was omitted at compile time
+03e978  0043e978  .data   Not implemented yet
+03e98c  0043e98c  .data   Invalid color quantization mode change
+03e9b4  0043e9b4  .data   Scan script does not transmit all data
+03e9dc  0043e9dc  .data   Cannot transcode due to multiple use of quantization table %d
+03ea1c  0043ea1c  .data   Premature end of input file
+03ea38  0043ea38  .data   Empty input file
+03ea4c  0043ea4c  .data   Maximum supported image dimension is %u pixels
+03ea7c  0043ea7c  .data   Missing Huffman code table entry
+03eaa0  0043eaa0  .data   Huffman code size table overflow
+03eac4  0043eac4  .data   Fractional sampling not implemented yet
+03eaec  0043eaec  .data   Output file write error --- out of disk space?
+03eb1c  0043eb1c  .data   Input file read error
+03eb34  0043eb34  .data   Didn't expect more than one scan
+03eb58  0043eb58  .data   Write to EMS failed
+03eb6c  0043eb6c  .data   Read from EMS failed
+03eb84  0043eb84  .data   Empty JPEG image (DNL not supported)
+03ebac  0043ebac  .data   Bogus DQT index %d
+03ebc0  0043ebc0  .data   Bogus DHT index %d
+03ebd4  0043ebd4  .data   Bogus DHT counts
+03ebe8  0043ebe8  .data   Bogus DAC value 0x%x
+03ec00  0043ec00  .data   Bogus DAC index %d
+03ec14  0043ec14  .data   Unsupported color conversion request
+03ec3c  0043ec3c  .data   Too many color components: %d, max %d
+03ec64  0043ec64  .data   CCIR601 sampling not implemented yet
+03ec8c  0043ec8c  .data   Suspension not allowed here
+03eca8  0043eca8  .data   Buffer passed to JPEG library is too small
+03ecd4  0043ecd4  .data   Bogus virtual array access
+03ecf0  0043ecf0  .data   JPEG parameter struct mismatch: library thinks size is %u, caller expects %u
+03ed40  0043ed40  .data   Improper call to JPEG library in state %d
+03ed6c  0043ed6c  .data   Invalid scan script at entry %d
+03ed8c  0043ed8c  .data   Bogus sampling factors
+03eda4  0043eda4  .data   Invalid progressive parameters at scan script entry %d
+03eddc  0043eddc  .data   Invalid progressive parameters Ss=%d Se=%d Ah=%d Al=%d
+03ee14  0043ee14  .data   Unsupported JPEG data precision %d
+03ee38  0043ee38  .data   Invalid memory pool code %d
+03ee54  0043ee54  .data   Sampling factors too large for interleaved scan
+03ee84  0043ee84  .data   Wrong JPEG library version: library is %d, caller expects %d
+03eec4  0043eec4  .data   Bogus marker length
+03eed8  0043eed8  .data   Bogus JPEG colorspace
+03eef0  0043eef0  .data   Bogus input colorspace
+03ef08  0043ef08  .data   IDCT output block size %d not supported
+03ef30  0043ef30  .data   Invalid component ID %d in SOS
+03ef50  0043ef50  .data   Bogus buffer control mode
+03ef6c  0043ef6c  .data   MAX_ALLOC_CHUNK is wrong, please fix
+03ef94  0043ef94  .data   ALIGN_TYPE is wrong, please fix
+03efb4  0043efb4  .data   Sorry, there are legal restrictions on arithmetic coding
+
+
+==============================================================================
+MSVC C RUNTIME / LOCALE DATA  (191)
+==============================================================================
+0358bc  004358bc  .rdata  (null)
+0358c4  004358c4  .rdata  runtime error 
+0358d8  004358d8  .rdata  TLOSS error
+0358e8  004358e8  .rdata  SING error
+0358f8  004358f8  .rdata  DOMAIN error
+03590f  0043590f  .rdata  - unable to initialize heap
+035937  00435937  .rdata  - not enough space for lowio initialization
+03596f  0043596f  .rdata  - not enough space for stdio initialization
+0359a7  004359a7  .rdata  - pure virtual function call
+0359cf  004359cf  .rdata  - not enough space for _onexit/atexit table
+035a07  00435a07  .rdata  - unable to open console device
+035a33  00435a33  .rdata  - unexpected heap error
+035a57  00435a57  .rdata  - unexpected multithread lock error
+035a87  00435a87  .rdata  - not enough space for thread data
+035aae  00435aae  .rdata  abnormal program termination
+035ad7  00435ad7  .rdata  - not enough space for environment
+035b03  00435b03  .rdata  - not enough space for arguments
+035b2f  00435b2f  .rdata  - floating point not loaded
+035b50  00435b50  .rdata  Microsoft Visual C++ Runtime Library
+035b7c  00435b7c  .rdata  Runtime Error!
+035b8c  00435b8c  .rdata  Program: 
+035b9c  00435b9c  .rdata  <program name unknown>
+035ccc  00435ccc  .rdata  frexp
+035cd4  00435cd4  .rdata  fmod
+035cdc  00435cdc  .rdata  _hypot
+035ce4  00435ce4  .rdata  _cabs
+035cec  00435cec  .rdata  ldexp
+035cf4  00435cf4  .rdata  modf
+035cfc  00435cfc  .rdata  fabs
+035d04  00435d04  .rdata  floor
+035d0c  00435d0c  .rdata  ceil
+035d20  00435d20  .rdata  sqrt
+035d28  00435d28  .rdata  atan2
+035d30  00435d30  .rdata  atan
+035d38  00435d38  .rdata  acos
+035d40  00435d40  .rdata  asin
+035d48  00435d48  .rdata  tanh
+035d50  00435d50  .rdata  cosh
+035d58  00435d58  .rdata  sinh
+035d60  00435d60  .rdata  log10
+035d74  00435d74  .rdata  GetLastActivePopup
+035d88  00435d88  .rdata  GetActiveWindow
+035d98  00435d98  .rdata  MessageBoxA
+035da4  00435da4  .rdata  user32.dll
+035dc4  00435dc4  .rdata  LC_TIME
+035dcc  00435dcc  .rdata  LC_NUMERIC
+035dd8  00435dd8  .rdata  LC_MONETARY
+035de4  00435de4  .rdata  LC_CTYPE
+035df0  00435df0  .rdata  LC_COLLATE
+035dfc  00435dfc  .rdata  LC_ALL
+035e30  00435e30  .rdata  1#QNAN
+035e38  00435e38  .rdata  1#INF
+035e40  00435e40  .rdata  1#IND
+035e48  00435e48  .rdata  1#SNAN
+035e50  00435e50  .rdata  Paraguay
+035e5c  00435e5c  .rdata  Uruguay
+035e64  00435e64  .rdata  Chile
+035e6c  00435e6c  .rdata  Ecuador
+035e74  00435e74  .rdata  Argentina
+035e80  00435e80  .rdata  Peru
+035e88  00435e88  .rdata  Colombia
+035e94  00435e94  .rdata  Venezuela
+035ea0  00435ea0  .rdata  Dominican Republic
+035eb4  00435eb4  .rdata  South Africa
+035ec4  00435ec4  .rdata  Panama
+035ecc  00435ecc  .rdata  Luxembourg
+035ed8  00435ed8  .rdata  Costa Rica
+035ee4  00435ee4  .rdata  Switzerland
+035ef0  00435ef0  .rdata  Guatemala
+035efc  00435efc  .rdata  Canada
+035f04  00435f04  .rdata  Spanish - Modern Sort
+035f1c  00435f1c  .rdata  Australia
+035f28  00435f28  .rdata  English
+035f30  00435f30  .rdata  Austria
+035f38  00435f38  .rdata  German
+035f40  00435f40  .rdata  Belgium
+035f48  00435f48  .rdata  Mexico
+035f50  00435f50  .rdata  Spanish
+035f58  00435f58  .rdata  Basque
+035f60  00435f60  .rdata  Sweden
+035f68  00435f68  .rdata  Swedish
+035f70  00435f70  .rdata  Iceland
+035f78  00435f78  .rdata  Icelandic
+035f84  00435f84  .rdata  France
+035f8c  00435f8c  .rdata  French
+035f94  00435f94  .rdata  Finland
+035f9c  00435f9c  .rdata  Finnish
+035fa4  00435fa4  .rdata  Spain
+035fac  00435fac  .rdata  Spanish - Traditional Sort
+035fc8  00435fc8  .rdata  united-states
+035fd8  00435fd8  .rdata  united-kingdom
+035fe8  00435fe8  .rdata  trinidad & tobago
+035ffc  00435ffc  .rdata  south-korea
+036008  00436008  .rdata  south-africa
+036018  00436018  .rdata  south korea
+036024  00436024  .rdata  south africa
+036034  00436034  .rdata  slovak
+03603c  0043603c  .rdata  puerto-rico
+036048  00436048  .rdata  pr-china
+036054  00436054  .rdata  pr china
+036064  00436064  .rdata  new-zealand
+036070  00436070  .rdata  hong-kong
+03607c  0043607c  .rdata  holland
+036084  00436084  .rdata  great britain
+036094  00436094  .rdata  england
+03609c  0043609c  .rdata  czech
+0360a4  004360a4  .rdata  china
+0360ac  004360ac  .rdata  britain
+0360b4  004360b4  .rdata  america
+0360c8  004360c8  .rdata  swiss
+0360d0  004360d0  .rdata  swedish-finland
+0360e0  004360e0  .rdata  spanish-venezuela
+0360f4  004360f4  .rdata  spanish-uruguay
+036104  00436104  .rdata  spanish-puerto rico
+036118  00436118  .rdata  spanish-peru
+036128  00436128  .rdata  spanish-paraguay
+03613c  0043613c  .rdata  spanish-panama
+03614c  0043614c  .rdata  spanish-nicaragua
+036160  00436160  .rdata  spanish-modern
+036170  00436170  .rdata  spanish-mexican
+036180  00436180  .rdata  spanish-honduras
+036194  00436194  .rdata  spanish-guatemala
+0361a8  004361a8  .rdata  spanish-el salvador
+0361bc  004361bc  .rdata  spanish-ecuador
+0361cc  004361cc  .rdata  spanish-dominican republic
+0361e8  004361e8  .rdata  spanish-costa rica
+0361fc  004361fc  .rdata  spanish-colombia
+036210  00436210  .rdata  spanish-chile
+036220  00436220  .rdata  spanish-bolivia
+036230  00436230  .rdata  spanish-argentina
+036244  00436244  .rdata  portuguese-brazilian
+03625c  0043625c  .rdata  norwegian-nynorsk
+036270  00436270  .rdata  norwegian-bokmal
+036284  00436284  .rdata  norwegian
+036290  00436290  .rdata  italian-swiss
+0362a0  004362a0  .rdata  irish-english
+0362b0  004362b0  .rdata  german-swiss
+0362c0  004362c0  .rdata  german-luxembourg
+0362d4  004362d4  .rdata  german-lichtenstein
+0362e8  004362e8  .rdata  german-austrian
+0362f8  004362f8  .rdata  french-swiss
+036308  00436308  .rdata  french-luxembourg
+03631c  0043631c  .rdata  french-canadian
+03632c  0043632c  .rdata  french-belgian
+03633c  0043633c  .rdata  english-usa
+036348  00436348  .rdata  english-us
+036354  00436354  .rdata  english-uk
+036360  00436360  .rdata  english-trinidad y tobago
+03637c  0043637c  .rdata  english-south africa
+036394  00436394  .rdata  english-nz
+0363a0  004363a0  .rdata  english-jamaica
+0363b0  004363b0  .rdata  english-ire
+0363bc  004363bc  .rdata  english-caribbean
+0363d0  004363d0  .rdata  english-can
+0363dc  004363dc  .rdata  english-belize
+0363ec  004363ec  .rdata  english-aus
+0363f8  004363f8  .rdata  english-american
+03640c  0043640c  .rdata  dutch-belgian
+03641c  0043641c  .rdata  chinese-traditional
+036430  00436430  .rdata  chinese-singapore
+036444  00436444  .rdata  chinese-simplified
+036458  00436458  .rdata  chinese-hongkong
+03646c  0043646c  .rdata  chinese
+03647c  0043647c  .rdata  canadian
+036488  00436488  .rdata  belgian
+036490  00436490  .rdata  australian
+03649c  0043649c  .rdata  american-english
+0364b0  004364b0  .rdata  american english
+0364c4  004364c4  .rdata  american
+0364d8  004364d8  .rdata  H:mm:ss
+0364e0  004364e0  .rdata  dddd, MMMM dd, yyyy
+0364f4  004364f4  .rdata  M/d/yy
+036504  00436504  .rdata  December
+036510  00436510  .rdata  November
+03651c  0043651c  .rdata  October
+036524  00436524  .rdata  September
+036530  00436530  .rdata  August
+036538  00436538  .rdata  July
+036540  00436540  .rdata  June
+036548  00436548  .rdata  April
+036550  00436550  .rdata  March
+036558  00436558  .rdata  February
+036564  00436564  .rdata  January
+03659c  0043659c  .rdata  Saturday
+0365a8  004365a8  .rdata  Friday
+0365b0  004365b0  .rdata  Thursday
+0365bc  004365bc  .rdata  Wednesday
+0365c8  004365c8  .rdata  Tuesday
+0365d0  004365d0  .rdata  Monday
+0365d8  004365d8  .rdata  Sunday
+036600  00436600  .rdata  am/pm
+
+
+==============================================================================
+IMPORTED SYMBOL NAMES  (150)
+==============================================================================
+0328bb  004328bb  .rdata  sAmTb
+0336d5  004336d5  .rdata  irqC
+033772  00433772  .rdata  DEST
+033782  00433782  .rdata  DEST
+033792  00433792  .rdata  DEST
+0337a2  004337a2  .rdata  DEST
+0337b2  004337b2  .rdata  DEST
+0337c2  004337c2  .rdata  DEST
+0337d2  004337d2  .rdata  DEST
+0337e2  004337e2  .rdata  DEST
+0337f2  004337f2  .rdata  DEST
+033802  00433802  .rdata  DEST
+033822  00433822  .rdata  DEST
+033832  00433832  .rdata  DEST
+033842  00433842  .rdata  DEST
+033852  00433852  .rdata  DEST
+033862  00433862  .rdata  DEST
+033872  00433872  .rdata  DEST
+033882  00433882  .rdata  DEST
+033892  00433892  .rdata  DEST
+0338a2  004338a2  .rdata  DEST
+0338b2  004338b2  .rdata  DEST
+0338c2  004338c2  .rdata  DEST
+0338d2  004338d2  .rdata  DEST
+0338e2  004338e2  .rdata  DEST
+0338f2  004338f2  .rdata  DEST
+0339d2  004339d2  .rdata  DEST
+033c52  00433c52  .rdata  DEST
+035816  00435816  .rdata  GAIsProcessorFeaturePresent
+035834  00435834  .rdata  KERNEL32
+036620  00436620  .rdata  SunMonTueWedThuFriSat
+036638  00436638  .rdata  JanFebMarAprMayJunJulAugSepOctNovDec
+036cd2  00436cd2  .rdata  LockResource
+036ce2  00436ce2  .rdata  LoadResource
+036cf2  00436cf2  .rdata  FindResourceA
+036d02  00436d02  .rdata  GetModuleHandleA
+036d16  00436d16  .rdata  SizeofResource
+036d28  00436d28  .rdata  Sleep
+036d30  00436d30  .rdata  VirtualProtect
+036d42  00436d42  .rdata  GlobalAlloc
+036d50  00436d50  .rdata  GlobalFree
+036d6c  00436d6c  .rdata  MessageBoxA
+036d7a  00436d7a  .rdata  ShowCursor
+036d88  00436d88  .rdata  SetCursor
+036d94  00436d94  .rdata  DefWindowProcA
+036da6  00436da6  .rdata  PostMessageA
+036db6  00436db6  .rdata  PostQuitMessage
+036dc8  00436dc8  .rdata  DispatchMessageA
+036ddc  00436ddc  .rdata  TranslateMessage
+036df0  00436df0  .rdata  GetMessageA
+036dfe  00436dfe  .rdata  PeekMessageA
+036e0e  00436e0e  .rdata  UpdateWindow
+036e1e  00436e1e  .rdata  ShowWindow
+036e2c  00436e2c  .rdata  CreateWindowExA
+036e3e  00436e3e  .rdata  RegisterClassA
+036e50  00436e50  .rdata  LoadCursorA
+036e6a  00436e6a  .rdata  waveOutWrite
+036e7a  00436e7a  .rdata  waveOutPrepareHeader
+036e92  00436e92  .rdata  waveOutOpen
+036ea0  00436ea0  .rdata  waveOutClose
+036eb0  00436eb0  .rdata  waveOutUnprepareHeader
+036eca  00436eca  .rdata  waveOutReset
+036eda  00436eda  .rdata  timeSetEvent
+036eea  00436eea  .rdata  timeKillEvent
+036efa  00436efa  .rdata  waveOutGetDevCapsA
+036f10  00436f10  .rdata  waveOutGetNumDevs
+036f24  00436f24  .rdata  waveOutGetPosition
+036f44  00436f44  .rdata  DirectDrawCreate
+036f62  00436f62  .rdata  OutputDebugStringA
+036f78  00436f78  .rdata  GetExitCodeThread
+036f8c  00436f8c  .rdata  CloseHandle
+036f9a  00436f9a  .rdata  InitializeCriticalSection
+036fb6  00436fb6  .rdata  DeleteCriticalSection
+036fce  00436fce  .rdata  EnterCriticalSection
+036fe6  00436fe6  .rdata  LeaveCriticalSection
+036ffe  00436ffe  .rdata  ExitProcess
+03700c  0043700c  .rdata  TerminateProcess
+037020  00437020  .rdata  GetCurrentProcess
+037034  00437034  .rdata  GetStartupInfoA
+037046  00437046  .rdata  GetCommandLineA
+037058  00437058  .rdata  GetVersion
+037066  00437066  .rdata  HeapReAlloc
+037074  00437074  .rdata  HeapAlloc
+037080  00437080  .rdata  GetLastError
+037090  00437090  .rdata  ResumeThread
+0370a0  004370a0  .rdata  CreateThread
+0370b0  004370b0  .rdata  TlsSetValue
+0370be  004370be  .rdata  ExitThread
+0370cc  004370cc  .rdata  GetCurrentThreadId
+0370e2  004370e2  .rdata  RtlUnwind
+0370ee  004370ee  .rdata  GetProcAddress
+037100  00437100  .rdata  FatalAppExitA
+037110  00437110  .rdata  SetHandleCount
+037122  00437122  .rdata  GetStdHandle
+037132  00437132  .rdata  GetFileType
+037140  00437140  .rdata  UnhandledExceptionFilter
+03715c  0043715c  .rdata  GetModuleFileNameA
+037172  00437172  .rdata  FreeEnvironmentStringsA
+03718c  0043718c  .rdata  FreeEnvironmentStringsW
+0371a6  004371a6  .rdata  WideCharToMultiByte
+0371bc  004371bc  .rdata  GetEnvironmentStrings
+0371d4  004371d4  .rdata  GetEnvironmentStringsW
+0371ee  004371ee  .rdata  TlsAlloc
+0371fa  004371fa  .rdata  TlsFree
+037204  00437204  .rdata  SetLastError
+037214  00437214  .rdata  TlsGetValue
+037222  00437222  .rdata  GetCurrentThread
+037236  00437236  .rdata  HeapDestroy
+037244  00437244  .rdata  HeapCreate
+037252  00437252  .rdata  VirtualFree
+037260  00437260  .rdata  HeapFree
+03726c  0043726c  .rdata  WriteFile
+037278  00437278  .rdata  VirtualAlloc
+037288  00437288  .rdata  IsBadWritePtr
+037298  00437298  .rdata  GetFileAttributesA
+0372ae  004372ae  .rdata  CreateFileA
+0372bc  004372bc  .rdata  GetCurrentProcessId
+0372d2  004372d2  .rdata  ReadFile
+0372de  004372de  .rdata  SetFilePointer
+0372f0  004372f0  .rdata  RaiseException
+037302  00437302  .rdata  InterlockedDecrement
+03731a  0043731a  .rdata  InterlockedIncrement
+037332  00437332  .rdata  FlushFileBuffers
+037346  00437346  .rdata  GetCPInfo
+037352  00437352  .rdata  GetACP
+03735c  0043735c  .rdata  GetOEMCP
+037368  00437368  .rdata  LoadLibraryA
+037378  00437378  .rdata  SetUnhandledExceptionFilter
+037396  00437396  .rdata  IsBadReadPtr
+0373a6  004373a6  .rdata  IsBadCodePtr
+0373b6  004373b6  .rdata  SetStdHandle
+0373c6  004373c6  .rdata  SetEndOfFile
+0373d6  004373d6  .rdata  SetConsoleCtrlHandler
+0373ee  004373ee  .rdata  MultiByteToWideChar
+037404  00437404  .rdata  GetStringTypeA
+037416  00437416  .rdata  GetStringTypeW
+037428  00437428  .rdata  LCMapStringA
+037438  00437438  .rdata  LCMapStringW
+037448  00437448  .rdata  IsValidLocale
+037458  00437458  .rdata  IsValidCodePage
+03746a  0043746a  .rdata  GetLocaleInfoA
+03747c  0043747c  .rdata  EnumSystemLocalesA
+037492  00437492  .rdata  GetUserDefaultLCID
+0374a8  004374a8  .rdata  GetVersionExA
+0374b8  004374b8  .rdata  GetTimeZoneInformation
+0374d2  004374d2  .rdata  GetLocaleInfoW
+0374e4  004374e4  .rdata  CompareStringA
+0374f6  004374f6  .rdata  CompareStringW
+037508  00437508  .rdata  SetEnvironmentVariableA
+03755d  0043755d  .rdata  CreateISMObject
+
+
+==============================================================================
+NOT TEXT (float constants and similar)  (18)
+==============================================================================
+032342  00432342  .rdata  UUUU
+0328c8  004328c8  .rdata  BKbhTb~XBK!;
+032e26  00432e26  .rdata  A)Cf
+032f17  00432f17  .rdata  tU5Pz
+03307a  0043307a  .rdata  4Tfm
+03333a  0043333a  .rdata  4Tfm
+033bd6  00433bd6  .rdata  B^pzZ
+034156  00434156  .rdata  rn{p
+03444b  0043444b  .rdata  @fff?
+034457  00434457  .rdata  ?UUUUUU
+035516  00435516  .rdata  L>q=J?
+035667  00435667  .rdata  ?ffffff
+035891  00435891  .rdata  ppxxxx
+038303  00438303  .data   >ffF@
+03de58  0043de58  .data   MSGSYS
+041062  00441062  .data   HMXB
+04111e  0044111e  .data   S;uD
+041180  00441180  .data   zc%C1

@@ -1,0 +1,480 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.show",
+  "production": "contour",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Contour's show as the pinned contour.exe draws it: every Direct3D 6 call of 457 traced frames (6 oracle runs at 100 ms of show time per frame, covering every part from the first frame to the exit at 192.5 s) is identical in the port, every float bit for bit, every texture by content hash.",
+    "details": "Proven differentially against the original running under Wine 8.0 with its clock made an input (work/oracle/run.sh + ctwinmm: the waveOut position is a model stepped per Flip): work/verify/plan-vs-oracle.mjs replays the port on each run's own per-frame clock and finds all 457 traced frames identical (dense100 63, full100 77, jace-fx 115, contlogo-dense 135, letters-ends 37, bally-edges 30); plan-digests.mjs holds the port to those frames hermetically (oracle-plan.json). Pixels: frames-vs-oracle.mjs over 78 grabs of full100 (drawn the Wine way, ?wine), mean 99.08% of pixels within 4 steps of 565, every frame >= 91.3% (thresholds in prod.json verify.noise; the residual is rasteriser and 16-bit blend rounding). The page itself draws Direct3D's texture wrapping, which Wine lacks: contour.wine-rendering. Data comes only from extractors: the timeline and .data/.rdata image (extract-timeline.mjs, emulating the CRT initialisers), FILEDAT (extract-filedat.mjs), JPEG textures decoded bit-exactly with libjpeg (engine/jpeg.js, gate jpeg-decoder). NOT covered: frames between traced ones and step sizes other than 100 ms (contour.untraced-steps), the audio (contour.audio), the exit mechanism (contour.exit), heap/stack values the original never initialises (contour.uninitialised), and the REMASTER: the page's viewer default (?remaster; ?original and every harness URL get the port) is a deliberate departure, every change of it behind show.remaster / the backend's remaster option (engine/uvmap.js; the remaster branches in effects/bally.js, contlogo.js, jace.js, letters.js, zoomer.js; backend-gl.js mapNext and remasterQuad). The proof above is of the port's path through those files; plan-digests holds it, since the remaster draws nothing in that path."
+  },
+  "artifact": {
+    "path": "originals/tbl/contour.exe",
+    "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "extractor-output",
+      "path": "productions/contour/web/js/timeline-data.js",
+      "anchors": [
+        "the 91 timeline events after the CRT initialisers ran"
+      ],
+      "producer": {
+        "path": "productions/contour/work/tools/extract-timeline.mjs",
+        "command": [
+          "node",
+          "productions/contour/work/tools/extract-timeline.mjs",
+          "--check"
+        ],
+        "sha256": "ae774a4db71a9f588d4da4ce6e2a99f04c8d1375cbc3f43a4b20a23ecd117d45"
+      },
+      "sha256": "4ab7c4bd063f734b6a23c5df2e0236264a24432ffa9dba1c2cc40b2c5c43148b"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/contour/web/js/image-data.js",
+      "anchors": [
+        ".rdata and initialised .data, read by VA"
+      ],
+      "producer": {
+        "path": "productions/contour/work/tools/extract-timeline.mjs",
+        "command": [
+          "node",
+          "productions/contour/work/tools/extract-timeline.mjs",
+          "--check"
+        ],
+        "sha256": "ae774a4db71a9f588d4da4ce6e2a99f04c8d1375cbc3f43a4b20a23ecd117d45"
+      },
+      "sha256": "58f9648dff078a3411b4d406eedab330ee26421268819fe59c07180a3bb2cabb"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/contour/work/verify/filedat-manifest.json",
+      "anchors": [
+        "the FILEDAT files the JPEG textures, scenes and MP3 come from"
+      ],
+      "producer": {
+        "path": "productions/contour/work/tools/extract-filedat.mjs",
+        "command": [
+          "node",
+          "productions/contour/work/tools/extract-filedat.mjs",
+          "--check"
+        ],
+        "sha256": "48cca4d4db597e32c5c52f2db6e242f23d9a88e373b97757f0021b7db365e5b1"
+      },
+      "sha256": "325422937e30b93842f094262421befbd324d65c873e84eb44c0aebbcefbf679"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/contour/work/verify/oracle-plan.json",
+      "anchors": [
+        "457 traced frames, 6 oracle runs, blessed after plan-vs-oracle passed on each"
+      ],
+      "producer": {
+        "path": "productions/contour/work/verify/plan-digests.mjs",
+        "command": [
+          "node",
+          "productions/contour/work/verify/plan-digests.mjs",
+          "--bless"
+        ],
+        "sha256": "2a33d21f0cae77193e3134619b04437526df51e850e32882352b139c05d56e4f"
+      },
+      "sha256": "57cf99555cd001bbfe8f45f533efe98b4b7d7d11b62e34b9ab517ab2b4887947"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/ENGINE.md",
+      "sha256": "0fc57e54b7d47f6c4c12bef864613b144d23d967c7708cbbce2c4c06eec41dff",
+      "anchors": [
+        "A frame (0x415d90",
+        "The display context API"
+      ]
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/NOTES.md",
+      "sha256": "66cc9f3b773089bbb688582aeb1101946217c6afcbd99d693e15c77fc136f169",
+      "anchors": [
+        "The oracle (2026-11-30"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "Verts",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "addLayer",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "Credit5",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "rotation",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "scaleMatrix",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "Credit4",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "BallyGrid",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "Credit1",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "smear",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/bally.js",
+      "symbol": "Credit3",
+      "mode": "authentic",
+      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+    },
+    {
+      "path": "productions/contour/web/js/effects/contlogo.js",
+      "symbol": "TimScene",
+      "mode": "authentic",
+      "sha256": "ce321b2d6bd9a6d7228e912f6fa1122c18c11ca01467f238bcb0fec9daa3e632"
+    },
+    {
+      "path": "productions/contour/web/js/effects/contlogo.js",
+      "symbol": "ContLogo",
+      "mode": "authentic",
+      "sha256": "ce321b2d6bd9a6d7228e912f6fa1122c18c11ca01467f238bcb0fec9daa3e632"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "Verts",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "JaceEffect",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "Flash",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "colorF",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "ArseScene",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "attractorOrbits",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "hsv",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "rotation",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "transform",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "FlareFx",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "PicFlash",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/jace.js",
+      "symbol": "LineFx",
+      "mode": "authentic",
+      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+    },
+    {
+      "path": "productions/contour/web/js/effects/letters.js",
+      "symbol": "sheet",
+      "mode": "authentic",
+      "sha256": "f1ba039ae05ecff74b9553f76e1910554b1c6d2f15a8ce134ecdb59d753bc36f"
+    },
+    {
+      "path": "productions/contour/web/js/effects/letters.js",
+      "symbol": "remasterKern",
+      "mode": "authentic",
+      "sha256": "f1ba039ae05ecff74b9553f76e1910554b1c6d2f15a8ce134ecdb59d753bc36f"
+    },
+    {
+      "path": "productions/contour/web/js/effects/letters.js",
+      "symbol": "Glyph",
+      "mode": "authentic",
+      "sha256": "f1ba039ae05ecff74b9553f76e1910554b1c6d2f15a8ce134ecdb59d753bc36f"
+    },
+    {
+      "path": "productions/contour/web/js/effects/letters.js",
+      "symbol": "Letters",
+      "mode": "authentic",
+      "sha256": "f1ba039ae05ecff74b9553f76e1910554b1c6d2f15a8ce134ecdb59d753bc36f"
+    },
+    {
+      "path": "productions/contour/web/js/effects/zoomer.js",
+      "symbol": "Zoomer",
+      "mode": "authentic",
+      "sha256": "5512af45af010ddb614784c1b34ea7a639a9d630625f93be2d17d81e2b496a3a"
+    },
+    {
+      "path": "productions/contour/web/js/engine/arse.js",
+      "symbol": "ArseScene",
+      "mode": "authentic",
+      "sha256": "8a3d7aa7f7fe37b324dfa9a19fc9c8a293b3edccf92ddab556d1ffdaab9a16db"
+    },
+    {
+      "path": "productions/contour/web/js/engine/assets.js",
+      "symbol": "Assets",
+      "mode": "authentic",
+      "sha256": "f64963ccbd094191e44bdff847b86ec30616517ffcfd174e58119cdfe6852499"
+    },
+    {
+      "path": "productions/contour/web/js/engine/assets.js",
+      "symbol": "completeIMcuRows",
+      "mode": "authentic",
+      "sha256": "f64963ccbd094191e44bdff847b86ec30616517ffcfd174e58119cdfe6852499"
+    },
+    {
+      "path": "productions/contour/web/js/engine/assets.js",
+      "symbol": "nodeAssets",
+      "mode": "authentic",
+      "sha256": "f64963ccbd094191e44bdff847b86ec30616517ffcfd174e58119cdfe6852499"
+    },
+    {
+      "path": "productions/contour/web/js/engine/backend-gl.js",
+      "symbol": "GLBackend",
+      "mode": "authentic",
+      "sha256": "7d15393a38ebc5177dc008ce51e4bee37b1338ab7fbeba2088b456e2999674c7"
+    },
+    {
+      "path": "productions/contour/web/js/engine/crt.js",
+      "symbol": "ftol",
+      "mode": "authentic",
+      "sha256": "7673460776baa4f439c525068d08ad60f2728e3eb2c96cd222b7c5dfdcc0e323"
+    },
+    {
+      "path": "productions/contour/web/js/engine/crt.js",
+      "symbol": "srand",
+      "mode": "authentic",
+      "sha256": "7673460776baa4f439c525068d08ad60f2728e3eb2c96cd222b7c5dfdcc0e323"
+    },
+    {
+      "path": "productions/contour/web/js/engine/crt.js",
+      "symbol": "rand",
+      "mode": "authentic",
+      "sha256": "7673460776baa4f439c525068d08ad60f2728e3eb2c96cd222b7c5dfdcc0e323"
+    },
+    {
+      "path": "productions/contour/web/js/engine/crt.js",
+      "symbol": "randState",
+      "mode": "authentic",
+      "sha256": "7673460776baa4f439c525068d08ad60f2728e3eb2c96cd222b7c5dfdcc0e323"
+    },
+    {
+      "path": "productions/contour/web/js/engine/crt.js",
+      "symbol": "argb",
+      "mode": "authentic",
+      "sha256": "7673460776baa4f439c525068d08ad60f2728e3eb2c96cd222b7c5dfdcc0e323"
+    },
+    {
+      "path": "productions/contour/web/js/engine/d3d6.js",
+      "symbol": "fvfSize",
+      "mode": "authentic",
+      "sha256": "5ef4cb09d26af82c3370e9e1f0d1898b47a856d8e6f5e7202563239fb535fe2d"
+    },
+    {
+      "path": "productions/contour/web/js/engine/d3d6.js",
+      "symbol": "Device3",
+      "mode": "authentic",
+      "sha256": "5ef4cb09d26af82c3370e9e1f0d1898b47a856d8e6f5e7202563239fb535fe2d"
+    },
+    {
+      "path": "productions/contour/web/js/engine/display.js",
+      "symbol": "projection",
+      "mode": "authentic",
+      "sha256": "2fe4e31d1df87ed447807cac2d3177361c6bd6ba6484f5d2877f7e40cadc3f72"
+    },
+    {
+      "path": "productions/contour/web/js/engine/display.js",
+      "symbol": "Context",
+      "mode": "authentic",
+      "sha256": "2fe4e31d1df87ed447807cac2d3177361c6bd6ba6484f5d2877f7e40cadc3f72"
+    },
+    {
+      "path": "productions/contour/web/js/engine/display.js",
+      "symbol": "Layer",
+      "mode": "authentic",
+      "sha256": "2fe4e31d1df87ed447807cac2d3177361c6bd6ba6484f5d2877f7e40cadc3f72"
+    },
+    {
+      "path": "productions/contour/web/js/engine/display.js",
+      "symbol": "DisplayManager",
+      "mode": "authentic",
+      "sha256": "2fe4e31d1df87ed447807cac2d3177361c6bd6ba6484f5d2877f7e40cadc3f72"
+    },
+    {
+      "path": "productions/contour/web/js/engine/image.js",
+      "symbol": "fnv1a64",
+      "mode": "authentic",
+      "sha256": "67c03b8454649c30537b46eef51a503991f602f295e83ba2d2131923eb5effcc"
+    },
+    {
+      "path": "productions/contour/web/js/engine/image.js",
+      "symbol": "Image",
+      "mode": "authentic",
+      "sha256": "67c03b8454649c30537b46eef51a503991f602f295e83ba2d2131923eb5effcc"
+    },
+    {
+      "path": "productions/contour/web/js/engine/jpeg.js",
+      "symbol": "decodeJpeg",
+      "mode": "authentic",
+      "sha256": "efcd622e8594fd0cd618ef81366b35611fe2c3f0f12e44c355d00eb2df8a4321"
+    },
+    {
+      "path": "productions/contour/web/js/engine/jpeg.js",
+      "symbol": "idctBlock",
+      "mode": "authentic",
+      "sha256": "efcd622e8594fd0cd618ef81366b35611fe2c3f0f12e44c355d00eb2df8a4321"
+    },
+    {
+      "path": "productions/contour/web/js/engine/jpeg.js",
+      "symbol": "upsample",
+      "mode": "authentic",
+      "sha256": "efcd622e8594fd0cd618ef81366b35611fe2c3f0f12e44c355d00eb2df8a4321"
+    },
+    {
+      "path": "productions/contour/web/js/engine/jpeg.js",
+      "symbol": "h2v1Fancy",
+      "mode": "authentic",
+      "sha256": "efcd622e8594fd0cd618ef81366b35611fe2c3f0f12e44c355d00eb2df8a4321"
+    },
+    {
+      "path": "productions/contour/web/js/engine/jpeg.js",
+      "symbol": "h2v2Fancy",
+      "mode": "authentic",
+      "sha256": "efcd622e8594fd0cd618ef81366b35611fe2c3f0f12e44c355d00eb2df8a4321"
+    },
+    {
+      "path": "productions/contour/web/js/engine/mem.js",
+      "symbol": "decode",
+      "mode": "authentic",
+      "sha256": "a0aeaedb8eda0bb157a13df1e7caaa086ac0730151bdf1c4ff19a22819c18796"
+    },
+    {
+      "path": "productions/contour/web/js/engine/mem.js",
+      "symbol": "at",
+      "mode": "authentic",
+      "sha256": "a0aeaedb8eda0bb157a13df1e7caaa086ac0730151bdf1c4ff19a22819c18796"
+    },
+    {
+      "path": "productions/contour/web/js/engine/mp3end.js",
+      "symbol": "mp3FrameCount",
+      "mode": "authentic",
+      "sha256": "6418e01b76b0a784ee50dd0f893da9272337537e67bf0a1090de1f05ce430b16"
+    },
+    {
+      "path": "productions/contour/web/js/engine/mp3end.js",
+      "symbol": "exitPlayUs",
+      "mode": "authentic",
+      "sha256": "6418e01b76b0a784ee50dd0f893da9272337537e67bf0a1090de1f05ce430b16"
+    },
+    {
+      "path": "productions/contour/web/js/engine/show.js",
+      "symbol": "register",
+      "mode": "authentic",
+      "sha256": "f9cd2be0df6cc2b79c7c80921931cdb6a6dd45282623902a089d3a9e39c55205"
+    },
+    {
+      "path": "productions/contour/web/js/engine/show.js",
+      "symbol": "Timer",
+      "mode": "authentic",
+      "sha256": "f9cd2be0df6cc2b79c7c80921931cdb6a6dd45282623902a089d3a9e39c55205"
+    },
+    {
+      "path": "productions/contour/web/js/engine/show.js",
+      "symbol": "Show",
+      "mode": "authentic",
+      "sha256": "f9cd2be0df6cc2b79c7c80921931cdb6a6dd45282623902a089d3a9e39c55205"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/contour/work/verify/plan-digests.mjs",
+      "name": "plan-digests",
+      "kind": "differential",
+      "sha256": "2a33d21f0cae77193e3134619b04437526df51e850e32882352b139c05d56e4f"
+    },
+    {
+      "path": "productions/contour/work/verify/plan-vs-oracle.mjs",
+      "name": "plan-vs-oracle",
+      "kind": "differential",
+      "sha256": "a343b2fc1e516c3f851b7d3b6ace61622f08609fcac02379cff30ac8603db4b5"
+    },
+    {
+      "path": "productions/contour/work/verify/frames-vs-oracle.mjs",
+      "name": "frames-vs-oracle",
+      "kind": "differential",
+      "sha256": "4e5c928a44fdc8ce3beb2254fdaba2c97269d7667a50e147612870db965214d6"
+    }
+  ]
+}

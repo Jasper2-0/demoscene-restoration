@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.exit",
+  "production": "contour",
+  "status": "HYPOTHESIS",
+  "claim": {
+    "summary": "The show ends at 192.5 s because the MP3 decoder reads the ID3v1 trailer as a frame header and exits.",
+    "details": "OBSERVED: \"Error:MPEG2.0 unsupported\" and exit after the Flip at playUs 192.4 s in every full run. The mechanism (fill rule of 0x403160 against 7,425 frames) predicts the 192.5 s tick exactly (engine/mp3end.js) but was not traced."
+  },
+  "artifact": {
+    "path": "originals/tbl/contour.exe",
+    "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/NOTES.md",
+      "sha256": "66cc9f3b773089bbb688582aeb1101946217c6afcbd99d693e15c77fc136f169",
+      "anchors": [
+        "The oracle (2026-11-30"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Log 0x404010 calls and the decoder read offset in ctwinmm around 192 s."
+}

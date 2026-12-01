@@ -1,0 +1,30 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "contour.untraced-steps",
+  "production": "contour",
+  "status": "UNKNOWN",
+  "claim": {
+    "summary": "Frames not traced, and frame steps other than 100 ms, are not compared.",
+    "details": "The show keeps state across frames (timers, posted messages, credit3's accumulating smear, the zoomer's plate-7 time), so the original's picture is a function of the sequence of frame times. The page steps at the display's rate from the audio clock; only 100 ms steps were traced, and step independence was checked only for 0..7.8 s (runs pixA vs step10)."
+  },
+  "artifact": {
+    "path": "originals/tbl/contour.exe",
+    "sha256": "390d2158a58cb697d8b63fc53fa3f167a2114dc5b7520e953930b0f312b4b3ec",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "analysis",
+      "path": "productions/contour/work/re/NOTES.md",
+      "sha256": "66cc9f3b773089bbb688582aeb1101946217c6afcbd99d693e15c77fc136f169",
+      "anchors": [
+        "The oracle (2026-11-30"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [],
+  "tests": [],
+  "nextProbe": "Record a run at CT_STEP_US=16667 with CT_D3D_FRAMES over the whole show and run plan-vs-oracle on it."
+}

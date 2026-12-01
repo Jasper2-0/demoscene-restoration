@@ -1,0 +1,132 @@
+{
+  "production": "contour",
+  "gates": [
+    {
+      "name": "filedat-extract",
+      "cmd": [
+        "node",
+        "productions/contour/work/tools/extract-filedat.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "FILEDAT_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "timeline-extract",
+      "cmd": [
+        "node",
+        "productions/contour/work/tools/extract-timeline.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "TIMELINE_SABOTAGE": [
+          "time",
+          "image"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "jpeg-decoder",
+      "cmd": [
+        "node",
+        "productions/contour/work/tools/check-jpeg.mjs"
+      ],
+      "sabotage": {
+        "JPEG_SABOTAGE": [
+          "idct",
+          "fancy"
+        ]
+      },
+      "timeoutMs": 180000
+    },
+    {
+      "name": "assets-pack",
+      "cmd": [
+        "node",
+        "productions/contour/work/tools/pack-assets.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "PACK_SABOTAGE": [
+          "byte"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "remaster-textures",
+      "cmd": [
+        "node",
+        "productions/contour/work/tools/pack-remaster.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "REMASTER_SABOTAGE": [
+          "byte"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "page-boot",
+      "cmd": [
+        "node",
+        "productions/contour/work/verify/page-boot.mjs",
+        "3"
+      ],
+      "sabotage": {
+        "CONTOUR_BOOT_SABOTAGE": [
+          "nopack"
+        ]
+      },
+      "timeoutMs": 180000
+    },
+    {
+      "name": "plan-digests",
+      "cmd": [
+        "node",
+        "productions/contour/work/verify/plan-digests.mjs"
+      ],
+      "sabotage": {
+        "PLAN_DIGEST_SABOTAGE": [
+          "float"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "plan-vs-oracle",
+      "cmd": [
+        "node",
+        "productions/contour/work/verify/plan-vs-oracle.mjs",
+        "full100"
+      ],
+      "sabotage": {
+        "PLAN_SABOTAGE": [
+          "float"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "frames-vs-oracle",
+      "cmd": [
+        "node",
+        "productions/contour/work/verify/frames-vs-oracle.mjs",
+        "full100"
+      ],
+      "sabotage": {
+        "FRAMES_SABOTAGE": [
+          "zclip"
+        ]
+      },
+      "timeoutMs": 900000,
+      "slow": true
+    }
+  ]
+}
