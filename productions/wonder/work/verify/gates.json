@@ -21,6 +21,20 @@
       "timeoutMs": 600000
     },
     {
+      "name": "launcher-inert",
+      "cmd": ["node", "productions/wonder/work/verify/launcher-inert.mjs"],
+      "sabotage": {
+        "LAUNCHER_INERT_SABOTAGE": ["poster", "autostart", "cover", "stuckposter", "deadend", "noseek"]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "watched-path-smoke",
+      "cmd": ["node", "tools/smoke-prod.mjs", "wonder"],
+      "sabotage": { "SMOKE_SABOTAGE": ["freeze", "case"] },
+      "timeoutMs": 300000
+    },
+    {
       "name": "remaster-inert",
       "cmd": ["node", "productions/wonder/work/verify/remaster-inert.mjs"],
       "sabotage": { "REMASTER_INERT_SABOTAGE": ["scale", "flat", "leak"] },

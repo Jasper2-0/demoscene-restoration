@@ -5,6 +5,9 @@ const BUMP_RATE = 3.14159275;
 const BUMP_RADIUS = 0.005;
 const MATERIAL_OPACITY_SCALE = 0.9999999;
 
+// EVIDENCE: wonder.end-combine4-modulate [PLACEHOLDER]
+const WONDER_TNT2_COMBINE4_MODE = 'combine4_modulate_previous';
+
 const BUMP_QUAD = Object.freeze([
   Object.freeze({ uv: [0, 0], position: [-1, 1, -0.5] }),
   Object.freeze({ uv: [1, 0], position: [1, 1, -0.5] }),
@@ -76,14 +79,16 @@ export class EndEffect {
     mgl.loadIdentity();
 
     // 0x40bce0 binds the same JPEG+height-alpha composite to both units. Unit
-    // zero forms 0.5 + height0 - height1 with NV COMBINE4; unit one adds that
-    // signed height difference to the half-intensity base colour.
+    // zero forms 0.5 + height0 - height1 with NV COMBINE4. Its RGB operation
+    // is the undefined COMBINE4_NV+MODULATE pairing; the TNT2 capture behaves
+    // as if PREVIOUS passes through, so unit one broadcasts the scalar alpha
+    // height difference into all three colour channels.
     mgl.activeTexture(0);
     mgl.enableTexture(true);
     mgl.texGenSphereMap(false);
     mgl.bindTexture(this.bumpTexture);
     mgl.texEnv({
-      mode: 'combine4',
+      mode: WONDER_TNT2_COMBINE4_MODE,
       rgb: {
         operation: 'modulate',
         sources: ['texture', 'previous', 'constant', 'zero'],

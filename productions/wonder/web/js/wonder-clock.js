@@ -30,5 +30,25 @@ export class WonderShowClock extends XmShowClock {
     return seconds;
   }
 
+  /**
+   * SEEKING RELEASES THE TERMINAL LATCH, because nothing else can.
+   *
+   * `terminal` is this class's own invention: the base seek clears `tags`,
+   * `lastAudibleTag`, `lastTaggedOrder`, `pendingSeekTime` and `connected`, and
+   * has no idea this field exists. Left set, timeSeconds() returns
+   * WONDER_SHOW_END on the very next call whatever the player is actually
+   * playing — so a replay built on seek(0) rewinds the module, resumes the
+   * context, and is thrown straight back into the end state on its first frame.
+   * The button would appear to do nothing, with no error anywhere.
+   *
+   * Resetting it here rather than from the transport keeps the latch and its
+   * release in the same class; a `clock.terminal = false` at the call site
+   * breaks silently the day this field is renamed.
+   */
+  async seek(seconds) {
+    this.terminal = false;
+    return super.seek(seconds);
+  }
+
   get ended() { return this.terminal; }
 }

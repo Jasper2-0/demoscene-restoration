@@ -5,19 +5,176 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>wonder — Sunflower (1999) — web restoration</title>
   <style>
+    /* THE PALETTE IS DERIVED FROM THE POSTER, not chosen. These three are what
+       productions/wonder/work/tools/make-poster.mjs prints for the frame it
+       writes; re-run it after changing the poster and replace them with what it
+       says:
+
+         node productions/wonder/work/tools/make-poster.mjs --t=35.67 --width=1920
+         palette   ground #7e7b89   accent #a29eda   shadow #050505
+
+       --accent is the most-saturated tenth of the BRIGHTER HALF of the frame,
+       i.e. the colour of the starburst. Ranking the whole frame by saturation
+       instead returns #1d2336, the dark blue of the rock — the most saturated
+       thing in the picture and useless behind type. Wonder's own title plates
+       (d1_wonder2.jpg) are greyscale, so unlike nowhere there is no wordmark
+       hue to lift from the demo itself. */
+    :root {
+      --ink:    #e6e4ee;
+      --dim:    #9b98a6;   /* the ground #7e7b89, lifted to read on the scrim */
+      --line:   #3c3a45;
+      --accent: #a29eda;   /* the violet of the starburst the poster is of */
+      --shadow: #050505;
+    }
+
     html, body { width: 100%; height: 100%; margin: 0; background: #000; overflow: hidden; }
     body { display: grid; place-items: center; color: #fff; font: 14px system-ui, sans-serif; }
+
+    /* Unchanged from the shell this replaces. The original ran 640x480, so
+       letterbox into the window rather than stretch. NO inline sizing and no
+       object-fit here: under ?remaster, js/present.js pins canvas.style.width
+       and .height INLINE, and inline style beats a stylesheet rule. */
     canvas { width: min(100vw, calc(100vh * 4 / 3)); height: min(100vh, calc(100vw * 3 / 4)); }
-    #status { position: fixed; inset: auto 1rem 1rem; opacity: .75; }
-    #start { position: fixed; inset: 1rem 1rem auto auto; padding: .6rem 1rem; color: #fff;
-      border: 1px solid #777; background: #111c; cursor: pointer; }
-    #start[hidden] { display: none; }
-    html.embedded #status { display: none; }
+
+    /* THE POSTER IS A FILE, NOT A LIVE FRAME. nowhere and state-of-mind render a
+       real frame behind their title cards; wonder cannot, because the 5.5 MB it
+       would need to render anything IS the wait the backdrop exists to cover. So
+       it ships as one still, rendered from this very port by
+       work/tools/make-poster.mjs at show 35.67s.
+
+       It may go full-bleed precisely BECAUSE it is not the canvas: the 4:3 rule
+       above governs the show, not its wallpaper. It is a separate element rather
+       than a background-image so the launcher gate can read naturalWidth and
+       prove the file actually arrived — a background-image that 404s is
+       indistinguishable from a dark page. */
+    #poster {
+      position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1;
+      object-fit: cover; pointer-events: none; user-select: none;
+      opacity: .95; filter: saturate(1.02) brightness(.96);
+      transition: opacity .5s ease;
+    }
+    body.playing #poster { opacity: 0; }
+
+    /* THE LAUNCHER. The scrim covers the VIEWPORT rather than the canvas, so the
+       letterbox bars read as design rather than as a bug. It is heavier on the
+       right than lapsus's because this poster blows out to near-white there and
+       the type would otherwise sit on white. */
+    #launch {
+      position: fixed; inset: 0; z-index: 2;
+      display: grid; place-content: center; justify-items: center;
+      gap: 2px; padding: 24px; text-align: center;
+      color: var(--ink);
+      font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+      -webkit-text-size-adjust: 100%;
+      /* THE SCRIM COVERS THE TYPE, NOT THE PICTURE. Two failures bracket this
+         one: an even wash over the whole viewport crushed the starburst the
+         poster was chosen for into near-black, and a scrim tight enough to spare
+         it left the keys line and the source link sitting on the bright side of
+         the burst. So: an ellipse tall enough to hold the whole text column, from
+         the title down to the link, falling off to nothing at the edges where the
+         rock and the burst can be seen. The shadow below carries the rest. */
+      background:
+        radial-gradient(48% 54% at 50% 50%, rgba(4,4,6,.90) 0%, rgba(4,4,6,.72) 48%, rgba(4,4,6,.28) 78%, rgba(4,4,6,0) 100%),
+        linear-gradient(180deg, rgba(4,4,6,.58) 0%, rgba(4,4,6,.12) 26%, rgba(4,4,6,.20) 70%, rgba(4,4,6,.68) 100%);
+      text-shadow: 0 1px 12px rgba(0,0,0,.92), 0 0 3px rgba(0,0,0,.75);
+      transition: opacity .6s ease;
+    }
+    body.playing #launch { opacity: 0; pointer-events: none; }
+    body.ended   #launch { opacity: 1; pointer-events: auto; }
+
+    #launch h1 {
+      margin: 0; font-size: clamp(46px, 13vw, 132px); font-weight: 600;
+      letter-spacing: -.02em; line-height: .95; text-transform: lowercase;
+    }
+    .by   { color: var(--accent); font-size: clamp(16px, 3.2vw, 24px); margin-top: 6px;
+            letter-spacing: .28em; text-transform: lowercase; }
+    .what { color: var(--dim); margin-top: 14px; }
+    .crew { color: var(--dim); margin-top: 4px; max-width: 62ch; text-wrap: balance; }
+    .crew b { color: var(--ink); font-weight: 500; }
+
+    .controls { display: flex; gap: 10px; align-items: center; margin-top: 26px; }
+    #start, #fullscreen {
+      padding: 11px 30px; cursor: pointer;
+      background: transparent; color: var(--ink);
+      border: 1px solid var(--line); border-radius: 3px;
+      font: inherit; letter-spacing: .16em; text-transform: uppercase;
+      transition: border-color .2s ease, color .2s ease;
+    }
+    #fullscreen { padding: 11px 18px; color: var(--dim); }
+    #start:hover:not(:disabled), #fullscreen:hover { border-color: var(--accent); color: var(--accent); }
+    #start:disabled { opacity: .45; cursor: default; }
+
+    /* THE LOADING BAR. Wonder fetches ~5.5 MB across ~56 requests before it can
+       show anything — mystified.xm alone is 2.5 MB of that — and then parses 19
+       EXP scenes and decodes 17 JPEGs on the main thread. That is a long time to
+       show a viewer nothing: lapsus shipped exactly this silence and it was
+       reported as a hang. Hidden until there is a fraction to report, so it never
+       appears as an empty box. */
+    #bar {
+      margin-top: 16px; width: min(320px, 62vw); height: 2px;
+      background: var(--line); opacity: 0; transition: opacity .3s ease;
+    }
+    body.loading #bar { opacity: 1; }
+    #bar > i { display: block; height: 100%; width: 0;
+               background: var(--accent); transition: width .25s ease; }
+
+    .keys { color: var(--dim); margin-top: 16px; font-size: 12px; }
+    .keys kbd {
+      color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+      padding: 1px 6px; margin: 0 1px; font: inherit; font-size: 11px;
+    }
+    .src { margin-top: 22px; font-size: 12px; }
+    .src a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+    .src a:hover { color: var(--accent); }
+
+    #status { position: fixed; inset: auto 1rem 1rem; z-index: 3; opacity: .75;
+              pointer-events: none; text-shadow: 0 0 12px #000; }
+
+    /* A HARNESS PAGE HAS NO LAUNCHER AND NO POSTER. main.js adds `headless` for
+       ?inspect=1 and ?t= at module scope, before anything can paint, so the page
+       reaches its final state in one frame instead of being screenshotted
+       mid-fade. display:none rather than a transition, because everything that
+       composites this page must see the show and nothing else. */
+    html.headless #launch,
+    html.headless #poster { display: none; }
+    html.headless #launch,
+    html.headless #poster { transition: none; }
+
+    /* ?embedded strips the chrome for an iframe: the page is the demo. The
+       LAUNCHER STAYS — in an iframe a gesture is the only way to start audio. */
+    html.embedded #status,
+    html.embedded .keys,
+    html.embedded .src { display: none; }
   </style>
 </head>
 <body>
   <canvas id="screen" width="640" height="480"></canvas>
-  <button id="start" type="button">Start with sound</button>
+
+  <img id="poster" src="./poster.jpg" alt="">
+
+  <div id="launch">
+    <h1>wonder</h1>
+    <div class="by">sunflower</div>
+    <div class="what">demo &middot; 1999</div>
+    <div class="crew">
+      code <b>EvilReal</b>, <b>Yoghurt</b>, <b>Camel</b>&nbsp;&amp;&nbsp;<b>Technomancer</b> &middot;
+      graphics <b>Visualize</b>&nbsp;&amp;&nbsp;<b>Voomie</b> &middot; music <b>Virgill</b>
+    </div>
+
+    <div class="controls">
+      <button id="start" type="button" disabled>loading&hellip;</button>
+      <button id="fullscreen" type="button">fullscreen</button>
+    </div>
+    <div id="bar"><i></i></div>
+
+    <div class="keys">
+      <kbd>enter</kbd> start &middot; <kbd>space</kbd> pause &middot; <kbd>f</kbd> fullscreen
+    </div>
+    <div class="src">
+      <a href="https://github.com/Jasper2-0/wonder-webgl">source and restoration notes</a>
+    </div>
+  </div>
+
   <div id="status"></div>
   <script type="module" src="./js/main.js"></script>
 </body>

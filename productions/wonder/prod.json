@@ -86,6 +86,16 @@
     "orderEnvelope": "web/assets/mystified.env",
     "captureOffsetFrom": "web/js/main.js"
   },
+  "smoke": {
+    "readyExpr": "window.__wonderReady === true",
+    "errorExpr": "window.__wonderError ?? null",
+    "clockExpr": "(window.__wonderNow?.t ?? 0)",
+    "freezeExpr": "window.__wonderClock?.context?.suspend()",
+    "startSelector": "#start",
+    "settleSeconds": 4,
+    "liveSeconds": 8,
+    "note": "clockExpr reads __wonderNow rather than calling __wonderClock.timeSeconds(): that call SHIFTS the tag queue and latches `terminal`, so using it as a probe would change the thing being measured. freezeExpr suspends the AudioContext because wonder's clock is Web Audio only -- there is no <audio> element, so smoke-prod's default 'pause every DOM media' freeze has nothing to grab and the sabotage would not bite. Suspending the context stops the clock AND, since draw() renders whatever it returns, the picture with it. settleSeconds is 4 rather than the default 2 to clear the launcher's 0.6s fade and the poster's 0.5s fade: shootCanvas composites, so a card still on screen would poison the first shot."
+  },
   "status": {
     "web": "engineering",
     "pagesRepo": "wonder-webgl"

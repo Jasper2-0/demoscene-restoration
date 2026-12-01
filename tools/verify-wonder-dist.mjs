@@ -64,9 +64,31 @@ const exists = async (relative) => {
 const REQUIRED = [
   'index.html', 'assets-manifest.json',
   'js/main.js', 'LICENSE', 'README.md', '.nojekyll',
+  // THE POSTER IS REQUIRED HERE BECAUSE NOTHING ELSE WOULD NOTICE IT MISSING.
+  // The module-graph walk below follows <script src> and <link href>; poster.jpg
+  // is reached from an <img src>, which it does not read, and it lives outside
+  // assets/ (deliberately — everything under assets/ is re-hashed against the
+  // preserved extraction, and the poster is not part of it). A page that shipped
+  // without it would show a title card on black and look intentional.
+  'poster.jpg',
 ];
 for (const name of REQUIRED) {
   if (!await exists(name)) fail(`missing ${name}`);
+}
+
+// The poster is the first thing a visitor waits for and it is not on the
+// critical path to anything, so it is held to a budget. 400 KB at 1920x1440 is
+// what make-poster.mjs produces at q 0.86; the ceiling is set above that to
+// leave room for a re-render, not to be re-tuned every time one happens.
+if (await exists('poster.jpg')) {
+  const POSTER_MAX = 500 * 1024;
+  const { size } = await fs.stat(path.join(root, 'poster.jpg'));
+  if (size > POSTER_MAX) {
+    fail(`poster.jpg is ${(size / 1024).toFixed(0)} KB, over the ${POSTER_MAX / 1024} KB budget`
+      + ` — re-run productions/wonder/work/tools/make-poster.mjs with a smaller --width or --quality`);
+  } else {
+    console.log(`  poster.jpg ${(size / 1024).toFixed(0)} KB`);
+  }
 }
 
 // Authoring-only trees must NOT be here. They are harmless to serve but they

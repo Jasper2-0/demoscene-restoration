@@ -34,6 +34,7 @@ import { applyBackbuffer } from './present.js';
 const canvas = document.querySelector('#screen');
 const status = document.querySelector('#status');
 const startButton = document.querySelector('#start');
+const fullscreenButton = document.querySelector('#fullscreen');
 const parameters = new URLSearchParams(location.search);
 const fixedTime = parameters.has('t') ? Number(parameters.get('t')) : null;
 // ?inspect=1 installs the production-agnostic tooling adapter (window.__demo,
@@ -79,16 +80,117 @@ const designPasses = new Set(parameters.getAll('design-passes')
   .filter(Number.isInteger));
 if (parameters.has('embedded')) document.documentElement.classList.add('embedded');
 
+// THE CLASS STATE IS DECIDED HERE, BEFORE THE FIRST await AND BEFORE ANY PAINT.
+//
+// index.html raises a title card and a poster over the canvas whenever
+// `body.playing` is absent, and both are transitioned. A harness screenshots as
+// soon as __wonderReady goes true, so a launcher that merely faded out over
+// 600 ms would be measured mid-fade — every part in the corpus compared against
+// something a title card was still dissolving over, with no error anywhere.
+// `headless` gets display:none instead (index.html), which no transition can
+// race. This is lapsus's rule, and it is why it is the first thing this file does.
+if (headless) {
+  document.documentElement.classList.add('headless');
+  document.body.classList.add('playing');
+} else {
+  document.body.classList.add('loading', 'poster');
+}
+
+// ---- the loading bar ------------------------------------------------------
+//
+// BYTE-WEIGHTED, because a count of files is not what a viewer is waiting for:
+// mystified.xm is 2.5 MB of a ~5.5 MB boot, so a bar that advanced one notch per
+// file would sit still for nearly half the wait and then sprint. The weights are
+// the `size` field assets-manifest.json already carries for all 78 assets, so
+// this costs no HEAD requests and no streaming reader.
+//
+// THE DENOMINATOR CAN ONLY SHRINK AND THE NUMERATOR CAN ONLY GROW, so the bar
+// can only move forwards. It opens at the sum of ALL 78 entries — an upper
+// bound, since the page does not fetch all of them — which makes early
+// percentages pessimistic rather than optimistic, and narrows once the set that
+// remains is known. `arrived` is keyed by URL so an asset reached under two
+// names is counted once.
+const barFill = document.querySelector('#bar > i');
+const progress = { arrived: new Map(), denom: 0, live: false };
+
+const reportProgress = () => {
+  if (!progress.live) return;
+  let done = 0;
+  for (const bytes of progress.arrived.values()) done += bytes;
+  const fraction = progress.denom > 0 ? Math.min(1, done / progress.denom) : 0;
+  if (barFill) barFill.style.width = `${Math.round(100 * fraction)}%`;
+  if (startButton && startButton.disabled) {
+    startButton.textContent = `loading… ${Math.round(100 * fraction)}%`;
+  }
+};
+
+/** Record that `url` arrived. Size comes from the manifest; anything not in it
+ *  counts as zero rather than guessing, so the bar never overstates. */
+let noteFetched = () => {};
+
+function installProgress(assets) {
+  if (headless) return;                       // measured paths run today's code
+  const sizeByHref = new Map();
+  for (const entry of assets.entries) {
+    sizeByHref.set(new URL(entry.path, assets.baseUrl).href, entry.size ?? 0);
+    progress.denom += entry.size ?? 0;
+  }
+  progress.live = true;
+  noteFetched = (url) => {
+    const href = new URL(url, document.baseURI).href;
+    if (progress.arrived.has(href)) return;
+    progress.arrived.set(href, sizeByHref.get(href) ?? 0);
+    reportProgress();
+  };
+  // The catalog's own fetches are wrapped on the INSTANCE, not in the shared
+  // module: js/shared/ is vendored from shared/sunflower and editing it here
+  // would drift every other Sunflower site. Wrapping also catches the fetches
+  // inside ExpSceneRenderer.prepare(), which matters because the set of files
+  // wonder asks for is NOT statically knowable — EXP material texture names come
+  // out of the parsed scene data.
+  for (const method of ['loadImage', 'loadBytes']) {
+    const inner = assets[method].bind(assets);
+    assets[method] = async (name) => {
+      const result = await inner(name);
+      const url = assets.resolve(name);
+      if (url) noteFetched(url.href);
+      return result;
+    };
+  }
+  reportProgress();
+}
+
+/** Narrow the denominator to what is actually left. Called once the only
+ *  outstanding fetches are a known list. */
+function narrowProgress(assets, remaining) {
+  if (!progress.live) return;
+  let done = 0;
+  for (const bytes of progress.arrived.values()) done += bytes;
+  let outstanding = 0;
+  for (const name of remaining) {
+    const url = assets.resolve(name);
+    if (!url || progress.arrived.has(url.href)) continue;
+    const entry = assets.entries.find((e) => new URL(e.path, assets.baseUrl).href === url.href);
+    outstanding += entry?.size ?? 0;
+  }
+  progress.denom = Math.max(done, done + outstanding);
+  reportProgress();
+}
+
 async function loadBytes(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`cannot load ${url}: ${response.status} ${response.statusText}`);
-  return response.arrayBuffer();
+  const bytes = await response.arrayBuffer();
+  noteFetched(url);
+  return bytes;
 }
 
 async function loadText(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`cannot load ${url}: ${response.status} ${response.statusText}`);
-  return response.text();
+  const text = await response.text();
+  noteFetched(url);
+  return text;
 }
 
 try {
@@ -112,9 +214,14 @@ try {
   // that never go through ExpSceneRenderer depend on; see present.js.
   const present = applyBackbuffer(canvas, mgl.gl, parameters);
 
-  const [assets, moduleBytes, orderEnvelopeText, positionText, circleAlphaText, exitText,
+  // THE MANIFEST LANDS FIRST, ALONE, because it IS the size table: you cannot
+  // weight a progress bar by bytes you have not been handed yet. One extra round
+  // trip on a small JSON buys every later fetch a denominator.
+  const assets = await AssetCatalog.load('./assets-manifest.json');
+  installProgress(assets);
+
+  const [moduleBytes, orderEnvelopeText, positionText, circleAlphaText, exitText,
     bubbleText, woahPulseText, facetedPulseText] = await Promise.all([
-    AssetCatalog.load('./assets-manifest.json'),
     headless ? null : loadBytes('./assets/mystified.xm'),
     fixedTime !== null ? null : loadText('./assets/mystified.env'),
     loadText('./assets/wondertext_pos.env'),
@@ -162,7 +269,10 @@ try {
     circleAlpha: parseEnvelope(circleAlphaText, 'alpha_circle.env'),
     exit: parseEnvelope(exitText, 'koniec_intra.env'),
   });
-  const beginningTextures = new Map(await Promise.all([
+  // Hoisted so the loading bar can weigh what is left: by this point the scenes
+  // are parsed and prepared, so these are the only fetches still outstanding and
+  // the denominator can drop from "all 78 manifest entries" to the truth.
+  const BEGINNING_TEXTURE_NAMES = [
     'overtake.jpg', 'overtake2.jpg', 'introductionpoem1.jpg',
     'DarkHorizonOfDreams1__.jpg', 'y1.jpg', 'max_t4.jpg',
     'MAX_T5.JPG', 'Water2.jpg', 'MAX_t3.jpg',
@@ -171,7 +281,10 @@ try {
     'DustOnYourEyes__.jpg',
     'NebulaMultiCrater1.jpg', 'WatergreenWorld.jpg', 'y3.jpg',
     'd1.jpg', 'd1_.jpg',
-  ]
+  ];
+  narrowProgress(assets, BEGINNING_TEXTURE_NAMES);
+
+  const beginningTextures = new Map(await Promise.all(BEGINNING_TEXTURE_NAMES
     .map(async (name) => {
       const image = await assets.loadImage(name);
       mgl.activeTexture(0);
@@ -260,24 +373,6 @@ try {
     const context = new AudioContext({ latencyHint: 'interactive' });
     const orderEnvelope = parseEnvelope(orderEnvelopeText, 'mystified.env');
     clock = new WonderShowClock(context, moduleBytes, envelopeTimes(orderEnvelope));
-    startButton.addEventListener('click', async () => {
-      startButton.disabled = true;
-      try {
-        if (playing) {
-          await clock.pause();
-          playing = false;
-          startButton.textContent = 'Resume sound';
-        } else {
-          await clock.start();
-          playing = true;
-          startButton.textContent = 'Pause';
-        }
-      } finally {
-        startButton.disabled = false;
-      }
-    });
-  } else {
-    startButton.hidden = true;
   }
   const renderAt = (requestedSeconds) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
@@ -440,20 +535,108 @@ try {
     addEventListener('resize', onViewportChange);
     addEventListener('fullscreenchange', onViewportChange);
   }
+  let running = false;
+  let started = false;
+
   const draw = () => {
     if (pendingResize) { pendingResize = false; present.set(null); }
-    renderAt(fixedTime === null ? clock.timeSeconds() : fixedTime);
-    if (fixedTime === null && clock.ended) {
-      clock.pause();
-      playing = false;
-      startButton.disabled = true;
-      startButton.textContent = 'Ended';
-    } else if (fixedTime === null) {
-      requestAnimationFrame(draw);
+    const info = renderAt(fixedTime === null ? clock.timeSeconds() : fixedTime);
+    if (fixedTime !== null) return;             // ?t= renders exactly one frame
+    // The side-effect-free "is the show running" observable. Harnesses must not
+    // ask the clock: timeSeconds() shifts the tag queue and latches `terminal`.
+    window.__wonderNow = { t: info.seconds, frame: info.frame, active: info.active };
+    if (clock.ended) { finish(); return; }
+    if (running) requestAnimationFrame(draw);
+  };
+
+  /** THE END — hand the screen back to the title card it came from.
+   *
+   *  This used to be `startButton.disabled = true; textContent = 'Ended'` and no
+   *  more: the loop stopped, the last frame froze on the canvas with no launcher
+   *  over it, and the only way to see the demo again was to reload. index.html's
+   *  `body.ended #launch` rule was written for this moment and nothing reached it.
+   *
+   *  The poster comes back with the card, so what the title fades in over is the
+   *  backdrop rather than whatever frame the show happened to stop on. */
+  const finish = () => {
+    running = false;
+    playing = false;
+    clock.pause();
+    document.body.classList.remove('playing');
+    document.body.classList.add('ended', 'poster');
+    startButton.disabled = false;
+    startButton.textContent = 'replay';
+    status.textContent = 'the end';
+  };
+
+  /** Take the screen and play.
+   *
+   *  Replay is this same function rather than a second one that drifts from it;
+   *  everything a second run must not inherit from the first is reset here.
+   *
+   *  `rewind` is false on the FIRST play, and that is a timeout budget rather
+   *  than an optimisation: seek() rebuilds the player and re-parses the 2.5 MB
+   *  module, and sites-smoke.mjs allows 5 s after pressing #start for the clock
+   *  to move. There is nothing to rewind on a first play anyway. */
+  const runShow = async ({ rewind }) => {
+    startButton.disabled = true;
+    try {
+      document.body.classList.remove('ended', 'poster', 'loading');
+      document.body.classList.add('playing');
+      status.textContent = '';
+      // WonderShowClock.seek clears the `terminal` latch; without that the very
+      // next timeSeconds() would return the show end and drop us into finish().
+      if (rewind) await clock.seek(0);
+      await clock.start();
+      started = true;
+      playing = true;
+      if (!running) { running = true; requestAnimationFrame(draw); }
+    } finally {
+      startButton.disabled = false;
+      startButton.textContent = 'pause';
     }
   };
-  // In inspect mode the tooling drives every frame itself, so there is no loop.
-  if (!inspect) requestAnimationFrame(draw);
+
+  const togglePause = async () => {
+    if (!started || !running) return;
+    if (playing) { await clock.pause(); playing = false; startButton.textContent = 'resume'; }
+    else { await clock.start(); playing = true; startButton.textContent = 'pause'; }
+  };
+
+  const toggleFullscreen = () => {
+    // May be refused inside an iframe without allow="fullscreen"; nothing here
+    // depends on it succeeding, and present.js re-picks on fullscreenchange.
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  if (!headless) {
+    // #start MEANS "start" ONCE AND "replay" AFTERWARDS. There is deliberately no
+    // document-wide "any key or any click starts it": #start must stay the
+    // mechanism rather than an affordance, because that is what prod.json's
+    // startSelector presses and what boot-check and sites-smoke click.
+    startButton.addEventListener('click', () => {
+      if (running) togglePause();
+      else runShow({ rewind: started });
+    });
+    fullscreenButton?.addEventListener('click', toggleFullscreen);
+    addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;   // never steal a shortcut
+      if (event.key === ' ' || event.key === 'Spacebar') { event.preventDefault(); togglePause(); }
+      // `f` IS EXEMPT from needing the show to have started. Sizing the window
+      // before it begins is the one thing a viewer reasonably wants from a title
+      // card, and it must not be the thing that starts the demo.
+      else if (event.key === 'f' || event.key === 'F') { event.preventDefault(); toggleFullscreen(); }
+      else if (event.key === 'Enter' && !running) runShow({ rewind: started });
+    });
+  } else {
+    startButton.hidden = true;
+    fullscreenButton?.remove();
+  }
+
+  // The PLAYER loop starts on the gesture, not at load. ?t= still renders its one
+  // frame here, and ?inspect=1 draws nothing at all — the tooling drives it.
+  if (fixedTime !== null) requestAnimationFrame(draw);
   window.__wonderScene = scenes.get('beginning.exp').scene;
   window.__wonderScenes = scenes;
   window.__wonderClock = clock;
@@ -584,7 +767,25 @@ try {
   // own, kept because its existing tests and shared/sunflower/test wait on it.
   window.__demoReady = true;
   window.__wonderReady = true;
+  // THE VIEWER IS LET IN HERE, in the same breath as the ready flags and never
+  // before them. An earlier enable would let a click — or boot-check's, which
+  // waits for exactly this — start the show while the adapter was still being
+  // installed, and plan-identity and both remaster gates would be racing a
+  // launcher instead of measuring a page.
+  if (!headless) {
+    document.body.classList.remove('loading');
+    startButton.disabled = false;
+    startButton.textContent = 'play';
+  }
 } catch (error) {
   status.textContent = error.message;
+  // SAY SO, rather than leaving every waiter to time out. Without this a boot
+  // failure looked identical to a slow load for 600 seconds. __demoReady stays
+  // unset on purpose: there is no adapter, so tools that need one should still
+  // fail rather than be handed a page that cannot render.
+  window.__wonderError = String(error?.message ?? error);
+  window.__wonderReady = true;
+  if (startButton) { startButton.disabled = true; startButton.textContent = 'failed'; }
+  document.body.classList.remove('loading');
   throw error;
 }

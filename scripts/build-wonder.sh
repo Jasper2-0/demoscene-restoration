@@ -32,6 +32,14 @@ SRC="$PWD/productions/wonder/web"
 OUT="$PWD/dist/wonder-webgl"
 [ -f "$SRC/index.html" ] || { echo "error: no wonder web tree at $SRC" >&2; exit 1; }
 
+GATES=1
+for arg in "$@"; do
+  case "$arg" in
+    --no-gates) GATES=0 ;;
+    *) echo "usage: $0 [--no-gates]" >&2; exit 2 ;;
+  esac
+done
+
 # ---- guard 1: assets vs. the preserved extraction.
 # The tool covers Wonder AND Energia and fails as a unit, so its exit code is
 # the wrong thing to test — an unrelated Energia problem would block a Wonder
@@ -59,6 +67,23 @@ DRIFT=$(node tools/sync-shared-runtime.mjs --check 2>&1 | grep '^\(drifted\|miss
   exit 1
 }
 echo "  in sync"
+
+# ---- guard 3: the gates.
+# state-of-mind's and nowhere's build scripts both cited THIS script as the one
+# that shipped without running its own manifest; they no longer can. A build that
+# ships an unverified engine misdescribes itself, and for wonder the manifest is
+# also the only thing that checks the launcher: the title card, the loading bar
+# and the replay are invisible to every static check below.
+#
+# --no-gates exists for iterating on the assembly step alone. It is not for
+# publishing: publish-pages.sh ships whatever is in dist/, so a tree built this
+# way must not be the one that goes out.
+if [ "${GATES:-1}" = 1 ]; then
+  echo "running gates ..."
+  node tools/run-gates.mjs wonder
+else
+  echo "SKIPPING GATES (--no-gates) — do not publish this tree"
+fi
 
 # ---- assemble.
 # test/ is a harness directory and .python-version pins a local toolchain;
@@ -107,7 +132,11 @@ overlap order.
 **This is an engineering build, not a signed-off faithful release.** It is
 awaiting visual difference review against the reference capture.
 
-Browser autoplay policy requires the **Start with sound** button.
+Browser autoplay policy requires the gesture: press **play** on the title card.
+
+**controls** — <kbd>enter</kbd> start · <kbd>space</kbd> pause · <kbd>f</kbd>
+fullscreen. When the show ends it hands the screen back to the title card and
+the button becomes **replay**.
 
 ## URL parameters
 
@@ -156,8 +185,17 @@ authors and are not relicensed. The vendored XM player retains its own
 BSD-3-Clause notice.
 MD
 
-# ---- guard 3: verify what actually shipped, not what was meant to.
+# ---- guard 4: verify what actually shipped, not what was meant to.
 node tools/verify-wonder-dist.mjs "$OUT"
+
+# ---- guard 5: boot the assembled tree.
+# Static checks cannot see a path assembled at runtime; only a real page load
+# produces that request. This runs against dist/, not the source tree, so it is
+# the artifact that gets booted rather than the thing it was built from.
+if [ "${GATES:-1}" = 1 ]; then
+  echo "booting $OUT in headless Chrome ..."
+  node tools/smoke-prod.mjs wonder "$OUT" /index.html
+fi
 
 BYTES=$(du -sk "$OUT" | cut -f1)
 echo
@@ -165,4 +203,16 @@ echo "built  $OUT  (${BYTES} KB, $(find "$OUT" -type f | wc -l | tr -d ' ') file
 echo
 find "$OUT" -maxdepth 1 -mindepth 1 | sed "s#^$OUT/##" | sort | awk '{print "  " $0}'
 echo
+# WHEN THIS TREE WAS BUILT, for publish-pages.sh's staleness guard.
+# It cannot ask the dist's own files: rsync -a copies the SOURCE mtime onto them,
+# at a coarser precision than the filesystem records, so every freshly built file
+# reads as fractionally OLDER than the file it came from and the whole tree looks
+# stale the moment it is assembled. A stamp touched here is the only mtime in the
+# dist that means "the build ran", and it lives beside the tree rather than in it
+# so it is never published.
+touch "$(dirname "$OUT")/.$(basename "$OUT").stamp"
+
 echo "serve:  (cd $OUT && python3 -m http.server 8080)"
+echo
+echo "publish: ./scripts/publish-pages.sh wonder <wonder-webgl checkout>"
+echo "         ./scripts/publish-pages.sh wonder /tmp/wonder-staging --staging   (look first)"

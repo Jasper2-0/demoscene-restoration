@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "wonder.end-combine4-modulate",
+  "production": "wonder",
+  "status": "PLACEHOLDER",
+  "claim": {
+    "summary": "Wonder's target TNT2 capture is modeled by passing PREVIOUS RGB through the specification-undefined GL_COMBINE4_NV plus GL_MODULATE state, instead of applying the port's former per-channel texture modulation.",
+    "details": "FUN_00407c50 mechanically interleaves the JPEG's three colour bytes with one bump.raw height byte and uploads GL_RGBA8/GL_RGBA/GL_UNSIGNED_BYTE; there is no palette or luminance texture. FUN_0040bce0 binds that same texture to both units. Unit 0 computes clamped alpha 0.5 + h0 - h1. Unit 1 computes RGB clamp(2 * (previous.rgb + previous.alpha - 0.5)), broadcasting the scalar previous.alpha into every colour channel, and 0x40c4e3-0x40c506 blends the result with SRC_ALPHA/ONE_MINUS_SRC_ALPHA and primary colour (0.5,0.5,0.5,fade). The old WebGL shader additionally defined the invalid unit-0 RGB pairing as texture.rgb * previous.rgb, which retained the JPEG colour. The captured flat field instead has the signature of unit-0 PREVIOUS RGB (0.5), yielding clamp(1 + 2 * (h0 - h1)) equally in R, G, and B. Because the extension leaves MODULATE undefined when COMBINE4_NV is selected, the internal TNT2 driver mechanism remains unproven; this is a capture-targeted compatibility model, not a general GL rule."
+  },
+  "artifact": {
+    "path": "productions/wonder/work/src/wONDEr.exe",
+    "sha256": "1498e27a88df8147b7bdf24f3813a9156cad54ed8e5872d55f1fbed948bab185",
+    "availability": "required"
+  },
+  "evidence": [
+    {
+      "kind": "disassembly",
+      "path": "productions/wonder/work/re/disasm.asm",
+      "sha256": "decd0fb03b57a9419bffcab3a3a27c3a51b6755997912bd17e2c4d4f630113fa",
+      "anchors": [
+        "0x00407df8-0x00407e17: RGB bytes plus raw height byte interleave",
+        "0x00407e3a-0x00407e59: GL_RGBA8/GL_RGBA/GL_UNSIGNED_BYTE upload",
+        "0x00407e5f-0x00407e83: GL_LINEAR minification and magnification filters",
+        "0x0040bd07-0x0040be36: unit-0 COMBINE4_NV RGB and alpha state",
+        "0x0040be3c-0x0040bf2a: unit-1 ADD_SIGNED state and RGB scale two",
+        "0x0040c4e3-0x0040c510: blend, primary colour, texture setup call",
+        "0x0040c518-0x0040c617: base and offset texture coordinates"
+      ]
+    },
+    {
+      "kind": "capture",
+      "path": "productions/wonder/work/verify/inspect/frames/ref_173.842.png",
+      "sha256": "c521273d024e71ce27c99d8d8c52a3eee257e3122731f5f3e19582f35f657e62",
+      "anchors": [
+        "effect_40bfa0 local 1.758667 / show 173.841667: monochrome white/grey bump card"
+      ]
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/wonder/web/js/effects/end.js",
+      "symbol": "WONDER_TNT2_COMBINE4_MODE",
+      "mode": "placeholder",
+      "sha256": "6d8b1a795514374950555dd4aa796fd1ec78ae0386501e8a43e5d44ed1abf17c"
+    }
+  ],
+  "tests": [
+    {
+      "path": "shared/sunflower/test/runtime.test.mjs",
+      "name": "Wonder end card opts into the captured TNT2 combine4 RGB behavior",
+      "kind": "unit",
+      "sha256": "faf4d43128b2ebe45bef6e9d7287f3dd464ec00702bd336081bdbfadc86ba561"
+    }
+  ],
+  "reason": "The reference capture proves the monochrome output signature, but the executable deliberately enters a texture-environment state for which NV_texture_env_combine4 defines no RGB result. No TNT2/Detonator 2.25 framebuffer or combiner oracle is available to prove the driver's internal behavior."
+}

@@ -84,7 +84,8 @@ echo "checking the vendored shared runtime ..."
 node tools/sync-shared-runtime.mjs --check
 
 # ---- guard 3: every gate is green ---------------------------------------
-# state-of-mind's build gates on this and wonder's does not. This one must:
+# state-of-mind's build gates on this, and so, since the launcher work, does
+# wonder's. This one must too:
 # nowhere's claim is a scored corpus (baseline_golden.json, medianR 0.9402 over
 # 225 samples), and verdict/disagree re-score against it on every run, so a
 # regression is visible here and nowhere else in the build.
