@@ -289,6 +289,19 @@ productions/push-the-tempo/work/oracle/out/
 productions/push-the-tempo/work/re/out/
 productions/push-the-tempo/web/assets/
 productions/push-the-tempo/work/oracle/ptthook/*.dll
+# synergy / synergy-remix: unpacked originals, oracle run output, Ghidra exports, the
+# recorder DLL (built from source) and baked assets — all regenerable or derived from
+# the exe. Findings go to work/re/*.md as text.
+productions/synergy/work/unpacked/
+productions/synergy/work/oracle/out/
+productions/synergy/work/re/out/
+productions/synergy/web/assets/
+productions/synergy/work/oracle/synhook/*.dll
+productions/synergy-remix/work/unpacked/
+productions/synergy-remix/work/oracle/out/
+productions/synergy-remix/work/re/out/
+productions/synergy-remix/web/assets/
+productions/synergy-remix/work/oracle/synhook/*.dll
 # motus: the unpacked release and the authors' source (fetched from github at a pinned
 # commit — no licence file, so it is not redistributed here), and oracle run output.
 productions/motus/work/unpacked/

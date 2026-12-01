@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "slug": "synergy-remix",
+  "title": "Synergy remix",
+  "group": "Solar",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2002-02-15",
+  "party": {
+    "name": "Woest 2002",
+    "compo": "Combined 64k/4k",
+    "ranking": 1
+  },
+  "ids": {
+    "demozoo": 65557,
+    "pouet": 5242
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/65557/",
+    "pouet": "https://www.pouet.net/prod.php?which=5242",
+    "youtube": "https://www.youtube.com/watch?v=SrY3-RFPyg8"
+  },
+  "credits": [
+    {
+      "name": "crash",
+      "role": "Code"
+    },
+    {
+      "name": "ravity",
+      "role": "Code"
+    },
+    {
+      "name": "coat",
+      "role": "Textures"
+    },
+    {
+      "name": "No-XS",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/solar/solar-synergy-remix(final-fix).zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2002/woest02/intro/solar-synergy-remix(final-fix).zip"
+      ],
+      "sha256": "95d792de4e627c3843669134e2e6fe36e1a339f34ebd2414d08b7653b7213242",
+      "bytes": 66646
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "SrY3-RFPyg8",
+      "path": "productions/synergy-remix/work/reference/synergy-remix_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Pouët's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "creditsSource": "From the release's own infofile.txt (crash, ravity code; coat textures; No-XS music). Pouët omits crash. The repository owner is coat. The Demozoo API refused unauthenticated requests (HTTP 403, 2026-11-29), so ids/party/links were filled by hand from Pouët."
+}

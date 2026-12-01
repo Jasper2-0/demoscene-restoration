@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "slug": "synergy",
+  "title": "synergy",
+  "group": "Nosferatu",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2001-04-15",
+  "party": {
+    "name": "Mekka & Symposium 2001",
+    "compo": "PC 64k",
+    "ranking": 8
+  },
+  "ids": {
+    "demozoo": 25097,
+    "pouet": 1896
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/25097/",
+    "pouet": "https://www.pouet.net/prod.php?which=1896",
+    "youtube": "https://www.youtube.com/watch?v=2hylOlUgarU"
+  },
+  "credits": [
+    {
+      "name": "crash",
+      "role": "Code"
+    },
+    {
+      "name": "ravity",
+      "role": "Code"
+    },
+    {
+      "name": "No-XS",
+      "role": "Music"
+    },
+    {
+      "name": "allodox",
+      "role": "Textures"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/nosferatu/nsf-synergy.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2001/mekkasymposium01/in64/nsf-synergy.zip"
+      ],
+      "sha256": "e7a942fb35f9707996e637be69de0e75fa76fe41d41b27954c3a2dd1f4e597f9",
+      "bytes": 62044
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "2hylOlUgarU",
+      "path": "productions/synergy/work/reference/synergy_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Pouët's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "none",
+    "pagesRepo": null
+  },
+  "creditsSource": "From the release's own \"DON'T readme .txt\" (crash, ravity code; No-XS music; allodox textures). Pouët lists only ravity and No-XS. The Demozoo API refused unauthenticated requests (HTTP 403, 2026-11-29), so ids/party/links were filled by hand from Pouët."
+}
