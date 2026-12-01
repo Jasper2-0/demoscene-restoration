@@ -80,8 +80,11 @@ export async function launch({
     ...(asRoot ? ['--no-sandbox', '--disable-dev-shm-usage'] : []),
     ...extraArgs,
   ];
+  // 120 s, not puppeteer's 30: on a machine busy with oracle recordings (Wine under qemu)
+  // Chrome's start alone has taken longer, and a launch timeout is not a finding.
   const browser = await puppeteer.launch({
     executablePath: findChrome(executablePath), headless, args,
+    timeout: Number(process.env.HARNESS_LAUNCH_TIMEOUT_MS ?? 120000),
   });
 
   const newPage = async ({ viewport = { width, height } } = {}) => {
