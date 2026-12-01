@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Assemble a testable static site for the Lapsus restoration into
+# Assemble the publishable static site for the Lapsus restoration into
 # dist/lapsus-webgl.
 #
 #   ./scripts/build-lapsus.sh              # assemble, verify, boot in Chrome
@@ -9,11 +9,11 @@
 #
 #   (cd dist/lapsus-webgl && python3 -m http.server 8080)
 #
-# THIS IS A TESTING BUILD, NOT A PUBLISHABLE ONE.  Lapsus is at "engineering"
-# status in README.md: it has no LICENSE in its source tree and no entry in
-# publish-pages.sh, and prod.json still records status.web = "none".  What this
-# target is for is running the assembled artifact — the thing a reviewer would
-# actually download — instead of the working tree with its harnesses attached.
+# THIS IS WHAT SHIPS.  `./scripts/publish-pages.sh lapsus <checkout>` rsyncs
+# this tree into the maturefurk_lapsus Pages repo, so the three gates at the
+# foot of this file always run before anything is published, and what is tested
+# is what is served: the assembled artifact — the thing a viewer downloads —
+# rather than the working tree with its harnesses attached.
 #
 # WHY THE TREE LOOKS LIKE THIS.  The runtime is plain ES modules with no
 # bundler, and its imports reach OUT of web/ into the generator libraries
@@ -27,6 +27,7 @@
 #
 #   dist/lapsus-webgl/
 #     index.html                     <- moved up from web/, its one path rewritten
+#     LICENSE                        <- MIT, from web/; this tree is published
 #     prod.json                      <- RUNTIME data: the two tracks' capture offsets
 #     web/js/{main.js,shared/}
 #     work/js/*.mjs                  <- LWO/LWS/TGA/hair/particle readers
@@ -110,6 +111,10 @@ sed -e 's#src="js/main.js"#src="web/js/main.js"#' "$SRC/web/index.html" > "$OUT/
 grep -q 'src="web/js/main.js"' "$OUT/index.html" \
   || { echo "error: index.html script rewrite did not apply" >&2; exit 1; }
 
+# THE LICENCE TRAVELS WITH THE CODE. This is a published repo now, and a site
+# served without one is code nobody may reuse.
+cp "$SRC/web/LICENSE" "$OUT/LICENSE"
+
 # A favicon, so the only request the site cannot answer stops being a 404. Not
 # cosmetic: an unexplained 404 in the console is exactly the noise that makes a
 # real missing asset easy to miss when someone debugs a deploy.
@@ -134,18 +139,47 @@ and projection conventions, and drives the show from the original MP3s — the
 demo's clock IS the music, because the engine resets its QPC reference
 immediately after `FSOUND_PlaySound`.
 
-**This is an engineering build, not a signed-off faithful release.** Several
-effects are still approximations and the per-part fidelity scores are open;
-`RandomFadeOut` in particular draws a plain black ramp rather than the
-original's flicker. It is a testing artifact — treat differences from the
-capture as expected, not as bugs to report.
-
 Browser autoplay policy means the demo waits for a click before it starts.
+
+## It runs at your display's resolution, not at 640x480
+
+The original ran 640x480 and the restoration reproduced that literally. It
+still can — `?original` is the 640x480 configuration every gate blesses — but
+the **default is now native**: the show is drawn into the largest 4:3 box your
+display can show, in device pixels, within a memory budget.
+
+Nothing about the image is reinterpreted to do it. The engine's frustum
+contains no canvas term at all (its aspect is `tan(fovX/2)/tan(0.375*fovX)`,
+about 1.4% wider than 4:3 — a faithful anamorphic stretch that is baked into
+the *projection*), so a bigger buffer reproduces the original geometry exactly,
+stretch included. Meshes, hair, particles and the fades all gain real detail;
+the backdrops, the loading screens and empt's 256x256 stamp are fixed-size
+artwork and simply get magnified. `work/re/RESOLUTION.md` in the monorepo has
+the measurements, including the fitted hair pen.
+
+Press `f` for fullscreen — on a laptop that is what actually buys the pixels.
+
+## Known divergences from the original
+
+This restoration is honest about what it has not proven:
+
+- **`RandomFadeOut` is not implemented.** Part_Empt's fade-out draws a plain
+  black ramp rather than the original's flicker (ENGINE.md §6).
+- **The per-part fidelity scores are open.** The last full measurement was
+  median r 0.9499 across 22 parts, with five below 0.9 and a worst part of
+  0.712, and no baseline is blessed — so the two gates that score against the
+  reference capture (`verdict`, `disagree`) currently *skip* rather than rule.
+  Differences from a capture of the original are expected in those parts.
+- Several effects remain approximations of a routine read out of the
+  disassembly rather than a bit-exact port of it.
 
 ## URL parameters
 
 | parameter | effect |
 |---|---|
+| `?original` | the verified artifact: 640x480, the configuration the gates bless |
+| `?remaster=<width>` | pin a backbuffer width instead of picking one |
+| `?embedded` | strip the page chrome for an iframe |
 | `?scene=hulluolli&t=4.8` | render one deterministic frame of one part, then stop |
 | `?nofade=1` | with the above, skip the part's scheduled fade |
 | `?fb=0` | render a feedback part as a single frame instead of an accumulation |
@@ -156,7 +190,9 @@ Browser autoplay policy means the demo waits for a click before it starts.
 
 The single-frame path is the one every verification harness uses, so a frame
 rendered here and a frame rendered by `work/verify/frame.mjs` are the same
-frame.
+frame. Every harness path renders at 640x480: the native default is applied
+only when no harness flag is present, which is what keeps a measured frame and
+a blessed frame the same size.
 
 **Requires WebGL2.**
 
@@ -175,6 +211,12 @@ and Juha, Eetu and Janne (3d graphics). Those names describe the original
 production; this reconstruction does not claim their endorsement. The original
 executable, artwork, design, text and music remain the property of Maturefurk
 and their credited authors.
+
+## Licence
+
+The reconstruction code is MIT (see `LICENSE`). That covers the code in this
+repository and nothing else: the original executable, artwork, design, text and
+music are not ours to license.
 MD
 
 # ---- gate 2: verify what actually shipped, not what was meant to.
@@ -197,5 +239,5 @@ find "$OUT" -maxdepth 1 -mindepth 1 | sed "s#^$OUT/##" | sort | awk '{print "  "
 echo
 echo "serve:  (cd $OUT && python3 -m http.server 8080)"
 echo
-echo "note: no LICENSE ships — productions/lapsus/ has none yet, so this tree"
-echo "      is for local testing, not publication."
+echo "publish: ./scripts/publish-pages.sh lapsus <maturefurk_lapsus checkout>"
+echo "         (add --staging to assemble the same tree without a git repo)"

@@ -437,5 +437,187 @@ All 2026-08-26 unless noted.
 - **The eight local harnesses hardcode 640×480** — `allparts`, `partclock`,
   `timing`, `hairdt`, `boot`, `cost`, `flicker`, `livetrace`, `loadingpic`.
   `loadingpic.mjs:25-26` does `gl.readPixels(0,0,640,480,…)` and under the flag
-  would read the bottom-left corner and report nonsense. None passes the flag,
-  so all are unaffected — **but do not add it without parameterising W/H first.**
+  would read the bottom-left corner and report nonsense. None passes the flag —
+  **but do not add it without parameterising W/H first.**
+
+  **AND THREE OF THEM NO LONGER RELY ON NOT PASSING IT** (2026-08-31, when
+  native became the viewer default — §13). `boot`, `livetrace` and `loadingpic`
+  load the plain URL with NO query, which now synthesises `remaster`. They are
+  safe for a reason that is worth stating rather than rediscovering: they set a
+  **640×480 viewport**, and the pick's floor is `c = 160` (§2 step 6), so
+  `min(dw/4, dh/3) = 160` and the backbuffer resolves to exactly 640×480.
+  `present.active` is true and `data-remaster` is set, but the buffer, the
+  viewport and `penWidth()` (exactly 3.0 at scale 1, by construction) are
+  unchanged. Both were re-run after the flip and still pass — `loadingpic`
+  still reports 0.99999 for the 1:1 hypothesis against 0.65409 for the squashed
+  one. **A harness that loads the plain URL at any viewport LARGER than
+  640×480 will now get a larger backbuffer**, which is the trap that replaced
+  the old one.
+
+---
+
+## 13. Native became the default, and Lapsus was published
+
+**2026-08-31, Jasper's call.** Everything above was written while `?remaster`
+was opt-in. It is now what a viewer gets, and Lapsus ships as
+`https://jasper2-0.github.io/maturefurk_lapsus/`. Nothing in §§1-9 changed —
+the pick, the pen, the tiers and the crop are the same arithmetic. What changed
+is which query string the presenter is handed.
+
+### The flip is three lines, and where they sit is the whole argument
+
+`main.js`, beside `applyBackbuffer`:
+
+```js
+const presentParams = new URLSearchParams(qs);
+if (!headless && !qs.has('remaster') && !qs.has('original')) {
+  presentParams.set('remaster', '');
+}
+const present = applyBackbuffer(canvas, gl, presentParams);
+```
+
+Three properties, in the order they matter:
+
+1. **`qs` is not mutated.** Some thirty sites below read it, and `present.active`
+   must remain the single truth about what was actually picked.
+2. **The shared arithmetic is untouched.** `createPresenter` still decides on
+   `qs.has('remaster')` alone; `shared/present/js/backbuffer.js` is
+   checked-vendored into both lapsus and nowhere and `npm run
+   check:shared-runtime` gates the drift. The flip is made by synthesising the
+   query, not by teaching the shared module about defaults. This is nowhere's
+   pattern (`nowhere/web/js/main.js:126-143`) followed deliberately.
+3. **`headless` never flips.** `single` (`?scene=&t=`) and `inspect`
+   (`?inspect=1`) moved to module scope so the pick — which happens before
+   anything draws — can see them. Every harness URL is one of three shapes:
+   `?inspect=1` plus extras, `?scene=&t=`, or a pinned `?remaster=<width>`.
+   The first two are headless; the third asks for its own size.
+
+`?original` is the viewer's way back to the blessed configuration.
+
+Measured immediately after the change, at a 1600×1200 viewport:
+
+| URL | backbuffer | `data-remaster` | `present.active` | scale | pen |
+|---|---|---|---|---|---|
+| *(plain)* | 1600×1200 | `1600` | true | 2.5 | 7.5 |
+| `?original` | 640×480 | null | false | — | — |
+| `?inspect=1` | 640×480 | null | false | — | — |
+| `?scene=&t=` | 640×480 | null | false | — | — |
+| `?remaster=1280` | 1280×960 | `1280` | true | 2.0 | 6.0 |
+
+### The launcher, and why it needed a gate of its own
+
+The page grew a title card over the demo's **own loading screen** — `bootFrame`
+already drew `pics/loading.jpg` with the engine's fade `clamp0((t-0.5)*0.5)`,
+so there is no poster asset and nothing to keep in sync — plus a `#start`
+button and a loading bar over `load()`'s known list.
+
+That put presentation state on the measured paths for the first time:
+`body:not(.playing) canvas` dims the canvas to opacity .55 under a filter.
+`tools/inspect` reads the backing store via `toDataURL()`, which CSS does not
+touch, so the dim alone could not move a score — but a launcher rendering over
+a measured page would corrupt anything that composites instead. `html.headless`
+removes it outright and kills the transitions, and
+`work/verify/launcher-inert.mjs` asserts all of it across three page loads with
+four sabotage modes.
+
+**The dim turned out to be defended twice, and the sabotage modes measured that
+rather than assuming it.** `body:not(.playing) canvas` and `html.headless
+canvas` sit at equal specificity with the headless rule later, so dropping
+`body.playing` (mode `dim`) trips the playing-state assertion while the canvas
+stays at opacity 1; only dropping `html.headless` (mode `poster`) removes both.
+Keep both rules.
+
+### Two findings the new watched-path gate produced immediately
+
+`tools/smoke-prod.mjs` had never been pointed at Lapsus, because it hardcoded
+`productions/<slug>/web` as the server root and this page reaches out of `web/`
+into `../../work/js/`. It now takes `smoke.root` / `smoke.path` from
+`prod.json`. On its first real run it failed twice, both genuinely:
+
+- **A deliberate 404.** `makePart` fetched `<part>.lws` unconditionally and used
+  the 404 as the signal that Part_Empt has no scene — a fact known before the
+  request. Every other harness drives one part at a time and never loaded
+  `empt`, so nothing had ever seen it. Now `NO_SCENE` skips the fetch. Shipping
+  a deliberate 404 is exactly the console noise `build-lapsus.sh` adds a favicon
+  to avoid, and it makes a real missing asset harder to see.
+- **The freeze sabotage did not bite**, and the reason is a property of the
+  clock worth recording: **the show clock is double-anchored.** `showClock()`
+  free-runs on `performance.now` and eases toward `audio.currentTime`, and its
+  "a real seek" branch snaps to the audio whenever the two differ by more than
+  `SEEK = 0.25`. So pausing the audio leaves the wall clock driving — and the
+  easing floor guarantees at least half the wall time, which is precisely what
+  `smoke-prod`'s clock check tests — while pinning `performance.now` alone makes
+  the seek branch fire every frame and track the audio instead. Only both
+  together stall it. `smoke.freezeExpr` does both.
+
+### What publication itself found, and no local harness could
+
+Three defects surfaced only once the site was served over a network, and all
+three were invisible on `tools/serve.mjs` because PHASE1 loads there in **0.5 s**
+against **15-35 s** from GitHub Pages. Measured 2026-08-31 after the first
+publish, reported as "it hangs after finishing loading having pressed start".
+
+- **The progress bar could never be seen.** `#bar` lives inside `#launch`, and
+  `body.playing #launch` sets `opacity: 0` — and `begin()` added `playing` as
+  its FIRST action. The bar faded out at the instant it began reporting. The
+  viewer got a static `loading.jpg` and nothing else for the whole download.
+  The launcher now holds until the parts are in, and `playing` is added only
+  when there is something to hand the screen over to.
+- **The soundtrack downloaded strictly last.** Assigning `audio.src` is what
+  starts the fetch and `startPhase` did it only after every part was in —
+  measured at 15.3 s against parts finishing at 15.2 s. 868 KB that had fifteen
+  idle seconds to arrive in was a serial wait instead. `primeTrack(1)` in
+  `begin()` now overlaps it: the mp3 is requested at 0.0 s, before the first
+  `.lws` at 0.9 s. `primeTrack` is idempotent per track because assigning the
+  same `src` restarts the media load algorithm and would throw the prime away.
+- **Nothing drew between the loading screen and the first frame.** `booting`
+  was cleared BEFORE `await startPhase(1)`, so the boot loop stopped while
+  `tick()` had not started — a frozen canvas for as long as `play()` took to
+  resolve on an unbuffered mp3. `booting = false` now happens after.
+
+**And a fourth, latent, that the same reading exposed:** if `play()` is refused,
+`audio.currentTime` stays 0 while the wall clock advances, so the "a real seek"
+branch fires every frame and pins `shown` back to 0 — the demo runs at time zero
+forever and looks hung, with no error anywhere. The easing that makes this clock
+robust with the audio alive is what freezes it with the audio dead. `audioLive`,
+set from `play()`'s own outcome, drops the easing entirely in that case and lets
+the wall clock be the whole model — which is what the engine's QPC clock was.
+
+**And one the network had nothing to do with**, reported straight after: the show
+did not come back to its initial state when it ended. `Demo::update` quits at
+`t > 112.0` and that was the whole of it — `stopped = true` and a status line.
+The player loop then returned every frame forever, leaving the last frame of
+hedi frozen under no launcher, with no way to start again: the page had a dead
+end in it. index.html's `body.ended #launch` rule had been written for exactly
+this moment and was never reached, because nothing ever set the class.
+
+`finish()` now does the inverse of `begin()` in the same order — pause the
+track, restart the boot loop so the POSTER is what the title card fades in over
+rather than a frozen final frame, drop `playing`, add `ended`, and offer
+`replay` on the button. The run half of `begin()` was split out as `runShow()`
+so replay is the same code rather than a second copy that drifts, and the four
+pieces of state a second run must not inherit — `stopped`, `phase`,
+`handingOver` and `accOwner` (the feedback trail is per-part history) — are
+reset in one place. The phase-2 parts deliberately stay loaded, so a replay
+hands over on the track instead of fetching 6 MB again.
+
+`launcher-inert` covers the whole arc now, and reaches the end in about forty
+seconds rather than 220 by driving `audio.currentTime` through the clock's own
+seek branch — the production's real path to the end, not a back door into
+`finish()`. Its `deadend` mode is precisely the shipped bug.
+
+**The lesson for the next production.** Every gate in this tree serves assets
+from local disk, so none of them can see a defect whose only symptom is
+*duration*. `tools/smoke-prod.mjs` watches the right path but at the wrong
+speed. Throttling the harness (`Network.emulateNetworkConditions`, 700 KB/s) is
+what made all three reproducible on demand, and is the cheapest way to see this
+class of defect before a viewer does.
+
+### Still open, unchanged by publication
+
+Publication did **not** close §12. In particular `verdict` and `disagree` still
+exit 77: there is no `work/verify/inspect/run.json` and no blessed
+`baseline_golden.json`, so the two gates that score against the reference
+capture do not rule on a now-live artifact. nowhere's `remaster-inert.mjs:20-28`
+names this as the difference between the two productions, and publishing turns
+its hypothetical into a real one. The published README says so in as many words.

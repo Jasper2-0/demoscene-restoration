@@ -11,6 +11,38 @@
       "timeoutMs": 180000
     },
     {
+      "name": "watched-path-smoke",
+      "cmd": [
+        "node",
+        "tools/smoke-prod.mjs",
+        "lapsus"
+      ],
+      "sabotage": {
+        "SMOKE_SABOTAGE": [
+          "freeze",
+          "case"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "launcher-inert",
+      "cmd": [
+        "node",
+        "productions/lapsus/work/verify/launcher-inert.mjs"
+      ],
+      "sabotage": {
+        "LAUNCHER_INERT_SABOTAGE": [
+          "poster",
+          "dim",
+          "autostart",
+          "cover",
+          "deadend"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
       "name": "verdict",
       "cmd": [
         "node",

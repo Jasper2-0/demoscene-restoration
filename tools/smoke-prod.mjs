@@ -3,6 +3,7 @@
 //
 // PURPOSE / INVOCATION
 //   node tools/smoke-prod.mjs <production>
+//   node tools/smoke-prod.mjs <production> <root> <path>   (an assembled dist)
 // MODE        CHECK — exits 1 when the plain page fails to boot, reports a
 //             boot error, renders a flat first frame, does not visibly
 //             advance over the watch window, advances its clock by less than
@@ -26,11 +27,23 @@
 // tool watches that path.
 //
 // PAIRING AND COVERAGE  one production per invocation, configured by an
-//             optional `smoke` block in prod.json (readyExpr, errorExpr,
-//             clockExpr, freezeExpr, startSelector, settleSeconds,
+//             optional `smoke` block in prod.json (root, path, readyExpr,
+//             errorExpr, clockExpr, freezeExpr, startSelector, settleSeconds,
 //             liveSeconds, minMotionRmse); a production without a block gets the harness
 //             defaults, which assume `window.__ready` and a DOM <canvas>.
 //             The screenshot count and request count are printed.
+//
+//             `root`/`path` default to productions/<slug>/web + /index.html,
+//             which is every production whose web/ tree is self-contained. It
+//             is not universal: lapsus's page reaches OUT of web/ into
+//             ../../work/js/ for its readers and derives its data root from
+//             import.meta.url, so served with web/ as the root it 404s every
+//             asset it has — and this tool would then report a black page as a
+//             defect in the port rather than in its own URL. Its whole
+//             work/verify/ suite already serves it as productions/lapsus +
+//             /web/index.html for that reason; the two knobs let this tool say
+//             the same thing. The served root and path are printed, so a
+//             production tested at the wrong one is visible in the log.
 //
 // VALIDATION  SMOKE_SABOTAGE=freeze pauses the production's clock source
 //             after boot (freezeExpr, default: pause every DOM media
@@ -60,8 +73,12 @@ import { withPage, warmUp, shootCanvas, assertClean, fromRepo } from './harness/
 import { grayOf, rmse, isFlat, meanOf } from './inspect/compare.mjs';
 
 const SABOTAGE = process.env.SMOKE_SABOTAGE ?? '';
-const slug = process.argv.slice(2).find((a) => !a.startsWith('--'));
-if (!slug) { console.error('usage: smoke-prod.mjs <production>'); process.exit(2); }
+const positional = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const [slug, rootArg, pathArg] = positional;
+if (!slug) {
+  console.error('usage: smoke-prod.mjs <production> [<root> <path>]');
+  process.exit(2);
+}
 
 let prod;
 try {
@@ -78,6 +95,17 @@ const settleSeconds = smoke.settleSeconds ?? 2;
 const liveSeconds = smoke.liveSeconds ?? 6;
 const minMotionRmse = smoke.minMotionRmse ?? 2;
 const startSelector = smoke.startSelector ?? null;   // a gesture the watched path needs
+// WHERE THE VIEWER'S URL ACTUALLY IS. See PAIRING AND COVERAGE: the default is
+// a self-contained web/ tree, which not every production has.
+//
+// THE OPTIONAL POSITIONALS POINT THIS AT AN ASSEMBLED DIST, so a build script
+// can smoke the artifact it just produced rather than the tree it produced it
+// from — the two differ by exactly the subtraction and the deploy furniture a
+// build performs, which is where a shipped-only defect would live. Omitting them
+// is the behaviour every existing caller already has; prod.json's smoke.root /
+// smoke.path still apply when they are absent.
+const siteRoot = rootArg ?? smoke.root ?? path.join('productions', slug, 'web');
+const sitePath = pathArg ?? smoke.path ?? '/index.html';
 
 const wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), `smoke-${slug}-`));
@@ -85,12 +113,12 @@ let failures = 0;
 const fail = (m) => { console.error(`FAIL  ${m}`); failures++; };
 const ok = (m) => console.log(`ok    ${m}`);
 
-await withPage({ root: path.join('productions', slug, 'web'), path: '/index.html' },
+await withPage({ root: siteRoot, path: sitePath },
   async ({ page, server, errors, failedRequests }) => {
     await warmUp(page, { readyExpr, timeout: 60_000 });
     const bootError = await page.evaluate(errorExpr);
     if (bootError) { fail(`boot error: ${bootError}`); return; }
-    ok('booted with no query string');
+    ok(`booted with no query string (${siteRoot}${sitePath})`);
 
     // A LAUNCHER IS PART OF THE PATH A PERSON WATCHES. A production that
     // starts on a gesture cannot be smoke-tested by waiting, and waiting is

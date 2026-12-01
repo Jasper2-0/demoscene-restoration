@@ -2,7 +2,7 @@
   "schema": 1,
   "slug": "lapsus",
   "title": "Lapsus",
-  "group": "Mature Furk",
+  "group": "Maturefurk",
   "kind": "restoration",
   "platform": "Windows",
   "releaseDate": "2000-08-05",
@@ -70,7 +70,7 @@
       ],
       "sha256": "baa56d2299c336546c036dbb158a727549aec205725281ce154f497a464289c2",
       "bytes": 2260,
-      "note": "second scene.org variant \u2014 diff against the main zip during RE"
+      "note": "second scene.org variant — diff against the main zip during RE"
     }
   ],
   "captures": [
@@ -93,7 +93,19 @@
     }
   ],
   "status": {
-    "web": "none",
-    "pagesRepo": null
+    "web": "published",
+    "pagesRepo": "maturefurk_lapsus"
+  },
+  "smoke": {
+    "root": "productions/lapsus",
+    "path": "/web/index.html",
+    "readyExpr": "window.__lapsusReady === true",
+    "errorExpr": "window.__lapsusError ?? null",
+    "clockExpr": "(window.__lapsusNow?.t ?? 0)",
+    "freezeExpr": "(() => { const t = performance.now(); performance.now = () => t; window.__lapsusAudio?.pause(); })()",
+    "startSelector": "#start",
+    "settleSeconds": 4,
+    "liveSeconds": 8,
+    "freezeNote": "THE SHOW CLOCK IS DOUBLE-ANCHORED, so freezing one source does not stop it and the default DOM-audio freezeExpr does not bite (measured 2026-08-31: exit 0). main.js's showClock() free-runs on performance.now and eases toward audio.currentTime, and its 'a real seek' branch SNAPS to the audio whenever the two differ by more than SEEK=0.25s. So pausing the audio alone leaves the wall clock driving (the easing floor guarantees >= half the wall time, exactly what smoke-prod's clock check tests), and pinning performance.now alone makes the seek branch fire every frame and track the audio instead. Both together stall it. tools/harness warmUp uses requestAnimationFrame only, so pinning performance.now does not disable the harness."
   }
 }

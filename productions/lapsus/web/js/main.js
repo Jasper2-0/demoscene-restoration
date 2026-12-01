@@ -17,6 +17,24 @@
 //   fovX       = 2·atan(1/zoom);  fovY = 0.75·fovX AS AN ANGLE
 //   frustum(±tan(fovX/2)·near, ±tan(0.375·fovX)·near, near, far), near=1 far=100
 //   frontFace(CW), cullFace(BACK)
+//
+// Query parameters (the viewer-facing ones; the debug flags are documented at
+// their own `qs.get` below):
+//   ?remaster      render into the largest budgeted 4:3 box the display can
+//                  show, in device pixels, instead of the original's 640x480.
+//                  ?remaster=<width> pins a size and ignores the budget, which
+//                  is how the gates ask for a known scale. See
+//                  work/re/RESOLUTION.md.
+//   ?original      the verified artifact: 640x480, the configuration the gates
+//                  bless. THIS IS NO LONGER THE DEFAULT — see THE VIEWER
+//                  DEFAULT beside applyBackbuffer below.
+//   ?embedded      strip the page chrome for an iframe. The launcher stays: in
+//                  an iframe a gesture is the only way to start audio.
+//   ?scene=&t=     render one deterministic frame of one part, then stop.
+//   ?inspect=1     implement the tools/inspect adapter contract and let the
+//                  tooling drive every frame.
+//   ?stats=1       fps, render cost and the worst frame in the last second.
+//
 // Report MODULE-LEVEL failures too, not just ones inside the async body. The
 // shader sources are built at module scope, so a syntax error there — or a
 // stray backtick closing a template literal early — used to throw before the
@@ -44,6 +62,35 @@ const DATA = ROOT + 'work/unpacked/lapsus_dat/data/';
 const qs = new URLSearchParams(location.search);
 const SCENE = qs.get('scene') ?? 'hulluolli';
 const T = parseFloat(qs.get('t') ?? '4');
+
+// THE TWO HARNESS PATHS, hoisted to module scope because the backbuffer pick
+// below needs them and it has to happen before anything draws. They used to be
+// computed down beside the code they guard; the bodies still read these.
+//
+//   single  — one part, one instant, then stop (work/verify/*.mjs, ?scene&t)
+//   inspect — the tools/inspect adapter drives every frame (?inspect=1)
+//
+// `headless` is the union: no viewer is watching, so nothing may be decided by
+// what a display happens to be.
+const single = qs.has('scene') && qs.has('t');
+const inspect = qs.has('inspect');
+const headless = single || inspect;
+
+// THE PAGE'S FINAL STATE, DECIDED HERE, BEFORE A LAUNCHER LINE CAN RUN.
+//
+// index.html dims the canvas and raises a title card while `body.playing` is
+// absent, and both are transitioned. A harness screenshots as soon as
+// __lapsusReady goes true, so a launcher that merely faded out over 600 ms
+// would be measured mid-fade, over a canvas at opacity .55 -- every part in
+// the corpus dimmer than the thing it is compared against, with no error
+// anywhere. `html.headless` removes the launcher outright and kills the
+// transitions; `body.playing` is set too, so the canvas is at full opacity in
+// the FIRST frame rather than the second.
+if (headless) {
+  document.documentElement.classList.add('headless');
+  document.body.classList.add('playing');
+}
+if (qs.has('embedded')) document.documentElement.classList.add('embedded');
 const WMUL = parseFloat(qs.get('wmul') ?? '1');   // debug: scale cylindrical wrap
 const NOPASS1 = qs.get('nopass1') === '1';       // debug: skip the mask-7 additive pass
 // HAIR DEBUG, both for work/verify/penfit.mjs and both inert when absent.
@@ -212,7 +259,33 @@ if (!gl) throw new Error('WebGL2 required');
 // BUFFER to 4:3 and leaving the frustum alone reproduces the original's
 // geometry exactly, stretch included. RENDER.md:869 states it as a rule:
 // "Viewport = full canvas; do not derive aspect from it."
-const present = applyBackbuffer(canvas, gl, qs);
+//
+// THE VIEWER DEFAULT IS NATIVE RESOLUTION; THE VERIFIED DEFAULT IS NOT.
+//
+// createPresenter decides on `qs.has('remaster')` alone
+// (shared/present/js/backbuffer.js). That module is CHECKED-VENDORED into both
+// lapsus and nowhere and `npm run check:shared-runtime` gates the drift, so the
+// flip is made HERE, by synthesising the query it is handed. The shared
+// arithmetic is not touched, and `qs` itself is not touched either — some
+// thirty sites below read it, and `present.active` must stay the one truth
+// about what was actually picked.
+//
+// HEADLESS NEVER FLIPS, and that is the whole safety argument. Every harness
+// URL is one of three shapes: `?inspect=1` plus extras (tools/inspect/demo.mjs,
+// sweep.mjs, work/verify/{allparts,cost,flicker}.mjs), `?scene=&t=`
+// (work/verify/{hairdt,partclock}.mjs), or a pinned `?remaster=<width>`
+// (work/verify/{penfit,remaster-inert,remaster-native}.mjs). The first two are
+// `headless` and the third asks for its own size. remaster-inert.mjs asserts
+// the bare `?inspect=1` case still yields present.active false, data-remaster
+// null and a 640x480 canvas — that assertion is now load-bearing rather than
+// hypothetical, because a leak would silently move a published artifact.
+//
+// `?original` is the viewer's way back to that same configuration.
+const presentParams = new URLSearchParams(qs);
+if (!headless && !qs.has('remaster') && !qs.has('original')) {
+  presentParams.set('remaster', '');
+}
+const present = applyBackbuffer(canvas, gl, presentParams);
 
 // THE FIXED-FUNCTION PIPELINE IS THE SHIM'S JOB, not this file's. Everything
 // the meshes need from OpenGL 1.x — per-vertex lighting, materials, the
@@ -1042,11 +1115,21 @@ function accBlit() {
     // Part_Empt has NO .lws at all — it is pure 2D and its content is its own
     // stamping routine — so a missing scene file is legitimate here, not an
     // error. Everything downstream reads empty lists and skips.
+    //
+    // DO NOT ASK FOR THE FILE WE KNOW IS NOT THERE. This used to fetch
+    // unconditionally and treat the 404 as the signal, which is a fact known
+    // before the request is made. tools/smoke-prod.mjs failed on it the first
+    // time it watched the live path — every other harness drives one part at a
+    // time and never loaded empt — and it was right to: assertClean counts a
+    // 404 because a 404 is normally a missing asset. Shipping a deliberate one
+    // is exactly the console noise scripts/build-lapsus.sh adds a favicon to
+    // avoid, and it makes a REAL missing asset harder to see, not easier.
+    const NO_SCENE = /^empt$/i.test(SCENE);
     let scene = { objects: [], lights: [], cameras: [], fog: {}, backdrop: {}, unhandled: [] };
-    {
+    if (!NO_SCENE) {
       const res = await fetch(DATA + SCENE + '.lws');
       if (res.ok) scene = parseLWS(await res.text());
-      else if (!/^empt$/i.test(SCENE)) throw new Error(`no scene ${SCENE}.lws`);
+      else throw new Error(`no scene ${SCENE}.lws`);
     }
     const drawables = [];
     // What this part uses, for the inspector's resource panel: the geometry it
@@ -2305,14 +2388,29 @@ function accBlit() {
 
   const ui = document.getElementById('ui');
   const setStatus = (s) => { if (ui) ui.textContent = s; };
+
+  // THE LOADING BAR. `load()` walks a list it is handed, so the denominator is
+  // known before the first fetch and the fraction is honest — no estimate, no
+  // fake easing to 90%. It reports through a sink the launcher installs; on
+  // every harness path the sink stays a no-op and nothing below changes.
+  //
+  // ALREADY-LOADED PARTS STILL COUNT. Phase 2's list is loaded during the
+  // demo's own loading part and overlaps nothing, but `loadAll` (the inspector's
+  // path) re-walks both lists, and skipping the `parts.has` hits would show a
+  // bar that jumps to full and then sits there. Count the position in the list,
+  // not the number of fetches.
+  let onProgress = () => {};
   const parts = new Map();
   const load = async (names) => {
-    for (const n of names) {
+    for (let i = 0; i < names.length; i++) {
+      const n = names[i];
+      onProgress(i, names.length);
       if (parts.has(n)) continue;
       setStatus(`loading ${n}…`);
       try { parts.set(n, await makePart(n)); }
       catch (e) { console.warn('part failed:', n, e); parts.set(n, null); }
     }
+    onProgress(names.length, names.length);
   };
   const loadAll = () => load([...PHASE1, ...PHASE2].map((p) => p[0]));
 
@@ -2344,8 +2442,8 @@ function accBlit() {
       if (v > 0) drawFade('out', mode, v, fadeColour(rest)); }
   }
 
-  const single = qs.has('scene') && qs.has('t');
-  const inspect = qs.has('inspect');
+  // `single`, `inspect` and `headless` are module-scope now: the backbuffer
+  // pick has to know which path this is before anything draws. See the top.
 
   if (single) {
     // ---- verification path: one part, one instant, then stop.
@@ -2521,11 +2619,27 @@ function accBlit() {
   // and is taken at once.
   const SEEK = 0.25;
   let shown = 0, lastWall = 0;
+  // WHETHER THERE IS AN ANCHOR AT ALL. startPhase sets this from play()'s own
+  // outcome, and it is the difference between a clock with two sources and one
+  // with none.
+  //
+  // If play() is refused — an autoplay policy this gesture did not satisfy, a
+  // decode failure, no output device — `audio.currentTime` stays 0 forever
+  // while the wall clock advances. The "a real seek" branch below then fires on
+  // every single frame, because the gap is always over SEEK, and pins `shown`
+  // back to 0: the demo runs at time zero indefinitely and looks hung, with no
+  // error anywhere. The easing that makes this clock robust when the audio is
+  // alive is exactly what freezes it when the audio is dead.
+  //
+  // So: no audio, no easing. The wall clock is then the whole model, which is
+  // what the engine's QPC clock was in the first place.
+  let audioLive = false;
   const resetClock = () => { shown = 0; lastWall = performance.now() / 1000; };
   const showClock = () => {
     const now = performance.now() / 1000;
     const dt = Math.min(0.25, Math.max(0, now - lastWall));
     lastWall = now;
+    if (!audioLive) return (shown = shown + dt);
     const a = audio.currentTime;
     if (Math.abs(a - shown) > SEEK) return (shown = a);      // a real seek
     const err = a - shown;
@@ -2534,14 +2648,29 @@ function accBlit() {
   };
   window.__lapsusClock = showClock;
 
+  /** Point the element at a track, at most once per track.
+   *
+   *  Assigning `src` runs the media load algorithm, so assigning the SAME url
+   *  again restarts the fetch. begin() primes track 1 early to overlap that
+   *  fetch with the part loading; without this guard startPhase would then
+   *  throw the primed download away and start it over. */
+  let audioTrack = null;
+  const primeTrack = (n) => {
+    const url = track(n);
+    if (audioTrack === url) return;
+    audioTrack = url;
+    audio.src = url;
+  };
+
   const startPhase = (n) => new Promise((res) => {
     phase = n;
-    audio.src = track(n);
+    primeTrack(n);
     audio.currentTime = 0;
     // The binary resets its QPC timer only AFTER synchronous FSOUND_PlaySound
     // returns. Keep the same ordering: starting the visual clock before the
     // browser has started playback makes phase time run early during startup.
-    audio.play().then(() => { resetClock(); res(); }, () => { resetClock(); res(); });
+    audio.play().then(() => { audioLive = true; resetClock(); res(); },
+                      () => { audioLive = false; resetClock(); res(); });
   });
 
   // A no-clear part in a REAL loop needs no replay window at all: the
@@ -2568,6 +2697,30 @@ function accBlit() {
 
   const clamp01 = (x) => Math.max(0, Math.min(1, x));
   let stopped = false;
+
+  /** THE END — hand the screen back to the title card it came from.
+   *
+   *  Demo::update quits at t > 112.0 (ENGINE.md §4) and this used to be the
+   *  whole of it: `stopped = true` and a status line. The player loop then
+   *  returned every frame forever, leaving the last frame of hedi frozen on a
+   *  canvas with no launcher over it and no way to start again — the page had
+   *  a dead end in it, and index.html's `body.ended #launch` rule, written for
+   *  exactly this moment, was never reached because nothing set the class.
+   *
+   *  Everything here is the inverse of what begin() does, in the same order,
+   *  so the two stay legible against each other. */
+  function finish() {
+    stopped = true;
+    audio.pause();
+    // The poster comes back BEFORE the class flips, so the canvas the title
+    // card fades in over is already the loading picture rather than the last
+    // frame of the show.
+    if (!booting) { booting = true; bootFrame(); }
+    document.body.classList.remove('playing');
+    document.body.classList.add('ended');
+    setStatus('the end');
+    if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'replay'; }
+  }
 
   // The sequencer HOLDS its last entry rather than falling off the end
   // (ENGINE.md §4): that is exactly why Part_LoadPart2 is on screen far longer
@@ -2622,7 +2775,7 @@ function accBlit() {
       updateStats(window.__lapsusFrameMs);
       return;
     }
-    if (phase === 2 && t > 112.0) { setStatus('the end'); stopped = true; return; }
+    if (phase === 2 && t > 112.0) { finish(); return; }
 
     window.__lapsusNow = { phase, t, part: cur, local };
     if (LOADING_PIC[cur]) {
@@ -2775,31 +2928,154 @@ function accBlit() {
   const bootTex = await loadingPic('startpart1');
   const bootT0 = performance.now() / 1000;
   const bootAge = () => performance.now() / 1000 - bootT0;
+  // A DECLARATION, NOT AN IIFE, because the loop is restarted at the end of the
+  // show: `finish()` turns it back on so the poster returns under the title
+  // card. bootAge() is long past the fade by then, and drawLoadingScreen only
+  // draws a fade while it is < 1, so the picture simply comes back at full
+  // brightness — the initial screen, reached by the same code that drew it.
   let booting = true;
-  (function bootFrame() {
+  function bootFrame() {
     if (!booting) return;
     drawLoadingScreen(bootTex, Math.max(0, (bootAge() - 0.5) * 0.5));
     requestAnimationFrame(bootFrame);
-  })();
+  }
+  bootFrame();
 
-  // Autoplay needs a gesture in every current browser, so the first click,
-  // touch or key starts the music and the clock together.
-  const GESTURES = ['pointerdown', 'click', 'keydown'];
-  setStatus('click to start');
+  // ---- THE LAUNCHER, and nothing above this line knows it exists ----------
+  //
+  // Autoplay needs a gesture in every current browser, so the show starts on
+  // one. What that gesture is came from index.html's markup: a real <button>
+  // rather than a document-wide listener, because tools/smoke-prod.mjs — the
+  // only harness that loads the plain URL, and the gate this change is
+  // covered by — presses it through prod.json's `smoke.startSelector`. A
+  // document-wide handler is not addressable and cannot be pressed.
+  //
+  // The rest of the page stays a fallback for it: a click or a key anywhere
+  // still starts the show, so the button is the affordance rather than the
+  // mechanism, and the gesture is taken over the loading screen exactly as it
+  // was before.
+  const startBtn = document.getElementById('start');
+  const bar = document.querySelector('#bar > i');
+  let started = false;
+
+  if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'start'; }
+
   const begin = async () => {
-    for (const ev of GESTURES) document.removeEventListener(ev, begin);
-    // The loading screen is already up and keeps drawing while this runs;
-    // load() names the part it is on through the same status line.
+    if (started) return;                       // the button also fires pointerdown
+    started = true;
+    document.removeEventListener('pointerdown', begin);
+    document.removeEventListener('keydown', keyStart);
+
+    // THE LAUNCHER STAYS UP WHILE THE ASSETS COME DOWN, and `playing` is what
+    // hides it — so it is NOT added here.
+    //
+    // It used to be, and the bug that produced is the reason this comment is
+    // long. `#bar` lives inside `#launch`, and `body.playing #launch` sets
+    // opacity 0: adding `playing` at the top of begin() faded the progress bar
+    // out at the exact moment it started reporting progress. Nobody ever saw
+    // it. That was invisible on a local server, where PHASE1 loads in 0.5 s,
+    // and unmissable on the published site, where the same load is 15-35 s of
+    // network — a static loading screen with no indication of anything, which
+    // reads as a hang and was reported as one.
+    //
+    // So the title card holds until the parts are in, with the button and the
+    // bar reporting, and the demo's own loading screen sits behind it as the
+    // poster. `playing` is added below, once there is something to hand the
+    // screen over TO.
+    document.body.classList.add('loading');
+    if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'loading…'; }
+
+    // THE SOUNDTRACK DOWNLOADS ALONGSIDE THE PARTS, not after them. Assigning
+    // `audio.src` is what starts the fetch, and startPhase() did it only once
+    // every part was already in — measured on the live site at 15.3 s, one
+    // tenth of a second after the parts finished at 15.2 s, so 868 KB that had
+    // fifteen idle seconds to arrive in was instead a serial wait with a frozen
+    // screen in front of it. Priming here changes no ordering that matters:
+    // play() is still called in startPhase, and the clock is still reset only
+    // after it resolves, which is the FSOUND_PlaySound rule.
+    primeTrack(1);
+
+    // load() names the part it is on through the status line, and the bar says
+    // how much of the list is left.
+    onProgress = (done, total) => {
+      if (bar) bar.style.width = `${Math.round(100 * done / Math.max(1, total))}%`;
+    };
     await load(sceneParts(PHASE1));
+    onProgress = () => {};
+    document.body.classList.remove('loading');
+
     if (bootAge() < BOOT_END) {
       await new Promise((r) => setTimeout(r, (BOOT_END - bootAge()) * 1000));
     }
+    await runShow();
+  };
+
+  /** Take the screen and play from the top.
+   *
+   *  Split out of begin() so REPLAY is the same code rather than a second one
+   *  that drifts from it. Everything a second run must not inherit from the
+   *  first is reset here, and every one of these was carried by the first
+   *  attempt at a replay button:
+   *    stopped      — tick() returns forever while it is set
+   *    phase        — the show ends in phase 2; the table lookup would start there
+   *    handingOver  — left true if the end arrived mid-handover
+   *    accOwner     — the feedback trail is per-part history; a new run starts
+   *                   from black, which is what renderLive's accDecay(0) means
+   *  The phase-2 parts stay loaded: `phase2Loaded` is deliberately not cleared,
+   *  so a replay hands over on the track rather than fetching 6 MB again. */
+  const runShow = async () => {
+    stopped = false;
+    phase = 1;
+    handingOver = false;
+    accOwner = null;
+    document.body.classList.remove('ended');
+    // NOW the screen is the demo's: the card fades and the loading picture it
+    // was sitting on comes up to full brightness for the rest of the boot fade.
+    document.body.classList.add('playing');
     setStatus('');
-    booting = false;
+    // `booting` STAYS TRUE ACROSS startPhase, so the loading screen keeps being
+    // drawn until the player is ready to draw instead. Clearing it first left
+    // the boot loop stopped and tick() not yet started — nothing drawing at
+    // all — for however long audio.play() took to resolve. Locally that is
+    // imperceptible; over a network waiting on an unbuffered mp3 it is a second
+    // frozen screen right after the first one.
     await startPhase(1);
+    booting = false;
     tick();
   };
-  for (const ev of GESTURES) document.addEventListener(ev, begin);
+
+  /** The button after the show has ended.
+   *
+   *  NOT `replay` — that name is taken, by the feedback accumulator's
+   *  replay(part, T, win) for the single-frame path. Shadowing it here was a
+   *  redeclaration in the same scope and the whole module stopped parsing. */
+  const replayShow = async () => {
+    if (!stopped) return;
+    if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'playing'; }
+    await runShow();
+  };
+  // `f` IS EXEMPT FROM THE START GESTURE. Sizing the window before the show
+  // begins is the one thing a viewer might reasonably want to do from the
+  // title card, and a bare "any key starts it" would make that impossible.
+  function keyStart(e) { if (e.key !== 'f' && e.key !== 'F') begin(); }
+  // THE BUTTON MEANS "start" ONCE AND "replay" AFTERWARDS; the document-wide
+  // fallbacks are removed by begin() and never come back, so a stray click on
+  // the ended screen cannot restart the show — only the button can.
+  startBtn?.addEventListener('click', () => (started ? replayShow() : begin()));
+  document.addEventListener('pointerdown', begin);
+  document.addEventListener('keydown', keyStart);
+
+  // FULLSCREEN, and it is not decoration at native resolution: the backbuffer
+  // pick reads innerWidth/innerHeight * devicePixelRatio, so going fullscreen
+  // is what actually buys the extra pixels on a laptop. The resize path above
+  // already listens for `fullscreenchange` and applies the new pick between
+  // frames, so there is nothing to do here but ask for the mode.
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'f' && e.key !== 'F') return;
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  });
+
   window.__lapsusReady = true;
 
 })().catch((e) => {

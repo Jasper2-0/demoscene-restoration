@@ -1,7 +1,13 @@
 <!doctype html>
 <meta charset="utf-8">
-<title>Lapsus — Mature Furk, Assembly 2000</title>
+<title>Lapsus — Maturefurk, Assembly 2000</title>
 <style>
+  :root {
+    --ink:   #d8d4cc;
+    --dim:   #8c8c8c;
+    --line:  #3a3a3a;
+    --accent:#c2703a;   /* the rust the demo's own palette keeps returning to */
+  }
   html, body { margin: 0; background: #000; height: 100%; overflow: hidden; }
   /* The original ran 640x480 (Display ctor, ENGINE.md §2). Letterbox into the
      window rather than stretch: a wrong aspect ratio is the one distortion a
@@ -9,11 +15,12 @@
      640x480, which is what the verification harness screenshots.
 
      TWO CONTRACTS, and the letterbox rule is the same under both:
-       - no flag: the backbuffer is the 640x480 above, and js/present.js writes
-         nothing at all. This is the verified artifact.
-       - ?remaster: present.js picks the largest budgeted 4:3 box in DEVICE
-         pixels, marks the canvas [data-remaster], and pins the CSS box inline
-         to w/dpr so the present is exactly 1:1.
+       - ?original (or any harness URL): the backbuffer is the 640x480 above,
+         and js/present.js writes nothing at all. This is the verified artifact.
+       - ?remaster, WHICH IS NOW THE VIEWER DEFAULT: present.js picks the
+         largest budgeted 4:3 box in DEVICE pixels, marks the canvas
+         [data-remaster], and pins the CSS box inline to w/dpr so the present is
+         exactly 1:1. See js/main.js's THE VIEWER DEFAULT and work/re/RESOLUTION.md.
 
      `pixelated` is scoped to the un-flagged case. It exists to keep the 640x480
      upscale crisp, and at native resolution it is not merely redundant but
@@ -23,11 +30,121 @@
   #wrap { position: fixed; inset: 0; display: grid; place-items: center; }
   canvas { display: block; width: min(100vw, 133.333vh); height: min(75vw, 100vh); }
   canvas:not([data-remaster]) { image-rendering: pixelated; }
-  #ui { position: fixed; left: 0; right: 0; bottom: 7%; text-align: center;
+
+  /* THE POSTER IS THE DEMO'S OWN LOADING SCREEN, not a picture of it and not a
+     replayed frame. pics/loading.jpg is already on the canvas before the
+     launcher can run -- main.js's boot loop draws it every frame with the
+     engine's own fade, clamp0((t-0.5)*0.5) -- so there is no asset to ship and
+     nothing to keep in sync. It is dimmed here only so the title reads over it.
+
+     NO `object-fit` OR SIZING HERE, deliberately. Under the default path
+     shared/present/js/backbuffer.js pins canvas.style.width/height INLINE, and
+     inline style beats a stylesheet rule; a full-bleed poster would therefore
+     apply on ?original and silently not on the default one. Only opacity and
+     filter are touched, which no inline style contests, and the transition
+     lives on the base rule so the fade runs in BOTH directions. */
+  canvas { transition: opacity .5s ease, filter .6s ease; }
+  body:not(.playing) canvas { opacity: .55; filter: grayscale(.3) brightness(.72) contrast(.95); }
+
+  /* THE LAUNCHER. Sits over the canvas and fades out on start, so the show
+     never appears to load twice. The scrim covers the VIEWPORT rather than the
+     canvas, so the letterbox bars read as design rather than as a bug. */
+  #launch {
+    position: fixed; inset: 0; z-index: 2;
+    display: grid; place-content: center; justify-items: center;
+    gap: 2px; padding: 24px; text-align: center;
+    color: var(--ink);
+    font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    -webkit-text-size-adjust: 100%;
+    background:
+      radial-gradient(62% 50% at 50% 42%, rgba(6,5,4,.90) 0%, rgba(6,5,4,.66) 48%, rgba(6,5,4,.10) 100%),
+      linear-gradient(180deg, rgba(6,5,4,.84) 0%, rgba(6,5,4,.45) 35%, rgba(6,5,4,.55) 68%, rgba(6,5,4,.94) 100%);
+    transition: opacity .6s ease;
+  }
+  body.playing #launch { opacity: 0; pointer-events: none; }
+  body.ended   #launch { opacity: 1; pointer-events: auto; }
+
+  #launch h1 {
+    margin: 0; font-size: clamp(46px, 13vw, 132px); font-weight: 600;
+    letter-spacing: -.02em; line-height: .95; text-transform: lowercase;
+  }
+  .by   { color: var(--accent); font-size: clamp(16px, 3.2vw, 24px); margin-top: 6px;
+          letter-spacing: .28em; text-transform: lowercase; }
+  .what { color: var(--dim); margin-top: 14px; }
+  .crew { color: var(--dim); margin-top: 4px; max-width: 60ch; text-wrap: balance; }
+  .crew b { color: var(--ink); font-weight: 500; }
+
+  #start {
+    margin-top: 26px; padding: 11px 30px; cursor: pointer;
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 3px;
+    font: inherit; letter-spacing: .16em; text-transform: uppercase;
+    transition: border-color .2s ease, color .2s ease;
+  }
+  #start:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  #start:disabled { opacity: .45; cursor: default; }
+
+  /* THE LOADING BAR. Lapsus fetches, parses and uploads 22 parts' worth of LWS
+     scenes, LWO2 meshes and TGA textures, and it does it AFTER the gesture --
+     the loading screen is on display throughout, which is the original's own
+     order. That is a long time to show a viewer nothing, and the part names on
+     #ui alone do not say how much is left. Hidden until there is a fraction to
+     report, so it never appears as an empty box. */
+  #bar {
+    margin-top: 16px; width: min(320px, 62vw); height: 2px;
+    background: var(--line); opacity: 0; transition: opacity .3s ease;
+  }
+  body.loading #bar { opacity: 1; }
+  #bar > i { display: block; height: 100%; width: 0;
+             background: var(--accent); transition: width .25s ease; }
+
+  .src { margin-top: 22px; font-size: 12px; }
+  .src a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .src a:hover { color: var(--accent); }
+
+  .keys { color: var(--dim); margin-top: 16px; font-size: 12px; }
+  .keys kbd {
+    color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+    padding: 1px 6px; margin: 0 1px; font: inherit; font-size: 11px;
+  }
+
+  /* The status band over the show: the part being loaded, then the end. */
+  #ui { position: fixed; left: 0; right: 0; bottom: 7%; z-index: 3; text-align: center;
         font: 500 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
         letter-spacing: .2em; text-transform: uppercase;
-        color: #8c8c8c; pointer-events: none; text-shadow: 0 0 12px #000; }
+        color: var(--dim); pointer-events: none; text-shadow: 0 0 12px #000; }
+
+  /* A HARNESS PAGE DOES NOT ANIMATE, and it has no launcher at all. main.js
+     adds `headless` for ?inspect=1 and ?scene&t so the canvas reaches its final
+     state in one frame instead of fading for 600 ms into a screenshot. */
+  html.headless #launch { display: none; }
+  html.headless canvas  { transition: none; opacity: 1; filter: none; }
+
+  /* ?embedded strips the chrome for an iframe: the page is the demo. The
+     LAUNCHER STAYS -- in an iframe a gesture is the only way to start audio. */
+  html.embedded #ui,
+  html.embedded .keys,
+  html.embedded .src { display: none; }
 </style>
 <div id="wrap"><canvas id="c" width="640" height="480"></canvas></div>
+
+<div id="launch">
+  <h1>lapsus</h1>
+  <div class="by">maturefurk</div>
+  <div class="what">demo &middot; assembly 2000</div>
+  <div class="crew">
+    code <b>petri</b>&nbsp;&amp;&nbsp;<b>mikko</b> &middot; music <b>radix</b> &middot;
+    2d <b>timo</b> &middot; 3d <b>juha</b>, <b>eetu</b>&nbsp;&amp;&nbsp;<b>janne</b>
+  </div>
+
+  <button id="start" disabled>loading&hellip;</button>
+  <div id="bar"><i></i></div>
+
+  <div class="keys"><kbd>f</kbd> fullscreen</div>
+  <div class="src">
+    <a href="https://github.com/Jasper2-0/maturefurk_lapsus">source and restoration notes</a>
+  </div>
+</div>
+
 <div id="ui"></div>
 <script type="module" src="js/main.js"></script>

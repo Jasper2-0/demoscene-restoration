@@ -82,8 +82,17 @@ productions/lost-vegas/work/audio/*.wav
 # energia site is published it stays out of the public repo.
 productions/energia/web/assets/energia.mp3
 # Lapsus assets are a straight unzip of the pinned original (unpack.mjs +
-# MANIFEST.sha256 are committed); nothing ships publicly yet, so the
-# copyrighted payload stays out until there is a publication decision.
+# MANIFEST.sha256 are committed), so the extraction is fully described and
+# reproducible without this repo redistributing the payload.
+#
+# THE PUBLICATION DECISION IS NOW TAKEN, AND IT CHANGES NOTHING HERE — the same
+# rule nowhere's block below records. The payload still never enters this repo:
+# it travels work/unpacked/ -> the gitignored dist/ (scripts/build-lapsus.sh
+# rsyncs the extraction whole) -> the separate maturefurk_lapsus Pages repo. So
+# this pattern stays exactly as it is.
+#
+# Rehydrate: `node tools/fetch/originals.mjs lapsus` then
+# `node productions/lapsus/work/unpack.mjs` (verified by work/MANIFEST.sha256).
 productions/lapsus/work/unpacked/
 # Reference captures are recorded, not distributed (see docs/…TODO §0).
 # Rehydrate with `node tools/fetch/capture.mjs <slug>`.
@@ -247,8 +256,21 @@ productions/zilog/work/verify/oracle-s2/
 #      productions/zilog/work/verify/oracle-s10-11 300 1 720 170000 212000 2
 # — run.json inside it records the exe/data/stub hashes the frames came from.
 productions/zilog/work/verify/oracle-s10-11/
+# wunderbar: a straight unzip of the pinned original — the release exe, its
+# DLLs, and the author's own textures, meshes and soundtrack, loose on disk.
+# Small and (the DLL/EXE rules above aside) header-innocent, so this entry is
+# what keeps the payload out. Rehydrate:
+#   node tools/fetch/originals.mjs wunderbar && node productions/wunderbar/work/unpack.mjs
+productions/wunderbar/work/unpacked/
 # motus: the unpacked release and the authors' source (fetched from github at a pinned
 # commit — no licence file, so it is not redistributed here), and oracle run output.
 productions/motus/work/unpacked/
 productions/motus/work/oracle/out/
 productions/motus/web/assets/
+# contour: the unpacked FILEDAT payload, reference captures and oracle output (regenerable).
+productions/contour/work/unpacked/
+productions/contour/work/re/out/
+productions/contour/work/reference/
+productions/contour/work/oracle/out/
+productions/contour/web/assets/
+productions/contour/work/oracle/ctwinmm/*.dll
