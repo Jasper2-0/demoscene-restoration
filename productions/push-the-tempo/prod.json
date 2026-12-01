@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "slug": "push-the-tempo",
+  "title": "Push the Tempo",
+  "group": "Solar",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2004-07-15",
+  "party": {
+    "name": "Scene Event 2004",
+    "compo": "Demo",
+    "ranking": 5
+  },
+  "ids": {
+    "demozoo": 79800,
+    "pouet": 12836
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/79800/",
+    "pouet": "https://www.pouet.net/prod.php?which=12836",
+    "youtube": "https://www.youtube.com/watch?v=WOthFSOuGDw"
+  },
+  "credits": [
+    {
+      "name": "crash",
+      "role": "Code"
+    },
+    {
+      "name": "ravity",
+      "role": "Code"
+    },
+    {
+      "name": "coat",
+      "role": "Graphics (2D and 3D)"
+    },
+    {
+      "name": "tilkin",
+      "role": "Music"
+    }
+  ],
+  "creditsSource": "Supplied by the repository owner, who is coat (2026-11-29): crash and ravity code, coat 2D and 3D graphics, tilkin the soundtrack. Matches the four names in the release's info.txt; Pouet lists only ravity (code) and coat (graphics). Do not re-fill these from Pouet or Demozoo.",
+  "originals": [
+    {
+      "path": "originals/solar/push_the_tempo_by_solar.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2004/scene_event04/demo/push_the_tempo_by_solar.zip"
+      ],
+      "sha256": "87e00df2bf432a703caed28c7c69650d2df1653aef4e742c337cfd4e85ad48ce",
+      "bytes": 8971583
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "WOthFSOuGDw",
+      "path": "productions/push-the-tempo/work/reference/ptt_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Pouet's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "priorWork": {
+    "what": "an earlier WebGL2 port made in a sandbox without this repository's method (hand-written shaders and renderer, timeline recovered from the exe, several parameters flagged as guesswork)",
+    "where": "a git bundle supplied by the repository owner (push-the-tempo.bundle, branch claude/push-tempo-demo-port-rc0e5q, HEAD 549816a)",
+    "use": "reading aid only: its docs/symbols.md and docs/timeline-recovery.md cite addresses that can be re-checked against the binary; nothing is taken from it as evidence"
+  },
+  "status": {
+    "web": "complete",
+    "pagesRepo": null,
+    "note": "port complete 2026-11-29: all eight effects verified against 34 oracle recordings (port-all); not yet published"
+  }
+}

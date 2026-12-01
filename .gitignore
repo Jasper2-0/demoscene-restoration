@@ -284,6 +284,11 @@ productions/wunderbar/web/assets/
 # wunderbar: the two harness PAGES the replay/port gates load are code, not output.
 !productions/wunderbar/work/verify/replay/
 !productions/wunderbar/work/verify/port/
+productions/push-the-tempo/work/unpacked/
+productions/push-the-tempo/work/oracle/out/
+productions/push-the-tempo/work/re/out/
+productions/push-the-tempo/web/assets/
+productions/push-the-tempo/work/oracle/ptthook/*.dll
 # motus: the unpacked release and the authors' source (fetched from github at a pinned
 # commit — no licence file, so it is not redistributed here), and oracle run output.
 productions/motus/work/unpacked/

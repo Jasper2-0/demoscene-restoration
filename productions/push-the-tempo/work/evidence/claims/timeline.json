@@ -1,0 +1,131 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "push-the-tempo.timeline",
+  "production": "push-the-tempo",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The compiled-in timeline and the player that runs it: four layers, 331 sync cues added to every layer before the eight effects (extracted from the code bytes of FUN_00513260 and main 0x507b7e..0x507d08), and NDS_EffectLayer::Update 0x5e4000 consuming at most one event per layer per frame (first in vector order with last <= t <= now, erased; `last` advanced only when none fired), starts at the frame clock, stops ignored, syncs to the current effect at its local time.",
+    "details": "The one-event-per-frame rule is visible in the oracle: under a 0.5 s fast-forward the cues back up and the later effects never start (g47 … g82 still show Bloem), and the port, running the same queue, draws exactly what the original drew there; under a 0.2 s fast-forward every part starts (f-recordings). The show clock model (BASS byte position round(us·44100/1e6)·4, /176400 as float32) equals the original's clock at every recorded frame (clock-vs-oracle)."
+  },
+  "artifact": {
+    "path": "productions/push-the-tempo/work/unpacked/push-the-tempo/Push_the_tempo_by_Solar/ptt.unpacked.exe",
+    "sha256": "87a7781dcdfb392b7b93617f700d8d4e4770c8fdbd5caa4840df9c8052ab88e3",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/push-the-tempo/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].clockBits — the clock it read every frame",
+        "recordings[*].backBuffer"
+      ],
+      "producer": {
+        "path": "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "f250c3940410af0690669b76ee150345a3ccc7315fc75cb130f2a244c67e1f24"
+      },
+      "sha256": "8f9213ece91f4b02e785b4e3cc30208a400e161f6e5bc0534517557bd336fe26"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/push-the-tempo/web/js/nds/timeline-data.js",
+      "anchors": [
+        "SYNCS (331 cues, FUN_00513260)",
+        "EFFECTS (main 0x507c41..0x507d03)",
+        "LAYERS / SYNC_LAYERS"
+      ],
+      "producer": {
+        "path": "productions/push-the-tempo/work/tools/extract-timeline.mjs",
+        "command": [
+          "node",
+          "productions/push-the-tempo/work/tools/extract-timeline.mjs",
+          "--check"
+        ],
+        "sha256": "4ae66b473d6e27e9c4cc223c97798239bd6d7ebc6393cdd0caa943011cae2992"
+      },
+      "sha256": "f2613373a2d8e5df0fafa19be9d673b05c47bf5bdf3b15aa1c2aa828061a32fc"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/push-the-tempo/work/re/NOTES.md",
+      "anchors": [
+        "The timeline",
+        "Effects and engine",
+        "The port (2026-11-29)"
+      ],
+      "sha256": "43f0d08f73e96450ff1abcf694d0c6a21c1f448cb2f70983e4f50b7766f8fc82"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline-data.js",
+      "symbol": "LAYERS",
+      "mode": "authentic",
+      "sha256": "f2613373a2d8e5df0fafa19be9d673b05c47bf5bdf3b15aa1c2aa828061a32fc"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline-data.js",
+      "symbol": "SYNC_LAYERS",
+      "mode": "authentic",
+      "sha256": "f2613373a2d8e5df0fafa19be9d673b05c47bf5bdf3b15aa1c2aa828061a32fc"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline-data.js",
+      "symbol": "EFFECTS",
+      "mode": "authentic",
+      "sha256": "f2613373a2d8e5df0fafa19be9d673b05c47bf5bdf3b15aa1c2aa828061a32fc"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline-data.js",
+      "symbol": "SYNCS",
+      "mode": "authentic",
+      "sha256": "f2613373a2d8e5df0fafa19be9d673b05c47bf5bdf3b15aa1c2aa828061a32fc"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline.js",
+      "symbol": "EffectLayer",
+      "mode": "authentic",
+      "sha256": "e19ffc5edbc98d54204cd0b33462b1a0aa215681c3befa7eb76a12e2b8cd19f6"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/timeline.js",
+      "symbol": "Player",
+      "mode": "authentic",
+      "sha256": "e19ffc5edbc98d54204cd0b33462b1a0aa215681c3befa7eb76a12e2b8cd19f6"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/schedule.js",
+      "symbol": "clockMicros",
+      "mode": "authentic",
+      "sha256": "866336e0877a65d538c02e3eedd981a73b237c760e0491fd14089fb8c9fca0b9"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/schedule.js",
+      "symbol": "musicSeconds",
+      "mode": "authentic",
+      "sha256": "866336e0877a65d538c02e3eedd981a73b237c760e0491fd14089fb8c9fca0b9"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/push-the-tempo/work/verify/clock-vs-oracle.mjs",
+      "name": "clock-vs-oracle",
+      "kind": "state-oracle",
+      "sha256": "d5b63be04c28e56a7713ab52265d2579e4f5acdddfca056319811ec6bcb74109"
+    },
+    {
+      "path": "productions/push-the-tempo/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "c588b997915423fc8e21ce0ff71f3d31a7e211e8417c7701face57a49ffbb0ee"
+    }
+  ]
+}

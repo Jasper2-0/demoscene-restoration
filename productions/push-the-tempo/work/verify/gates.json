@@ -1,0 +1,153 @@
+{
+  "production": "push-the-tempo",
+  "gates": [
+    {
+      "name": "evidence",
+      "cmd": [
+        "node",
+        "tools/evidence-check.mjs",
+        "--production",
+        "push-the-tempo"
+      ],
+      "sabotage": {
+        "EVIDENCE_CHECK_SABOTAGE": [
+          "hash",
+          "status"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "oracle-evidence",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ORACLE_EVIDENCE_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "timeline",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/tools/extract-timeline.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "TIMELINE_SABOTAGE": [
+          "param",
+          "drop"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "clock",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/clock-vs-oracle.mjs"
+      ],
+      "sabotage": {
+        "CLOCK_SABOTAGE": [
+          "rate",
+          "hold"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "mesh",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/mesh-vs-oracle.mjs"
+      ],
+      "sabotage": {
+        "MESH_SABOTAGE": [
+          "filenormals",
+          "bucketorder",
+          "noweld",
+          "nudge",
+          "blendswap",
+          "shadoworder",
+          "alledges",
+          "noextrude",
+          "gridcentre"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "replay-all",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/replay-all.mjs"
+      ],
+      "sabotage": {
+        "REPLAY_SABOTAGE": [
+          "cull"
+        ]
+      },
+      "timeoutMs": 3600000,
+      "slow": true
+    },
+    {
+      "name": "port-all",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/port-all.mjs"
+      ],
+      "sabotage": {
+        "PORT_ALL_SABOTAGE": [
+          "placeholder"
+        ]
+      },
+      "timeoutMs": 3600000,
+      "slow": true
+    },
+    {
+      "name": "no-placeholders",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/no-placeholders.mjs"
+      ],
+      "sabotage": {
+        "NO_PLACEHOLDERS_SABOTAGE": [
+          "hide"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "playback-smoke",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/playback-smoke.mjs"
+      ],
+      "sabotage": {
+        "PLAYBACK_SABOTAGE": [
+          "noclick"
+        ]
+      },
+      "timeoutMs": 400000
+    },
+    {
+      "name": "remaster-scale1",
+      "cmd": [
+        "node",
+        "productions/push-the-tempo/work/verify/remaster-scale1.mjs"
+      ],
+      "sabotage": {
+        "REMASTER_SABOTAGE": [
+          "leak"
+        ]
+      },
+      "timeoutMs": 3600000,
+      "slow": true
+    }
+  ]
+}

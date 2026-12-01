@@ -1,0 +1,133 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "push-the-tempo.effects",
+  "production": "push-the-tempo",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "All eight effects on the timeline and the Solar logo embedded in the Outtro — PercussionFlits, Smerlap, Bloem, EnormBot, IetsMinderBot, Spikes, Greeble, Outtro (+ Solar) — constructors, Load, Render and Sync in the original's operation order (specs work/re/effects-a.md, effects-b.md).",
+    "details": "Every effect is on screen in at least one oracle recording and port-vs-oracle passes at all of them (Bloem g1 … g82; EnormBot g27.5 … g40 and f31 … f52; Greeble f57 … f78; IetsMinderBot f86 … f104; Spikes f111 … f132; Outtro f136.5 … f141.5; the PercussionFlits / Smerlap overlays wherever their cues fall); the loading screen (FUN_00506ae0, before any effect) against the recording `loading` (device creation .. first Present)."
+  },
+  "artifact": {
+    "path": "productions/push-the-tempo/work/unpacked/push-the-tempo/Push_the_tempo_by_Solar/ptt.unpacked.exe",
+    "sha256": "87a7781dcdfb392b7b93617f700d8d4e4770c8fdbd5caa4840df9c8052ab88e3",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/push-the-tempo/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].clockBits — the clock it read every frame",
+        "recordings[*].backBuffer"
+      ],
+      "producer": {
+        "path": "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "f250c3940410af0690669b76ee150345a3ccc7315fc75cb130f2a244c67e1f24"
+      },
+      "sha256": "8f9213ece91f4b02e785b4e3cc30208a400e161f6e5bc0534517557bd336fe26"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/push-the-tempo/work/re/NOTES.md",
+      "anchors": [
+        "The timeline",
+        "Effects and engine",
+        "The port (2026-11-29)"
+      ],
+      "sha256": "43f0d08f73e96450ff1abcf694d0c6a21c1f448cb2f70983e4f50b7766f8fc82"
+    }
+  ],
+  "dependsOn": [
+    "push-the-tempo.engine",
+    "push-the-tempo.timeline"
+  ],
+  "implementation": [
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effect.js",
+      "symbol": "Effect",
+      "mode": "authentic",
+      "sha256": "309f89831e9f9dc24339f320e00d0bfc81c2d8c0c91b3f1d6b8500ba11187864"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/flash.js",
+      "symbol": "PercussionFlits",
+      "mode": "authentic",
+      "sha256": "7915dc150f47249037c1792c3a09c7e02a23919ef46883279e8f76523e42ba1e"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/flash.js",
+      "symbol": "Smerlap",
+      "mode": "authentic",
+      "sha256": "7915dc150f47249037c1792c3a09c7e02a23919ef46883279e8f76523e42ba1e"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/bloem.js",
+      "symbol": "Bloem",
+      "mode": "authentic",
+      "sha256": "c68e7e8bd865f68329e1f28f706fbe1592d2f74a78c48ffecfa54e8d5bff1ad2"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/bots.js",
+      "symbol": "EnormBot",
+      "mode": "authentic",
+      "sha256": "43e51208c9eb4fb7741ea679c563d30da15d88b0eccfa1370dea045e37182652"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/bots.js",
+      "symbol": "IetsMinderBot",
+      "mode": "authentic",
+      "sha256": "43e51208c9eb4fb7741ea679c563d30da15d88b0eccfa1370dea045e37182652"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/bots.js",
+      "symbol": "Spikes",
+      "mode": "authentic",
+      "sha256": "43e51208c9eb4fb7741ea679c563d30da15d88b0eccfa1370dea045e37182652"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/bots.js",
+      "symbol": "Greeble",
+      "mode": "authentic",
+      "sha256": "43e51208c9eb4fb7741ea679c563d30da15d88b0eccfa1370dea045e37182652"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/outtro.js",
+      "symbol": "Solar",
+      "mode": "authentic",
+      "sha256": "adb1a56ab769f88afc3fd66c5fda2d1f65b964387bf9f89444b9f4449f57b324"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/effects/outtro.js",
+      "symbol": "Outtro",
+      "mode": "authentic",
+      "sha256": "adb1a56ab769f88afc3fd66c5fda2d1f65b964387bf9f89444b9f4449f57b324"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/nds/loading.js",
+      "symbol": "loadingScreen",
+      "mode": "authentic",
+      "sha256": "2297200329375ec6761aced9a3c5c4639465b3fea318f007f7824aa314df4a0d"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/push-the-tempo/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "c588b997915423fc8e21ce0ff71f3d31a7e211e8417c7701face57a49ffbb0ee"
+    },
+    {
+      "path": "productions/push-the-tempo/work/verify/no-placeholders.mjs",
+      "name": "no-placeholders",
+      "kind": "unit",
+      "sha256": "9143642a6defa32e1d3f2bfc2ee034fd9a049b85b26203a51cd603c24f6af162"
+    }
+  ]
+}

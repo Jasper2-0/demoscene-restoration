@@ -1,0 +1,82 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "push-the-tempo.engine-generators",
+  "production": "push-the-tempo",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The engine's generated geometry, bit for bit: the .surf reader (v3 and v5; normals and texcoords in the files are never read), the TriangleList prepare (unweighted face normals, planar-u / atan2-v texcoords, tangents), the v5 unweld at upload, the FUN_00507140 blend weights, the grid (FUN_00563360) and the stencil shadow-volume vertex and index buffers.",
+    "details": "Every mesh draw in every oracle recording is bit-identical to the original's dumped vertex and index buffers (mesh-vs-oracle). The floats the original reads past the end of its own UV array are not computed: the bake takes them from the recordings, where they are identical in every run (bake-assets.mjs HEAP READS)."
+  },
+  "artifact": {
+    "path": "productions/push-the-tempo/work/unpacked/push-the-tempo/Push_the_tempo_by_Solar/ptt.unpacked.exe",
+    "sha256": "87a7781dcdfb392b7b93617f700d8d4e4770c8fdbd5caa4840df9c8052ab88e3",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/push-the-tempo/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].clockBits — the clock it read every frame",
+        "recordings[*].backBuffer"
+      ],
+      "producer": {
+        "path": "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "f250c3940410af0690669b76ee150345a3ccc7315fc75cb130f2a244c67e1f24"
+      },
+      "sha256": "8f9213ece91f4b02e785b4e3cc30208a400e161f6e5bc0534517557bd336fe26"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/push-the-tempo/work/re/NOTES.md",
+      "anchors": [
+        "The timeline",
+        "Effects and engine",
+        "The port (2026-11-29)"
+      ],
+      "sha256": "43f0d08f73e96450ff1abcf694d0c6a21c1f448cb2f70983e4f50b7766f8fc82"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/push-the-tempo/web/js/engine/surf.js",
+      "symbol": "parseSurf",
+      "mode": "authentic",
+      "sha256": "ef85aca4b711e586485e5403efcb67c44c9aa04800996b344d975f4e5d803591"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/mesh.js",
+      "symbol": "buildSurface",
+      "mode": "authentic",
+      "sha256": "0e2d5a04442017f92055036c2384d92304a667cb97cc26f62e85857121b472d6"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/grid.js",
+      "symbol": "buildGrid",
+      "mode": "authentic",
+      "sha256": "b2c001071ff4dd1b84c4e23efaed19eac8cef53b1902a776ef31cce2415f7a16"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/shadows.js",
+      "symbol": "buildShadowVolume",
+      "mode": "authentic",
+      "sha256": "0a6e316604b10de7deccb35728476868f33161f762bbe3cea8dd5dcdc9f57dfa"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/push-the-tempo/work/verify/mesh-vs-oracle.mjs",
+      "name": "mesh-vs-oracle",
+      "kind": "micro-oracle",
+      "sha256": "f38d3a81a5512c118959249e35561f4413d0bb10714dffdd0256f10881d2d555"
+    }
+  ]
+}

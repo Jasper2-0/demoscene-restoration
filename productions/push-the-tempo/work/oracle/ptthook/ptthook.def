@@ -1,0 +1,8 @@
+LIBRARY ijl10
+EXPORTS
+  ijlGetLibVersion = ijl10_real.ijlGetLibVersion @1
+  ijlInit = ijl10_real.ijlInit @2
+  ijlFree = ijl10_real.ijlFree @3
+  ijlRead = ijl10_real.ijlRead @4
+  ijlWrite = ijl10_real.ijlWrite @5
+  ijlErrorStr = ijl10_real.ijlErrorStr @6

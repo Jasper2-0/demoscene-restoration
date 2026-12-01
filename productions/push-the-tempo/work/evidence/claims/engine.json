@@ -1,0 +1,199 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "push-the-tempo.engine",
+  "production": "push-the-tempo",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "Noir 3D 1.0 as the show uses it: Matrix4/Matrix3 arithmetic in float32 per operation (standard axis rotations — 0x508ce0 is cos, 0x50ab30 sin; matrices reach the shaders transposed; object space by the transposed world matrix; normalise by reciprocal), the scene graph (T·R·S), camera (left-handed look-at normalising all three axes, roll), point lights, materials, the renderer's passes and scene render (ambient over all lights, per light shadow volumes then the lit pass), overlays, the post-processing graph (Start → Blur / Glow / Radial / Mosaic → Final), the engine timer, and main's startup order, warm-ups and loop.",
+    "details": "Verified as a whole by port-vs-oracle at every oracle recording: run through exactly the recording's clock schedule, the port submits the same draws as the original — shader bytecode, every named constant within a few float32 ulps, texture names and sampler state, render state, every vertex attribute and index list — and its picture is within the replay floor of the original's own back buffer (replay-all measures that floor: two rasterisers). NOT CLAIMED: the hi-res remaster (render scale != 1) — only that it changes nothing at scale 1 (remaster-scale1)."
+  },
+  "artifact": {
+    "path": "productions/push-the-tempo/work/unpacked/push-the-tempo/Push_the_tempo_by_Solar/ptt.unpacked.exe",
+    "sha256": "87a7781dcdfb392b7b93617f700d8d4e4770c8fdbd5caa4840df9c8052ab88e3",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/push-the-tempo/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].clockBits — the clock it read every frame",
+        "recordings[*].backBuffer"
+      ],
+      "producer": {
+        "path": "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/push-the-tempo/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "f250c3940410af0690669b76ee150345a3ccc7315fc75cb130f2a244c67e1f24"
+      },
+      "sha256": "8f9213ece91f4b02e785b4e3cc30208a400e161f6e5bc0534517557bd336fe26"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/push-the-tempo/work/re/NOTES.md",
+      "anchors": [
+        "The timeline",
+        "Effects and engine",
+        "The port (2026-11-29)"
+      ],
+      "sha256": "43f0d08f73e96450ff1abcf694d0c6a21c1f448cb2f70983e4f50b7766f8fc82"
+    }
+  ],
+  "dependsOn": [
+    "repository.d3d9-layer",
+    "push-the-tempo.engine-generators"
+  ],
+  "implementation": [
+    {
+      "path": "productions/push-the-tempo/web/js/engine/math.js",
+      "symbol": "mul",
+      "mode": "authentic",
+      "sha256": "46feb7c719313a90f561efcc8269735b8924e4e2007fd2a579f1b03fb08134e1"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/math.js",
+      "symbol": "rotationMatrix",
+      "mode": "authentic",
+      "sha256": "46feb7c719313a90f561efcc8269735b8924e4e2007fd2a579f1b03fb08134e1"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/math.js",
+      "symbol": "lookAt",
+      "mode": "authentic",
+      "sha256": "46feb7c719313a90f561efcc8269735b8924e4e2007fd2a579f1b03fb08134e1"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/math.js",
+      "symbol": "perspective",
+      "mode": "authentic",
+      "sha256": "46feb7c719313a90f561efcc8269735b8924e4e2007fd2a579f1b03fb08134e1"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "Node",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "Camera",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "PointLight",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "Model",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "Overlay",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/scene.js",
+      "symbol": "Scene",
+      "mode": "authentic",
+      "sha256": "042d15aa7249a168d4e5763d665c075c5d9370c57f413ce59704a40e3d7576a4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/material.js",
+      "symbol": "Material",
+      "mode": "authentic",
+      "sha256": "67d9983c1d0504b46aafd72909ecf67933c39744b94b4e36c0e785e630afd518"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/textures.js",
+      "symbol": "TextureManager",
+      "mode": "authentic",
+      "sha256": "a7c07cee3feaff8f81f8ed2557d5683c0641b3a265ca81c77d550a9ea0fc42b4"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/renderer.js",
+      "symbol": "PASSES",
+      "mode": "authentic",
+      "sha256": "8289a4974af56b7a9fc8388b123f5bdef5bd9efb398e7f6edbcec60ae3269458"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/renderer.js",
+      "symbol": "Renderer",
+      "mode": "authentic",
+      "sha256": "8289a4974af56b7a9fc8388b123f5bdef5bd9efb398e7f6edbcec60ae3269458"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "StartOperator",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "BlurFilter",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "GlowFilter",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "RadialBlurFilter",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "MosaicFilter",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/engine/postfx.js",
+      "symbol": "FinalOperator",
+      "mode": "authentic",
+      "sha256": "5ae7d27346cfc1c2559a8f11d730faeab92934eb9f8124a9b2a2bdc5b1725188"
+    },
+    {
+      "path": "productions/push-the-tempo/web/js/demo.js",
+      "symbol": "Demo",
+      "mode": "authentic",
+      "sha256": "044de946fad0c13a658b917a2b9e6f4f119cac88ee5cbf6b13656afdf1c24663"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/push-the-tempo/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "c588b997915423fc8e21ce0ff71f3d31a7e211e8417c7701face57a49ffbb0ee"
+    },
+    {
+      "path": "productions/push-the-tempo/work/verify/playback-smoke.mjs",
+      "name": "playback-smoke",
+      "kind": "unit",
+      "sha256": "7c3a56d4e5610c2209f08b27a6152245cde5325ad44c0188eddd0e59d65f2ffa"
+    },
+    {
+      "path": "productions/push-the-tempo/work/verify/remaster-scale1.mjs",
+      "name": "remaster-scale1",
+      "kind": "differential",
+      "sha256": "173d9aa6eb6ff3b43a7d42bf4ac8c709ca0fafd7cb04eff47a509a2a4343ee7c"
+    }
+  ]
+}
