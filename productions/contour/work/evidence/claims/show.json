@@ -106,61 +106,61 @@
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "Verts",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "addLayer",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "Credit5",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "rotation",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "scaleMatrix",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "Credit4",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "BallyGrid",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "Credit1",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "smear",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/bally.js",
       "symbol": "Credit3",
       "mode": "authentic",
-      "sha256": "7abd70b42a74694119c38f8faee74ca458b69fe5d8781781e152bbdeaf8062d2"
+      "sha256": "26b084032974311beb0b503d00492a7ef3f7ae1d2dd85bd776b31611682c067a"
     },
     {
       "path": "productions/contour/web/js/effects/contlogo.js",
@@ -178,73 +178,73 @@
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "Verts",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "JaceEffect",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "Flash",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "colorF",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "ArseScene",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "attractorOrbits",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "hsv",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "rotation",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "transform",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "FlareFx",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "PicFlash",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/jace.js",
       "symbol": "LineFx",
       "mode": "authentic",
-      "sha256": "3bdc2e52034e88077b9789e44277296dc60f67a6c4c6e9e25ff778a14bf65a01"
+      "sha256": "137561301bb50bbe1608017327433875824023b38482ee77d00bd328397da6e6"
     },
     {
       "path": "productions/contour/web/js/effects/letters.js",
@@ -304,7 +304,7 @@
       "path": "productions/contour/web/js/engine/backend-gl.js",
       "symbol": "GLBackend",
       "mode": "authentic",
-      "sha256": "7d15393a38ebc5177dc008ce51e4bee37b1338ab7fbeba2088b456e2999674c7"
+      "sha256": "18195f380a5c9fd07b2afabf3ad1d4bf9f7f69def4d88cbbb6108ab77d3ccbd0"
     },
     {
       "path": "productions/contour/web/js/engine/crt.js",

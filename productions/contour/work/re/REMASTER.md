@@ -16,6 +16,7 @@ Chosen with coat / Solar, 2026-11-30 .. 2026-12-01.
 | the two ARSE meshes up-rezzed: PN triangles x2 (from the file's own normals, corners unmoved, one normal per point bends shared edges) on dildo.bin, neuron-01 and neuron-03..10 (neuron-02, the cube, as is); built once at page load, drawn with 32-bit indices | `engine/subdivide.js`, `engine/uvmap.js`, `backend-gl.js` `_drawMapped`, `main.js` | the faceted 1999 meshes; chosen in `work/inspect/objects.html` (2026-12-01) |
 | SICK SJAAK's credit rect widened to x 361 | `effects/bally.js` `Credit3` | the rect table cuts "modelling" to "modelli" |
 | the zoomer: 5 plates at once with radial feather, mipmapped; shun pinned to plate 9 (+90°) and the zoom/spin decelerated onto it | `effects/zoomer.js`, `backend-gl.js` `remasterQuad` | coat / Solar's standalone recreation; the girl's face registers with the still |
+| linefx's rings as one draw instead of one per triangle; credit3's smear on the GPU; grid1fx's colour fields interpolated from the original grid | `effects/jace.js`, `backend-gl.js` `smearCard`, `effects/bally.js` | CPU cost on slower machines and phones (see Credit3 at 4x) |
 | poetry: constant letter gap (7.02 sheet px) plus optical kerning from the font sheet | `effects/letters.js` | `0x41cb00` lays the 6x6 grid in steps of w/6, so each letter is followed by a gap of w/6 of its own width (I 1.6 px, W 11.4) |
 | the credit art at 4x: credits-tekst (sharpened), cred-thumb, credbk-1..5, credroto-bottom/-top | `web/remaster/` (`work/tools/pack-remaster.mjs`, gate `remaster-textures`), `effects/bally.js`, `main.js` | coat / Solar's up-rezzes; each matches its original scaled down 4x (mean difference < 2 levels per colour channel, < 1.2 in alpha) |
 
@@ -26,5 +27,18 @@ row (`0x41c0c0`: acc += (pixel − acc)·k/128, both directions). That smear is 
 goes to 0 the running value never catches up and the rows go black. At 4x the card is cut into a
 1024x512 image and the per-pixel decay is the S-th root of the original's, (1 − k/128)^(1/4), so the
 streak keeps its length on screen; floats instead of the MMX lanes' 8-bit steps. Only the card's rows are
-smeared and uploaded (every other row stays zero), into one GL texture updated in place
-(`backend-gl.js` `_setIdTexture`). Cost in Chrome over 12..42 s: median 2.8 ms, p95 6.0 ms per frame.
+Only the card's rows are smeared.
+
+ON THE GPU (2026-12-01, after reports of the remaster being CPU-bound in places): the smear
+y_i = r·y_{i−1} + a·b_i is a linear recurrence, so it runs as a Hillis–Steele scan, log2(1024) = 10
+passes per direction, in float render targets (`backend-gl.js` `smearCard`; EXT_color_buffer_float,
+present in Chrome and Safari); the CPU path stays as the fallback and behind `?cpusmear`. Against the
+CPU path over continuous playback: 70–75 dB PSNR at 14, 24, 31 and 38 s (rounding only). Mean frame
+cost over 12..40 s: 2.65 ms → 1.24 ms. grid1fx's three colour fields are likewise computed on the
+original 51x20 grid and interpolated to the fine one (they are Gouraud colour; the shape field stays
+exact): 2.2 → 1.3 ms. linefx's rings, which the original draws as one DrawPrimitive per triangle
+(0x41fbb0 → slot 7: up to 276 per ring, thousands a frame as they spawn at ~102 s, where a phone was
+reported to stutter going from the solid grid to its wireframe), are drawn as ONE call of the same
+triangles in the same order and state: pixel-identical at 87 and 102.5 s; that stretch's worst frame
+9-10 ms → under 3 ms. Show-wide, no steady cost above ~2 ms per frame in Chrome on this machine.
+
