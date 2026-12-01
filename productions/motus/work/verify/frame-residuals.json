@@ -1,0 +1,18 @@
+{
+  "//": "Frames that differ from the oracle by a known, measured amount, each UNKNOWN until explained. frames-vs-oracle.mjs fails on any other differing frame, and on these if they differ by more pixels (or by fewer: then this list is stale). Pixel counts are exact.",
+  "2694": {
+    "pixels": 2,
+    "status": "UNKNOWN",
+    "why": "row 93: cycleDotColors' movem writes (traced at line 127, cycles 256-292) show 6-12 px earlier in Hatari than CYCLE_TO_X = 35 places them; the same mapping is exact for 885 other placed writes. Next: Hatari's spec512 rounding for writes inside a movem."
+  },
+  "2700": {
+    "pixels": 5,
+    "status": "UNKNOWN",
+    "why": "row 110: as 2694 (writes at line 144, cycles 364-400)."
+  },
+  "2710": {
+    "pixels": 1,
+    "status": "UNKNOWN",
+    "why": "row 80: as 2694."
+  }
+}

@@ -307,6 +307,9 @@ productions/synergy-remix/work/oracle/synhook/*.dll
 productions/motus/work/unpacked/
 productions/motus/work/oracle/out/
 productions/motus/web/assets/
+# ...but frame-residuals.json is data, not output: frames-vs-oracle reads it and the evidence
+# record motus.diag-residuals hash-pins it (the work/verify/* rule above swallowed it).
+!productions/motus/work/verify/frame-residuals.json
 # contour: the unpacked FILEDAT payload, reference captures and oracle output (regenerable).
 productions/contour/work/unpacked/
 productions/contour/work/re/out/
