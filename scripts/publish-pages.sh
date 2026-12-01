@@ -7,6 +7,10 @@
 #   ./scripts/publish-pages.sh sonnet        ~/Developer/pages/sonnet-webgl
 #   ./scripts/publish-pages.sh wonder        ~/Developer/pages/wonder-webgl
 #   ./scripts/publish-pages.sh planet-potion ~/Developer/pages/planet-potion-webgl
+#   ./scripts/publish-pages.sh lapsus        ~/Developer/pages/maturefurk_lapsus
+#   ./scripts/publish-pages.sh wunderbar     ~/Developer/pages/bahnhof_wunderbar
+#   ./scripts/publish-pages.sh motus         ~/Developer/pages/smfx_motus
+#   ./scripts/publish-pages.sh contour       ~/Developer/pages/tbl_contour
 #
 # Each production is its own repo on github.com/jasper2-0, served from the
 # default branch at the repo root, so the site lands on
@@ -60,7 +64,25 @@ case "$PROD" in
   # wonder publishes from its BUILT tree so the three build gates (asset
   # verify, vendor drift, dist verify) always run before anything ships.
   wonder)       SRC=dist/wonder-webgl; SHIP_METHOD=0
-                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-wonder.sh first" >&2; exit 1; } ;;
+                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-wonder.sh first" >&2; exit 1; }
+                # AND IT MUST NOT BE STALE. The existence check above passes for a
+                # dist built before the change you just made, and rsync --delete
+                # then publishes it without a word.
+                #
+                # THE COMPARISON IS AGAINST A BUILD STAMP, NOT AGAINST THE DIST'S
+                # OWN FILES. rsync -a copies the source mtime onto each file it
+                # writes, at a coarser precision than the filesystem records, so a
+                # freshly built index.html reads as fractionally OLDER than the one
+                # it was copied from — a guard written that way calls every build
+                # stale, including the one it just ran. build-wonder.sh touches the
+                # stamp last; it is the only mtime here that means "the build ran".
+                STAMP=dist/.wonder-webgl.stamp
+                [ -f "$STAMP" ] || {
+                  echo "error: no $STAMP — run ./scripts/build-wonder.sh first" >&2; exit 1; }
+                STALE=$(find productions/wonder/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || {
+                  echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-wonder.sh first" >&2; exit 1; } ;;
   # state-of-mind publishes from its BUILT tree so the four build guards
   # (runtime data, GPU-free source shape, gates, dist verify) always run before
   # anything ships. The experimental WebGL renderer lives in a sibling
@@ -77,6 +99,16 @@ case "$PROD" in
   # then 404s for every viewer.
   nowhere)      SRC=dist/nowhere-webgl; SHIP_METHOD=0
                 [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-nowhere.sh first" >&2; exit 1; } ;;
+  # lapsus publishes from its BUILT tree, and it has to: its web/ is not a site
+  # at all. main.js imports the LWO/LWS/TGA/hair/particle readers from
+  # ../../work/js/ and derives its data root from import.meta.url, so the source
+  # tree only resolves when served with productions/lapsus as the root. The
+  # build reproduces that relative layout with index.html at the site root and
+  # gates on it three times (vendored-runtime drift, a re-hash of the assembled
+  # tree against work/MANIFEST.sha256, and a real headless boot that catches the
+  # case-mismatched texture fetches only a run can produce).
+  lapsus)       SRC=dist/lapsus-webgl; SHIP_METHOD=0
+                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-lapsus.sh first" >&2; exit 1; } ;;
   # planet-potion publishes from SOURCE for the readable build — web/ is already
   # the site, unbuilt and unminified, which is the point of it — and from the
   # BUILT tree for the pack, so the 64k gate has always run before anything
@@ -84,6 +116,21 @@ case "$PROD" in
   planet-potion) SRC=productions/planet-potion/web
                 MASHI=dist/planet-potion-mashi
                 [ -f "$MASHI/index.html" ] || { echo "error: run ./scripts/build-planet-potion-mashi.sh first" >&2; exit 1; } ;;
+  # wunderbar publishes from its BUILT tree: build-wunderbar.sh gates on every fast gate,
+  # no placeholders, and a headless boot of the assembled tree, and writes the release
+  # README. Stamp-checked like wonder, for the same reason.
+  wunderbar)    SRC=dist/wunderbar-webgl; SHIP_METHOD=0
+                STAMP=dist/.wunderbar-webgl.stamp
+                [ -f "$STAMP" ] || { echo "error: no $STAMP — run ./scripts/build-wunderbar.sh first" >&2; exit 1; }
+                STALE=$(find productions/wunderbar/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-wunderbar.sh first" >&2; exit 1; } ;;
+  push-the-tempo) SRC=dist/push-the-tempo-webgl; SHIP_METHOD=0
+                STAMP=dist/.push-the-tempo-webgl.stamp
+                [ -f "$STAMP" ] || { echo "error: no $STAMP — run ./scripts/build-push-the-tempo.sh first" >&2; exit 1; }
+                STALE=$(find productions/push-the-tempo/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-push-the-tempo.sh first" >&2; exit 1; } ;;
   # motus publishes from its BUILT tree: build-motus.sh gates on all 46 gates (every frame
   # against the original in Hatari), the evidence registry, and a headless boot of the
   # assembled tree. web/assets/ is gitignored and regenerated, so only the dist is complete.
@@ -93,7 +140,16 @@ case "$PROD" in
                 STALE=$(find productions/motus/web -type f -newer "$STAMP" -print -quit)
                 [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
                   echo "       run ./scripts/build-motus.sh first" >&2; exit 1; } ;;
-  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere|motus} <path-to-repo-checkout>" >&2; exit 2 ;;
+  # contour publishes from its BUILT tree: build-contour.sh gates on every contour gate (the 457
+  # blessed frames of the original's Direct3D stream), the evidence registry, and a headless boot
+  # of the assembled tree. web/assets/ is gitignored and regenerated, so only the dist is complete.
+  contour)      SRC=dist/contour-webgl; SHIP_METHOD=0
+                STAMP=dist/.contour-webgl.stamp
+                [ -f "$STAMP" ] || { echo "error: no $STAMP — run ./scripts/build-contour.sh first" >&2; exit 1; }
+                STALE=$(find productions/contour/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-contour.sh first" >&2; exit 1; } ;;
+  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere|lapsus|wunderbar|push-the-tempo|motus|contour} <path-to-repo-checkout>" >&2; exit 2 ;;
 esac
 [ -n "$TARGET" ] || { echo "usage: $0 $PROD <path-to-repo-checkout> [--staging]" >&2; exit 2; }
 if [ "$STAGING" = 1 ]; then

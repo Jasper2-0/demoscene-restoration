@@ -28,10 +28,13 @@ stale evidence, source, probe, and test hashes.
 | [lost vegas](productions/lost-vegas/) | threestate | 2000 | Direct3D 7 | [published](https://jasper2-0.github.io/lost-vegas-webgl/) |
 | [nowhere](productions/nowhere/) | threestate | 2000 | Direct3D 7 | [published](https://jasper2-0.github.io/threestate_nowhere/) |
 | [state of mind](productions/state-of-mind/) | Bomb | 1998 | software (320x200) | [published](https://jasper2-0.github.io/bomb_state-of-mind/) |
+| [lapsus](productions/lapsus/) | Maturefurk | 2000 | OpenGL 1.x FF | [published](https://jasper2-0.github.io/maturefurk_lapsus/) |
+| [wunderbar](productions/wunderbar/) | Bahnhof | 2005 | Direct3D 9 (HLSL) | [published](https://jasper2-0.github.io/bahnhof_wunderbar/) |
+| [push-the-tempo](productions/push-the-tempo/) | Solar | 2004 | Direct3D 9 (HLSL) | [published](https://jasper2-0.github.io/solar_push_the_tempo/) |
 | [sonnet](productions/sonnet/) | threestate | 2001 | Direct3D 8 | engineering (readable + 64k builds) |
 | [wonder](productions/wonder/) | Sunflower | 1999 | OpenGL FF | engineering |
+| [zilog](productions/zilog/) | Sunflower | 1999 | software (320x200) | engineering scaffold |
 | [energia](productions/energia/) | Sunflower | 2001 | OpenGL FF | engineering |
-| [lapsus](productions/lapsus/) | Maturefurk | 2000 | OpenGL 1.x FF | engineering |
 | [tesla](productions/tesla/) | Sunflower | 2000 | — | evidence (source-lineage study) |
 | [planet potion](productions/planet-potion/) | Potion | 2002 | Warp3D (Amiga PPC/RTG) | engineering (textures + audio computed; engine recorded) |
 | [motus](productions/motus/) | SMFX | 2019 | Atari ST (68000, software) | [published](https://jasper2-0.github.io/smfx_motus/) |
