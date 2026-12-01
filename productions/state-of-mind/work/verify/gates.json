@@ -118,6 +118,22 @@
       "timeoutMs": 300000
     },
     {
+      "name": "av-sync",
+      "cmd": [
+        "node",
+        "productions/state-of-mind/work/verify/av-sync.mjs"
+      ],
+      "sabotage": {
+        "AV_SYNC_SABOTAGE": [
+          "nocomp",
+          "sign",
+          "noguard",
+          "unclamped"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
       "name": "snapshot-replay",
       "cmd": [
         "node",

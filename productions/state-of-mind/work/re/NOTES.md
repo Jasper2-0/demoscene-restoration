@@ -2144,3 +2144,90 @@ asked for. Measured after: start button live in 778 ms, main-thread round trips
 
 The headless paths never take any of this: they skip the poster with the same
 `headless` test that keeps them at 25 Hz and out of the launcher's fade.
+
+## Leg 32 — the music was late, and the whole verification chain was blind to it
+
+REPORTED FROM OUTSIDE. pouet topic 602906, friol, 2026-08-31 18:53:56, on the
+*Browser ports* thread: "I'm not sure the music in State of Mind is 100% synced
+(seems late to the visuals)." The deployed `js/main.js` was byte-identical to
+this tree (22139 bytes), so the report is about exactly this code.
+
+THE DEFECT, in one line. `main.js:289` read
+
+    const showTime = () => (audioCtx.currentTime - anchorCtx) + anchorShow;
+
+and `audioCtx.currentTime` is the **scheduling** clock. Audio the graph
+processes at time T is not out of the speakers until `outputLatency` later, so
+a renderer that draws T the moment the graph processes T puts the picture in
+front of the sound by that much. `grep -riE 'outputlatency|baselatency'` over
+the whole repo returned nothing: there was no compensation anywhere, on either
+shell.
+
+MEASURED. Headful Chrome, macOS, default output device: `outputLatency` 32.0 ms,
+`baseLatency` 5.33 ms, 48 kHz. Against it sits the display's own delay — Chrome
+presents a rAF-drawn frame one to two vsyncs late — so on a wired desktop the
+two nearly cancel and the error hides. Nothing bounded the audio side, so on a
+Bluetooth or HDMI path (routinely 150-300 ms) the music simply ran that late.
+
+RULED OUT FIRST, so the finding is localised rather than merely plausible:
+
+- **Decoder delay.** `mind.mp3` is MPEG-1 Layer III, 32 kHz **mono**, 64 kbps
+  CBR, and carries **no Xing/Info/LAME tag** — a 1999 encode, so no decoder can
+  honour gapless metadata and each is free to hand back its own leading
+  silence. Chrome's `decodeAudioData` and ffmpeg nonetheless agree **to the
+  sample** at the head: first non-zero 1153, first sample above 1e-4 at 2356,
+  both. `prod.json`'s `CAPTURE_OFFSET_MS = -188.2` was fitted against ffmpeg's
+  decode, so the browser's audio timeline IS the timeline that constant lives
+  on. Port-side decode error: zero samples. Chrome drops one trailing
+  1152-sample frame (219.168 s vs ffmpeg's 219.204 s) — the tail, not the head.
+- **The visual schedule.** `frameForMs` (fidelity.js:48) puts frame *f* on
+  [40f, 40f+40) ms at 25 Hz with frame 0 at t=0 — no lead. The alignment behind
+  it was measured audio-to-audio (mind.mp3 against the capture, 10/12 windows
+  r 0.76-0.99), independent of the renderer, so it is not circular.
+- **The remaster.** retime.js preserves wall-clock durations and is the
+  identity at 25 Hz; `remaster-timing` asserts that directly. No global shift.
+- **A slow machine.** `advanceTo` walks every frame, so a slow renderer loses
+  DISTINCT frames but never gains show time. That makes the picture late — the
+  opposite of what was reported, so it cannot be the cause.
+
+THE CORRECTION is `web/js/avsync.js`, in show seconds added to the raw clock:
+
+    offset = -outputLatency + displayPeriod   (+ the viewer's manual trim)
+
+The first term is read from the device (`baseLatency` stands in for Safari,
+which does not implement `outputLatency` — an underestimate, but a real one).
+The second is measured from rAF timestamps by MEDIAN over a 30-frame window,
+so one dropped frame cannot poison it, and ONE period is a deliberate
+under-estimate of a pipeline that is usually one to two vsyncs: it errs toward
+leaving the music slightly late, which is the direction hearing tolerates.
+With no audio reading at all the offset is the trim and nothing else — a
+display term alone is not half a fix, it is a new error in the wrong direction.
+`?avoffset=<ms>` is stated as the viewer experiences it (how late the MUSIC
+sounds) and is therefore SUBTRACTED; the sign flip lives once, in
+`parseTrimSeconds`, and is asserted.
+
+Adoption is hysteretic at 2 ms because the show clock feeds `advanceTo`, which
+only ever walks FORWARD: an offset that jittered every frame would stall the
+picture on every backward twitch. The device is re-read every frame regardless,
+because plugging in headphones changes `outputLatency` and fires no event.
+
+WHY NO GATE CAUGHT THIS, which is the part worth keeping. Every other gate
+renders from an explicit frame index and constructs no audio clock at all, and
+**headless Chrome has a null audio sink that reports `outputLatency: 0`** — so
+the defect was invisible to the entire chain by construction, not by oversight.
+`work/verify/av-sync.mjs` closes it from both ends: 21 arithmetic shapes in
+node, then the real page loaded with `AudioContext.prototype.outputLatency`
+overridden to 200 ms before any page script runs, which makes CI exercise a
+Bluetooth-class device it could otherwise never produce. Measured on the page:
+`?debug` -> -183.33 ms, `?debug&avoffset=120` -> -303.33 ms. The gate also
+asserts STRUCTURALLY that `?t=` and `?inspect=1` construct zero AudioContexts,
+which is what keeps the correction off every measurement path. Four sabotage
+modes — `nocomp` (the shipped behaviour), `sign`, `noguard`, `unclamped` — all
+exit 1.
+
+RESIDUAL, named rather than claimed away: the display term. Chrome exposes no
+way to ask how many vsyncs a presented frame took, so one period is an
+estimate. The remaining error is bounded by one display period (<= 16.7 ms at
+60 Hz), well under the ~45 ms at which A/V desync becomes detectable — but it
+is bounded, not measured, and `?avoffset=` exists for anyone whose path it does
+not cover.
