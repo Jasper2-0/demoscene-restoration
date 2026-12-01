@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "slug": "wunderbar",
+  "title": "BH-04: Wunderbar",
+  "group": "Bahnhof",
+  "kind": "restoration",
+  "platform": "Windows",
+  "releaseDate": "2005-08-15",
+  "party": {
+    "name": "Evoke 2005",
+    "compo": "PC Demo",
+    "ranking": 8
+  },
+  "ids": {
+    "demozoo": 23422,
+    "pouet": 18741
+  },
+  "links": {
+    "demozoo": "https://demozoo.org/productions/23422/",
+    "pouet": "https://www.pouet.net/prod.php?which=18741",
+    "youtube": "https://www.youtube.com/watch?v=CNiBuKZsqVs"
+  },
+  "credits": [
+    {
+      "name": "bälle",
+      "role": "Code"
+    },
+    {
+      "name": "blöckchen",
+      "role": "Code"
+    },
+    {
+      "name": "mädchen",
+      "role": "Graphics"
+    },
+    {
+      "name": "skrebbel",
+      "role": "Music"
+    }
+  ],
+  "originals": [
+    {
+      "path": "originals/bahnhof/wunderbar.zip",
+      "urls": [
+        "https://files.scene.org/get/parties/2005/evoke05/demo/wunderbar.zip"
+      ],
+      "sha256": "445d191daa74deb9af5d24ebc8e5f37391de8b314d5d8e83aa82c861937227c6",
+      "bytes": 10956099
+    }
+  ],
+  "captures": [
+    {
+      "youtube": "CNiBuKZsqVs",
+      "path": "productions/wunderbar/work/reference/wunderbar_ref.mkv",
+      "format": "bestvideo+bestaudio",
+      "sha256": null,
+      "alignmentOffsetMs": null,
+      "note": "capture candidate from Pouet's linked video; unverified, unfetched, unaligned"
+    }
+  ],
+  "status": {
+    "web": "published",
+    "pagesRepo": "bahnhof_wunderbar",
+    "note": "WebGL2 port complete; published 2026-11-29 at https://jasper2-0.github.io/bahnhof_wunderbar/ (hi-res remaster by default, ?scale=1 = the verified 800x600). All 26 effects the show constructs are ported; the port, run through each oracle recording's clock schedule, submits the original's draws (shader bytecode, constants, textures, state, vertex attributes, indices) and its picture is within 1.8 levels mean, at every recording: 21 on the release timeline, 3 on work/oracle/timelines/unscheduled.xml (HierarchyTest, Frame, Frame2, Frame3), and 60 fps-step recordings (gate port-all). Evidence records: work/evidence/claims. Not compared: a reference capture of the show as released (prod.json has none). Build: scripts/build-wunderbar.sh -> dist/wunderbar-webgl."
+  },
+  "_confidence": {
+    "source": "Pouet API (api.pouet.net/v1/prod/?id=18741), read 2026-11-27. NOT the Demozoo API that tools/fetch/demozoo.mjs normally fills this from: it answered HTTP 403 'Authentication credentials were not provided' on that date, so nothing here has been cross-checked against Demozoo.",
+    "verified": "nothing beyond what the Pouet record states: title, group, releaseDate, party/compo/ranking, the pouet id, the download URL.",
+    "unverified": "ids.demozoo is Pouet's cross-reference, not confirmed against Demozoo. Credits carry Pouet's roles only; Demozoo's role qualifiers are absent. captures[] sha256/alignment are null until fetched/measured."
+  },
+  "creditsSource": "Supplied by the repository owner (2026-11-29), and deliberately NOT what Pouet and Demozoo say: both credit skrebbel alone with code, music and graphics. Bahnhof is the joke-production alter ego of the Dutch group Solar; the real credits are code by bälle & blöckchen, graphics by mädchen, music by skrebbel. Do not re-fill these from either database."
+}

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wunderbar — Bahnhof, Evoke 2005</title>
+<meta name="description" content="A from-scratch JavaScript/WebGL2 reconstruction of BH-04: Wunderbar by Bahnhof, 8th in the PC demo competition at Evoke 2005, reverse-engineered from the original Direct3D 9 executable.">
+<link rel="icon" href="favicon.png">
+<style>
+  /* THE PALETTE IS THE DEMO'S OWN: the bronze-olive of its organic tunnels and the
+     green of its smoke, held at four lightnesses. */
+  :root {
+    --ink:    #e2e0d2;
+    --dim:    #8f9077;
+    --line:   #34362a;
+    --accent: #c4b56c;
+  }
+  html, body { margin: 0; height: 100%; background: #050604; overflow: hidden; }
+  body { color: var(--ink); font: 14px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; -webkit-text-size-adjust: 100%; }
+
+  /* THE SHOW. 4:3, letterboxed into the window, never stretched. The backing store is
+     800x600 times the render scale (js/main.js renderScale): the window's size in device
+     pixels by default, exactly 800x600 under ?scale=1. */
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  canvas { display: block; width: min(100vw, 133.333vh); height: min(75vw, 100vh); background: #000;
+           transition: opacity .5s ease, filter .6s ease; }
+
+  /* THE TITLE BACKGROUND IS THE DEMO ITSELF: one frame of the show (45 s) rendered by the
+     engine at load and left on the canvas, then dimmed so the title reads over it. No
+     poster asset to ship or keep in sync. */
+  body:not(.playing) canvas { opacity: .7; filter: grayscale(.3) brightness(.85) contrast(.95); }
+  /* hidden while the title frame is being rendered, then faded in once (body.ready) */
+  body:not(.ready):not(.playing) canvas { opacity: 0; transition: none; }
+  body.ready:not(.playing) canvas { transition: opacity 1.4s ease, filter .6s ease; }
+
+  /* THE LAUNCHER: over the canvas, fades out on start, back at the end. */
+  #launch {
+    position: fixed; inset: 0; z-index: 2;
+    display: grid; place-content: center; justify-items: center;
+    gap: 2px; padding: 24px; text-align: center;
+    background:
+      radial-gradient(62% 50% at 50% 42%, rgba(5,6,4,.90) 0%, rgba(5,6,4,.66) 48%, rgba(5,6,4,.10) 100%),
+      linear-gradient(180deg, rgba(5,6,4,.84) 0%, rgba(5,6,4,.45) 35%, rgba(5,6,4,.55) 68%, rgba(5,6,4,.94) 100%);
+    transition: opacity .6s ease;
+  }
+  body.playing #launch { opacity: 0; pointer-events: none; }
+  body.ended   #launch { opacity: 1; pointer-events: auto; }
+
+  #launch h1 { margin: 0; font-size: clamp(46px, 13vw, 132px); font-weight: 600;
+               letter-spacing: -.02em; line-height: .95; text-transform: lowercase; }
+  .by   { color: var(--accent); font-size: clamp(16px, 3.2vw, 24px); margin-top: 6px;
+          letter-spacing: .28em; text-transform: lowercase; }
+  .what { color: var(--dim); margin-top: 14px; }
+  .crew { color: var(--dim); margin-top: 4px; max-width: 60ch; text-wrap: balance; }
+  .crew b { color: var(--ink); font-weight: 500; }
+
+  #start {
+    margin-top: 26px; padding: 11px 30px; cursor: pointer; min-width: 13.5em;
+    background: transparent; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 3px;
+    font: inherit; letter-spacing: .16em; text-transform: uppercase;
+    transition: border-color .2s ease, color .2s ease;
+  }
+  #start:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  #start:disabled { opacity: .45; cursor: default; }
+
+  #status { color: var(--dim); margin-top: 10px; font-size: 12px; min-height: 1.55em; }
+
+  /* THE LOADING BAR: real progress (manifest, shaders, soundtrack, the 26 effects and their
+     textures, then the title frame), not a spinner. A sheen runs along the filled part while
+     it loads; the bar fades once the show is ready. */
+  #bar { margin-top: 18px; width: min(320px, 62vw); height: 2px; background: var(--line);
+         overflow: hidden; transition: opacity .6s ease .3s; }
+  #bar > i { display: block; position: relative; height: 100%; width: 0; overflow: hidden;
+             background: var(--accent); transition: width .35s cubic-bezier(.2,.7,.2,1); }
+  #bar > i::after { content: ""; position: absolute; inset: 0; width: 60px;
+                    background: linear-gradient(90deg, transparent, rgba(255,250,220,.85), transparent);
+                    animation: sheen 1.3s linear infinite; }
+  @keyframes sheen { from { transform: translateX(-60px); } to { transform: translateX(320px); } }
+  body.ready #bar { opacity: 0; }
+  body.ready #bar > i::after { animation: none; }
+  /* while loading, the button breathes instead of sitting there disabled */
+  body:not(.ready) #start { animation: breathe 2.4s ease-in-out infinite; }
+  @keyframes breathe { 50% { border-color: var(--accent); color: var(--accent); } }
+  @media (prefers-reduced-motion: reduce) {
+    #bar > i::after, body:not(.ready) #start { animation: none; }
+  }
+  .keys { color: var(--dim); margin-top: 16px; font-size: 12px; }
+  .keys kbd { color: var(--ink); border: 1px solid var(--line); border-radius: 3px;
+              padding: 1px 6px; margin: 0 1px; font: inherit; font-size: 11px; }
+  .src { margin-top: 22px; font-size: 12px; }
+  .src a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .src a:hover { color: var(--accent); }
+
+  /* A harness page (?inspect=1) has no launcher and does not animate. */
+  html.headless #launch { display: none; }
+  html.headless canvas  { transition: none; opacity: 1; filter: none; }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="c" width="800" height="600"></canvas></div>
+
+<div id="launch">
+  <h1>wunderbar</h1>
+  <div class="by">bahnhof</div>
+  <div class="what">bh-04 &middot; pc demo &middot; evoke 2005 &middot; 8th place</div>
+  <div class="crew">code <b>bälle</b>&nbsp;&amp;&nbsp;<b>blöckchen</b> &middot; graphics <b>mädchen</b> &middot; music <b>skrebbel</b></div>
+
+  <button id="start" disabled>loading&hellip;</button>
+  <div id="bar"><i></i></div>
+  <div id="status">loading&hellip;</div>
+
+  <div class="keys"><kbd>f</kbd> fullscreen &middot; <kbd>space</kbd> start</div>
+  <div class="src">
+    <a href="https://github.com/Jasper2-0/bahnhof_wunderbar">source and restoration notes</a>
+  </div>
+</div>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>

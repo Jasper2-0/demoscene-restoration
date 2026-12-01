@@ -1,0 +1,200 @@
+{
+  "production": "wunderbar",
+  "gates": [
+    {
+      "name": "evidence",
+      "cmd": [
+        "node",
+        "tools/evidence-check.mjs",
+        "--production",
+        "wunderbar"
+      ],
+      "sabotage": {
+        "EVIDENCE_CHECK_SABOTAGE": [
+          "hash",
+          "status"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "editor-entry",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/tools/check-editor-entry.mjs"
+      ],
+      "sabotage": {
+        "EDITOR_ENTRY_SABOTAGE": [
+          "nop"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "clock",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/tools/check-clock.mjs"
+      ],
+      "sabotage": {
+        "CLOCK_SABOTAGE": [
+          "slot",
+          "qpc"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "surf",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/tools/check-surf.mjs"
+      ],
+      "sabotage": {
+        "SURF_SABOTAGE": [
+          "stride",
+          "truncate",
+          "count"
+        ]
+      },
+      "timeoutMs": 30000
+    },
+    {
+      "name": "timeline-vs-log",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/timeline-vs-log.mjs"
+      ],
+      "sabotage": {
+        "TIMELINE_SABOTAGE": [
+          "layerorder",
+          "dropevent"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "mips-vs-oracle",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/mips-vs-oracle.mjs"
+      ],
+      "sabotage": {
+        "MIPS_SABOTAGE": [
+          "round"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "engine-vs-oracle",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/engine-vs-oracle.mjs"
+      ],
+      "sabotage": {
+        "ENGINE_SABOTAGE": [
+          "double",
+          "round"
+        ]
+      },
+      "timeoutMs": 120000
+    },
+    {
+      "name": "replay-all",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/replay-all.mjs"
+      ],
+      "sabotage": {
+        "REPLAY_SABOTAGE": [
+          "cull"
+        ]
+      },
+      "timeoutMs": 1200000,
+      "slow": true
+    },
+    {
+      "name": "mc-tables",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/tools/extract-mc-tables.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "MC_SABOTAGE": [
+          "offset"
+        ]
+      },
+      "timeoutMs": 60000
+    },
+    {
+      "name": "no-placeholders",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/no-placeholders.mjs"
+      ],
+      "sabotage": {
+        "NO_PLACEHOLDERS_SABOTAGE": [
+          "hide"
+        ]
+      },
+      "timeoutMs": 400000
+    },
+    {
+      "name": "port-all",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/port-all.mjs"
+      ],
+      "sabotage": {
+        "PORT_ALL_SABOTAGE": [
+          "placeholder"
+        ]
+      },
+      "timeoutMs": 3600000,
+      "slow": true
+    },
+    {
+      "name": "playback-smoke",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/playback-smoke.mjs"
+      ],
+      "sabotage": {
+        "PLAYBACK_SABOTAGE": [
+          "noclick"
+        ]
+      },
+      "timeoutMs": 600000
+    },
+    {
+      "name": "oracle-evidence",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "ORACLE_EVIDENCE_SABOTAGE": [
+          "drop"
+        ]
+      },
+      "timeoutMs": 300000
+    },
+    {
+      "name": "remaster-scale1",
+      "cmd": [
+        "node",
+        "productions/wunderbar/work/verify/remaster-scale1.mjs"
+      ],
+      "slow": true,
+      "sabotage": {
+        "REMASTER_SABOTAGE": [
+          "leak"
+        ]
+      },
+      "timeoutMs": 1800000
+    }
+  ]
+}

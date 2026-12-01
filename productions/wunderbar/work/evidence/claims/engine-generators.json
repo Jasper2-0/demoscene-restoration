@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "wunderbar.engine-generators",
+  "production": "wunderbar",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The engine's generated data, byte for byte: the .surf mesh format; TriangleList normals (FUN_005520d0), cylindrical UVs (FUN_00552990) and tangents (FUN_005522d0); the AttenuationMap1/2 generator (FUN_00574740) and the identity textures (FUN_00573050); the mip chain (2x2 box, sum truncated).",
+    "details": "Equal to the original's own readbacks: Hedra01/02/03 vertex buffers (Hedra03 with recomputed normals), 262144 bytes of each attenuation map, the seven identity textures, and 387 mip levels of 87 textures (five degenerate 1x1 levels of 640x480 textures are not written by the engine and read back as uninitialised memory; skipped and counted)."
+  },
+  "artifact": {
+    "path": "productions/wunderbar/work/unpacked/wunderbar/BH04 wunderbar.exe",
+    "sha256": "2b6716f432cc980c1f121c52a4791bde0091827a86a11867cdbd262c69e54500",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/wunderbar/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].effectLog",
+        "pcm.sha256 — the original's decoded track",
+        "releaseLog.effectLines"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "cf86c14919d14c52445b7a21e80f322993757ceb50916b4795fd7f2db4fb7845"
+      },
+      "sha256": "369a12efe75dd2ca790f4181ce888beedf055e65ce122b28bcb8e2e6885927d3"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/wunderbar/work/re/NOTES.md",
+      "anchors": [
+        "The timeline evaluator",
+        "The clock",
+        "The port (2026-11-28)"
+      ],
+      "sha256": "17b31606415896f26054c0bbd86dd9fd733ebbfbdec2c789c14b8914419d62b6"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/wunderbar/web/js/engine/surf.js",
+      "symbol": "parseSurf",
+      "mode": "authentic",
+      "sha256": "296459e575fc445113d6eba7c2bb83ca1be34b2a1f814b68bf0f29493232ca7a"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/mesh.js",
+      "symbol": "TriangleList",
+      "mode": "authentic",
+      "sha256": "f01cbe42946c8d01173fd61e008751097626c5faec38015baa4832de87b21582"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/textures.js",
+      "symbol": "attenuationMapPixels",
+      "mode": "authentic",
+      "sha256": "96f899f9dc23df5023c436daf80b8775155b2851023adad49be201fe07f85399"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/texture-data.js",
+      "symbol": "nextMipLevel",
+      "mode": "authentic",
+      "sha256": "062486922c25505e832fb28b4636cc0ff24fab8bbc0428eb660bd69d15be6ce2"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/texture-data.js",
+      "symbol": "mipChain",
+      "mode": "authentic",
+      "sha256": "062486922c25505e832fb28b4636cc0ff24fab8bbc0428eb660bd69d15be6ce2"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/wunderbar/work/verify/engine-vs-oracle.mjs",
+      "name": "engine-vs-oracle",
+      "kind": "micro-oracle",
+      "sha256": "2b4dde789fad50e4f0fbc881799d1ed5a4baeb6b7f5ed56e42998d13329fe539"
+    },
+    {
+      "path": "productions/wunderbar/work/verify/mips-vs-oracle.mjs",
+      "name": "mips-vs-oracle",
+      "kind": "micro-oracle",
+      "sha256": "e6c8354240b6e2bd9270e22ed0d0b87ea54e39bc4530b5be389348569e0bf0d9"
+    },
+    {
+      "path": "productions/wunderbar/work/tools/check-surf.mjs",
+      "name": "check-surf",
+      "kind": "unit",
+      "sha256": "1b4ef810ae10bf69fe03d796606984f9ae599549f28ac68fa62e59a8b977130f"
+    }
+  ]
+}

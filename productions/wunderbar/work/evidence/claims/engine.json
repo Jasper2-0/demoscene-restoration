@@ -1,0 +1,191 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "wunderbar.engine",
+  "production": "wunderbar",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The Noir3D engine as the show uses it: Matrix4f/Vector3 arithmetic in float32 per operation (mul(a,b) = b x a; local = S x T x R; world = parentWorld x local), the scene graph, camera (look-at from the position member, aspect multiplying the field of view, 0.75 from the view each frame), point lights, materials, the renderer's passes, setMaterial and shader variables by constant-table name, particles (MSVC rand stream, trunc(500 dt rate) emission), stencil shadow volumes, post-processing filters, the audio spectrum (512-point float32 FFT of the original's own PCM), and the program's update/render loop.",
+    "details": "Specified in work/re/specs/*.md (addresses and quoted listings there). Verified as a whole by port-vs-oracle at every oracle recording: the port, run through exactly the recording's clock schedule, submits the same draws as the original — shader bytecode, every named shader constant within a few float32 ulps, texture names and sampler state, render state, every vertex attribute, the index lists — and its picture is within 1.76 levels mean of the original's. The recordings step the clock at 0.1 s, and two (h5 UglyObject with its particles, h45 the Glow/Frame4 overlay) at 1/60 s, where per-frame integration and emission counts differ; both pass. NOT CLAIMED: the hi-res remaster (render scale != 1, the page default; demo.js, postfx.js MosaicFilter.scaleFactor, main.js renderScale). It is not the original; what is claimed is that at scale 1 it changes nothing, by gate remaster-scale1 (back-buffer digests at 8 recordings equal to those blessed before the remaster existed). The spectrum level is exact at 25, 33 and 136 s only with the PCM dumped from the original's DirectSound buffer (a browser or current libvorbis decode is off by up to 1.5e-6)."
+  },
+  "artifact": {
+    "path": "productions/wunderbar/work/unpacked/wunderbar/BH04 wunderbar.exe",
+    "sha256": "2b6716f432cc980c1f121c52a4791bde0091827a86a11867cdbd262c69e54500",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/wunderbar/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].effectLog",
+        "pcm.sha256 — the original's decoded track",
+        "releaseLog.effectLines"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "cf86c14919d14c52445b7a21e80f322993757ceb50916b4795fd7f2db4fb7845"
+      },
+      "sha256": "369a12efe75dd2ca790f4181ce888beedf055e65ce122b28bcb8e2e6885927d3"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/wunderbar/work/re/NOTES.md",
+      "anchors": [
+        "The timeline evaluator",
+        "The clock",
+        "The port (2026-11-28)"
+      ],
+      "sha256": "17b31606415896f26054c0bbd86dd9fd733ebbfbdec2c789c14b8914419d62b6"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/wunderbar/web/js/engine/math.js",
+      "symbol": "mul",
+      "mode": "authentic",
+      "sha256": "45b936db0dc474f1a8246412466e24bf0ee4f51ca48733f31a1818fd810919b1"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/math.js",
+      "symbol": "localMatrix",
+      "mode": "authentic",
+      "sha256": "45b936db0dc474f1a8246412466e24bf0ee4f51ca48733f31a1818fd810919b1"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/math.js",
+      "symbol": "perspective",
+      "mode": "authentic",
+      "sha256": "45b936db0dc474f1a8246412466e24bf0ee4f51ca48733f31a1818fd810919b1"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/math.js",
+      "symbol": "lookAt",
+      "mode": "authentic",
+      "sha256": "45b936db0dc474f1a8246412466e24bf0ee4f51ca48733f31a1818fd810919b1"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/scene.js",
+      "symbol": "Node",
+      "mode": "authentic",
+      "sha256": "2a738c5dbfc527f7de0d09b220a41d9680c3a14a20b1b8ab29f6a1e87f065e93"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/scene.js",
+      "symbol": "Camera",
+      "mode": "authentic",
+      "sha256": "2a738c5dbfc527f7de0d09b220a41d9680c3a14a20b1b8ab29f6a1e87f065e93"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/scene.js",
+      "symbol": "PointLight",
+      "mode": "authentic",
+      "sha256": "2a738c5dbfc527f7de0d09b220a41d9680c3a14a20b1b8ab29f6a1e87f065e93"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/scene.js",
+      "symbol": "Model",
+      "mode": "authentic",
+      "sha256": "2a738c5dbfc527f7de0d09b220a41d9680c3a14a20b1b8ab29f6a1e87f065e93"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/scene.js",
+      "symbol": "Scene",
+      "mode": "authentic",
+      "sha256": "2a738c5dbfc527f7de0d09b220a41d9680c3a14a20b1b8ab29f6a1e87f065e93"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/material.js",
+      "symbol": "Material",
+      "mode": "authentic",
+      "sha256": "fd60c621e9603b22fddfd4bb5f5473d3106c8516cfc30cabcb75f70989d2e2c0"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/renderer.js",
+      "symbol": "PASSES",
+      "mode": "authentic",
+      "sha256": "6a8add3313bef32163982a8d90ab18006704276fc2b4263d6f2e4f9a06d53310"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/renderer.js",
+      "symbol": "Renderer",
+      "mode": "authentic",
+      "sha256": "6a8add3313bef32163982a8d90ab18006704276fc2b4263d6f2e4f9a06d53310"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/particles.js",
+      "symbol": "ParticleSystem",
+      "mode": "authentic",
+      "sha256": "208afb588d3d4828398fceda944cf4ef322c78f72c746d5590d77fd58d1198a3"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/shadows.js",
+      "symbol": "installShadows",
+      "mode": "authentic",
+      "sha256": "5f78bf6f0a41101b4ee250938bb596ce2b84988c46ea6a5e5eaad29273b20923"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/postfx.js",
+      "symbol": "PostFX",
+      "mode": "authentic",
+      "sha256": "64fb25b33539db337615d85e551b270bc217d898cb06dd13d0816945ce95687f"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/spectrum.js",
+      "symbol": "spectrumLevel",
+      "mode": "authentic",
+      "sha256": "61cc8fa4a06a372bc9aca265c97559038b7d7580567305e327728984d1701209"
+    },
+    {
+      "path": "productions/wunderbar/web/js/engine/geometry.js",
+      "symbol": "makeGrid",
+      "mode": "authentic",
+      "sha256": "49f25729af07c60789ce5ce542a71487b93e23bc2d6a291d6ee249da6645761f"
+    },
+    {
+      "path": "productions/wunderbar/web/js/crt.js",
+      "symbol": "rand",
+      "mode": "authentic",
+      "sha256": "2a3982d9dd9e983dc0c459371364a02b1a8b4ba06cdcf92370523830bd664f6e"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effect.js",
+      "symbol": "Effect",
+      "mode": "authentic",
+      "sha256": "386f1563015d37d1aa34ef41a894097e5d545abac0d36daea648d650744e8fd8"
+    },
+    {
+      "path": "productions/wunderbar/web/js/demo.js",
+      "symbol": "Demo",
+      "mode": "authentic",
+      "sha256": "11db15e851c48d1cd366f4bd128c8757d2491ed881d7b769a9f8d944334986cb"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/wunderbar/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "2cef2d8df70dca217b0eca80489cb1f77e15d3e1578790551af087fed6ae60d4"
+    },
+    {
+      "path": "productions/wunderbar/work/verify/playback-smoke.mjs",
+      "name": "playback-smoke",
+      "kind": "unit",
+      "sha256": "1c416a7bf951a239983f160ba7b04f83df08fa1d111e15cd26459ba748502af3"
+    },
+    {
+      "path": "productions/wunderbar/work/verify/remaster-scale1.mjs",
+      "name": "remaster-scale1",
+      "kind": "differential",
+      "sha256": "94e069ae284eca4ceddfea6b4aa3f29a10f8544c3401c78bd2e6ce07876f1a2f"
+    }
+  ]
+}

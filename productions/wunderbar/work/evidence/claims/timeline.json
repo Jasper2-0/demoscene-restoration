@@ -1,0 +1,95 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "wunderbar.timeline",
+  "production": "wunderbar",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "The demo system's scheduler (NDS_EffectManager / NDS_EffectLayer): edge-triggered crossings crossed(x,last,now) = x >= last && now > x (0x698c60), one current effect per layer, events in file order, a stop clears whatever is current, one current interpolation per sub-layer, linear float32 interpolation (0x691de0/0x6921e0), spectrum bindings min + (max-min)*level.",
+    "details": "Reproduces the 96 start/stop lines of the author's own run (shipped log.txt) at 1/200 and 1/1000 s steps and per layer at 1/30 and 1/60 s; the \"stop clears whatever is current\" rule, which that log cannot discriminate, is exercised by the oracle at 77 s and 150 s (a 0.5 s step crosses a later-in-file stop after a start), where the port draws exactly what the original draws."
+  },
+  "artifact": {
+    "path": "productions/wunderbar/work/unpacked/wunderbar/BH04 wunderbar.exe",
+    "sha256": "2b6716f432cc980c1f121c52a4791bde0091827a86a11867cdbd262c69e54500",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/wunderbar/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].effectLog",
+        "pcm.sha256 — the original's decoded track",
+        "releaseLog.effectLines"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "cf86c14919d14c52445b7a21e80f322993757ceb50916b4795fd7f2db4fb7845"
+      },
+      "sha256": "369a12efe75dd2ca790f4181ce888beedf055e65ce122b28bcb8e2e6885927d3"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/wunderbar/work/re/NOTES.md",
+      "anchors": [
+        "The timeline evaluator",
+        "The clock",
+        "The port (2026-11-28)"
+      ],
+      "sha256": "17b31606415896f26054c0bbd86dd9fd733ebbfbdec2c789c14b8914419d62b6"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/wunderbar/web/js/nds/timeline.js",
+      "symbol": "crossed",
+      "mode": "authentic",
+      "sha256": "c7819a9509d3ca553eaef55734a6568221c1d8d36caeaa02186e3c258d0625bd"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/timeline.js",
+      "symbol": "Interpolation",
+      "mode": "authentic",
+      "sha256": "c7819a9509d3ca553eaef55734a6568221c1d8d36caeaa02186e3c258d0625bd"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/timeline.js",
+      "symbol": "SubLayer",
+      "mode": "authentic",
+      "sha256": "c7819a9509d3ca553eaef55734a6568221c1d8d36caeaa02186e3c258d0625bd"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/timeline.js",
+      "symbol": "Layer",
+      "mode": "authentic",
+      "sha256": "c7819a9509d3ca553eaef55734a6568221c1d8d36caeaa02186e3c258d0625bd"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/timeline.js",
+      "symbol": "EffectManager",
+      "mode": "authentic",
+      "sha256": "c7819a9509d3ca553eaef55734a6568221c1d8d36caeaa02186e3c258d0625bd"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/wunderbar/work/verify/timeline-vs-log.mjs",
+      "name": "timeline-vs-log",
+      "kind": "state-oracle",
+      "sha256": "ee1ef9761648a5c2d1b4b7e2ec1b0b60c576ab8a29fa261f8abde2873d27b4f3"
+    },
+    {
+      "path": "productions/wunderbar/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "2cef2d8df70dca217b0eca80489cb1f77e15d3e1578790551af087fed6ae60d4"
+    }
+  ]
+}

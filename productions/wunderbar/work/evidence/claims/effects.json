@@ -1,0 +1,198 @@
+{
+  "$schema": "../../../../../work/evidence/schema.json",
+  "schemaVersion": 1,
+  "id": "wunderbar.effects",
+  "production": "wunderbar",
+  "status": "PROVEN",
+  "claim": {
+    "summary": "All 26 demo effects the show constructs (Noir3D::S404::*): HierarchyTest, UglyObject, Lyrics x5, Wunderbar, Flash, Overlay Frame..Frame4, Greets, Environment, Squidy, ParticleMorpher, StaticTunnel, Harmonics, Plasma, BlobTunnel (marching cubes, tables extracted from the exe), RadialBlur, Blur, Glow, Brightness, Mosaic — constructors and per-frame functions in the original's operation order.",
+    "details": "Specified in work/re/specs/effects-a.md and effects-b.md (per-effect pseudocode with constants by address). Every effect is on screen in at least one oracle recording and port-vs-oracle passes at all of them: the release timeline at 2, 5, 25, 33, 45, 65, 72, 77, 85, 95, 97, 99, 100, 104, 108, 109, 118, 128, 136, 144, 150 s; and, for the four the release constructs but never schedules (HierarchyTest, ctor FUN_00538540 / frame FUN_00538be0 / toroid FUN_00582320; Frame, Frame2, Frame3), the original run with work/oracle/timelines/unscheduled.xml at 3, 6, 9 s (recordings x3, x6, x9)."
+  },
+  "artifact": {
+    "path": "productions/wunderbar/work/unpacked/wunderbar/BH04 wunderbar.exe",
+    "sha256": "2b6716f432cc980c1f121c52a4791bde0091827a86a11867cdbd262c69e54500",
+    "availability": "optional"
+  },
+  "evidence": [
+    {
+      "kind": "micro-oracle",
+      "path": "productions/wunderbar/work/evidence/oracle-frames.json",
+      "anchors": [
+        "recordings[*].draws — what the original drew at each recorded instant",
+        "recordings[*].effectLog",
+        "pcm.sha256 — the original's decoded track",
+        "releaseLog.effectLines"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-oracle-evidence.mjs",
+          "--check"
+        ],
+        "sha256": "cf86c14919d14c52445b7a21e80f322993757ceb50916b4795fd7f2db4fb7845"
+      },
+      "sha256": "369a12efe75dd2ca790f4181ce888beedf055e65ce122b28bcb8e2e6885927d3"
+    },
+    {
+      "kind": "extractor-output",
+      "path": "productions/wunderbar/web/js/engine/mc-tables.js",
+      "anchors": [
+        "EDGE_TABLE at 0x7ac030",
+        "TRI_TABLE at 0x7ac430",
+        "cross-checked: every triTable row names exactly the edges its edgeTable bits name"
+      ],
+      "producer": {
+        "path": "productions/wunderbar/work/tools/extract-mc-tables.mjs",
+        "command": [
+          "node",
+          "productions/wunderbar/work/tools/extract-mc-tables.mjs",
+          "--check"
+        ],
+        "sha256": "031493f839f1329a670deb7dcb1232e655a8eced36f6945647360de7eee6ffee"
+      },
+      "sha256": "55acb256373682c457078cbc37acc378a74555aa73a2ba0bc392ac3082bbab06"
+    },
+    {
+      "kind": "analysis",
+      "path": "productions/wunderbar/work/re/NOTES.md",
+      "anchors": [
+        "The timeline evaluator",
+        "The clock",
+        "The port (2026-11-28)"
+      ],
+      "sha256": "17b31606415896f26054c0bbd86dd9fd733ebbfbdec2c789c14b8914419d62b6"
+    }
+  ],
+  "dependsOn": [],
+  "implementation": [
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/uglyobject.js",
+      "symbol": "UglyObject",
+      "mode": "authentic",
+      "sha256": "e375fa812157102298778977c43a2b131e915a04e861d57b74aa6cfc2800841a"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/overlays.js",
+      "symbol": "Lyrics",
+      "mode": "authentic",
+      "sha256": "ca72412d85ac620fb23b33935a4bbb502ff6728d1e76b631d117ca07d1a32088"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/overlays.js",
+      "symbol": "Flash",
+      "mode": "authentic",
+      "sha256": "ca72412d85ac620fb23b33935a4bbb502ff6728d1e76b631d117ca07d1a32088"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/overlays.js",
+      "symbol": "Wunderbar",
+      "mode": "authentic",
+      "sha256": "ca72412d85ac620fb23b33935a4bbb502ff6728d1e76b631d117ca07d1a32088"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/overlays.js",
+      "symbol": "Overlay",
+      "mode": "authentic",
+      "sha256": "ca72412d85ac620fb23b33935a4bbb502ff6728d1e76b631d117ca07d1a32088"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/overlays.js",
+      "symbol": "Greets",
+      "mode": "authentic",
+      "sha256": "ca72412d85ac620fb23b33935a4bbb502ff6728d1e76b631d117ca07d1a32088"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/scenes.js",
+      "symbol": "Environment",
+      "mode": "authentic",
+      "sha256": "9c718b7cb9eae3b0e5df906e7df1843a0fb93bf2966a2ddcab3f1b1507ffe01e"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/scenes.js",
+      "symbol": "Squidy",
+      "mode": "authentic",
+      "sha256": "9c718b7cb9eae3b0e5df906e7df1843a0fb93bf2966a2ddcab3f1b1507ffe01e"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/morpher.js",
+      "symbol": "ParticleMorpher",
+      "mode": "authentic",
+      "sha256": "1c88d284712aed04fdba8f7f9e288f0e4ef7943f045af3d94978192a95f01d75"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/procedural.js",
+      "symbol": "StaticTunnel",
+      "mode": "authentic",
+      "sha256": "1900b0b327e5e739fd39569de8d6327c9a71e6e972d89cc0e14ecf96f9b615f5"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/procedural.js",
+      "symbol": "Harmonics",
+      "mode": "authentic",
+      "sha256": "1900b0b327e5e739fd39569de8d6327c9a71e6e972d89cc0e14ecf96f9b615f5"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/procedural.js",
+      "symbol": "Plasma",
+      "mode": "authentic",
+      "sha256": "1900b0b327e5e739fd39569de8d6327c9a71e6e972d89cc0e14ecf96f9b615f5"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/procedural.js",
+      "symbol": "BlobTunnel",
+      "mode": "authentic",
+      "sha256": "1900b0b327e5e739fd39569de8d6327c9a71e6e972d89cc0e14ecf96f9b615f5"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/procedural.js",
+      "symbol": "HierarchyTest",
+      "mode": "authentic",
+      "sha256": "1900b0b327e5e739fd39569de8d6327c9a71e6e972d89cc0e14ecf96f9b615f5"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/filters.js",
+      "symbol": "RadialBlur",
+      "mode": "authentic",
+      "sha256": "c0312c0fda6d60c16aee3f6f0ce7f3707f0b7bed4d58f74114bc202a169e0974"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/filters.js",
+      "symbol": "Blur",
+      "mode": "authentic",
+      "sha256": "c0312c0fda6d60c16aee3f6f0ce7f3707f0b7bed4d58f74114bc202a169e0974"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/filters.js",
+      "symbol": "Brightness",
+      "mode": "authentic",
+      "sha256": "c0312c0fda6d60c16aee3f6f0ce7f3707f0b7bed4d58f74114bc202a169e0974"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/filters.js",
+      "symbol": "Glow",
+      "mode": "authentic",
+      "sha256": "c0312c0fda6d60c16aee3f6f0ce7f3707f0b7bed4d58f74114bc202a169e0974"
+    },
+    {
+      "path": "productions/wunderbar/web/js/nds/effects/filters.js",
+      "symbol": "Mosaic",
+      "mode": "authentic",
+      "sha256": "c0312c0fda6d60c16aee3f6f0ce7f3707f0b7bed4d58f74114bc202a169e0974"
+    }
+  ],
+  "tests": [
+    {
+      "path": "productions/wunderbar/work/verify/port-all.mjs",
+      "name": "port-all",
+      "kind": "differential",
+      "sha256": "2cef2d8df70dca217b0eca80489cb1f77e15d3e1578790551af087fed6ae60d4"
+    },
+    {
+      "path": "productions/wunderbar/work/verify/no-placeholders.mjs",
+      "name": "no-placeholders",
+      "kind": "unit",
+      "sha256": "b2b64a3ff98bf8f1f040ad80f82ef3e2e911ccb23812a533e8885fad22552556"
+    }
+  ]
+}
