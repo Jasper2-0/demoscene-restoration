@@ -11,6 +11,13 @@ be done, not with being done. The mitigation with teeth is structural: **the
 claim itself is machine-composed from recorded exit codes and measured
 deltas, pinned to the tree it ran on.**
 
+This run-evidence protocol answers “did the declared verification pass on this
+tree?” The complementary claim registry in `work/evidence/` answers “which
+artifact facts are allowed to support this implementation?” Authentic scopes
+must be backed by `PROVEN` records and pass `node tools/evidence-check.mjs`
+before the gates below can make a correctness claim. An unclassified scope is
+not promoted merely because its tests and frame comparisons pass.
+
 ## The chain
 
 ```
@@ -89,6 +96,12 @@ When a model works on a port, the following are not negotiable:
   the block wins.
 - A new gate lands with its sabotage mode demonstrated (seen to exit 1) and
   recorded in `gates.json`, or it does not land.
+- **`node --test` turns a child's `exit(77)` into its own exit 1.** A state test
+  therefore cannot carry the exit-77 precondition guard: a tree missing its
+  input reports a red gate wearing a green name. Put the guard in the extractor
+  that reads the gitignored input, and let the state test FAIL on a missing
+  committed dump — which is the right answer anyway, since a committed dump is
+  evidence and its absence is a defect, not a missing precondition.
 - "The sweep improved" means the verdict said `improved` against the blessed
   baseline — not that one number in scrollback looked bigger than a
   remembered one.

@@ -58,6 +58,39 @@ implemented from LightWave's documented projection rules rather than from
 dm2000, and the response to the mismatch was to fit a pivot to a single
 frame. Both steps consulted the wrong authority.
 
+## Executable epistemic provenance
+
+The binary-first rule is now enforced through a machine-readable evidence
+registry, not left solely to an investigator's memory. The operational chain
+is:
+
+```text
+binary -> probe -> evidence record -> implementation -> differential test
+```
+
+Every granular claim is one of `PROVEN`, `OBSERVED`, `HYPOTHESIS`, `UNKNOWN`,
+or `PLACEHOLDER`. Authentic implementation code may depend only on `PROVEN`
+claims. `OBSERVED` describes output without claiming a mechanism;
+`HYPOTHESIS` and `UNKNOWN` lead to another probe; `PLACEHOLDER` is an explicit
+non-authentic implementation state.
+
+Records live under `work/evidence/claims/` or a production's
+`work/evidence/claims/`, following `work/evidence/schema.json`. They pin the
+artifact, deterministic evidence/probe output, implementation scope and tests
+by SHA-256. `tools/evidence-check.mjs` validates the records, their dependency
+graph, source/test markers and hashes. This makes changes to evidence-scoped
+code fail closed until the evidence relationship is deliberately reviewed.
+
+Facts should flow from deterministic extraction. Constants, tables, keyframes,
+strides, seeds, matrices and offsets are generated from the artifact into data;
+they are not copied into source by a person or model after reading a listing.
+Tests are claims too and carry the same provenance. Prefer micro-oracles and
+internal state—exact input/output mappings, object identity, clock transitions,
+and PRNG words—over distant proxies such as counts or visual plausibility.
+
+`AGENTS.md` contains the short stopping rules, proof-obligation template and
+investigator/implementer/verifier role boundaries used during repository work.
+
 ## The pipeline
 
 ### 1. Triage

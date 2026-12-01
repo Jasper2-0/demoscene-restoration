@@ -15,6 +15,11 @@ origin are in its own `prod.json` and in the table below.
 The pipeline, the tooling lessons, and the reverse-engineering findings are in
 **[METHOD.md](METHOD.md)** — start there.
 
+Recovered behavior is tracked as machine-readable evidence, not only prose.
+`AGENTS.md` defines the stop rules, `work/evidence/schema.json` defines claim
+records, and `npm run check:evidence` rejects unsupported authentic scopes or
+stale evidence, source, probe, and test hashes.
+
 ## Productions
 
 | production | group | year | original API | status |
