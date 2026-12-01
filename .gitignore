@@ -125,6 +125,13 @@ productions/genoaux/web/assets/index.json
 productions/channel-5-sequence/web/assets/data
 productions/channel-5-sequence/web/assets/Script.txt
 productions/channel-5-sequence/web/assets/index.json
+productions/liquid-wen/web/assets/data
+productions/liquid-wen/web/assets/Script.txt
+productions/liquid-wen/web/assets/Script2.txt
+productions/liquid-wen/web/assets/index.json
+# liquid-wen: the unpacked release (the demo's own data: scenes, mp3, xm) — rehydrate with
+#   node tools/fetch/originals.mjs liquid-wen && node productions/liquid-wen/work/unpack.mjs
+productions/liquid-wen/work/unpacked/
 
 # Soundtracks stay out, as every other production's does: 1.9 MB of mp3 that the
 # originals already carry and the manifest already pins.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liquid... Wen? — Haujobb, 2002</title>
+<link rel="icon" href="data:,">   <!-- suppress the favicon 404; lost-vegas does the same -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: grid; place-items: center; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: #b9b9c4; }
+  /* The engine renders 4:3; letterbox rather than stretch. */
+  #screen { width: min(100vw, 133.334vh); aspect-ratio: 4 / 3; display: block; background: #000; }
+  html.headless * { transition: none !important; animation: none !important; }
+
+  #launch {
+    position: fixed; inset: 0; display: grid; place-content: center; gap: .35rem;
+    text-align: center; background: rgba(0,0,0,.62); backdrop-filter: blur(2px);
+    transition: opacity .5s ease; padding: 2rem;
+  }
+  body.playing #launch { opacity: 0; pointer-events: none; }
+  #launch h1 { margin: 0; font-size: clamp(2rem, 9vw, 4.5rem); letter-spacing: .12em; color: #f2f2f7; font-weight: 500; }
+  .by { color: #8a8a99; letter-spacing: .22em; text-transform: uppercase; }
+  .what { color: #6f6f80; }
+  .crew { color: #6f6f80; margin-top: .6rem; }
+  button {
+    margin: 1.4rem auto 0; padding: .6rem 2.2rem; font: inherit; letter-spacing: .12em;
+    text-transform: uppercase; color: #0b0b0f; background: #d8d8e2;
+    border: 0; border-radius: 2px; cursor: pointer;
+  }
+  button[disabled] { opacity: .35; cursor: default; }
+  .note { color: #55555f; margin-top: 1.1rem; max-width: 42ch; }
+  .note a { color: #8a8a99; }
+  #status { position: fixed; left: 0; right: 0; bottom: 4%; text-align: center; color: #7a7a88; }
+  html.embedded #status { display: none; }
+</style>
+</head>
+<body>
+  <canvas id="screen" width="640" height="480"></canvas>
+
+  <div id="launch">
+    <h1>Liquid... Wen?</h1>
+    <div class="by">Haujobb</div>
+    <div class="what">Assembly 2002 &middot; 1st, Combined Demo</div>
+    <div class="crew">code Cynic, Droid &middot; graphics Visualice &middot; music Vic, Kimmo S.</div>
+    <button id="start" disabled>loading</button>
+    <div class="note">
+      Engineering build, and the third production through the shared Haujobb
+      runtime. This one carries <em>two</em> shows out of one container: the
+      355-second mp3 show, and the 238-second XM show at
+      <a href="?script=2">?script=2</a>. Three effect drawers used only by this
+      production — <code>droid3</code>, <code>griddistord2</code>,
+      <code>griddistord3</code> — are not written yet, so six layers of 129 sit
+      blank rather than approximated.
+    </div>
+  </div>
+
+  <div id="status"></div>
+
+<script type="module">
+  // Headless paths must not see a launcher: the inspect harness scores a page with
+  // no chrome, and a fade would score as a difference.
+  const p = new URLSearchParams(location.search);
+  if (p.has('inspect') || p.has('step') || p.has('t')) {
+    document.documentElement.classList.add('headless');
+    document.body.classList.add('playing');
+  }
+  if (p.has('embedded')) document.documentElement.classList.add('embedded');
+</script>
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
