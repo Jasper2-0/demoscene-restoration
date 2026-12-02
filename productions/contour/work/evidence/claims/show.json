@@ -274,7 +274,7 @@
       "path": "productions/contour/web/js/effects/zoomer.js",
       "symbol": "Zoomer",
       "mode": "authentic",
-      "sha256": "f4197ca053c76b7e3c27697b94b321da06de0ea0ad01bb93467e893697c58f38"
+      "sha256": "6201f7a0c4392e466a3bc8fa35cbfd45116c1bf376db70b79e09c4ff6000b6c7"
     },
     {
       "path": "productions/contour/web/js/engine/arse.js",
@@ -304,7 +304,7 @@
       "path": "productions/contour/web/js/engine/backend-gl.js",
       "symbol": "GLBackend",
       "mode": "authentic",
-      "sha256": "18195f380a5c9fd07b2afabf3ad1d4bf9f7f69def4d88cbbb6108ab77d3ccbd0"
+      "sha256": "356fb2a0b38678345d1edaf424d07c372324fd6f33b99a56c734ac1114fa9ccd"
     },
     {
       "path": "productions/contour/web/js/engine/crt.js",
