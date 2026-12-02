@@ -8,6 +8,9 @@
 // everything else: download_links carry the scene.org mirrors, external links
 // carry the pouet id and YouTube candidates. The merge is fill-nulls-only, so
 // hand-curated fields always survive a refetch (--force to override).
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { readProd, newProd, writeProd, merge } from './lib/prod.mjs';
 
 const API = 'https://demozoo.org/api/v1';
@@ -22,9 +25,16 @@ const prod = readProd(slug) ?? newProd(slug);
 const id = idArg ?? prod.ids?.demozoo;
 if (!id) { console.error(`${slug}: no demozoo id — pass --id N`); process.exit(2); }
 
+// THE API NEEDS A KEY since Demozoo closed public access. It is personal and never enters this
+// repo: DEMOZOO_API_KEY, else ~/.config/demoscene-restoration/demozoo-api-key (mode 600). Sent as
+// the `Authorization: Api-Key …` header Demozoo recommends, not as a URL parameter (URLs end up in
+// logs). Demozoo asks for a 1 s pause between repeated requests; this tool makes one per run.
+const keyFile = path.join(os.homedir(), '.config', 'demoscene-restoration', 'demozoo-api-key');
+const apiKey = process.env.DEMOZOO_API_KEY?.trim() || (fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8').trim() : '');
+if (!apiKey) { console.error(`no Demozoo API key: set DEMOZOO_API_KEY or write it to ${keyFile} (create one at https://demozoo.org/account/)`); process.exit(2); }
 const get = async (url) => {
-  const res = await fetch(url, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+  const res = await fetch(url, { headers: { Accept: 'application/json', Authorization: `Api-Key ${apiKey}` } });
+  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}${res.status === 401 || res.status === 403 ? ' (the API key was refused)' : ''}`);
   return res.json();
 };
 
