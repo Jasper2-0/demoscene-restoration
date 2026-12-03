@@ -74,3 +74,17 @@ the file), so the mesh data is not the difference.
 
 Known consumers of the vertex array, neither of which writes `+0x18`:
 `FUN_0041b490` (the streak pass) and `FUN_0041b8c0` (reads `FMUL [EAX+0x18]`).
+
+## 2026-12-03 — what the port does meanwhile (OBSERVED, not recovered)
+
+The streak pass is in the port (`shared/sunflower/js/exp-renderer.js` `normalLines`), drawing
+from the ORIGINAL's own directions: `productions/energia/work/tools/extract-normal-lines.mjs`
+reads the LINES segments off a recorded call stream (kurwa2_/freak: window s60, kurwa: s90) into
+`web/data/normal-lines.json`. Render-vertex ORDER is recovered: one per distinct (position,
+texcoord) corner pair in first-appearance order through the face list (32 of 32 starts checked;
+the call-stream gate now holds every segment in s90). The rule that writes vertex `+0x18` is
+still the open gap above; when it is found, the data file goes.
+
+Also settled from the same windows: these scenes are lit on the CPU (`FUN_0041b8c0` writes
+vertex colours from `+0x18`; the trace has a COLOR_ARRAY and no `glEnable(GL_LIGHTING)` anywhere
+in 56–157). The port's GL lighting is a stand-in; colour is not held by any gate yet.

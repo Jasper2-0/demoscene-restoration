@@ -34,8 +34,8 @@
 //             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
 //             not in any window yet. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.
-// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13, s20, s35, s50, s125 — no allowed
-//             draws. Not yet: s60/s90/s145/s165/s200/s250 (scenes, modes 2–4, 0x413050, 0x40f570).
+// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13, s20, s35, s50, s90, s125 — no
+//             allowed draws. Not yet: s60/s145/s165/s200/s250 (scenes, modes 2–4, 0x413050, 0x40f570).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

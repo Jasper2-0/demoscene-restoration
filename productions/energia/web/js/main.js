@@ -4,7 +4,9 @@ import { parseExp } from './shared/exp.js';
 import { ExpSceneRenderer } from './shared/exp-renderer.js';
 import { MiniGL } from './shared/minigl.js';
 import { LayeredTimeline } from './shared/timeline.js';
-import { ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS } from './show-data.js';
+import {
+  ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS, energiaSceneFrame, sceneNormalLines,
+} from './show-data.js';
 import { uploadEnergiaRawAssets } from './raw-assets.js';
 import { EnergiaDotFieldEffect } from './effects/dot-field.js';
 import { EnergiaHardcodedCylinderEffect } from './effects/hardcoded-cylinder.js';
@@ -65,6 +67,15 @@ try {
     return [name, { scene, renderer }];
   }));
   const scenes = new Map(sceneEntries);
+  // 0x41b490's per-vertex directions, read off the original (OBSERVED; data/normal-lines.json).
+  const normalLineData = await (await fetch('./data/normal-lines.json')).json();
+  const sceneNormalLinesFor = (clip) => {
+    const base = sceneNormalLines(clip);
+    if (!base) return null;
+    const directions = normalLineData.scenes[clip.data.scene];
+    if (!directions) throw new Error(`no normal-line directions for ${clip.data.scene}`);
+    return { ...base, directions };
+  };
   const fallback = scenes.get('nowheretorun.exp');
   // The native clock and every gate operand are stored as 32-bit floats.
   // Per-clip boundary flags distinguish the inclusive EXP manager from the
@@ -270,18 +281,16 @@ try {
       if (activeClips.some((clip) => clip.id === 'late_effect_pair_410f90_410470')) {
         dotField.render(seconds);
       }
-      sceneClips.forEach((clip, index) => {
+      sceneClips.forEach((clip) => {
         const entry = scenes.get(clip.data.scene);
-        const progress = (seconds - clip.start) / (clip.end - clip.start);
-        frame = Math.max(0, Math.min(entry.scene.frameEnd, progress * entry.scene.frameEnd));
-        entry.renderer.render(frame, { clear: false });
+        frame = energiaSceneFrame(clip, seconds - clip.start);
+        entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true });
       });
     } else if (sceneClips.length) {
       sceneClips.forEach((clip, index) => {
         const entry = scenes.get(clip.data.scene);
-        const progress = (seconds - clip.start) / (clip.end - clip.start);
-        frame = Math.max(0, Math.min(entry.scene.frameEnd, progress * entry.scene.frameEnd));
-        entry.renderer.render(frame, { clear: index === 0 });
+        frame = energiaSceneFrame(clip, seconds - clip.start);
+        entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true });
       });
     } else if (lateOverlayClip) {
       frame = renderLateScene(true);

@@ -118,6 +118,16 @@ export class ExpSceneRenderer {
     cullFaceOverride = null,
     projectionMatrix = null,
     modelViewMatrix = null,
+    // Energia's scene flag [+0x1d] (set by 0x413150 for kurwa2, kurwa and freak): after every
+    // mesh, 0x414be0 → 0x41b490 draws one GL_LINES segment per RENDER vertex from p to
+    // p + length·d, coloured `color` at alpha `alpha` fading to 0. `directions[mesh][vertex]` is
+    // the vertex record's +0x18 (supplied: its load-time rule is not recovered).
+    // { length, color, alpha, directions } or null (off).
+    normalLines = null,
+    // Energia's 0x414a00: meshes whose material opacity > 0.999 ([0x437908]) are drawn FIRST,
+    // qsorted (0x4149d0) ascending by the minimum z of their eight bounding-box corners in view
+    // space; the rest follow in list order. Off by default (Wonder keeps list order).
+    sortOpaqueByDepth = false,
   } = {}) {
     const { mgl } = this;
     const sampled = sampleScene(this.scene, frame);
@@ -154,7 +164,11 @@ export class ExpSceneRenderer {
     const selectedMeshes = meshIndices === null
       ? sampled.meshes.map((sampledMesh, index) => ({ sampledMesh, index }))
       : meshIndices.map((index) => ({ sampledMesh: sampled.meshes[index], index }));
-    selectedMeshes.forEach(({ sampledMesh, index }) => {
+    const drawOrder = sortOpaqueByDepth
+      ? this._depthSortedOrder(selectedMeshes, sampled, modelViewMatrix ?? camera.viewMatrix,
+        meshMatrixOverrides, materialOpacityOverrides)
+      : selectedMeshes;
+    drawOrder.forEach(({ sampledMesh, index }) => {
       if (!sampledMesh) throw new Error(`EXP mesh index ${index} is out of range`);
       const mesh = sampledMesh.source;
       const geometry = this.geometries[index];
@@ -314,7 +328,96 @@ export class ExpSceneRenderer {
       );
       mgl.popMatrix();
     });
+    if (normalLines) this._normalLines(selectedMeshes, meshMatrixOverrides, normalLines);
     mgl.depthMask(true);
     return { ...sampled, camera };
+  }
+
+  // 0x41b490, per mesh in list order: LINE_SMOOTH, BLEND SRC_ALPHA/ONE, DEPTH_TEST on, textures
+  // off, depth mask off, smooth shading, the mesh's modelview, line width 1. Lighting is left as
+  // it is (the executable never enables it in these scenes).
+  // The engine's render vertices (VERTEX array +0x300): one per distinct (position, texcoord)
+  // corner pair, in first-appearance order through the face list — 210 for kurwa's 200
+  // positions (call-stream s90: 32 of 32 checked starts agree). Without texcoords, per position.
+  _renderVertexOrder(index, mesh) {
+    this.renderVertexOrders ??= [];
+    if (this.renderVertexOrders[index]) return this.renderVertexOrders[index];
+    const seen = new Map(), order = [];
+    const uv = mesh.texcoordCount > 0 ? mesh.texcoordIndices : null;
+    for (let c = 0; c < mesh.indices.length; c++) {
+      const key = uv ? `${mesh.indices[c]}:${uv[c]}` : mesh.indices[c];
+      if (!seen.has(key)) { seen.set(key, order.length); order.push(mesh.indices[c]); }
+    }
+    this.renderVertexOrders[index] = order;
+    return order;
+  }
+
+  _depthSortedOrder(selectedMeshes, sampled, view, meshMatrixOverrides, materialOpacityOverrides) {
+    const opaque = [], rest = [];
+    for (const entry of selectedMeshes) {
+      const { sampledMesh, index } = entry;
+      const mesh = sampledMesh.source;
+      const opacity = materialOpacityOverrides?.get(mesh.materialIndex)
+        ?? sampled.materials[mesh.materialIndex]?.opacity ?? 1;
+      if (!(opacity > 0.999)) { rest.push(entry); continue; }
+      const overrideMatrix = typeof meshMatrixOverrides === 'function'
+        ? meshMatrixOverrides(index, sampledMesh)
+        : meshMatrixOverrides?.get(index);
+      const mv = view.clone().mult(overrideMatrix ?? sampledMesh.matrix).m;
+      const P = mesh.positions;
+      const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (let i = 0; i + 2 < P.length; i += 3) {
+        for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j], P[i + j]); hi[j] = Math.max(hi[j], P[i + j]); }
+      }
+      let key = Infinity;
+      for (let c = 0; c < 8; c++) {
+        const x = c & 1 ? hi[0] : lo[0], y = c & 2 ? hi[1] : lo[1], z = c & 4 ? hi[2] : lo[2];
+        key = Math.min(key, Math.fround(mv[2] * x + mv[6] * y + mv[10] * z + mv[14]));
+      }
+      opaque.push({ ...entry, key });
+    }
+    opaque.sort((a, b) => (a.key < b.key ? -1 : 1));
+    return [...opaque, ...rest];
+  }
+
+  _normalLines(selectedMeshes, meshMatrixOverrides, { length, color, alpha, directions }) {
+    const { mgl } = this;
+    mgl.enableBlend(true);
+    mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
+    mgl.enableDepthTest(true);
+    for (let unit = 1; unit >= 0; unit--) {
+      mgl.activeTexture(unit);
+      mgl.texGenSphereMap(false);
+      mgl.enableTexture(false);
+      mgl.matrixMode(mgl.TEXTURE);
+      mgl.loadIdentity();
+    }
+    mgl.matrixMode(mgl.MODELVIEW);
+    mgl.depthMask(false);
+    mgl.lineWidth(1);
+    for (const { sampledMesh, index } of selectedMeshes) {
+      const geometry = this.geometries[index];
+      const overrideMatrix = typeof meshMatrixOverrides === 'function'
+        ? meshMatrixOverrides(index, sampledMesh)
+        : meshMatrixOverrides?.get(index);
+      mgl.pushMatrix();
+      mgl.multMatrix(overrideMatrix ?? sampledMesh.matrix);
+      const mesh = sampledMesh.source, P = mesh.positions;
+      const order = this._renderVertexOrder(index, mesh);
+      const dirs = directions[index];
+      if (!dirs || dirs.length !== order.length) {
+        throw new Error(`normal lines: mesh ${index} has ${order.length} render vertices, ${dirs?.length ?? 0} directions`);
+      }
+      mgl.begin(mgl.LINES);
+      order.forEach((pi, k) => {
+        const x = P[3 * pi], y = P[3 * pi + 1], z = P[3 * pi + 2], d = dirs[k];
+        mgl.color4(color[0], color[1], color[2], alpha);
+        mgl.vertex3(x, y, z);
+        mgl.color4(color[0], color[1], color[2], 0);
+        mgl.vertex3(Math.fround(x + length * d[0]), Math.fround(y + length * d[1]), Math.fround(z + length * d[2]));
+      });
+      mgl.end();
+      mgl.popMatrix();
+    }
   }
 }

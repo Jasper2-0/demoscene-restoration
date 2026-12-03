@@ -1,13 +1,15 @@
 /** Compiled Energia EXP-manager entries recovered from Energia_FIXED.exe. */
 export const ENERGIA_SCENE_CLIPS = Object.freeze([
+  // speed: the instance's [+0xc], stored by its constructor (0x40db55, 0x40dc84, 0x40ddb7,
+  // 0x40dee2). scene6's vtable entry 0x40d650 does not read it.
   { id: 'kurwa2_scene', start: 56, end: 82, layer: 10,
-    data: { scene: 'kurwa2_.exp', vtable: '0x43765c' } },
+    data: { scene: 'kurwa2_.exp', vtable: '0x43765c', speed: Math.fround(0.86) } },
   { id: 'kurwa_scene', start: 82, end: 122, layer: 10,
-    data: { scene: 'kurwa.exp', vtable: '0x43765c' } },
+    data: { scene: 'kurwa.exp', vtable: '0x43765c', speed: Math.fround(0.56) } },
   { id: 'scene6_scene', start: 136, end: 157, layer: 10,
-    data: { scene: 'scene6.EXP', vtable: '0x437658' } },
+    data: { scene: 'scene6.EXP', vtable: '0x437658', speed: Math.fround(0.956) } },
   { id: 'freak_scene', start: 56, end: 82, layer: 11,
-    data: { scene: 'freak.exp', vtable: '0x43765c' } },
+    data: { scene: 'freak.exp', vtable: '0x43765c', speed: Math.fround(2.2) } },
 ].map((clip) => Object.freeze({
   ...clip,
   // Manager 0x4031a0 accepts start <= t <= end.
@@ -60,3 +62,35 @@ export const ENERGIA_PHASE_CLIPS = Object.freeze([
 })));
 
 export const ENERGIA_SHOW_END = 290;
+
+/**
+ * The EXP frame a managed scene shows `localSeconds` after its start. Manager 0x4031a0 calls
+ * vtable[0](t − start) (a float argument); the entry computes a scene time and 0x4130e0 →
+ * 0x414ae0 samples the tracks at time · 30 ([0x437278]) · scene[+0x20] (1.0):
+ *   0x43765c → 0x40d600: speed · local · 0.3 ([0x437238], double)
+ *   0x437658 → 0x40d650: local · 0.033 ([0x4375f8]) + 8.4 ([0x4375f0])
+ * Unclamped: the tracks hold their end keys. Checked in call-stream window s90 (kurwa at 90 s
+ * samples frame 40.32; the port used to stretch the file over the clip, frame 60).
+ */
+export function energiaSceneFrame(clip, localSeconds) {
+  const local = Math.fround(localSeconds);
+  const time = clip.data.vtable === '0x437658'
+    ? Math.fround(local * 0.033 + 8.4)
+    : Math.fround(clip.data.speed * local * 0.3);
+  return Math.fround(time * 30);
+}
+
+// 0x413150 sets scene byte [+0x1d] right after constructing kurwa2 (0x40db73), kurwa (0x40dca2)
+// and freak (0x40df02) — not scene6 — so those three draw 0x41b490's vertex-normal lines:
+// length [0x440a38] = 500, colour (0.9, 0.51, 0.2), alpha 0.21 → 0 along each line.
+const NORMAL_LINES = Object.freeze({
+  length: 500, color: [Math.fround(0.9), Math.fround(0.51), Math.fround(0.2)], alpha: Math.fround(0.21),
+});
+export function sceneNormalLines(clip) {
+  return clip.data.vtable === '0x43765c' ? NORMAL_LINES : null;
+}
+
+/** Material "Material #1"'s [+0xa4], written by both entries at 0x413130: local · 0.2 ([0x4375e8]). */
+export function energiaSceneMaterialPhase(localSeconds) {
+  return Math.fround(Math.fround(localSeconds) * 0.2);
+}
