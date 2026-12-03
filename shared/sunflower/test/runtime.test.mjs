@@ -48,8 +48,7 @@ import {
   energiaMode2Camera, energiaMode2State,
 } from '../../../productions/energia/web/js/effects/mode2-particles.js';
 import {
-  ENERGIA_MODE3_CAMERA_KEYS, buildEnergiaMode3LatticeTriangles,
-  buildEnergiaMode3SurfaceTriangles, energiaMode3Camera, energiaMode3State,
+  ENERGIA_MODE3_CAMERA_KEYS, energiaMode3Camera, energiaMode3State, energiaMode3Strips,
 } from '../../../productions/energia/web/js/effects/mode3-lattice.js';
 import {
   ENERGIA_MODE4_CAMERA_KEYS, buildEnergiaMode4MetaballMesh,
@@ -1159,52 +1158,45 @@ test('Energia compositor mode 3 retains its executable camera and spring lattice
     distance: 120,
   });
 
-  const start = energiaMode3State(182);
-  assert.equal(start.particleCount, 13 ** 3);
-  assert.deepEqual(start.particles[0].position, [-300, 300, -300]);
-  assert.deepEqual(start.particles.at(-1).position, [
-    253.84613037109375, -253.84613037109375, 253.84613037109375,
+  // Activation at the first call (0x408bd0 with (t, t)), then 0x408bf0 at the same clock.
+  const calls = (clocks) => clocks.map(Math.fround).map((t, i, all) => ({ t, previous: i ? all[i - 1] : 0 }));
+  const start = energiaMode3State(calls([200]));
+  assert.equal(start.start, 200);
+  assert.equal(start.localSeconds, 0);
+  assert.equal(start.grid.length, 13 ** 3);
+  assert.deepEqual(start.grid[0].p, [-300, 300, -300]);
+  // 0x408ca0 accumulates (300 + 300)·(1/13) in registers: 253.84616, not a float sum's 253.84613
+  assert.deepEqual(start.grid.at(-1).p, [
+    253.84616088867188, -253.84616088867188, 253.84616088867188,
   ]);
   assert.deepEqual(start.fields[0], {
-    center: [-199.87130737304688, -162.7361297607422, 182.81533813476562],
-    strength: 23308.5,
+    center: [196.58810424804688, -97.52207946777344, -180.81314086914062],
+    strength: 23613.705078125,
   });
 
-  const oneSecond = energiaMode3State(183);
-  assert.equal(oneSecond.simulatedSeconds, 1);
-  assert.deepEqual(oneSecond.particles[1098].position, [
-    4.407775402069092, 76.66974639892578, -48.46658706665039,
-  ]);
-  assert.deepEqual(oneSecond.particles[1098].velocity, [
-    36.348758697509766, 31.31067657470703, 38.90912628173828,
-  ]);
-  assert.ok(oneSecond.particles.every((particle) => (
-    [...particle.position, ...particle.velocity, ...particle.acceleration, particle.field]
-      .every(Number.isFinite)
-    && particle.field >= 0 && particle.field <= 1
-  )));
+  // call-stream s200, frame 1 (200.1 s): the first QUAD_STRIP's first vertex
+  const next = energiaMode3State(calls([200, 200.1]));
+  assert.deepEqual(next.grid[0].p, [-303.3548583984375, 301.44171142578125, -297.4352111816406]);
+  assert.deepEqual(next.camera.rotation, [7.666667938232422, -108]);   // [0x556c20] = 200 → key 0
 });
 
-test('Energia mode-3 native strips expand to stable lattice and skymap triangles', () => {
-  const particles = energiaMode3State(182).particles;
-  const lattice = buildEnergiaMode3LatticeTriangles(particles);
-  const surface = buildEnergiaMode3SurfaceTriangles(particles);
-  assert.equal(lattice.length / 3, 3549);
-  assert.equal(surface.length / 3, 242);
-  assert.deepEqual(lattice[0], {
+test('Energia mode-3 strips keep 0x408da0 and 0x408f60 order, counts and normals', () => {
+  const { grid } = energiaMode3State([{ t: 200, previous: 0 }]);
+  const { lattice, surface } = energiaMode3Strips(grid);
+  assert.deepEqual(lattice.map((strip) => `${strip.mode}:${strip.vertices.length}`),
+    [...Array(169).fill('QUAD_STRIP:13'), ...Array(169).fill('TRIANGLE_STRIP:13')]);
+  assert.deepEqual(surface.map((strip) => strip.vertices.length), Array(11).fill(24));
+  assert.deepEqual(lattice[0].vertices[0], {
     position: [-300, 300, -300],
-    color: [1, 0.3, 0.12, 0.2],
+    color: [1, Math.fround(0.3), Math.fround(0.12), Math.fround(0.2)],
   });
-  assert.deepEqual(surface[2], {
+  // the second pass walks y within (z, x): its first strip is the x = −300 column
+  assert.deepEqual(lattice[169].vertices[1].position, grid[13].p);
+  assert.deepEqual(surface[0].vertices[0], { position: grid[13].p });
+  assert.deepEqual(surface[0].vertices[2], {
     position: [-253.84616088867188, 253.84616088867188, -300],
-    normal: [0, -0, 2130.1767578125],
+    normal: [0, -0, 2130.17822265625],
   });
-  assert.ok(lattice.every(({ position, color }) => (
-    [...position, ...color].every(Number.isFinite)
-  )));
-  assert.ok(surface.every(({ position, normal }) => (
-    [...position, ...normal].every(Number.isFinite)
-  )));
 });
 
 test('Energia compositor mode 4 retains its executable camera and particle simulation', () => {
@@ -1229,21 +1221,13 @@ test('Energia compositor mode 4 retains its executable camera and particle simul
     [-0.19537252187728882, 0.678965151309967],
   );
 
-  const start = energiaMode4State(132);
-  assert.equal(start.particleCount, 0);
-  const oneSecond = energiaMode4State(133);
-  assert.equal(oneSecond.particleCount, 10);
-  assert.equal(oneSecond.bounceIndex, 1);
-  assert.deepEqual(oneSecond.particles[0], {
-    position: [36.99936294555664, -46.16754913330078, -23.52741050720215],
-    velocity: [50.145355224609375, 160.00099182128906, -19.693056106567383],
-    acceleration: [0, -150, 0],
-    born: 132.10000610351562,
-    remaining: 4.100006103515625,
-    mass: 10,
-  });
-  assert.equal(energiaMode4State(136).particleCount, 40);
-  assert.equal(energiaMode4State(144).particleCount, 50);
+  // Activation at the first call (0x406dc0), 1/24 s steps, the 0x409240 operators. Call-stream
+  // s145 (activation at 145): the original's mesh at 145.0 is one field centred on (0, −50, 0).
+  const calls = (clocks) => clocks.map(Math.fround).map((t, i, all) => ({ t, previous: i ? all[i - 1] : 0 }));
+  const started = energiaMode4State(calls([145]));
+  assert.equal(started.particles.length, 2);
+  assert.ok(started.particles.every((p) => p.p.join() === '0,-50,0' && p.mass === 10 && p.flags === 2));
+  assert.deepEqual(started.camera.rotation, [-45, 0]);
 });
 
 test('Energia compositor mode 4 uses its native marching-cubes topology', () => {

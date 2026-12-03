@@ -31,11 +31,11 @@
 // LIMITATIONS: blend / depth / colour state, texcoords and texture CONTENTS are not compared yet;
 //             texture identity is first-bind order (a consistent swap passes); draws from a
 //             buffer (`elems`) carry no vertex bbox, so the cylinder's positions are unheld; the
-//             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
-//             not in any window yet. `allowed` entries in a window file are draws the port need not
+//             integrating effects (compositor modes 2–4) are replayed from the window's clocks. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.
-// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13, s20, s35, s50, s90, s125, s165,
-//             s250 — no allowed draws. Not yet: s60/s145/s165/s200/s250 (scenes, modes 2–4, 0x413050, 0x40f570).
+// STATUS:     2026-12-03, windows s0 s8 s13 s20 s35 s50 s57 s60 s90 s125 s133 s145 s165 s183 s200
+//             s250 — every layer of the show, no allowed draws. Colours: scene-colours.mjs; the
+//             mode-4 mesh's client arrays: mode4-mesh.mjs.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

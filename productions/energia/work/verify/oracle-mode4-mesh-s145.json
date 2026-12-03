@@ -1,0 +1,127 @@
+{
+ "window": "s145",
+ "source": "apitrace dump --blobs (0x404610 client arrays)",
+ "blessed": "2026-12-03",
+ "frames": [
+  {
+   "clock": 145,
+   "mesh": {
+    "vertices": 176,
+    "indices": 1044,
+    "positions": "17cf9e4e04c91fe60f2446b757ad8f08af48e5788384571d8f6bf59f71cccf05",
+    "normals": "692d0912a0e8b98f35c0125e7c9f580c90793c479e79a86c150231f0563cd503",
+    "indexList": "c6048043af13d74aa245a578b2cbdd56db939045fdd8c48946aa7c69f89a09e1"
+   }
+  },
+  {
+   "clock": 145.1,
+   "mesh": {
+    "vertices": 226,
+    "indices": 1344,
+    "positions": "ca0add82078003a753f5877d66c8e879c85efe8fa91f076306b7dcb032767c26",
+    "normals": "c8eeff5c72e6e45bc9661fc99e79be8b053b19e3914b6b593d3125f39fdb58cd",
+    "indexList": "fdd6e49b81448b95be8546c5492a1e9aabfd4584258d82c7be8e9d94d110719b"
+   }
+  },
+  {
+   "clock": 145.2,
+   "mesh": {
+    "vertices": 242,
+    "indices": 1440,
+    "positions": "5ad711cea1ccfcabfe08039e143cebcf1db0d180bc0a374f816797584c8f6eb0",
+    "normals": "ef3c749bbcd5f5641285c38838829c973f0231aa70434b31e271399b3486c6ec",
+    "indexList": "6086041d813a893fc02bcc71f953a073530bfaa26a85b5338642130c53138100"
+   }
+  },
+  {
+   "clock": 145.3,
+   "mesh": {
+    "vertices": 286,
+    "indices": 1704,
+    "positions": "d1ca155b36aa67aece7f761ce569eb544528d0f3219e01057d2b15ad154b5107",
+    "normals": "3ae56567cd4ee68fc89252a46783a0d41981f79299c7dc80e676ee493dbdc752",
+    "indexList": "3539d5fa0590172f781628eeffc153e721a92599c05fe754d3eb6421ae130f2f"
+   }
+  },
+  {
+   "clock": 145.4,
+   "mesh": {
+    "vertices": 320,
+    "indices": 1908,
+    "positions": "51b3d8de3cab46f6c335c87ab91da2fc331ea457c6355fbe577f4cd96fc516f7",
+    "normals": "def6e3a2ca6fd1a6473731d9656e8adffb98fea3f1af799411ae65fa29cfdce2",
+    "indexList": "5a0dd4988902ecebeb5fa27bbbe3b9c765049241ee1fbef9a93f6897db38f32f"
+   }
+  },
+  {
+   "clock": 145.5,
+   "mesh": {
+    "vertices": 382,
+    "indices": 2280,
+    "positions": "4bd64555861d947279e71e1ca55c8f9a80736b1d1eb1019f444187e64e1248a0",
+    "normals": "945535c368dce1c4b0965da347483fee12b6625d05daef2ccfe445a99830cd8e",
+    "indexList": "f4d2fd1f83ba8d0b5d9cbc022f28b2dc60ce3bd6e47949aae9a1df6e9de4072d"
+   }
+  },
+  {
+   "clock": 145.6,
+   "mesh": {
+    "vertices": 442,
+    "indices": 2640,
+    "positions": "09a8818ba1336c3656581555436878165812d8c8e23b7fc12ed7b904119151c0",
+    "normals": "102223c979c78d71a73ebaffe4c0cb0996c56cb38b036793bd2a6245769dd3d6",
+    "indexList": "cfc602e7d4e92e50eaaf5b582229e9141b533a9ba5b0bcde554a8342634e9f82"
+   }
+  },
+  {
+   "clock": 145.7,
+   "mesh": {
+    "vertices": 522,
+    "indices": 3120,
+    "positions": "7466fe9ad1a8f856c6de97d10a6e969cc29cd98b4ee5628f21aca860defefde7",
+    "normals": "ae7fefab4c171d2830e98913ae5e2c8a9da736970930b3b41c689ece0a0c4d43",
+    "indexList": "328bae42213ca8b592a5b2435456dd520262f95d481670e2b244aa6e7c9ce1ff"
+   }
+  },
+  {
+   "clock": 145.8,
+   "mesh": {
+    "vertices": 552,
+    "indices": 3300,
+    "positions": "cdd4eadbae1f57c64c23743a2eb23e6ba8963cf724752fd5985e2bc4ec5c34e0",
+    "normals": "9369a44efa032ad5f7e85af45527984fa8af336797b109887765070106006de1",
+    "indexList": "13d5be9cc28f0e415f023a0fd66e16f2d63be9a167fdfece707b8ba6bbba6e45"
+   }
+  },
+  {
+   "clock": 145.9,
+   "mesh": {
+    "vertices": 606,
+    "indices": 3624,
+    "positions": "2594e25a7d5d1f435b2b86e530bf8f9e4c1a597de694b0c59a69107cd87d8fc1",
+    "normals": "7861978e88ac8084b820b62b84f049464a05637e55f81ff8bc5fee5404e07fea",
+    "indexList": "ad6f77162d3f5dbf68f006962fddc9028dd4fc3441c40bb435c24313c01ee7aa"
+   }
+  },
+  {
+   "clock": 146,
+   "mesh": {
+    "vertices": 722,
+    "indices": 4320,
+    "positions": "8835cbd74a4e5c73b09a3792574d97e5706aa0554f4d0f2190067e27892f8dde",
+    "normals": "e4677b51e753d47992f4f3bbe85ed33e6c005be715d705f29d080d306393ad38",
+    "indexList": "b0795f6884c35d6e456b93a94179d8d6642980779694c117b5ee62ef11100adc"
+   }
+  },
+  {
+   "clock": 146.1,
+   "mesh": {
+    "vertices": 782,
+    "indices": 4668,
+    "positions": "080e8ab5db91c40d4d3c2c8a1da0f6d1f59d7442462b00477b2fa183eef113d0",
+    "normals": "638360618ac2078355ad77d4bc8968e7b6ca6700acd7db88712c46e596bb8675",
+    "indexList": "32a73619b65ec2814be170d23c76775e7a55516ba36226d01b0540b010926fdd"
+   }
+  }
+ ]
+}

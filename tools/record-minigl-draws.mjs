@@ -81,7 +81,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     // Emit GL's NAMES so a record lines up with the original's side, which comes
     // from Wine and is named. Comparing 2 against "TRIANGLES" would fail for a
     // reason that has nothing to do with either renderer.
-    const MODE = { 1: 'QUADS', 2: 'TRIANGLES', 3: 'LINES', 4: 'POINTS', 5: 'LINE_STRIP', 6: 'TRIANGLE_STRIP' };
+    const MODE = { 1: 'QUADS', 2: 'TRIANGLES', 3: 'LINES', 4: 'POINTS', 5: 'LINE_STRIP', 6: 'TRIANGLE_STRIP', 8: 'QUAD_STRIP' };
     // WebGLTexture has no identity of its own; stringifying gives
     // "[object WebGLTexture]" for every one of them. Number them in creation
     // order, which is also how the original's GL names come out, so the two

@@ -1,19 +1,16 @@
 import { Mat4 } from '../shared/mathlib.js';
+import { mode4System } from './particle-system.js';
+import { buildEnergiaMode4Polygons } from './mode4-polygonizer.js';
+
+function expandIndexed({ positions, normals, indices }) {
+  const P = new Float32Array(indices.length * 3), N = new Float32Array(indices.length * 3);
+  indices.forEach((v, i) => {
+    for (let j = 0; j < 3; j++) { P[3 * i + j] = positions[3 * v + j]; N[3 * i + j] = normals[3 * v + j]; }
+  });
+  return { positions: P, normals: N };
+}
 import { ENERGIA_MODE4_TRI_TABLE } from './mode4-marching-table.js';
 
-const MODE4_START = 132;
-const MODE4_END = 157;
-const MAX_PHYSICS_STEP = Math.fround(1 / 12);
-const REFERENCE_DISPLAY_RATE = 30;
-const EMIT_INTERVAL = Math.fround(0.10000000149011612);
-const PARTICLE_LIFETIME = 5;
-const PARTICLE_MASS = 10;
-const PARTICLE_LIMIT = 80;
-const GRAVITY = -150;
-const BOUNDARY = 80;
-const RESTITUTION = 0.7;
-const KICK_INTERVAL = 0.25;
-const KICK_Y = 120;
 const FIELD_MIN = -115;
 const FIELD_MAX = 115;
 const FIELD_RADIUS_SQUARED = 1024;
@@ -21,21 +18,6 @@ const FIELD_ISO = 0.5;
 const FIELD_RESOLUTION = 32;
 const NATIVE_TEXTURE_SCALE = 0.7400000095367432;
 const NATIVE_BLACK_SHELL_SCALE = 2.0999999046325684;
-
-const BOUNCE_TABLE = Object.freeze([
-  0.0010000000474974513,
-  3.2300000190734863,
-  4.12023401260376,
-  3.653700113296509,
-  2.459218740463257,
-  6.377999782562256,
-  5.926000118255615,
-  4.7042999267578125,
-  8.743800163269043,
-  4.297534942626953,
-  // 0x407d50 increments before indexing and only wraps after this entry.
-  1.5745600461959839,
-]);
 
 // DAT_0043eef0: seven keys, each followed by the six values consumed by
 // 0x406ed0 and the tangent storage filled by 0x404060.
@@ -127,126 +109,15 @@ export function energiaMode4Camera(localSeconds) {
   };
 }
 
-function newParticle(emittedAt, currentSeconds) {
-  const angle = Math.PI * emittedAt * 8;
+/** State after the given call sequence (tests, tooling): 0x409240's system (particle-system.js). */
+export function energiaMode4State(calls) {
+  const simulation = mode4System().replay(calls);
   return {
-    position: [0, -50, 0],
-    velocity: [
-      Math.fround(-50 * Math.cos(angle)),
-      0,
-      Math.fround(-50 * Math.sin(angle)),
-    ],
-    acceleration: [0, 0, 0],
-    born: emittedAt,
-    remaining: Math.fround(PARTICLE_LIFETIME - (currentSeconds - emittedAt)),
-    mass: PARTICLE_MASS,
-  };
-}
-
-function bounceAxis(value, positionIndex, velocityIndex) {
-  const position = value.position[positionIndex];
-  const velocity = value.velocity[velocityIndex];
-  if ((position <= -BOUNDARY && velocity <= 0)
-      || (position >= BOUNDARY && velocity >= 0)) {
-    value.velocity[velocityIndex] = Math.fround(-velocity * RESTITUTION);
-    return true;
-  }
-  return false;
-}
-
-class Mode4Simulation {
-  constructor({ displayRate = REFERENCE_DISPLAY_RATE } = {}) {
-    this.displayRate = displayRate;
-    this.reset();
-  }
-
-  reset() {
-    this.seconds = MODE4_START;
-    this.nextDisplayFrame = 0;
-    this.lastDisplaySeconds = Number.NEGATIVE_INFINITY;
-    this.particles = [];
-    this.collisionClock = 0;
-    this.bounceIndex = 0;
-  }
-
-  step(seconds) {
-    const previous = this.seconds;
-    const current = Math.fround(previous + seconds);
-    this.particles = this.particles.filter((value) => current - value.born <= PARTICLE_LIFETIME);
-
-    // 0x407490 integrates position with the old velocity, then velocity with
-    // the force accumulated on the previous step.
-    for (const value of this.particles) {
-      for (let axis = 0; axis < 3; axis++) {
-        value.position[axis] = Math.fround(
-          value.position[axis] + value.velocity[axis] * seconds,
-        );
-        value.velocity[axis] = Math.fround(
-          value.velocity[axis] + value.acceleration[axis] * seconds,
-        );
-      }
-      value.remaining = Math.fround(PARTICLE_LIFETIME - (current - value.born));
-    }
-
-    // The mode-4 emitter at 0x407cb0 uses previous+fmod(previous,.1) and caps
-    // the live list at 80 particles.
-    let emittedAt = Math.fround(previous + (previous % EMIT_INTERVAL));
-    while (emittedAt <= current + 1e-7 && this.particles.length < PARTICLE_LIMIT) {
-      this.particles.push(newParticle(emittedAt, current));
-      emittedAt = Math.fround(emittedAt + EMIT_INTERVAL);
-    }
-
-    this.collisionClock = Math.fround(this.collisionClock + seconds);
-    for (const value of this.particles) {
-      const bottom = bounceAxis(value, 1, 1);
-      if (bottom && this.collisionClock >= KICK_INTERVAL) {
-        this.collisionClock = 0;
-        this.bounceIndex++;
-        const kick = BOUNCE_TABLE[this.bounceIndex] * 3;
-        value.velocity[1] = Math.fround(value.velocity[1] + KICK_Y);
-        value.velocity[0] = Math.fround(value.velocity[0] + kick);
-        value.velocity[2] = Math.fround(value.velocity[2] + kick);
-        if (this.bounceIndex > 9) this.bounceIndex = 0;
-      }
-      bounceAxis(value, 0, 0);
-      bounceAxis(value, 2, 2);
-      // 0x407ed0 stores force=-150*mass; the integrator divides by mass.
-      value.acceleration[0] = 0;
-      value.acceleration[1] = GRAVITY;
-      value.acceleration[2] = 0;
-    }
-    this.seconds = current;
-  }
-
-  displayFrame(targetSeconds) {
-    while (this.seconds + 1e-7 < targetSeconds) {
-      this.step(Math.fround(Math.min(MAX_PHYSICS_STEP, targetSeconds - this.seconds)));
-    }
-  }
-
-  advance(localSeconds) {
-    const target = Math.max(0, Math.min(MODE4_END - MODE4_START, localSeconds));
-    if (target + 1e-7 < this.lastDisplaySeconds) this.reset();
-    while (this.nextDisplayFrame / this.displayRate <= target + 1e-7) {
-      this.displayFrame(Math.fround(MODE4_START + this.nextDisplayFrame / this.displayRate));
-      this.nextDisplayFrame++;
-    }
-    this.lastDisplaySeconds = target;
-    return this;
-  }
-}
-
-export function energiaMode4State(seconds, { displayRate = REFERENCE_DISPLAY_RATE } = {}) {
-  const localSeconds = Math.max(0, Math.min(MODE4_END - MODE4_START, seconds - MODE4_START));
-  const simulation = new Mode4Simulation({ displayRate }).advance(localSeconds);
-  return {
-    localSeconds,
-    simulatedSeconds: Math.fround(simulation.seconds - MODE4_START),
-    camera: energiaMode4Camera(localSeconds),
-    particleCount: simulation.particles.length,
-    particles: simulation.particles,
-    collisionClock: simulation.collisionClock,
-    bounceIndex: simulation.bounceIndex,
+    start: simulation.start,
+    localSeconds: simulation.time,
+    camera: energiaMode4Camera(Math.fround(calls.at(-1).previous - simulation.start)),
+    particles: simulation.list,
+    bounce: { clock: simulation.operators[2].clock, index: simulation.operators[2].index },
   };
 }
 
@@ -397,14 +268,14 @@ export class EnergiaMode4MetaballEffect {
     this.mgl = mgl;
     this.primary = primary;
     this.reflection = reflection;
-    this.simulation = new Mode4Simulation();
+    this.simulation = mode4System();
   }
 
   _drawMesh(mesh, camera, { textureCoordinates = false } = {}) {
     const { mgl } = this;
     // Keep each immediate draw below MiniGL's retained buffer while preserving
     // the executable's single indexed triangle stream exactly.
-    const floatsPerBatch = 16384 * 3 * 3;
+    const floatsPerBatch = 65535 * 3;   // one draw, as glDrawElements (MiniGL holds 65536)
     for (let batchStart = 0; batchStart < mesh.positions.length;
       batchStart += floatsPerBatch) {
       const batchEnd = Math.min(mesh.positions.length, batchStart + floatsPerBatch);
@@ -427,7 +298,7 @@ export class EnergiaMode4MetaballEffect {
     // 0x404bc0 resubmits the triangle index stream as GL_LINES. OpenGL pairs
     // consecutive indices; it does not expand every triangle into three
     // edges, so preserve that cross-triangle pairing here.
-    const floatsPerBatch = 8192 * 2 * 3;
+    const floatsPerBatch = 65534 * 3;   // one draw, as glDrawElements
     for (let batchStart = 0; batchStart < mesh.positions.length;
       batchStart += floatsPerBatch) {
       const batchEnd = Math.min(mesh.positions.length, batchStart + floatsPerBatch);
@@ -442,17 +313,21 @@ export class EnergiaMode4MetaballEffect {
     }
   }
 
-  render(seconds) {
-    const localSeconds = Math.max(0, Math.min(MODE4_END - MODE4_START, seconds - MODE4_START));
-    this.simulation.advance(localSeconds);
+  /** `calls`: this mode's call sequence so far, [{t, previous}] (integrating-clock.js). */
+  render(calls) {
+    if (!calls?.length) return null;
+    this.simulation.replay(calls);
+    // 0x406ed0: camera at [0x556c20] − [0x556c04], the PREVIOUS call's clock
+    const localSeconds = Math.fround(calls.at(-1).previous - this.simulation.start);
     const camera = energiaMode4Camera(localSeconds);
-    const mesh = buildEnergiaMode4MetaballMesh(this.simulation.particles);
+    // 0x404610 (mode4-polygonizer.js, bit-identical to the trace's arrays in s145), expanded
+    // through its index list: the three draws submit the same indices.
+    const mesh = expandIndexed(buildEnergiaMode4Polygons(this.simulation.list));
     const { mgl } = this;
     const aspect = mgl.gl.drawingBufferWidth / mgl.gl.drawingBufferHeight;
-    const projection = new Mat4().frustum(-aspect, aspect, -1, 1, 1, 2000);
-    // 0x406f67 applies glScaled(1,1,-1) before the per-mode camera track.
+    // 0x406f61 glFrustum, 0x406f7c glScaled(1, 1, −1) on the PROJECTION
+    const projection = new Mat4().frustum(-aspect, aspect, -1, 1, 1, 2000).scale(1, 1, -1);
     const modelView = new Mat4()
-      .scale(1, 1, -1)
       .translate(0, 0, camera.distance)
       .rotate(camera.rotation[0], 1, 0, 0)
       .rotate(camera.rotation[1], 0, 1, 0)
@@ -486,8 +361,7 @@ export class EnergiaMode4MetaballEffect {
 
     // 0x404bc0 repeats the triangle index stream as GL_LINES in opaque black.
     mgl.enableTexture(false);
-    mgl.enableLighting(true);
-    mgl.color4(0, 0, 0, 1);
+    mgl.color4(0, 0, 0, 1);   // lighting stays off (0x406ed0 path: glDisable(GL_LIGHTING), never enabled)
     this._drawWireframe(mesh);
 
     // The executable binds water2.jpg, then disables texturing and draws an
@@ -504,6 +378,6 @@ export class EnergiaMode4MetaballEffect {
 
     mgl.enableBlend(false);
     mgl.loadIdentity();
-    return { localSeconds, camera, particleCount: this.simulation.particles.length, mesh };
+    return { localSeconds, camera, particleCount: this.simulation.list.length, mesh };
   }
 }

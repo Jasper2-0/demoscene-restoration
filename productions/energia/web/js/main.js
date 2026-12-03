@@ -64,7 +64,9 @@ try {
   const sceneNames = ['nowheretorun.exp', ...managedSceneNames];
   const sceneEntries = await Promise.all(sceneNames.map(async (name) => {
     const scene = parseExp(await loadBytes(`./assets/${name}`), { variant: 'energia', source: name });
-    const renderer = new ExpSceneRenderer(mgl, scene, assets, { lighting: true, sphereMap: true });
+    // GL lighting is never enabled by the executable (every recorded window only disables it):
+    // managed scenes are lit on the CPU (cpuLighting, 0x41b8c0); nowheretorun is unlit.
+    const renderer = new ExpSceneRenderer(mgl, scene, assets, { lighting: false, sphereMap: true });
     return [name, { scene, renderer }];
   }));
   const scenes = new Map(sceneEntries);
@@ -77,6 +79,15 @@ try {
     if (!directions) throw new Error(`no normal-line directions for ${clip.data.scene}`);
     return { ...base, directions };
   };
+  // 0x41b8c0 lights every scene on the CPU ([0x440a34] = −1, never written); the vertex +0x18
+  // directions are the OBSERVED ones where the streak pass revealed them.
+  // scene6.EXP's nine meshes are byte-identical to kurwa.exp's first nine (positions, indices,
+  // texcoord indices, face flags), so their load-time +0x18 directions are too: call-stream s145's
+  // colour arrays agree to 9e-7 with kurwa's (and are 0.93 off with the port's own normals).
+  const DIRECTIONS_FROM = { 'scene6.EXP': 'kurwa.exp' };
+  const cpuLightingFor = (sceneName) => ({
+    directions: normalLineData.scenes[sceneName] ?? normalLineData.scenes[DIRECTIONS_FROM[sceneName]] ?? null,
+  });
   const fallback = scenes.get('nowheretorun.exp');
   // The native clock and every gate operand are stored as 32-bit floats.
   // Per-clip boundary flags distinguish the inclusive EXP manager from the
@@ -179,7 +190,8 @@ try {
   //                late-overlay.js:333, mode4-metaballs.js:473 and
   //                exp-renderer.js:195 — so they inherit whichever face the
   //                last setter chose: BACK from hardcoded-cylinder.js:249 or
-  //                wave-field.js:142, FRONT from mode3-lattice.js:429. Those
+  //                wave-field.js:142 (mode3-lattice.js no longer selects FRONT:
+  //                the trace shows mode 3 never calls glCullFace). Those
   //                three effects are EXACTLY the six samples repeatability.mjs
   //                still flagged after the uColor fix, and the traced
   //                difference was CULL_FACE_MODE 1028 vs 1029 on every draw of
@@ -295,13 +307,13 @@ try {
       sceneClips.forEach((clip) => {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
-        entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true });
+        entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, cpuLighting: cpuLightingFor(clip.data.scene) });
       });
     } else if (sceneClips.length) {
       sceneClips.forEach((clip, index) => {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
-        entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true });
+        entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, cpuLighting: cpuLightingFor(clip.data.scene) });
       });
     } else if (lateOverlayClip) {
       frame = renderLateScene(true);
@@ -350,7 +362,7 @@ try {
     // Native compositor mode 3 is submitted after 0x410f90 and before the
     // nowheretorun.exp / 0x413050 late overlay pair.
     if (activeClips.some((clip) => clip.id === 'main_effect_mode_3_overlay')) {
-      mode3Lattice.render(seconds);
+      mode3Lattice.render(integratingCalls(3, displayedThrough(seconds, history), modeActive));
     }
     if (lateOverlayClip) {
       if (mainTrianglesActive || sceneClips.length) frame = renderLateScene(false);
@@ -358,7 +370,7 @@ try {
     }
     // Mode 4 follows 0x413050 in the native master frame; only 0x40f930 comes after it.
     if (activeClips.some((clip) => clip.id === 'compositor_mode_4')) {
-      mode4Metaballs.render(seconds);
+      mode4Metaballs.render(integratingCalls(4, displayedThrough(seconds, history), modeActive));
     }
     // 0x40f930, unconditionally last: the opening fade from black and the 233 s ending fade.
     if (!onlyOverride && onlyEffects.size === 0) fadeOverlay.render(seconds, { history });

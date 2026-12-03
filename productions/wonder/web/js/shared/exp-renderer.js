@@ -128,6 +128,15 @@ export class ExpSceneRenderer {
     // qsorted (0x4149d0) ascending by the minimum z of their eight bounding-box corners in view
     // space; the rest follow in list order. Off by default (Wonder keeps list order).
     sortOpaqueByDepth = false,
+    // Energia's 0x41b8c0 (always on: [0x440a34] = −1): every render vertex is lit ON THE CPU and
+    // drawn with a colour array, no GL lighting. L = the scene's first light position (no light:
+    // (0, 0, −1)), taken into mesh space by the inverse mesh matrix; colour = material ·
+    // dot(d, unit(L − p)), UNCLAMPED (GL clamps per vertex), alpha = opacity. d is the vertex
+    // record's +0x18 — `cpuLighting.directions[mesh]` (as normalLines) when known, else the
+    // port's smoothed corner normal (an approximation: the +0x18 rule is not recovered).
+    // Call-stream s90 colour arrays (apitrace --blobs): rms 4e-5 with the supplied directions.
+    // { directions } or null (off).
+    cpuLighting = null,
   } = {}) {
     const { mgl } = this;
     const sampled = sampleScene(this.scene, frame);
@@ -151,7 +160,7 @@ export class ExpSceneRenderer {
     mgl.matrixMode(mgl.MODELVIEW);
     mgl.loadMatrix(modelViewMatrix ?? camera.viewMatrix);
 
-    if (this.lighting) {
+    if (this.lighting && !cpuLighting) {
       mgl.enableLighting(true);
       mgl.setLights(sampled.lights.map((light) => ({
         pos: [...transformPoint(camera.viewMatrix, light.position), 1],
@@ -320,10 +329,14 @@ export class ExpSceneRenderer {
           geometry, c, this.facingIndices[index]);
         drawIndices = this.facingIndices[index];
       }
+      const vertexColors = cpuLighting
+        ? this._cpuLightColors(index, mesh, geometry, meshMatrix, sampled, color, opacity,
+          cpuLighting.directions?.[index] ?? null)
+        : null;
       mgl.drawElements(
         geometry.positions,
         environmentUnits?.has(0) ? environmentTexcoords : geometry.texcoords,
-        drawIndices, null, geometry.normals, null,
+        drawIndices, vertexColors, cpuLighting ? null : geometry.normals, null,
         environmentUnits?.has(1) ? environmentTexcoords : geometry.texcoords,
       );
       mgl.popMatrix();
@@ -350,6 +363,51 @@ export class ExpSceneRenderer {
     }
     this.renderVertexOrders[index] = order;
     return order;
+  }
+
+  // corner (face·3 + k, the geometry's expanded vertex) → render vertex (see _renderVertexOrder)
+  _cornerRenderIndex(index, mesh) {
+    this.cornerRenderIndices ??= [];
+    if (this.cornerRenderIndices[index]) return this.cornerRenderIndices[index];
+    const seen = new Map(), map = new Uint32Array(mesh.indices.length);
+    const uv = mesh.texcoordCount > 0 ? mesh.texcoordIndices : null;
+    for (let c = 0; c < mesh.indices.length; c++) {
+      const key = uv ? `${mesh.indices[c]}:${uv[c]}` : mesh.indices[c];
+      if (!seen.has(key)) seen.set(key, seen.size);
+      map[c] = seen.get(key);
+    }
+    this.cornerRenderIndices[index] = map;
+    return map;
+  }
+
+  // 0x41b8c0 for one mesh, expanded to the geometry's corners (RGBA per corner).
+  _cpuLightColors(index, mesh, geometry, meshMatrix, sampled, color, opacity, directions) {
+    const world = sampled.lights[0]?.position ?? [0, 0, -1];
+    const L = transformPoint(meshMatrix.clone().inverse(), world);
+    const order = this._renderVertexOrder(index, mesh);
+    const corner = this._cornerRenderIndex(index, mesh);
+    if (directions && directions.length !== order.length) {
+      throw new Error(`cpu lighting: mesh ${index} has ${order.length} render vertices, ${directions.length} directions`);
+    }
+    const P = mesh.positions, N = geometry.normals;
+    const lit = new Float32Array(order.length).fill(NaN);
+    const out = new Float32Array(corner.length * 4);
+    const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+    for (let c = 0; c < corner.length; c++) {
+      const k = corner[c];
+      if (Number.isNaN(lit[k])) {
+        const pi = order[k];
+        const dx = L[0] - P[3 * pi], dy = L[1] - P[3 * pi + 1], dz = L[2] - P[3 * pi + 2];
+        const inv = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const d = directions ? directions[k] : [N[3 * c], N[3 * c + 1], N[3 * c + 2]];
+        lit[k] = inv * dx * d[0] + inv * dy * d[1] + inv * dz * d[2];
+      }
+      out[4 * c] = clamp(Math.fround(color[0] * lit[k]));
+      out[4 * c + 1] = clamp(Math.fround(color[1] * lit[k]));
+      out[4 * c + 2] = clamp(Math.fround(color[2] * lit[k]));
+      out[4 * c + 3] = opacity;
+    }
+    return out;
   }
 
   _depthSortedOrder(selectedMeshes, sampled, view, meshMatrixOverrides, materialOpacityOverrides) {

@@ -375,6 +375,10 @@ export class MiniGL {
     // MiniGL's own number, NOT GL's: GL_TRIANGLE_STRIP is 5, which is MiniGL's LINE_STRIP —
     // the mix-up that made energia's 0x413db0 ribbon (PUSH 5) a line strip for a year.
     this.TRIANGLE_STRIP = 6;
+    // GL_QUAD_STRIP's own number (8), so a caller passing the GL constant gets the right thing.
+    // Drawn as a triangle strip over the even prefix: GL ignores a quad strip's odd last vertex,
+    // and a quad strip's quads are exactly a triangle strip's triangle pairs (energia 0x408da0).
+    this.QUAD_STRIP = 8;
     this.PROJECTION = 0; this.MODELVIEW = 1; this.TEXTURE = 2;
     this.TEXTURE0 = 0; this.TEXTURE1 = 1;
     this.SRC_ALPHA = gl.SRC_ALPHA;
@@ -1143,6 +1147,8 @@ export class MiniGL {
       gl.drawArrays(gl.LINE_STRIP, 0, n);
     } else if (this.immMode === this.TRIANGLE_STRIP) {
       gl.drawArrays(this.wireframe ? gl.LINE_STRIP : gl.TRIANGLE_STRIP, 0, n);
+    } else if (this.immMode === this.QUAD_STRIP) {
+      gl.drawArrays(this.wireframe ? gl.LINE_STRIP : gl.TRIANGLE_STRIP, 0, n & ~1);
     } else if (this.immMode === this.POINTS) {
       gl.drawArrays(gl.POINTS, 0, n);
     } else {
@@ -1150,7 +1156,7 @@ export class MiniGL {
       // so a caller that passes GL_QUADS (7) out of habit lands here — and used to
       // get a silently discarded batch with no GL error to show for it. Say so.
       this.immCount = 0;
-      throw new Error(`MiniGL: unknown begin() mode ${this.immMode} — use gl.QUADS/TRIANGLES/TRIANGLE_STRIP/LINES/LINE_STRIP/POINTS, not GL constants`);
+      throw new Error(`MiniGL: unknown begin() mode ${this.immMode} — use gl.QUADS/TRIANGLES/TRIANGLE_STRIP/QUAD_STRIP/LINES/LINE_STRIP/POINTS, not GL constants`);
     }
     this.immCount = 0;
   }

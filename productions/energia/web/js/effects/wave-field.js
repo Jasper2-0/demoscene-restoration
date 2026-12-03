@@ -104,8 +104,10 @@ function normal(a, b, c) {
 function buildGrid(bytes, seconds, secondPass) {
   const [width, height] = energiaWaveDimensions(seconds, secondPass);
   const vertices = new Array(width * height);
-  const xStep = 255 / (width - 1);
-  const zStep = 255 / (height - 1);
+  // 0x411c0f / 0x411c25 FSTP the steps to FLOAT: 255 / 18 in double makes column 3 an exact
+  // 42.5 tie (FISTP rounds to even), the float step does not — s133 at 134 s showed it.
+  const xStep = Math.fround(255 / (width - 1));
+  const zStep = Math.fround(255 / (height - 1));
   for (let row = 0; row < height; row++) {
     const zFraction = row / (height - 1);
     const sampleY = modulo(fist32(seconds * 54 + zStep * row), 255);

@@ -1,19 +1,5 @@
 import { Mat4 } from '../shared/mathlib.js';
-
-const MODE3_START = 182;
-const MODE3_END = 233;
-const GRID_SIZE = 13;
-const GRID_SLICE = GRID_SIZE * GRID_SIZE;
-const GRID_EXTENT = 300;
-const GRID_STEP = Math.fround((GRID_EXTENT * 2) / GRID_SIZE);
-const MAX_PHYSICS_STEP = Math.fround(1 / 12);
-const REFERENCE_DISPLAY_RATE = 30;
-const SPRING_STRENGTH = 100;
-const SPRING_DAMPING = 20;
-const FIELD_DISTANCE_LIMIT = 800;
-const FIELD_DISTANCE_SCALE = 0.00125;
-const FIELD_ZERO_DISTANCE = 0.001;
-const HOLE_THRESHOLD = Math.fround(0.03999999910593033);
+import { f32, mode3System } from './particle-system.js';
 
 // DAT_0043eb78: ten keys followed by the tangent storage prepared by
 // 0x404060. As in modes 2 and 4, the six animated values are T(x,y,z),
@@ -116,355 +102,155 @@ export function energiaMode3Camera(localSeconds) {
   };
 }
 
-function buildGridParticles() {
-  const particles = [];
-  let z = Math.fround(-GRID_EXTENT);
-  for (let zi = 0; zi < GRID_SIZE; zi++) {
-    let y = Math.fround(GRID_EXTENT);
-    for (let yi = 0; yi < GRID_SIZE; yi++) {
-      let x = Math.fround(-GRID_EXTENT);
-      for (let xi = 0; xi < GRID_SIZE; xi++) {
-        const rest = [x, y, z];
-        particles.push({
-          position: rest.slice(),
-          velocity: [0, 0, 0],
-          acceleration: [0, 0, 0],
-          rest,
-          mass: 1,
-          field: 0,
-        });
-        x = Math.fround(x + GRID_STEP);
-      }
-      y = Math.fround(y - GRID_STEP);
-    }
-    z = Math.fround(z + GRID_STEP);
-  }
-  return particles;
-}
+const GRID_SIZE = 13;
+const HOLE_THRESHOLD = 0.04;   // [0x437488], a DOUBLE compared with the float life (0x408e0a)
+const ORANGE = [1, f32(0.3), f32(0.12)];
 
-function mode3Fields(seconds) {
-  const time = Math.fround(seconds);
-  return [
-    {
-      center: [
-        Math.fround(Math.sin(time * 1.234) * 200),
-        Math.fround(Math.cos(time * 0.32456) * 200),
-        Math.fround(Math.sin(time * 0.874) * 200),
-      ],
-      strength: Math.fround(Math.sin(time * 1.11) * 6000 + 18400),
-    },
-    {
-      center: [
-        Math.fround(Math.sin(time * 1.7) * -40),
-        Math.fround(Math.cos(time * 0.7) * -75),
-        Math.fround(Math.sin(time * 0.34) * 69),
-      ],
-      strength: -8400,
-    },
-  ];
-}
-
-function applyRadialField(particles, { center, strength }) {
-  for (const particle of particles) {
-    const dx = center[0] - particle.position[0];
-    const dy = center[1] - particle.position[1];
-    const dz = center[2] - particle.position[2];
-    const distance = Math.hypot(dx, dy, dz);
-    const inverseDistance = distance > FIELD_ZERO_DISTANCE ? 1 / distance : 1;
-    // 0x407a80 stores this renderer field on every callback. The negative
-    // radial modifier runs last, so its distance is what 0x408da0 sees.
-    particle.field = Math.fround(
-      Math.min(distance, FIELD_DISTANCE_LIMIT) * FIELD_DISTANCE_SCALE,
-    );
-    const magnitude = (1 - particle.field) * strength;
-    particle.acceleration[0] = Math.fround(
-      particle.acceleration[0] - dx * inverseDistance * magnitude,
-    );
-    particle.acceleration[1] = Math.fround(
-      particle.acceleration[1] - dy * inverseDistance * magnitude,
-    );
-    particle.acceleration[2] = Math.fround(
-      particle.acceleration[2] - dz * inverseDistance * magnitude,
-    );
-  }
-}
-
-function recomputeForces(particles, fields) {
-  // Modifier 0x408880 reconstructs the original grid coordinates while it
-  // walks the pointer array; no separate spring-rest buffer exists natively.
-  for (const particle of particles) {
-    for (let axis = 0; axis < 3; axis++) {
-      particle.acceleration[axis] = Math.fround(
-        (particle.rest[axis] - particle.position[axis]) * SPRING_STRENGTH
-          - particle.velocity[axis] * SPRING_DAMPING,
-      );
-    }
-  }
-  applyRadialField(particles, fields[0]);
-  applyRadialField(particles, fields[1]);
-}
-
-class Mode3Simulation {
-  constructor({ displayRate = REFERENCE_DISPLAY_RATE } = {}) {
-    this.displayRate = displayRate;
-    this.reset();
-  }
-
-  reset() {
-    this.seconds = MODE3_START;
-    this.nextDisplayFrame = 0;
-    this.lastDisplaySeconds = Number.NEGATIVE_INFINITY;
-    this.particles = buildGridParticles();
-    this.fields = mode3Fields(MODE3_START);
-  }
-
-  integrate(seconds) {
-    // Generic system update 0x407490 advances position with the old velocity,
-    // then velocity with the acceleration accumulated on the preceding step.
-    for (const particle of this.particles) {
-      for (let axis = 0; axis < 3; axis++) {
-        particle.position[axis] = Math.fround(
-          particle.position[axis] + particle.velocity[axis] * seconds,
-        );
-        particle.velocity[axis] = Math.fround(
-          particle.velocity[axis] + particle.acceleration[axis] * seconds,
-        );
-      }
-    }
-    this.seconds = Math.fround(this.seconds + seconds);
-    recomputeForces(this.particles, this.fields);
-  }
-
-  displayFrame(targetSeconds) {
-    // 0x408bf0 moves both fields once per displayed frame, before tail-calling
-    // the generic particle update. A zero-delta activation still evaluates all
-    // force modifiers and seeds the acceleration for the following frame.
-    this.fields = mode3Fields(targetSeconds);
-    if (this.seconds + 1e-7 >= targetSeconds) {
-      recomputeForces(this.particles, this.fields);
-      return;
-    }
-    while (this.seconds + 1e-7 < targetSeconds) {
-      this.integrate(Math.fround(Math.min(
-        MAX_PHYSICS_STEP, targetSeconds - this.seconds,
-      )));
-    }
-  }
-
-  advance(localSeconds) {
-    const target = Math.max(0, Math.min(MODE3_END - MODE3_START, localSeconds));
-    if (target + 1e-7 < this.lastDisplaySeconds) this.reset();
-    while (this.nextDisplayFrame / this.displayRate <= target + 1e-7) {
-      this.displayFrame(Math.fround(
-        MODE3_START + this.nextDisplayFrame / this.displayRate,
-      ));
-      this.nextDisplayFrame++;
-    }
-    this.lastDisplaySeconds = target;
-    return this;
-  }
-}
-
-export function energiaMode3State(seconds, { displayRate = REFERENCE_DISPLAY_RATE } = {}) {
-  const localSeconds = Math.max(0, Math.min(MODE3_END - MODE3_START, seconds - MODE3_START));
-  const simulation = new Mode3Simulation({ displayRate }).advance(localSeconds);
+/** State after the given call sequence ([{t, previous}], integrating-clock.js). */
+export function energiaMode3State(calls) {
+  const simulation = mode3System().replay(calls);
+  const last = calls.at(-1);
   return {
-    localSeconds,
-    simulatedSeconds: Math.fround(simulation.seconds - MODE3_START),
-    camera: energiaMode3Camera(localSeconds),
-    particleCount: simulation.particles.length,
-    particles: simulation.particles,
-    fields: simulation.fields,
+    start: simulation.start,
+    localSeconds: simulation.time,
+    camera: energiaMode3Camera(f32(last.previous - simulation.start)),
+    fields: simulation.operators.slice(2).map(({ center, strength }) => ({ center: center.slice(), strength })),
+    grid: simulation.grid,
   };
 }
 
-function copyColor(color) { return [color[0], color[1], color[2], color[3]]; }
-
-function appendTriangle(output, a, b, c) { output.push(a, b, c); }
-
-function appendTriangleStrip(output, strip) {
-  for (let index = 0; index + 2 < strip.length; index++) {
-    if ((index & 1) === 0) appendTriangle(output, strip[index], strip[index + 1], strip[index + 2]);
-    else appendTriangle(output, strip[index + 1], strip[index], strip[index + 2]);
-  }
-}
-
-function appendQuadStrip(output, strip) {
-  for (let index = 0; index + 3 < strip.length; index += 2) {
-    // Native GL_QUAD_STRIP quad order is 0,1,3,2.
-    appendTriangle(output, strip[index], strip[index + 1], strip[index + 3]);
-    appendTriangle(output, strip[index], strip[index + 3], strip[index + 2]);
-  }
-}
-
-function coloredParticleVertex(particle, color) {
-  return { position: particle.position, color: copyColor(color) };
-}
-
-/** Expand both immediate strip families emitted by Energia's 0x408da0. */
-export function buildEnergiaMode3LatticeTriangles(particles) {
-  const triangles = [];
+/**
+ * The strips 0x408da0 and 0x408f60 submit, over the pointer array [0x556ca4] (`grid`, build
+ * order z·169 + y·13 + x), each vertex with the colour or normal current when it is issued.
+ *
+ * 0x408da0: colour (1, .3, .12, .2), then GL_QUAD_STRIP over each (z, y) row of 13 x — the
+ * whole lattice; then colour (1, .3, .12, .25) and GL_TRIANGLE_STRIP over each (z, x) column of
+ * 13 y. Before each vertex: life < 0.04 (double) switches to (0, 0, 0, 0) once; life ≥ 0.04 after
+ * that switches back to (1, .3, .12, .5). The switch flag runs across strips and is reset only
+ * between the two passes.
+ *
+ * 0x408f60: eleven GL_TRIANGLE_STRIPs over the z = 0 slice, rows y = 1..11: grid[i], grid[i+13],
+ * then for x = 1..11 a glNormal3f and grid[i+x], grid[i+x+13]. The first two vertices of each
+ * strip carry whatever normal is current. The normal reads the pool record 0x34 bytes BELOW the
+ * vertex — 0x4071e0 hands records out from the top of the pool down, so that is the NEXT
+ * particle built, grid[j+1] — and grid[j+12]: a = p − grid[j+1] (a.y, a.z stored as floats),
+ * b = p − grid[j+12]; n = (a.z·b.y − a.y·b.z, a.x·b.z − a.z·b.x, a.y·b.x − a.x·b.y).
+ */
+export function energiaMode3Strips(grid) {
+  const lattice = [];
   let black = false;
-  let color = [1, 0.3, 0.12, 0.2];
-  let cursor = 0;
-  for (let z = 0; z < GRID_SIZE; z++) {
-    for (let y = 0; y < GRID_SIZE; y++) {
-      const strip = [];
-      for (let x = 0; x < GRID_SIZE; x++) {
-        const particle = particles[cursor++];
-        if (particle.field < HOLE_THRESHOLD) {
-          if (!black) { color = [0, 0, 0, 0]; black = true; }
-        } else if (black) {
-          color = [1, 0.3, 0.12, 0.5];
-          black = false;
+  const vertex = (particle, current) => {
+    if (!(particle.life < HOLE_THRESHOLD)) {
+      if (black) { current = [...ORANGE, 0.5]; black = false; }
+    } else if (!black) { current = [0, 0, 0, 0]; black = true; }
+    return current;
+  };
+  for (const [mode, alpha, index] of [
+    ['QUAD_STRIP', f32(0.2), (a, b, k) => a * 169 + b * 13 + k],
+    ['TRIANGLE_STRIP', 0.25, (a, b, k) => a * 169 + k * 13 + b],
+  ]) {
+    let color = [...ORANGE, alpha];
+    black = false;
+    for (let a = 0; a < GRID_SIZE; a++) {
+      for (let b = 0; b < GRID_SIZE; b++) {
+        const vertices = [];
+        for (let k = 0; k < GRID_SIZE; k++) {
+          const particle = grid[index(a, b, k)];
+          color = vertex(particle, color);
+          vertices.push({ position: particle.p, color });
         }
-        strip.push(coloredParticleVertex(particle, color));
+        lattice.push({ mode, vertices });
       }
-      appendQuadStrip(triangles, strip);
     }
   }
 
-  black = false;
-  color = [1, 0.3, 0.12, 0.25];
-  for (let z = 0; z < GRID_SIZE; z++) {
-    const sliceStart = z * GRID_SLICE;
-    for (let x = 0; x < GRID_SIZE; x++) {
-      const strip = [];
-      for (let y = 0; y < GRID_SIZE; y++) {
-        const particle = particles[sliceStart + y * GRID_SIZE + x];
-        if (particle.field < HOLE_THRESHOLD) {
-          if (!black) { color = [0, 0, 0, 0]; black = true; }
-        } else if (black) {
-          color = [1, 0.3, 0.12, 0.5];
-          black = false;
-        }
-        strip.push(coloredParticleVertex(particle, color));
-      }
-      appendTriangleStrip(triangles, strip);
-    }
-  }
-  return triangles;
-}
-
-function cross(left, right) {
-  return [
-    left[1] * right[2] - left[2] * right[1],
-    left[2] * right[0] - left[0] * right[2],
-    left[0] * right[1] - left[1] * right[0],
-  ];
-}
-
-/** Expand the eleven skymap triangle strips emitted by 0x408f60. */
-export function buildEnergiaMode3SurfaceTriangles(particles) {
-  const triangles = [];
+  const surface = [];
   for (let y = 1; y <= 11; y++) {
-    const rowStart = y * GRID_SIZE;
-    const strip = [
-      { position: particles[rowStart].position, normal: [0, 0, 1] },
-      { position: particles[rowStart + GRID_SIZE].position, normal: [0, 0, 1] },
-    ];
+    const row = y * GRID_SIZE;
+    const vertices = [{ position: grid[row].p }, { position: grid[row + GRID_SIZE].p }];
     for (let x = 1; x <= 11; x++) {
-      const index = rowStart + x;
-      const current = particles[index].position;
-      // Pool allocation runs backward through contiguous 0x34-byte records.
-      // Consequently the native `particle-0x34` operand is the next X entry,
-      // while pointer-array +0x30 is the next row's preceding X entry.
-      const nextX = particles[index + 1].position;
-      const nextRowPreviousX = particles[index + GRID_SIZE - 1].position;
-      const a = [
-        current[0] - nextX[0], current[1] - nextX[1], current[2] - nextX[2],
-      ];
-      const b = [
-        current[0] - nextRowPreviousX[0],
-        current[1] - nextRowPreviousX[1],
-        current[2] - nextRowPreviousX[2],
-      ];
-      const normal = cross(b, a).map(Math.fround);
-      strip.push(
-        { position: current, normal },
-        { position: particles[index + GRID_SIZE].position, normal },
-      );
+      const j = row + x;
+      const p = grid[j].p, next = grid[j + 1].p, below = grid[j + 12].p;
+      const bx = p[0] - below[0], by = p[1] - below[1], bz = p[2] - below[2];
+      const ax = p[0] - next[0], ay = f32(p[1] - next[1]), az = f32(p[2] - next[2]);
+      const normal = [f32(az * by - ay * bz), f32(ax * bz - az * bx), f32(ay * bx - ax * by)];
+      vertices.push({ position: p, normal }, { position: grid[j + GRID_SIZE].p });
     }
-    appendTriangleStrip(triangles, strip);
+    surface.push({ mode: 'TRIANGLE_STRIP', vertices });
   }
-  return triangles;
+  return { lattice, surface };
 }
 
-/** Energia compositor mode 3 (0x406dc0 / 0x408880-0x409190). */
+/** Energia compositor mode 3 (0x406dc0 / 0x406ed0 / vtable 0x437300: 0x408bd0–0x4090a0). */
 export class EnergiaMode3LatticeEffect {
   constructor(mgl, skymap) {
     this.mgl = mgl;
     this.skymap = skymap;
-    this.simulation = new Mode3Simulation();
+    this.simulation = mode3System();
   }
 
-  render(seconds) {
-    const localSeconds = Math.max(0, Math.min(MODE3_END - MODE3_START, seconds - MODE3_START));
-    this.simulation.advance(localSeconds);
-    const camera = energiaMode3Camera(localSeconds);
+  /** `calls`: this mode's call sequence so far, [{t, previous}] (integrating-clock.js). */
+  render(calls) {
+    if (!calls?.length) return;
+    this.simulation.replay(calls);
+    const { previous } = calls.at(-1);
+    // 0x406ed0: camera at [0x556c20] − [0x556c04], the PREVIOUS call's clock
+    const camera = energiaMode3Camera(f32(previous - this.simulation.start));
     const { mgl } = this;
     const aspect = mgl.gl.drawingBufferWidth / mgl.gl.drawingBufferHeight;
-    const projection = new Mat4().frustum(-aspect, aspect, -1, 1, 1, 2000);
+    const projection = new Mat4().frustum(-aspect, aspect, -1, 1, 1, 2000).scale(1, 1, -1);
     const modelView = new Mat4()
-      .scale(1, 1, -1)
       .translate(0, 0, camera.distance)
       .rotate(camera.rotation[0], 1, 0, 0)
       .rotate(camera.rotation[1], 0, 1, 0)
       .translate(...camera.translation);
-
     mgl.matrixMode(mgl.PROJECTION);
     mgl.loadMatrix(projection);
     mgl.matrixMode(mgl.MODELVIEW);
     mgl.loadMatrix(modelView);
-    mgl.activeTexture(1);
-    mgl.enableTexture(false);
+    mgl.depthFunc(mgl.LEQUAL);
+    // Mode 3's path does not touch texturing before 0x4090a0; unit 0 is entered disabled
+    // (0x410f90 disabled it earlier in the frame, call-stream s200 line 42560) — stated here so
+    // the port does not depend on what the previous effect left.
     mgl.activeTexture(0);
     mgl.enableTexture(false);
-    // 0x4090a0 sets sphere-map texgen before both helpers and only disables it
-    // after the skymap surface has been submitted.
+
+    // 0x4090a0
     mgl.texGenSphereMap(true);
+    mgl.enableCullFace(true);
+    mgl.cullFace(mgl.BACK);   // not set by mode 3; GL_BACK is in force (s200 trace)
+    // glShadeModel(GL_FLAT) — MiniGL has no flat shading; colours interpolate.
+    mgl.clear({ color: false, depth: true });   // glClear(DEPTH); the depth mask is TRUE here (s200)
+    mgl.enableBlend(true);
+    mgl.enableDepthTest(false);
+    mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
+    mgl.lineWidth(1);
     mgl.enableLighting(false);
     mgl.enableFog(false);
-    mgl.enableCullFace(true);
-    mgl.cullFace(mgl.FRONT);
-    mgl.enableBlend(true);
-    mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
-    mgl.enableDepthTest(false);
-    mgl.depthMask(false);
-    mgl.lineWidth(1);
-    mgl.enableNormalize(false);
 
-    const lattice = buildEnergiaMode3LatticeTriangles(this.simulation.particles);
-    mgl.begin(mgl.TRIANGLES);
-    for (const vertex of lattice) {
-      mgl.color4(...vertex.color);
-      mgl.vertex3(...vertex.position);
+    const { lattice, surface } = energiaMode3Strips(this.simulation.grid);
+    for (const strip of lattice) {
+      mgl.begin(mgl[strip.mode]);
+      for (const v of strip.vertices) { mgl.color4(...v.color); mgl.vertex3(...v.position); }
+      mgl.end();
     }
-    mgl.end();
 
-    const surface = buildEnergiaMode3SurfaceTriangles(this.simulation.particles);
+    // 0x408f60
+    mgl.color4(1, 1, 1, f32(0.9));
     mgl.enableNormalize(true);
     mgl.enableTexture(true);
     mgl.bindTexture(this.skymap);
     mgl.texEnv({ mode: 'modulate' });
-    mgl.color4(1, 1, 1, 0.9);
-    mgl.begin(mgl.TRIANGLES);
-    for (const vertex of surface) {
-      mgl.normal3(...vertex.normal);
-      mgl.vertex3(...vertex.position);
+    for (const strip of surface) {
+      mgl.begin(mgl.TRIANGLE_STRIP);
+      for (const v of strip.vertices) {
+        if (v.normal) mgl.normal3(...v.normal);
+        mgl.vertex3(...v.position);
+      }
+      mgl.end();
     }
-    mgl.end();
-
     mgl.enableTexture(false);
     mgl.enableNormalize(false);
     mgl.texGenSphereMap(false);
-    mgl.depthMask(true);
-    return {
-      localSeconds,
-      camera,
-      particleCount: this.simulation.particles.length,
-      latticeTriangleCount: lattice.length / 3,
-      surfaceTriangleCount: surface.length / 3,
-    };
   }
 }
