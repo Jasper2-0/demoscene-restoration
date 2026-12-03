@@ -97,3 +97,16 @@ frame, and the camera reads the previous call's clock — the capture machine's 
 Order of work: one window per row, earliest first. Each window is recorded
 (`record-stepped.sh`), parsed, compared, fixed, then blessed into the `callstream` gate — and only
 then does the row's state change.
+
+## Shared MiniGL sphere-map change (c5650f4) — effect on other productions
+
+Measured 2026-12-03 by rendering every 2 s of each production's inspect plan at c5650f4^ and at
+HEAD (vendored minigl.js confirmed old/new respectively) and hashing the canvas:
+
+- wonder: 207 samples (147 distinct frames), 0 changed — its environment texcoords are computed on
+  the CPU (`wonderEnvironmentTexcoords`), not through the changed shader path.
+- lapsus: 105 samples, 54 changed, at rounding level only — max channel delta 1 in 42, 2 in 9,
+  3/4/7 in one each; at most 0.07 % of a frame's pixels. With GL_NORMALIZE on and no non-uniform
+  scale, inverse-transpose and mat3(MV) give the same direction up to float rounding.
+- liquid-wen: no gates.json; not measured.
+
