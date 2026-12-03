@@ -74,15 +74,20 @@ const setTop = (m) => { stacks[mmode][stacks[mmode].length - 1] = m; };
 const post = (m) => setTop(mul(top(), m));
 
 let curUV = [0, 0];   // the current unit-0 texcoord: GL state, persists across frames
-let texGen = false;   // unit-0 GL_TEXTURE_GEN_S: while on, the current texcoord is not used — recorded as null
+let texGen = false;
+let tex2d = false;    // unit-0 GL_TEXTURE_2D: while off, a draw's texture identity is 0 (not sampled)   // unit-0 GL_TEXTURE_GEN_S: while on, the current texcoord is not used — recorded as null
 let swap = 0, frame = newFrame();
 const out = [];
 const texIds = new Map();   // GL name -> order of first bind over the whole recording (the port numbers its textures the same way)
-function newFrame() { return { ops: [], prims: [], draws: [], unit: 0, bound: [0, 0, 0, 0], prim: null }; }
+// The active unit and the bound textures are GL STATE: they persist across frames (a frame may
+// draw with what an earlier one bound). `bound` holds GL names; ids are handed out at a bind or
+// a first use inside the stepped frames, as the port recorder numbers its textures.
+const gls = { unit: 0, bound: ['0', '0', '0', '0'] };
+function newFrame() { return { ops: [], prims: [], draws: [], prim: null }; }
 // numbered from the first STEPPED frame on, as the port's recorder numbers from its first recorded
 // frame (binds during loading would otherwise shift every id)
 const texId = (f, name) => { if (name === '0') return 0; if (!swapMap.has(swap)) return -1; if (!texIds.has(name)) texIds.set(name, texIds.size + 1); return texIds.get(name); };
-const draw = (f, kind, mode, n, extra = {}) => f.draws.push({ i: f.draws.length, kind, mode, n, tex: f.bound[0], ...extra,
+const draw = (f, kind, mode, n, extra = {}) => f.draws.push({ i: f.draws.length, kind, mode, n, tex: tex2d ? texId(f, gls.bound[0]) : 0, ...extra,
   modelview: m16(stacks.MODELVIEW[stacks.MODELVIEW.length - 1]), projection: m16(stacks.PROJECTION[stacks.PROJECTION.length - 1]) });
 function endFrame() {
   const s = swapMap.get(swap);
@@ -97,7 +102,8 @@ function vertex(f, p) {
 }
 const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;
 const HANDLED = new Set(['glMatrixMode', 'glLoadIdentity', 'glPushMatrix', 'glPopMatrix', 'glLoadMatrixf', 'glLoadMatrixd',
-  'glMultMatrixf', 'glMultMatrixd', 'glFrustum', 'glOrtho', 'glRotatef', 'glTranslatef', 'glScalef']);
+  'glMultMatrixf', 'glMultMatrixd', 'glFrustum', 'glOrtho', 'glRotatef', 'glTranslatef', 'glScalef',
+  'glRotated', 'glTranslated', 'glScaled']);
 let readbacks = 0, readbackWorst = 0; const problems = [];
 const rl = readline.createInterface({ input: input ? fs.createReadStream(input) : process.stdin, crlfDelay: Infinity });
 for await (const raw of rl) {
@@ -108,7 +114,10 @@ for await (const raw of rl) {
   const f = frame;
   switch (name) {
     case 'glXSwapBuffers': endFrame(); break;
-    case 'glEnable': case 'glDisable': if (/GL_TEXTURE_GEN_S\b/.test(line) && f.unit === 0) texGen = name === 'glEnable'; break;
+    case 'glEnable': case 'glDisable':
+      if (/GL_TEXTURE_GEN_S\b/.test(line) && gls.unit === 0) texGen = name === 'glEnable';
+      if (/cap = GL_TEXTURE_2D\)/.test(line) && gls.unit === 0) tex2d = name === 'glEnable';
+      break;
     case 'glGetFloatv': case 'glGetDoublev': {
       const a = args0(line), which = { GL_MODELVIEW_MATRIX: 'MODELVIEW', GL_PROJECTION_MATRIX: 'PROJECTION' }[a.pname];
       if (!which || !a.params) break;
@@ -128,15 +137,15 @@ for await (const raw of rl) {
       post([2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(fa + n) / (fa - n), -1, 0, 0, -2 * fa * n / (fa - n), 0]); f.ops.push('frustum'); break; }
     case 'glOrtho': { const a = args0(line); const [l, r, b, t, n, fa] = ['left', 'right', 'bottom', 'top', 'zNear', 'zFar'].map((k) => num(a[k]));
       post([2 / (r - l), 0, 0, 0, 0, 2 / (t - b), 0, 0, 0, 0, -2 / (fa - n), 0, -(r + l) / (r - l), -(t + b) / (t - b), -(fa + n) / (fa - n), 1]); f.ops.push('ortho'); break; }
-    case 'glRotatef': { const a = args0(line); post(rotM(num(a.angle), num(a.x), num(a.y), num(a.z))); f.ops.push(`rot ${n3(a.angle)} ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
-    case 'glTranslatef': { const a = args0(line); post([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, num(a.x), num(a.y), num(a.z), 1]); f.ops.push(`tr ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
-    case 'glScalef': { const a = args0(line); post([num(a.x), 0, 0, 0, 0, num(a.y), 0, 0, 0, 0, num(a.z), 0, 0, 0, 0, 1]); f.ops.push(`sc ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
-    case 'glActiveTextureARB': case 'glActiveTexture': { const a = args0(line); f.unit = Number((a.texture.match(/TEXTURE(\d+)/) ?? [0, 0])[1]); break; }
-    case 'glBindTexture': { const a = args0(line); const t = texId(f, a.texture); f.bound[f.unit] = t; f.ops.push(`bind ${t}@${f.unit}`); break; }
+    case 'glRotatef': case 'glRotated': { const a = args0(line); post(rotM(num(a.angle), num(a.x), num(a.y), num(a.z))); f.ops.push(`rot ${n3(a.angle)} ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
+    case 'glTranslatef': case 'glTranslated': { const a = args0(line); post([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, num(a.x), num(a.y), num(a.z), 1]); f.ops.push(`tr ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
+    case 'glScalef': case 'glScaled': { const a = args0(line); post([num(a.x), 0, 0, 0, 0, num(a.y), 0, 0, 0, 0, num(a.z), 0, 0, 0, 0, 1]); f.ops.push(`sc ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
+    case 'glActiveTextureARB': case 'glActiveTexture': { const a = args0(line); gls.unit = Number((a.texture.match(/TEXTURE(\d+)/) ?? [0, 0])[1]); break; }
+    case 'glBindTexture': { const a = args0(line); gls.bound[gls.unit] = a.texture; f.ops.push(`bind ${texId(f, a.texture)}@${gls.unit}`); break; }
     case 'glTexCoord2f': case 'glTexCoord2i': case 'glTexCoord2d': { const a = args0(line); curUV = [num(a.s), num(a.t)]; break; }
     case 'glTexCoord2fv': case 'glTexCoord2iv': case 'glTexCoord2dv': { const a = args0(line); curUV = vec(a.v).slice(0, 2); break; }
     case 'glMultiTexCoord2fARB': case 'glMultiTexCoord2f': { const a = args0(line); if (/TEXTURE0/.test(a.target)) curUV = [num(a.s), num(a.t)]; break; }
-    case 'glBegin': { const a = args0(line); f.prim = { mode: a.mode.replace(/^GL_/, ''), n: 0, tex: f.bound[0], pos: [], vt: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] }; break; }
+    case 'glBegin': { const a = args0(line); f.prim = { mode: a.mode.replace(/^GL_/, ''), n: 0, tex: tex2d ? texId(f, gls.bound[0]) : 0, pos: [], vt: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] }; break; }
     case 'glEnd': {
       const pr = f.prim; if (!pr) break; f.prim = null;
       if (!pr.n) break;
@@ -149,8 +158,8 @@ for await (const raw of rl) {
     }
     case 'glVertex3f': case 'glVertex2f': case 'glVertex4f': { const a = args0(line); vertex(f, [num(a.x), num(a.y), num(a.z ?? 0)]); break; }
     case 'glVertex3fv': case 'glVertex2fv': case 'glVertex4fv': { const a = args0(line); vertex(f, vec(a.v)); break; }
-    case 'glDrawArrays': { const a = args0(line); f.ops.push(`arrays ${a.count}:t${f.bound[0]}`); draw(f, 'arrays', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
-    case 'glDrawElements': { const a = args0(line); f.ops.push(`elems ${a.count}:t${f.bound[0]}`); draw(f, 'elems', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
+    case 'glDrawArrays': { const a = args0(line); f.ops.push(`arrays ${a.count}:t${tex2d ? texId(f, gls.bound[0]) : 0}`); draw(f, 'arrays', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
+    case 'glDrawElements': { const a = args0(line); f.ops.push(`elems ${a.count}:t${tex2d ? texId(f, gls.bound[0]) : 0}`); draw(f, 'elems', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
     default:
       if (MATRIX_CALL.test(name) && !HANDLED.has(name) && problems.length < 5) problems.push(`${raw.slice(0, sp)} unmodelled matrix call ${name}`);
       break;

@@ -10,7 +10,9 @@ import { assertClean, withPage } from '../../../../tools/harness/index.mjs';
 // without the old quadratic one-second sweep repeatedly rebuilding them.
 const CHECKPOINTS = Object.freeze([
   { seconds: 0, active: [] },
-  { seconds: 1, visible: true, active: [
+  // 0x40f930's fade from black is opaque until 4.0 s ((t − 4)·0.3 clamps to 0): the original
+  // shows a black screen here, so the port must too (call-stream window s0).
+  { seconds: 1, black: true, active: [
     'early_renderer_411e10_410470', 'effect_40f070_opening',
     'opening_dots_40c6f0', 'opening_logo_412750',
   ] },
@@ -79,13 +81,13 @@ await withPage({
   assert.equal(boot.clips, 21, 'all recovered Energia clips should register');
 
   for (const checkpoint of CHECKPOINTS) {
-    const result = await page.evaluate(({ seconds, visible }) => {
+    const result = await page.evaluate(({ seconds, visible, black }) => {
       const frame = window.__energiaRenderAt(seconds);
       const gl = document.querySelector('canvas').getContext('webgl2');
       gl.finish();
       const glError = gl.getError();
       let nonBlack = null;
-      if (visible) {
+      if (visible || black) {
         const pixels = new Uint8Array(
           gl.drawingBufferWidth * gl.drawingBufferHeight * 4,
         );
@@ -106,10 +108,13 @@ await withPage({
       assert.ok(result.nonBlack > 16,
         `frame at ${checkpoint.seconds}s should contain visible pixels`);
     }
+    if (checkpoint.black) {
+      assert.equal(result.nonBlack, 0, `frame at ${checkpoint.seconds}s should be black (opening fade)`);
+    }
     console.log(
       `Energia ${checkpoint.seconds.toFixed(3)}s: `
       + `active=${result.active.join(',') || 'none'} gl=0`
-      + (checkpoint.visible ? ` pixels=${result.nonBlack}` : ''),
+      + (checkpoint.visible || checkpoint.black ? ` pixels=${result.nonBlack}` : ''),
     );
   }
 

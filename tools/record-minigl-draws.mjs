@@ -120,8 +120,10 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
       return [u0, u1, v0, v1].map((x) => Math.round(x * 1e5) / 1e5);
     };
     const snapshot = (self, extra) => {
+      // a disabled unit's bound texture is not sampled: identity 0, and no id is handed out
+      // for it (a texture left bound from page boot would otherwise shift every number)
       const units = (self.textureUnits ?? []).map((u) => ({
-        tex: texId(u.boundTex),
+        tex: u.enabled ? texId(u.boundTex) : 0,
         size: u.boundTex ? [u.boundTex.__w ?? 0, u.boundTex.__h ?? 0] : [0, 0],
         enabled: !!u.enabled,
         sphereMap: !!u.sphereMap,
@@ -333,15 +335,20 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
   const times = opt('times');
   if (times && times !== true) {
     const rows = [];
-    for (const t of String(times).split(',').map(Number).filter(Number.isFinite)) {
-      const f = await page.evaluate(async (tt) => {
+    // Each instant also gets the DISPLAY HISTORY a stepped recording had: startup frames at clock
+    // 0, then the window's earlier instants. Adapters whose state machines integrate over displayed
+    // frames use it (`render({ history })`); others ignore the key.
+    const list = String(times).split(',').map(Number).filter(Number.isFinite);
+    for (const [idx, t] of list.entries()) {
+      const history = [0, ...list.slice(0, idx)];
+      const f = await page.evaluate(async ([tt, history]) => {
         const d = window.__demo, parts = d.schedule();
         const part = parts.find((p) => tt >= p.start && tt < p.start + p.dur) ?? parts[0];
         window.__rec.ops.length = 0; if (window.__rec.states) window.__rec.states.length = 0; window.__rec.on = true;
-        await d.render({ part: part.name, local: tt - part.start });
+        await d.render({ part: part.name, local: tt - part.start, history });
         window.__rec.on = false;
         return { part: part.name, local: tt - part.start, ops: window.__rec.ops.slice(), states: (window.__rec.states ?? []).slice() };
-      }, t);
+      }, [t, history]);
       f.side = 'port'; f.showTime = t; f.digest = createHash('sha256').update(f.ops.join('|')).digest('hex').slice(0, 12);
       rows.push(f);
     }

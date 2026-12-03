@@ -18,6 +18,7 @@ import { EnergiaMode3LatticeEffect } from './effects/mode3-lattice.js';
 import { EnergiaMode4MetaballEffect } from './effects/mode4-metaballs.js';
 import { EnergiaOpeningDotsEffect } from './effects/opening-dots.js';
 import { EnergiaSunflowerLogoEffect } from './effects/sunflower-logo.js';
+import { EnergiaFadeOverlayEffect } from './effects/fade-overlay.js';
 import { TextureOverlayEffect } from './effects/texture-overlay.js';
 import { EnergiaWaveFieldEffect } from './effects/wave-field.js';
 
@@ -79,7 +80,7 @@ try {
   const overlayNames = [...new Set([
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.texture).filter(Boolean),
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.effectTexture).filter(Boolean),
-    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'sotku2.jpg', 'water2.jpg',
+    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'D4_3.jpg', 'sotku2.jpg', 'water2.jpg',
     'yellowshitred.jpg', 'skymap.jpg',
   ])];
   const overlayTextures = new Map(await Promise.all(overlayNames.map(async (name) => {
@@ -111,6 +112,7 @@ try {
     primary: overlayTextures.get('sotku2.jpg'),
     reflection: overlayTextures.get('water2.jpg'),
   });
+  const fadeOverlay = new EnergiaFadeOverlayEffect(mgl, overlayTextures.get('D4_3.jpg'));
   const openingDots = new EnergiaOpeningDotsEffect(mgl, overlayTextures.get('dot.jpg'), overlayTextures.get('sunftext.jpg'));
   const sunflowerLogo = new EnergiaSunflowerLogoEffect(mgl, {
     sharp: rawTextures.get('s.raw'),
@@ -218,7 +220,10 @@ try {
     mgl.enableLighting(false);
     mgl.setLights([]);
   };
-  const renderAt = (requestedSeconds) => {
+  // `history`: absolute show seconds of the frames DISPLAYED before this one, in order. The
+  // executable's state machines integrate over displayed frames, not over show time; the call-
+  // stream oracle replays a recorded window through this. Live playback passes nothing.
+  const renderAt = (requestedSeconds, { history = null } = {}) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
     const seconds = Math.max(0, Math.min(requestedSeconds, 290));
     beginFrame();
@@ -321,10 +326,12 @@ try {
       if (mainTrianglesActive || sceneClips.length) frame = renderLateScene(false);
       lateOverlay.render(lateLocal);
     }
-    // This call is last in the native master frame, after 0x413050.
+    // Mode 4 follows 0x413050 in the native master frame; only 0x40f930 comes after it.
     if (activeClips.some((clip) => clip.id === 'compositor_mode_4')) {
       mode4Metaballs.render(seconds);
     }
+    // 0x40f930, unconditionally last: the opening fade from black and the 233 s ending fade.
+    if (!onlyOverride && onlyEffects.size === 0) fadeOverlay.render(seconds, { history });
     const active = activeClips.map((clip) => clip.id);
     status.textContent = debug
       ? `Energia restoration — t=${seconds.toFixed(3)}s frame=${frame.toFixed(2)} active=${active.join(',') || 'none'}`
@@ -390,13 +397,13 @@ try {
     // `only` swaps the isolation whitelist for the duration of one call; it is
     // restored in a finally so a throwing render cannot leave the page filtered
     // (wonder's adapter, verbatim — the sweep depends on that purity).
-    async render({ part, local, only = null }) {
+    async render({ part, local, only = null, history = null }) {
       const c = CLIPS.find((x) => x.name === part);
       if (!c) return null;
       const previous = onlyOverride;
       if (only) onlyOverride = new Set(only);
       try {
-        const info = renderAt(c.start + local);
+        const info = renderAt(c.start + local, { history });
         lastState = { ...info, part, local, glError: mgl.gl ? mgl.gl.getError() : 0 };
         return lastState;
       } finally {

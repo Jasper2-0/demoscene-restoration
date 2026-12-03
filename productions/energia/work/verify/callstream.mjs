@@ -34,7 +34,7 @@
 //             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
 //             not in any window yet. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.
-// STATUS:     2026-12-03, windows s8 (8.0–8.6 s) and s20 (20.0–20.4 s).
+// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13 (13.0–13.6 s), s20 — no allowed draws.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
