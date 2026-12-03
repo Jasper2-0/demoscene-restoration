@@ -31,12 +31,16 @@ export const fromRepo = (...p) => path.resolve(repoRoot, ...p);
  * everything down afterwards.
  *
  * opts: { root, path='/index.html', query='', width, height, angle, autoplay,
- *         headless, executablePath, viewport, caseExact, extraArgs }
+ *         headless, executablePath, viewport, caseExact, extraArgs, beforeGoto }
+ *
+ * beforeGoto(page): awaited after the page exists and before navigation — for
+ * page.evaluateOnNewDocument (e.g. a gate's sabotage that must act before the
+ * page compiles anything).
  */
 export async function withPage(opts, body) {
   const {
     root, path: pagePath = '/index.html', query = '',
-    caseExact = true, viewport, ...launchOpts
+    caseExact = true, viewport, beforeGoto, ...launchOpts
   } = opts;
   if (!root) throw new Error('withPage: `root` is required — the server takes a root rather than assuming one');
 
@@ -45,6 +49,7 @@ export async function withPage(opts, body) {
   try {
     session = await launch(launchOpts);
     const { page, errors, consoleLines, failedRequests } = await session.newPage({ viewport });
+    if (beforeGoto) await beforeGoto(page);
     const url = server.url + pagePath + (query ? (query.startsWith('?') ? query : '?' + query) : '');
     await page.goto(url, { waitUntil: 'domcontentloaded' });
     return await body({ page, server, errors, consoleLines, failedRequests, url, browser: session.browser });

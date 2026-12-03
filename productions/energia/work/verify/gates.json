@@ -13,6 +13,12 @@
       "sabotage": { "MODE4_MESH_SABOTAGE": ["winding", "ball"] }
     },
     {
+      "name": "mesa-frames",
+      "cmd": ["node", "productions/energia/work/verify/mesa-frames.mjs"],
+      "sabotage": { "MESA_FRAMES_SABOTAGE": ["mat3", "normals", "normalize"] },
+      "timeoutMs": 300000
+    },
+    {
       "name": "scene-colours",
       "cmd": ["node", "productions/energia/work/verify/scene-colours.mjs", "s60", "s90", "s145"],
       "sabotage": { "SCENE_COLOURS_SABOTAGE": ["dim", "order"] },
