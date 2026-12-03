@@ -22,6 +22,17 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // package -> { source, files, targets[] }. Paths are repo-relative.
 const PACKAGES = {
+  // x87 semantics for SHIPPED code, not only for tools: energia's 0x411ba0 / 0x410470 store with
+  // FISTP under the default control word — round to nearest, ties to EVEN — where Math.round
+  // rounds ties up. The call-stream oracle caught it (window s8, 2026-12-03): at 8.0 s the wave
+  // grid samples round(512 + 8.5), the executable reads 520, the port read 521.
+  fp: {
+    source: 'shared/fp',
+    files: ['x87.mjs'],
+    targets: [
+      'productions/energia/web/js/shared',
+    ],
+  },
   sunflower: {
     source: 'shared/sunflower/js',
     files: [

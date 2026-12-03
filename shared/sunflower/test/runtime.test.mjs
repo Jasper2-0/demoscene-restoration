@@ -1067,25 +1067,16 @@ test('Energia 0x40f570 retains its 40x40 DISP2/wave cylinder and six-pass channe
 });
 
 test('Energia 0x412750 retains its two-texture sunflower logo envelope', () => {
+  // 0x412827..0x4129d6: sharp alpha = mix·env, blurred = (1 − mix)·env, mix = clamp(.054·u),
+  // size from f = clamp(.4·u). The s8 call-stream window reads sharp 0 / blurred 1 at 8.0–8.6 s.
+  const close = (got, want) => assert.ok(Math.abs(got - want) < 1e-6, `${got} vs ${want}`);
   assert.equal(energiaSunflowerLogoState(6).envelope, 0);
-  assert.deepEqual(energiaSunflowerLogoState(12), {
-    local: 6,
-    envelope: 1,
-    mix: 0.4,
-    alpha: 0.054,
-    blurredAlpha: 0.0324,
-    width: 648,
-    height: 90,
-  });
-  assert.deepEqual(energiaSunflowerLogoState(13.5), {
-    local: 7.5,
-    envelope: 1,
-    mix: 1,
-    alpha: 0.135,
-    blurredAlpha: 0,
-    width: 420,
-    height: 75,
-  });
+  const s8 = energiaSunflowerLogoState(8.3);
+  close(s8.envelope, 1); close(s8.alpha, 0); close(s8.blurredAlpha, 1); close(s8.width, 800); close(s8.height, 100);
+  const s12 = energiaSunflowerLogoState(12);
+  close(s12.mix, 0.054); close(s12.alpha, 0.054); close(s12.blurredAlpha, 0.946); close(s12.width, 648); close(s12.height, 90);
+  const s13 = energiaSunflowerLogoState(13.5);
+  close(s13.mix, 0.135); close(s13.alpha, 0.135); close(s13.blurredAlpha, 0.865); close(s13.width, 420); close(s13.height, 75);
   assert.equal(energiaSunflowerLogoState(18).envelope, 0);
 });
 

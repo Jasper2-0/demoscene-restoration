@@ -1,4 +1,8 @@
 import { Mat4 } from '../shared/mathlib.js';
+// 0x411ba0 stores every rounded value with FISTP under the default control word (no FLDCW in the
+// function): round to nearest, ties to EVEN. Math.round rounds ties up — at 8.0 s that sampled
+// round(520.5) as 521 where the executable reads 520 (call stream, window s8).
+import { fist32 } from '../shared/x87.mjs';
 
 // The wave field's camera is Y-UP: right = normalize(forward × Y), up = right × forward. The
 // shared lookAtMatrix is the EXP scenes' Z-up one, which rolled this camera ~126°.
@@ -74,10 +78,10 @@ export function energiaWaveCamera(seconds, cameraStart = 0) {
 
 export function energiaWaveDimensions(seconds, secondPass = false) {
   return secondPass
-    ? [Math.round(Math.sin(seconds * 2.853) * 10 + 40),
-      Math.round(Math.sin(seconds * 2.9854) * 10 + 40)]
-    : [Math.round(Math.sin(seconds * 0.853) * 14 + 24),
-      Math.round(Math.sin(seconds * 0.9854) * 14 + 24)];
+    ? [fist32(Math.sin(seconds * 2.853) * 10 + 40),
+      fist32(Math.sin(seconds * 2.9854) * 10 + 40)]
+    : [fist32(Math.sin(seconds * 0.853) * 14 + 24),
+      fist32(Math.sin(seconds * 0.9854) * 14 + 24)];
 }
 
 function modulo(value, divisor) {
@@ -104,12 +108,12 @@ function buildGrid(bytes, seconds, secondPass) {
   const zStep = 255 / (height - 1);
   for (let row = 0; row < height; row++) {
     const zFraction = row / (height - 1);
-    const sampleY = modulo(Math.round(seconds * 54 + zStep * row), 255);
+    const sampleY = modulo(fist32(seconds * 54 + zStep * row), 255);
     for (let column = 0; column < width; column++) {
       const xFraction = column / (width - 1);
-      const sampleX = modulo(Math.round(seconds * 64 + xStep * column), 255);
+      const sampleX = modulo(fist32(seconds * 64 + xStep * column), 255);
       const value = bytes[sampleY * 256 + sampleX];
-      const gray = (Math.round(value * 0.5 + 127) & 0xff) / 255;
+      const gray = (fist32(value * 0.5 + 127) & 0xff) / 255;
       vertices[row * width + column] = {
         position: [xFraction * 6000 - 3000, value * 10 - 2333, zFraction * 6000 - 3000],
         color: [gray, gray, gray, 155 / 255],

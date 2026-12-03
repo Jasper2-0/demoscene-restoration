@@ -103,9 +103,10 @@ export function energiaOpeningDotsState(seconds) {
 }
 
 export class EnergiaOpeningDotsEffect {
-  constructor(mgl, texture) {
+  constructor(mgl, texture, textTexture = null) {
     this.mgl = mgl;
     this.texture = texture;
+    this.textTexture = textTexture;   // sunftext.jpg, bound by the tail (0x40d5a9)
   }
 
   render(seconds) {
@@ -150,8 +151,13 @@ export class EnergiaOpeningDotsEffect {
     }
     mgl.end();
 
-    // The native tail performs an empty second quad pass but leaves this state.
+    // The native tail (0x40d58e..0x40d5e3): blend ONE,ONE, bind sunftext.jpg, an EMPTY quad pass
+    // with colour (f,f,f,.3), depth mask back on. Nothing is drawn, but sunftext stays bound —
+    // GL state the next layer inherits, and part of the call stream.
     mgl.blendFunc(mgl.ONE, mgl.ONE);
+    if (this.textTexture) mgl.bindTexture(this.textTexture);
+    mgl.begin(mgl.QUADS);
+    mgl.end();
     mgl.depthMask(true);
     return state;
   }

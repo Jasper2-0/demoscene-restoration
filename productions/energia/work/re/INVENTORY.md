@@ -1,0 +1,53 @@
+# Energia — effect inventory, verified one by one against the call stream
+
+Every layer the port draws, the executable function it claims to be, and its verification
+state against the ORIGINAL'S RECORDED DRAW STREAM (`ORACLE_WORKFLOW.md`). Nothing earlier counts:
+the previous campaign's sign-offs were pixel correlations against a compressed capture, and the
+first window (s20) found seven defects in four layers that it had missed.
+
+A layer is **AGREES (window, what)** only for what the `callstream` gate actually holds in that
+window. Today the gate holds, per draw: submission order, mode, vertex count, texture first-bind
+identity, modelview + projection, vertex bbox, and the first 64 vertices of every begin/end prim
+with its unit-0 texcoord (null under texgen) — added after a flip was reported that the bbox could
+not see; sabotage `flip` proves it bites. Not held yet: blend / depth / colour state, texture
+contents per bind, buffer-drawn vertex positions.
+
+ROUNDING: both instruction-derived functions checked so far (`0x411ba0`, `0x410470`) store with
+FISTP under the default control word — ties to EVEN — and the port used Math.round (ties up). The
+s8 window caught it at a .5 tie (wave sample round(520.5): executable 520, port 521). Both now use
+`shared/fp/x87.mjs` `fist32`, vendored to the site. Every remaining Math.round / `| 0` / trunc in
+energia must be checked against its FISTP / FLDCW before its row can change state.
+
+Texture UPLOAD orientation is settled once for all layers: the original uploads each JPEG top row
+first (blob vs JPEG, s20 trace: ADDICT1, kalju3512, dot, sunftext, D5_2, D4_1 all "row 0 = top",
+mean |Δ| ≤ 1.2 as-is vs 37–101 flipped), as the port does (`createTextureFromImage`, flipY false).
+So a flipped image is always a DRAW defect (texcoords or vertices), never an upload one.
+
+| # | interval (s) | layer | executable | port | window(s) | state |
+|---:|---|---|---|---|---|---|
+| 1 | 0–56 | wave field (two passes) | `0x411e10` / grid `0x411ba0` | `effects/wave-field.js` | s8, s20 | AGREES s8, s20: matrices, vertices (heights exact after the ties-to-even fix). Camera fixes OBSERVED in two windows of one interval |
+| 2 | 0–56 | dot field | `0x410470` | `effects/dot-field.js` | s8, s20 | AGREES s8, s20: matrices, first 64 billboard vertices + texcoords. Fixes PROVEN |
+| 3 | 0–56 | displaced cylinder ×3 placements × 5 copies, `kalju3512.jpg` | `0x40f070` | `effects/hardcoded-cylinder.js` | s8, s20 | AGREES s8, s20: matrices only (buffer-drawn; positions unheld) |
+| 4 | 0–56 | dot-design overlay, `dot.jpg`; then binds `sunftext.jpg` with an EMPTY quad | `0x40c6f0` | `effects/opening-dots.js` | s8, s20 | AGREES s8, s20: first 64 vertices + texcoords (orientation right). The `sunftext` bind was missing — added (it shifted texture identity for every later layer) |
+| 5 | 6–18 | Sunflower logo, `s.raw` + `sb.raw` | `0x412750` | `effects/sunflower-logo.js` | s8 | AGREES s8 incl. vertices + texcoords. Was UPSIDE DOWN (t = 0 at the bottom edge), its blurred alpha (1 − f)·mix·env instead of (1 − mix)·env — invisible until 11 s where the original shows it from 6 s — and skipped at alpha 0. Fixes PROVEN (0x412827..0x4129d6 + trace). Only mix = 0 sampled: a window ≥ 11 s still needed |
+| 6 | 12–56 | design cuts `D2_3`, `D4_4`, `D2_2`, `D4_1` | `0x410080` | `effects/texture-overlay.js` | s20 (D4_4) | AGREES s20 incl. vertices + texcoords; other three cuts unrecorded |
+
+Open in both windows: the first stepped frame carries one extra black quad at alpha 0 (`allowed`,
+with its reason) — the startup frames draw it at alpha 1; likely a fade from black collapsed by the
+jump from clock 0. A window from clock 0 in small steps will say.
+| 7 | 44–82 | compositor mode 2 (particles; integrates dt) | mode 2 | `effects/mode2-particles.js` | — | UNVERIFIED; needs the clock sequence replayed |
+| 8 | 56–157 | deterministic triangle pass | `0x410f90` | `effects/main-triangles.js` | — | UNVERIFIED |
+| 9 | 56–82 | `kurwa2_.exp`, `freak.exp` scenes | scene vtable `0x43765c` | shared scene runtime | — | UNVERIFIED |
+| 10 | 82–122 | `kurwa.exp` scene | `0x43765c` | shared scene runtime | — | UNVERIFIED |
+| 11 | 82–136 | wave/dot pair, reused | `0x411e10` + `0x410470` | as 1, 2 | — | UNVERIFIED here; confirms 1's OBSERVED fixes |
+| 12 | 122–132 | displaced cylinder, `sc2.jpg` | `0x40f070` | as 3 | — | UNVERIFIED |
+| 13 | 132–157 | compositor mode 4 (metaballs; integrates dt) | mode 4 | `effects/mode4-metaballs.js` | — | UNVERIFIED; needs the clock sequence |
+| 14 | 136–157 | `scene6.EXP` | scene vtable `0x437658` | shared scene runtime | — | UNVERIFIED |
+| 15 | 156–182 | 256-box scene + line overlay | `0x413050` | `effects/late-overlay.js` | — | UNVERIFIED |
+| 16 | 182–233 | triangle pass mode 3 + spring lattice (integrates, 30 fps) | `0x410f90` mode 3 | `effects/main-triangles.js`, `effects/mode3-lattice.js` | — | UNVERIFIED |
+| 17 | 233–290 | late triangle/dot pair | `0x410f90` + `0x410470` | `effects/main-triangles.js`, `effects/dot-field.js` | — | UNVERIFIED |
+| 18 | 233–290 | linked DISP2/wave cylinder | `0x40f570` | `effects/late-cylinder.js` | — | UNVERIFIED |
+
+Order of work: one window per row, earliest first. Each window is recorded
+(`record-stepped.sh`), parsed, compared, fixed, then blessed into the `callstream` gate — and only
+then does the row's state change.

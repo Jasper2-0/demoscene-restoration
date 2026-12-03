@@ -3,7 +3,7 @@
 //
 //   node productions/energia/work/verify/callstream.mjs s20 [more windows…]
 //   node productions/energia/work/verify/callstream.mjs --bless s20 productions/energia/work/oracle/out/s20/original.jsonl
-//   CALLSTREAM_SABOTAGE=matrix|order|drop node productions/energia/work/verify/callstream.mjs s20
+//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip node productions/energia/work/verify/callstream.mjs s20
 //
 // PURPOSE / INVOCATION: the call-stream oracle's gate (work/re/ORACLE_WORKFLOW.md). A window of the
 //             original was recorded under Wine on a stepped clock (tools/winebox/record-stepped.sh)
@@ -13,7 +13,9 @@
 //             --matrix) and runs tools/winebox/compare-ops.mjs --draws --strict on the two.
 // MODE:       CHECK (exit 1 when any paired draw disagrees or is missing; 2 on bad invocation).
 // OBSERVABLE: per frame, the draws in submission order — mode, vertex count, texture identity —
-//             and for each the modelview and projection in effect and the vertex bounding box.
+//             and for each the modelview and projection in effect, the vertex bounding box, and
+//             the first 64 vertices of each begin/end prim with their unit-0 texcoord (null under
+//             texgen, where the current texcoord is unused).
 // UNITS:      show seconds (= the original's stepped clock: the recorder presses no keys);
 //             matrices compared absolutely in their linear part, translations relative (1e-3).
 // PAIRING AND COVERAGE: frames pair by instant, draws by an LCS over their keys. Coverage is the
@@ -21,7 +23,8 @@
 //             texture cut, hardcoded cylinder).
 // VALIDATION: sabotage modes corrupt the PORT's recording after capture — `matrix` nudges one
 //             rotation entry by 0.01, `order` swaps two differently-keyed draws, `drop` deletes a
-//             draw — and each must fail the check.
+//             draw, `flip` mirrors one textured card's t coordinate (the logo defect reported
+//             2026-12-03) — and each must fail the check.
 // FALSE FINDING PREVENTED: the pixel campaign's r ≈ 0.36 against overlapping layers, which could
 //             not say which layer was wrong; and a relative-to-largest-entry matrix metric that
 //             read a 50° rotation difference as 1e-3 next to a 900-unit translation.
@@ -31,7 +34,7 @@
 //             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
 //             not in any window yet. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.
-// STATUS:     2026-12-03, window s20 (20.0–20.4 s).
+// STATUS:     2026-12-03, windows s8 (8.0–8.6 s) and s20 (20.0–20.4 s).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -64,7 +67,7 @@ if (args[0] === '--bless') {
 const windows = args.filter((a) => !a.startsWith('--'));
 if (!windows.length) { console.error('usage: callstream.mjs <window…> | --bless <window> <original.jsonl>'); process.exit(2); }
 const sabotage = process.env.CALLSTREAM_SABOTAGE ?? '';
-if (sabotage && !['matrix', 'order', 'drop'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
+if (sabotage && !['matrix', 'order', 'drop', 'flip'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'energia-callstream-'));
 let failed = false;
 try {
@@ -87,6 +90,11 @@ try {
       const k = draws[Math.floor(draws.length / 2)];
       if (sabotage === 'matrix') st[k].modelview[1] += 0.01;
       if (sabotage === 'drop') st.splice(k, 1);
+      if (sabotage === 'flip') {          // the reported defect: a card drawn upside down (t → 1 − t)
+        const card = st.filter((s) => s.kind && s.verts?.length === 4 && s.verts.every((v) => v[4] != null)).pop();
+        if (!card) throw new Error('flip sabotage: no textured 4-vertex card in the last frame');
+        card.verts = card.verts.map((v) => [v[0], v[1], v[2], v[3], 1 - v[4]]);
+      }
       if (sabotage === 'order') {
         const key = (s) => `${s.mode}:${s.n}`;
         const j = draws.findIndex((x, q) => q > 0 && key(st[draws[q - 1]]) !== key(st[x]));

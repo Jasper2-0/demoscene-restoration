@@ -79,7 +79,7 @@ try {
   const overlayNames = [...new Set([
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.texture).filter(Boolean),
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.effectTexture).filter(Boolean),
-    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sotku2.jpg', 'water2.jpg',
+    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'sotku2.jpg', 'water2.jpg',
     'yellowshitred.jpg', 'skymap.jpg',
   ])];
   const overlayTextures = new Map(await Promise.all(overlayNames.map(async (name) => {
@@ -111,7 +111,7 @@ try {
     primary: overlayTextures.get('sotku2.jpg'),
     reflection: overlayTextures.get('water2.jpg'),
   });
-  const openingDots = new EnergiaOpeningDotsEffect(mgl, overlayTextures.get('dot.jpg'));
+  const openingDots = new EnergiaOpeningDotsEffect(mgl, overlayTextures.get('dot.jpg'), overlayTextures.get('sunftext.jpg'));
   const sunflowerLogo = new EnergiaSunflowerLogoEffect(mgl, {
     sharp: rawTextures.get('s.raw'),
     blurred: rawTextures.get('sb.raw'),

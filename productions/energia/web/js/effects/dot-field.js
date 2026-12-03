@@ -16,6 +16,9 @@
  * drew model-space quads with the corners transposed.
  */
 
+// 0x410470's one FISTP runs under the default control word: ties to even (shared/fp/x87.mjs).
+import { fist32 } from '../shared/x87.mjs';
+
 const GRID_SIZE = 25;
 const GRID_EXTENT = 100;
 const GRID_ORIGIN = -50;
@@ -118,7 +121,7 @@ export class EnergiaDotFieldEffect {
           const field = fieldAt(x, y, z, sources);
           // MSVC/x87 fistp rounds to nearest. The executable compares the
           // resulting integer with .21, so values below .5 do not emit.
-          if (Math.round(field * 0.1) <= 0) continue;
+          if (fist32(field * 0.1) <= 0) continue;
           const halfSize = field * 0.1;
           const ex = m[0] * x + m[4] * y + m[8] * z + m[12];
           const ey = m[1] * x + m[5] * y + m[9] * z + m[13];
