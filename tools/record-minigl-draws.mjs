@@ -37,7 +37,7 @@ const opt = (n, d = null) => {
   return i < 0 ? d : argv[i + 1] ?? true;
 };
 if (!production) {
-  console.error('usage: record-minigl-draws.mjs <production> (--time S | --order N) [--out f.jsonl]');
+  console.error('usage: record-minigl-draws.mjs <production> (--time S | --times a,b,c | --order N) [--matrix] [--out f.jsonl]');
   process.exit(2);
 }
 
@@ -67,6 +67,8 @@ const extraQuery = opt('query', '');
 await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery}` : ''}` }, async ({ page, errors }) => {
   await page.waitForFunction('window.__demoReady === true || !!window.__demo', { timeout: 60000 });
 
+  // --matrix: record the matrix-stack ops too (see the wraps below). Set before installing.
+  await page.evaluate((m) => { window.__recMatrix = m; }, process.argv.includes('--matrix'));
   // Install the recorder on the shared prototype.
   const installed = await page.evaluate(async (miniglUrl) => {
     const mod = await import(miniglUrl);
@@ -148,7 +150,9 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     // sides a key that does not depend on the order anything happened in.
     const stampSize = (tex, w, h) => { try { if (tex) { tex.__w = w; tex.__h = h; } } catch { /* frozen */ } };
 
-    const wrap = (name, fn) => { const orig = P[name]; if (orig) P[name] = fn(orig); };
+    // every wrapped call remembers its MiniGL instance, so a RAW context draw (below) can snapshot
+    // the same matrices a shim draw would
+    const wrap = (name, fn) => { const orig = P[name]; if (orig) { const w = fn(orig); P[name] = function () { rec.self = this; return w.apply(this, arguments); }; } };
 
     // RAW GL DRAWS THAT NEVER TOUCH A SHIM DRAW METHOD.
     //
@@ -172,9 +176,12 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
       gl.__recHooked = true;
       const de = gl.drawElements.bind(gl), da = gl.drawArrays.bind(gl);
       gl.drawElements = (mode, count, type, offset) => {
-        if (rec.on && !rec.viaShim) rec.ops.push(`raw elems ${count}:t${rec.tex}`
-          + `${rec.col ? ` c${rec.col.join(',')}` : ''}`
-          + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
+        if (rec.on && !rec.viaShim) {
+          rec.ops.push(`raw elems ${count}:t${rec.tex}`
+            + `${rec.col ? ` c${rec.col.join(',')}` : ''}`
+            + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
+          if (rec.self) snapshot(rec.self, { kind: 'raw elems', mode: 'TRIANGLES', n: count });
+        }
         return de(mode, count, type, offset);
       };
       gl.drawArrays = (mode, first, count) => {
@@ -208,12 +215,20 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
           : ` c${cols.length}x[${cols[0]} .. ${cols[cols.length - 1]}]`;
         rec.ops.push(`prim ${MODE[rec.prim.mode] ?? rec.prim.mode}:${rec.prim.n}:t${rec.prim.tex}${c}`
           + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
-        snapshot(this, { kind: 'prim', mode: MODE[rec.prim.mode] ?? rec.prim.mode, n: rec.prim.n });
+        snapshot(this, { kind: 'prim', mode: MODE[rec.prim.mode] ?? rec.prim.mode, n: rec.prim.n,
+          ...(rec.prim.lo ? { lo: rec.prim.lo.map((v) => +v.toFixed(3)), hi: rec.prim.hi.map((v) => +v.toFixed(3)) } : {}) });
         rec.prim = null;
       }
       return o.apply(this, arguments);
     });
     for (const v of ['vertex3', 'vertex3v']) wrap(v, (o) => function () { if (rec.on && rec.prim) rec.prim.n++; return o.apply(this, arguments); });
+    // the prim's vertex bounding box (object space), as parse-apitrace.mjs records the original's —
+    // on vertex3 only, which vertex3v also reaches
+    wrap('vertex3', (o) => function (x, y, z) {
+      const pr = rec.on && rec.prim;
+      if (pr) { pr.lo ??= [x, y, z]; pr.hi ??= [x, y, z]; [x, y, z].forEach((v, k) => { if (v < pr.lo[k]) pr.lo[k] = v; if (v > pr.hi[k]) pr.hi[k] = v; }); }
+      return o.apply(this, arguments);
+    });
     // GL STATE. `compare-draws.mjs` pairs draws by vertex count and says nothing
     // about the state they were issued under, which is where Wonder's remaining
     // differences live — an identical primitive under a different blend function
@@ -249,6 +264,19 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
       }
       return o.apply(this, arguments);
     });
+    // --matrix (2026-12-03): the matrix-stack ops too, in parse-apitrace.mjs's vocabulary, so a
+    // transform sequence can be compared whole (a reset between two rotations is otherwise invisible)
+    if (window.__recMatrix) {
+      const MM = { 0: 'PROJECTION', 1: 'MODELVIEW', 2: 'TEXTURE' };
+      wrap('matrixMode', (o) => function (m) { if (rec.on) rec.ops.push(`mm ${MM[m] ?? m}`); return o.apply(this, arguments); });
+      wrap('loadIdentity', (o) => function () { if (rec.on) rec.ops.push('li'); return o.apply(this, arguments); });
+      wrap('frustum', (o) => function () { if (rec.on) rec.ops.push('frustum'); return o.apply(this, arguments); });
+      wrap('ortho', (o) => function () { if (rec.on) rec.ops.push('ortho'); return o.apply(this, arguments); });
+      wrap('pushMatrix', (o) => function () { if (rec.on) rec.ops.push('push'); return o.apply(this, arguments); });
+      wrap('popMatrix', (o) => function () { if (rec.on) rec.ops.push('pop'); return o.apply(this, arguments); });
+      wrap('loadMatrix', (o) => function () { if (rec.on) rec.ops.push('lm'); return o.apply(this, arguments); });
+      wrap('multMatrix', (o) => function () { if (rec.on) rec.ops.push('mul'); return o.apply(this, arguments); });
+    }
     wrap('rotate', (o) => function (a, x, y, z) { if (rec.on) rec.ops.push(`rot ${+a.toFixed(3)} ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
     wrap('translate', (o) => function (x, y, z) { if (rec.on) rec.ops.push(`tr ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
     wrap('scale', (o) => function (x, y, z) { if (rec.on) rec.ops.push(`sc ${+x.toFixed(3)},${+y.toFixed(3)},${+z.toFixed(3)}`); return o.apply(this, arguments); });
@@ -277,7 +305,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
 
   // Resolve the requested instant. --order goes through the adapter's own
   // positionAt mapping rather than a table copied into this tool.
-  const time = opt('time');
+  const time = opt('time') ?? (typeof opt('times') === 'string' ? opt('times').split(',')[0] : null);
   const order = opt('order');
   const showTime = await page.evaluate(({ time, order }) => {
     if (time != null) return Number(time);
@@ -292,6 +320,30 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
   }, { time, order });
   if (showTime == null) throw new Error('could not resolve a show time (no --time and no positionAt)');
 
+  // --times a,b,c: one row per show time, in one session — the port's side of a window that
+  // tools/winebox/record-stepped.sh recorded of the original (rows carry `showTime`).
+  const times = opt('times');
+  if (times && times !== true) {
+    const rows = [];
+    for (const t of String(times).split(',').map(Number).filter(Number.isFinite)) {
+      const f = await page.evaluate(async (tt) => {
+        const d = window.__demo, parts = d.schedule();
+        const part = parts.find((p) => tt >= p.start && tt < p.start + p.dur) ?? parts[0];
+        window.__rec.ops.length = 0; if (window.__rec.states) window.__rec.states.length = 0; window.__rec.on = true;
+        await d.render({ part: part.name, local: tt - part.start });
+        window.__rec.on = false;
+        return { part: part.name, local: tt - part.start, ops: window.__rec.ops.slice(), states: (window.__rec.states ?? []).slice() };
+      }, t);
+      f.side = 'port'; f.showTime = t; f.digest = createHash('sha256').update(f.ops.join('|')).digest('hex').slice(0, 12);
+      rows.push(f);
+    }
+    const outf = opt('out');
+    if (outf) writeFileSync(outf, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+    for (const r of rows) console.log(`${String(r.showTime).padStart(8)}s  ops ${String(r.ops.length).padStart(5)}  ${r.digest}  ${r.part}`);
+    if (errors.length) { console.error(`page errors: ${errors.length}`); status = 1; }
+    if (rows.some((r) => !r.ops.length)) status = 1;
+    return;
+  }
   const sweep = opt('orders');
   if (sweep && sweep !== true) {
     const list = String(sweep).split(',').map((x) => Number(x.trim())).filter((x) => !Number.isNaN(x));

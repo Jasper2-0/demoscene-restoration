@@ -90,7 +90,7 @@ static long   g_qpc_calls = 0;
  * known instants — instead of one held instant per container run (SUNF_QPC_HOLD). */
 static double g_qpc_frame = 0.0, g_qpc_from = 0.0;
 static int    g_qpc_log = 0;   /* SUNF_QPC_LOG: every stepped QPC read, with its caller */
-static long   g_frames = 0;
+static long   g_frames = 0, g_swaps = 0;   /* g_swaps counts EVERY swap, startup frames included */
 typedef BOOL (WINAPI *swap_fn)(HDC);
 static swap_fn g_real_swap = NULL;
 
@@ -275,10 +275,11 @@ static BOOL WINAPI hooked_QueryPerformanceFrequency(LARGE_INTEGER *out) {
  * the instant it presented, so a recording's frames map to clock seconds without guessing. */
 static BOOL WINAPI hooked_wglSwapBuffers(HDC dc) {
     BOOL r = g_real_swap ? g_real_swap(dc) : FALSE;
+    long swap = g_swaps++;
     /* only once a STEPPED read has happened: the latch's zero reads span energia's startup
      * frames (2 init reads + one per frame), and a frame drawn at clock 0 is not frame 0 */
     if (g_qpc_calls > g_qpc_latch) {
-        TR("swap frame=%ld clock=%.6f", g_frames, g_qpc_from + (double)g_frames * g_qpc_frame);
+        TR("swap frame=%ld clock=%.6f swap=%ld", g_frames, g_qpc_from + (double)g_frames * g_qpc_frame, swap);
         g_frames++;
     }
     return r;

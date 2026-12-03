@@ -84,9 +84,10 @@
     "note": "Inputs to run the original under Wine. Energia has NO order table and NO BASS position query: the show clock is QueryPerformanceCounter, read once per frame (0x40eab7). The call-stream oracle (work/re/ORACLE_WORKFLOW.md) drives it with bassstub's STEPPED clock (SUNF_QPC_FRAME / SUNF_QPC_FROM; tools/winebox/record-stepped.sh), one window of frames per run; SUNF_QPC_HOLD (one held instant per run, tools/winebox/frame-at.sh) is the superseded pixel campaign's instrument.",
     "clock": "qpc-absolute",
     "holdBiasSeconds": 15.0,
-    "holdBiasNote": "show = clock + 15.000. MEASURED 2026-08-24 from the executable's own draw stream (the rotation channel: clock 5.123 submits rot 201.23); its CAUSE found 2026-12-03 in the timer: time = (now - epoch)/freq + [0x55a26c] (FADD at 0x40eb42) — the engine's own start offset. Shows below 15 s are reachable only by the fixed-rate branch or not at all.",
+    "holdBiasNote": "frame-at.sh only: a hold of H renders show H + 15.000 (measured 2026-08-24 from the rotation channel). CAUSE (2026-12-03): frame-at.sh presses Return three times for a setup dialog energia does not have, and energia's window procedure seeks its clock +5.0 s per Return (0x40e879: FADD [0x43764c] = 5.0 into the offset [0x55a26c]; arrows ±1.0 s). The call-stream recorder presses nothing (oracle.dialog false), so there show time IS the clock.",
     "exe": "Energia_FIXED.exe",
-    "stub": "bassstub/BASS.DLL"
+    "stub": "bassstub/BASS.DLL",
+    "dialog": false
   },
   "status": {
     "web": "engineering",

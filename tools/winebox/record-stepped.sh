@@ -7,15 +7,18 @@
 #
 # PURPOSE / INVOCATION: the call-stream oracle's recorder. bassstub's SUNF_QPC_FRAME freezes
 #             QueryPerformanceCounter within a frame and advances it by <frameSeconds> at every
-#             wglSwapBuffers, starting at the clock that shows <fromShowSeconds> (prod.json
-#             oracle.holdBiasSeconds: energia's show = clock + 15.000, measured from its own
-#             rotation channel). The run is traced with apitrace (values, not pointers) and
-#             stopped once <frames> frames have been presented.
+#             wglSwapBuffers, starting at <fromShowSeconds>. The run is traced with apitrace
+#             (values, not pointers) and stopped once <frames> frames have been presented.
+#             KEYS ARE INPUT: a production that declares prod.json oracle.dialog: false gets NO
+#             key presses. Energia's window procedure seeks its clock on keys (Return +5.0 s,
+#             arrows ±1.0 s, 0x40e879..0x40e8fa) — the "+15.000 s hold bias" that frame-at.sh
+#             compensates for is its own three Return presses, meant for a dialog energia does
+#             not have. With no presses its show time IS the stepped clock.
 # MODE:       RECORD (needs Docker and the haujobb-winebox image; exits 77 without them).
 # OBSERVABLE: every GL call the original makes, in order, per presented frame; the stub's swap
 #             log (one `swap frame=N clock=S` line per frame) ties each frame to its instant.
 # UNITS:      <fromShowSeconds> is SHOW seconds; <frameSeconds> seconds of show per frame;
-#             swap.log's clock is the engine's elapsed clock (show − holdBiasSeconds).
+#             swap.log's clock is the engine's elapsed clock, = show time with no key presses.
 # OUTPUT:     <outdir>/trace.trace (apitrace binary), swap.log, run.json (what was asked).
 #             Large and regenerable: keep it under a gitignored path.
 # LIMITATIONS: frames presented during startup (before the latch ends) are not counted; the
@@ -32,8 +35,9 @@ META="$REPO/productions/$PROD/prod.json"
 CONF=$(node -e '
   const m = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).oracle ?? {};
   if (m.clock !== "qpc-absolute") { console.error("prod.json oracle.clock is not qpc-absolute"); process.exit(2); }
-  const clock = Number(process.argv[2]) - Number(m.holdBiasSeconds ?? 0);
-  if (!(clock > 0)) { console.error("show " + process.argv[2] + " s is below the clock origin (holdBiasSeconds " + m.holdBiasSeconds + ")"); process.exit(2); }
+  if (m.dialog !== false) { console.error("record-stepped needs prod.json oracle.dialog: false (no key presses: keys can be input)"); process.exit(2); }
+  const clock = Number(process.argv[2]);
+  if (!(clock >= 0)) { console.error("bad show time " + process.argv[2]); process.exit(2); }
   console.log("CLOCK=" + clock.toFixed(6) + "\nEXE=" + (m.exe ?? "") + "\nSTUB=" + (m.stub ?? ""));
 ' "$META" "$FROM") || exit 2
 eval "$CONF"
@@ -60,12 +64,7 @@ docker run --rm --platform linux/386 \
     export DISPLAY=:0; sleep 3
     cd /tmp/w
     apitrace trace --api gl -o /tmp/t.trace wine "$SUNF_EXE" >/dev/null 2>/out/swap.raw & WP=$!
-    # the setup dialog: press Return on whatever is up, a few times
-    ( sleep 8; for i in 1 2 3; do
-        xdotool search --onlyvisible --name "." 2>/dev/null | while read -r w; do
-          xdotool windowactivate "$w" 2>/dev/null || true
-          xdotool key --window "$w" Return 2>/dev/null || true; done
-        sleep 3; done ) >/dev/null 2>&1 &
+    # NO key presses (see the header): the demo window takes keys as clock seeks
     t=0
     while [ "$t" -lt "$SECS" ]; do
       n=$(grep -c "swap frame=" /out/swap.raw 2>/dev/null || true)
