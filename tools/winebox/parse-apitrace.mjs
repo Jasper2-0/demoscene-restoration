@@ -12,14 +12,20 @@
 // MODE:       EXTRACT.
 // OBSERVABLE: per frame, in submission order: glRotatef / glTranslatef / glScalef (values to 3
 //             decimals, as the port recorder prints them), glBindTexture (texture identity = order
-//             of first bind within the frame, as the port numbers them; unit from
+//             of first bind from the first stepped frame on, as the port numbers them; unit from
 //             glActiveTextureARB), glBegin..glEnd as `prim MODE:n:tT` (n = glVertex* calls), and
 //             glDrawArrays / glDrawElements as `arrays N` / `elems N`; the matrix stack as mm /
 //             li / push / pop / lm / mul (record-minigl-draws.mjs --matrix writes the same). Per prim also its vertex
 //             positions' bounding box and a digest of the positions rounded to 1e-3.
 // UNITS:      seconds (clock), GL object-space units (positions), degrees (rotations).
-// LIMITATIONS: no GL STATE is reconstructed from the log (tools/DRAWSTREAM.md: observe state,
-//             never reconstruct it) — blend, depth and the like are compared another way.
+// VALIDATION: the matrix stacks ARE rebuilt from the recorded calls (blend, depth and other state
+//             are not), so they carry a positive control: every glGetFloatv(GL_MODELVIEW_MATRIX /
+//             GL_PROJECTION_MATRIX) in the trace — the driver's own answer — must equal the tracked
+//             top of stack to 1e-4, and a matrix call this parser does not model (glRotated,
+//             glMultTransposeMatrixf, …) is an error, not a silent skip: a dropped call would read as
+//             a port defect and the port would be "fixed" towards it. Exit 1 on either.
+// LIMITATIONS: blend, depth and colour state are not reconstructed (tools/DRAWSTREAM.md); texture
+//             identity is first-bind order, so two textures swapped consistently are not caught.
 // STATUS:     2026-12-03, energia's call-stream oracle.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -86,6 +92,10 @@ function vertex(f, p) {
   pr.n++; pr.pos.push(p.map((x) => Math.round(x * 1000)));
   for (let k = 0; k < 3; k++) { pr.lo[k] = Math.min(pr.lo[k], p[k] ?? 0); pr.hi[k] = Math.max(pr.hi[k], p[k] ?? 0); }
 }
+const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;
+const HANDLED = new Set(['glMatrixMode', 'glLoadIdentity', 'glPushMatrix', 'glPopMatrix', 'glLoadMatrixf', 'glLoadMatrixd',
+  'glMultMatrixf', 'glMultMatrixd', 'glFrustum', 'glOrtho', 'glRotatef', 'glTranslatef', 'glScalef']);
+let readbacks = 0, readbackWorst = 0; const problems = [];
 const rl = readline.createInterface({ input: input ? fs.createReadStream(input) : process.stdin, crlfDelay: Infinity });
 for await (const raw of rl) {
   const sp = raw.indexOf(' '); if (sp < 0) continue;
@@ -95,6 +105,15 @@ for await (const raw of rl) {
   const f = frame;
   switch (name) {
     case 'glXSwapBuffers': endFrame(); break;
+    case 'glGetFloatv': case 'glGetDoublev': {
+      const a = args0(line), which = { GL_MODELVIEW_MATRIX: 'MODELVIEW', GL_PROJECTION_MATRIX: 'PROJECTION' }[a.pname];
+      if (!which || !a.params) break;
+      const got = vec(a.params), st = stacks[which], mine = st[st.length - 1];
+      const d = Math.max(...got.map((v, k) => Math.abs(v - mine[k]) / (k >= 12 && k < 15 ? Math.max(1, Math.abs(v)) : 1)));
+      readbacks++; readbackWorst = Math.max(readbackWorst, d);
+      if (d > 1e-4 && problems.length < 5) problems.push(`${raw.slice(0, sp)} ${which} readback differs from the tracked stack by ${d.toExponential(1)}`);
+      break;
+    }
     case 'glMatrixMode': { const a = args0(line); mmode = a.mode.replace(/^GL_/, ''); stacks[mmode] ??= [I()]; f.ops.push(`mm ${mmode}`); break; }
     case 'glLoadIdentity': setTop(I()); f.ops.push('li'); break;
     case 'glPushMatrix': stacks[mmode].push(top().slice()); f.ops.push('push'); break;
@@ -124,10 +143,14 @@ for await (const raw of rl) {
     case 'glVertex3fv': case 'glVertex2fv': case 'glVertex4fv': { const a = args0(line); vertex(f, vec(a.v)); break; }
     case 'glDrawArrays': { const a = args0(line); f.ops.push(`arrays ${a.count}:t${f.bound[0]}`); draw(f, 'arrays', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
     case 'glDrawElements': { const a = args0(line); f.ops.push(`elems ${a.count}:t${f.bound[0]}`); draw(f, 'elems', a.mode.replace(/^GL_/, ''), Number(a.count)); break; }
-    default: break;
+    default:
+      if (MATRIX_CALL.test(name) && !HANDLED.has(name) && problems.length < 5) problems.push(`${raw.slice(0, sp)} unmodelled matrix call ${name}`);
+      break;
   }
 }
 const text = out.map((r) => JSON.stringify(r)).join('\n') + (out.length ? '\n' : '');
 if (outFile) fs.writeFileSync(outFile, text); else process.stdout.write(text);
 console.error(`parse-apitrace: ${swap} swaps, ${out.length} stepped frame(s) kept (swap.log names ${swapMap.size})`);
+console.error(`parse-apitrace: positive control — ${readbacks} matrix readback(s), worst ${readbackWorst.toExponential(1)}`);
+if (problems.length) { for (const p of problems) console.error(`FAIL  ${p}`); process.exit(1); }
 if (!out.length) process.exit(1);

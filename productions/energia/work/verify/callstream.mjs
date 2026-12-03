@@ -25,7 +25,9 @@
 // FALSE FINDING PREVENTED: the pixel campaign's r ≈ 0.36 against overlapping layers, which could
 //             not say which layer was wrong; and a relative-to-largest-entry matrix metric that
 //             read a 50° rotation difference as 1e-3 next to a 900-unit translation.
-// LIMITATIONS: blend / depth / colour state and texture CONTENTS are not compared yet; the
+// LIMITATIONS: blend / depth / colour state, texcoords and texture CONTENTS are not compared yet;
+//             texture identity is first-bind order (a consistent swap passes); draws from a
+//             buffer (`elems`) carry no vertex bbox, so the cylinder's positions are unheld; the
 //             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
 //             not in any window yet. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.

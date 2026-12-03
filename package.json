@@ -9,7 +9,7 @@
   "scripts": {
     "test:shared": "node --test \"shared/sunflower/test/*.test.mjs\"",
     "test:haujobb": "node shared/haujobb/test/hjb-vs-oracle.mjs ${HAUJOBB_CORPUS:-originals/haujobb}",
-    "verify:energia": "node productions/energia/work/tools/verify-browser.mjs",
+    "verify:energia": "node tools/run-gates.mjs energia && node tools/inspect/claim.mjs energia",
     "verify:genoaux": "node tools/run-gates.mjs genoaux",
     "verify:channel-5-sequence": "node tools/run-gates.mjs channel-5-sequence",
     "verify:lapsus": "node tools/run-gates.mjs lapsus && node tools/inspect/claim.mjs lapsus",

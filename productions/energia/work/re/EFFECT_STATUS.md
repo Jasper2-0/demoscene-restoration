@@ -45,3 +45,16 @@ deterministic simulation. The late `0x40f570` layer now retains its native
 and six additive radial draws. All currently identified Energia procedural
 layers now have executable-derived implementations; reference-difference
 review and EXP camera/material signoff remain open.
+
+## Call-stream agreement (gate `callstream`)
+
+Agreement so far is PARTIAL — what the gate holds, per window — and nothing below is a sign-off.
+
+| window | layers | held | not yet held |
+|---|---|---|---|
+| s20 (20.0–20.4 s) | wave field `0x411e10`, dot field `0x410470`, `D4_4` cut `0x410080`, cylinder `0x40f070` | draw order, mode, vertex count, texture first-bind identity, modelview + projection per draw, vertex bbox for begin/end draws | blend / depth / colour state, texcoords, texture contents, the cylinder's vertex positions (drawn from a buffer, no bbox) |
+
+The wave-field corrections (Y-up camera, the second pass's eye 300 lower in x, the frustum's
+axes) are OBSERVED in one window only; confirm them in the 82–136 s reuse window or in the
+disassembly before they carry evidence records. The cylinder's ±0.5 frustum and ×10 rotation
+and the dot field's rotation order and readback are PROVEN (address + trace).

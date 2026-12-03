@@ -67,6 +67,11 @@ their clip started. The port must replay the recorded sequence for those, as con
 - [ ] More windows across the show (one per scene; the opening 0–15 s, every compositor mode).
 - [ ] Blend / depth / colour state and texcoords in the comparison.
 - [ ] The integrating effects (compositor modes 2–4), replaying the recorded clock sequence.
+- [ ] Evidence records (`work/evidence/`) for the layers whose agreement is PROVEN by address +
+      trace; the wave field's fixes first need a second window (see `EFFECT_STATUS.md`).
+- [ ] The `allowed` alpha-0 quad: the startup frames draw the same black quad at alpha 1 —
+      probably a fade from black that the 0 → 20 s jump collapsed. Record a window from clock 0
+      in small steps and check the port has that fade.
 
 ### Window s20 — what the first comparison found (2026-12-03)
 
@@ -83,7 +88,7 @@ Before: 1 of 20 draws per frame agreed. After: every paired draw agrees in all 5
 | hardcoded cylinder | second placement rotated sin(t·0.3+234234)·400; the executable does t × 10.0 (0x40f367, [0x437418]) | disasm + trace |
 | texture cut (0x410080) | equivalent but written in another frame; now the original's ortho(−1,1,−1,1) and ±1 corners | trace |
 
-Open: the first stepped frame carries one extra black quad at alpha 0 (no visible effect; `allowed`
+Open: the first stepped frame carries one extra black quad at alpha 0 (no visible effect AT s20; `allowed`
 in oracle-callstream-s20.json). Every one of these defects had been invisible to — or tuned around by — the pixel
 correlation.
 
