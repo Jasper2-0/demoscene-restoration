@@ -189,6 +189,11 @@ function fileToGitHub(n) {
   // it as one of its findings and closes it from under you.
   // `gh label create` prints to stderr when the label exists, which is noise
   // rather than an error; check first instead.
+  //
+  // BOTH labels, not just `observed`: the guard once covered `observed` alone while the create
+  // call passed `prod:<production>` too, so the first note filed for a production that had never
+  // been labelled died with `could not add label: 'prod:sonnet' not found` — losing the trip to
+  // the tracker though the note itself was stored.
   // Both labels, created if missing — and only the ones that actually exist
   // are applied, so a label problem can never sink the filing.
   const labels = ensureLabels([OBSERVED_LABEL, prodLabel(n.production)]);
