@@ -235,7 +235,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         // the FIRST 64 vertices of every prim, with the unit-0 texcoord MiniGL holds at that
         // moment — orientation and flips live here, not in a bounding box
         pr.verts ??= [];
-        if (pr.verts.length < 64) { const uv = this.textureUnits?.[0]?.sphereMap ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1]].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
+        if (pr.verts.length < 64) { const u0 = this.textureUnits?.[0]; const uv = u0?.sphereMap || !u0?.enabled ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1]].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
       }
       return o.apply(this, arguments);
     });

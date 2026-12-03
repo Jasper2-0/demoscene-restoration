@@ -30,15 +30,15 @@ So a flipped image is always a DRAW defect (texcoords or vertices), never an upl
 | 3 | 0–56 | displaced cylinder ×3 placements × 5 copies, `kalju3512.jpg` | `0x40f070` | `effects/hardcoded-cylinder.js` | s8, s20 | AGREES s8, s20: matrices only (buffer-drawn; positions unheld) |
 | 4 | 0–56 | dot-design overlay, `dot.jpg`; then binds `sunftext.jpg` with an EMPTY quad | `0x40c6f0` | `effects/opening-dots.js` | s8, s20 | AGREES s8, s20: first 64 vertices + texcoords (orientation right). The `sunftext` bind was missing — added (it shifted texture identity for every later layer) |
 | 5 | 6–18 | Sunflower logo, `s.raw` + `sb.raw` | `0x412750` | `effects/sunflower-logo.js` | s8, s13 | AGREES s8, s13 incl. vertices + texcoords; s13 samples the shrink (mix, size > 0). Was UPSIDE DOWN (t = 0 at the bottom edge), its blurred alpha (1 − f)·mix·env instead of (1 − mix)·env — invisible until 11 s where the original shows it from 6 s — and skipped at alpha 0. Fixes PROVEN (0x412827..0x4129d6 + trace); orientation confirmed by eye 2026-12-03 |
-| 6 | 12–56 | design cuts `D2_3`, `D4_4`, `D2_2`, `D4_1` | `0x410080` | `effects/texture-overlay.js` | s20 (D4_4) | AGREES s20 incl. vertices + texcoords; other three cuts unrecorded |
+| 6 | 12–56 | design cuts `D2_3`, `D4_4`, `D2_2`, `D4_1` | `0x410080` | `effects/texture-overlay.js` | s13, s20, s35, s50 | AGREES all four cuts (D2_3 s13, D4_4 s20, D2_2 s35, D4_1 s50) incl. vertices + texcoords |
 
 | 6b | 0–~7.3, 233–290 | transition overlay: fade from black (type −1), D4_3 end fade (type 10000), last in every frame | `0x40f930` | `effects/fade-overlay.js` (new) | s0, s8, s13, s20 | AGREES s0 (0.05 s steps through the fade), s8, s13, s20. Was MISSING: the port had no fade from black. The "alpha-0 quad" both earlier windows allowed is its last frame (p > 1 disarms it a frame later), so it needs the DISPLAY HISTORY — `__demo.render({history})`. The event table is empty (count stored once as 0 at 0x40db0e). End fade unrecorded |
-| 7 | 44–82 | compositor mode 2 (particles; integrates dt) | mode 2 | `effects/mode2-particles.js` | — | UNVERIFIED; needs the clock sequence replayed |
+| 7 | 56–82 | compositor mode 2 (particles; integrates dt) | mode 2 | `effects/mode2-particles.js` | s50 (absent) | GATE FIXED: the port ran it from 44; the master gates it 56 < t < 82 (s50 agrees: no mode 2). The effect itself is UNVERIFIED and its model is wrong: `0x406dc0` activates each mode at its FIRST CALL (clock → [0x556c04], system started with (t, t)), not at a fixed second, and `0x406ed0` evaluates the camera at [0x556c20] − [0x556c04] where [0x556c20] is the PREVIOUS call's clock, shared by modes 2–4. The port still uses 44 as the time origin |
 | 8 | 56–157 | deterministic triangle pass | `0x410f90` | `effects/main-triangles.js` | — | UNVERIFIED |
 | 9 | 56–82 | `kurwa2_.exp`, `freak.exp` scenes | scene vtable `0x43765c` | shared scene runtime | — | UNVERIFIED |
 | 10 | 82–122 | `kurwa.exp` scene | `0x43765c` | shared scene runtime | — | UNVERIFIED |
-| 11 | 82–136 | wave/dot pair, reused | `0x411e10` + `0x410470` | as 1, 2 | — | UNVERIFIED here; confirms 1's OBSERVED fixes |
-| 12 | 122–132 | displaced cylinder, `sc2.jpg` | `0x40f070` | as 3 | — | UNVERIFIED |
+| 11 | 82–136 | wave/dot pair, reused | `0x411e10` + `0x410470` | as 1, 2 | s125 | AGREES s125 — confirms 1's camera fixes in a second interval |
+| 12 | 122–132 | displaced cylinder, `sc2.jpg` | `0x40f070` | as 3 | s125 | AGREES s125: matrices (buffer-drawn) |
 | 13 | 132–157 | compositor mode 4 (metaballs; integrates dt) | mode 4 | `effects/mode4-metaballs.js` | — | UNVERIFIED; needs the clock sequence |
 | 14 | 136–157 | `scene6.EXP` | scene vtable `0x437658` | shared scene runtime | — | UNVERIFIED |
 | 15 | 156–182 | 256-box scene + line overlay | `0x413050` | `effects/late-overlay.js` | — | UNVERIFIED |

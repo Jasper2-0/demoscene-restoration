@@ -84,7 +84,7 @@ compiled equivalents of timeline clips. Representative recovered ranges are:
 | 19--31.5 | select texture `D4_4.jpg` |
 | 31.5--44 | select texture `D2_2.jpg` |
 | 44--56 | select texture `D4_1.jpg` |
-| 44--82 | compositor/effect mode 2 |
+| 56--82 | compositor/effect mode 2 (was listed 44--82; master gate 0x40ecc2 is [0x437640]=56 < t < [0x437620]=82, call-stream s50) |
 | 0--56 | timed call to `0x40f070(t, kalju3512.jpg, 4.0)` |
 | 0--56 | call `0x40c6f0(t-6)`, then compiled logo overlay `0x412750(t)` |
 | 82--136 | reuse `0x411e10(0)` and `0x410470` |

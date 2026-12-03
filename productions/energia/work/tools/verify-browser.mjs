@@ -24,8 +24,9 @@ const CHECKPOINTS = Object.freeze([
     'early_renderer_411e10_410470', 'texture_D2_3',
     'effect_40f070_opening', 'opening_dots_40c6f0', 'opening_logo_412750',
   ] },
+  // mode 2's gate is 56 < t < 82 (exclusive, like every phase gate): off on the boundary
   { seconds: 56, active: [
-    'kurwa2_scene', 'freak_scene', 'compositor_mode_2',
+    'kurwa2_scene', 'freak_scene',
   ] },
   { seconds: 60, visible: true, active: [
     'main_effect_410f90', 'kurwa2_scene', 'freak_scene', 'compositor_mode_2',

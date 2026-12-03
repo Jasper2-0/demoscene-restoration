@@ -15,7 +15,7 @@
 // OBSERVABLE: per frame, the draws in submission order — mode, vertex count, texture identity —
 //             and for each the modelview and projection in effect, the vertex bounding box, and
 //             the first 64 vertices of each begin/end prim with their unit-0 texcoord (null under
-//             texgen, where the current texcoord is unused).
+//             texgen or with unit-0 texturing off, where the current texcoord is not sampled).
 // UNITS:      show seconds (= the original's stepped clock: the recorder presses no keys);
 //             matrices compared absolutely in their linear part, translations relative (1e-3).
 // PAIRING AND COVERAGE: frames pair by instant, draws by an LCS over their keys. Coverage is the
@@ -34,7 +34,8 @@
 //             integrating effects (compositor modes 2–4) need the clock sequence replayed and are
 //             not in any window yet. `allowed` entries in a window file are draws the port need not
 //             make, each with its reason.
-// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13 (13.0–13.6 s), s20 — no allowed draws.
+// STATUS:     2026-12-03, windows s0 (0.0–0.5 s, 0.05 steps), s8, s13, s20, s35, s50, s125 — no allowed
+//             draws. Not yet: s60/s90/s145/s165/s200/s250 (scenes, modes 2–4, 0x413050, 0x40f570).
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -91,7 +92,7 @@ try {
       if (sabotage === 'matrix') st[k].modelview[1] += 0.01;
       if (sabotage === 'drop') st.splice(k, 1);
       if (sabotage === 'flip') {          // the reported defect: a card drawn upside down (t → 1 − t)
-        const card = st.filter((s) => s.kind && s.verts?.length === 4 && s.verts.every((v) => v[4] != null)).pop();
+        const card = st.filter((s) => s.kind && s.tex !== 0 && s.verts?.length === 4 && s.verts.every((v) => v[4] != null)).pop();
         if (!card) throw new Error('flip sabotage: no textured 4-vertex card in the last frame');
         card.verts = card.verts.map((v) => [v[0], v[1], v[2], v[3], 1 - v[4]]);
       }

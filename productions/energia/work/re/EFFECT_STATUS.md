@@ -13,7 +13,7 @@ constructor frame scaling and compositor behavior still require recovery.
 | 19–31.5 | `D4_4.jpg` design cut | exact `0x410080` compositor pass |
 | 31.5–44 | `D2_2.jpg` design cut | exact `0x410080` compositor pass |
 | 44–56 | `D4_1.jpg` design cut | exact `0x410080` compositor pass |
-| 44–82 | compositor mode 2 | executable-derived particle-system pass |
+| 56–82 | compositor mode 2 (gate corrected from 44, call-stream s50) | executable-derived particle-system pass |
 | 0–56 | effect `0x40f070`, `kalju3512.jpg` | executable-derived repeated displaced cylinder |
 | 56–82 | `kurwa2_.exp` + `freak.exp` | two independent scene scaffolds |
 | 56–157 | effect `0x410f90` | executable-derived deterministic triangle pass |

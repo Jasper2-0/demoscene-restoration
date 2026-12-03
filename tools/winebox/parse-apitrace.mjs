@@ -97,7 +97,7 @@ function endFrame() {
 function vertex(f, p) {
   const pr = f.prim; if (!pr) return;
   pr.n++; pr.pos.push(p.map((x) => Math.round(x * 1000)));
-  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen ? [null, null] : curUV)].map((v) => (v == null ? null : +(+v).toFixed(4))));
+  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen || !tex2d ? [null, null] : curUV)].map((v) => (v == null ? null : +(+v).toFixed(4))));
   for (let k = 0; k < 3; k++) { pr.lo[k] = Math.min(pr.lo[k], p[k] ?? 0); pr.hi[k] = Math.max(pr.hi[k], p[k] ?? 0); }
 }
 const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;

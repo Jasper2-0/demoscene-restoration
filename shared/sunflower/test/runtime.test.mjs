@@ -893,12 +893,15 @@ test('recovered master schedules retain compiled intervals and overlaps', () => 
     'opening_dots_40c6f0', 'opening_logo_412750',
   ]);
   // t=56: every 0–56 phase gate has ended (exclusive end) and 56–157
-  // (0x410f90) has not begun (exclusive start) — but the two 56–82 EXP
-  // scenes are already on, because the scene manager's bounds are inclusive.
+  // (0x410f90) and 56–82 (mode 2) have not begun (exclusive start) — but the
+  // two 56–82 EXP scenes are already on, the scene manager's bounds being inclusive.
   assert.deepEqual(energia.active(56).map((clip) => clip.id), [
-    'kurwa2_scene', 'freak_scene', 'compositor_mode_2',
+    'kurwa2_scene', 'freak_scene',
   ]);
-  // t=82: the 44–82 phase gate (mode 2) is off and 82–136 has not begun;
+  // Mode 2 is gated 56 < t < 82 ([0x437640], [0x437620] at 0x40ecc2), not from 44 (call-stream
+  // window s50: the original draws no mode 2 at 50 s).
+  assert.ok(!energia.active(50).some((clip) => clip.id === 'compositor_mode_2'));
+  // t=82: the 56–82 phase gate (mode 2) is off and 82–136 has not begun;
   // both 56–82 scenes are STILL on (inclusive end) exactly as the 82–122
   // scene comes on (inclusive start) — the scene handover overlaps on the
   // boundary frame, the phase gates never do.

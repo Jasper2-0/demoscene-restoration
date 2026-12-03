@@ -33,7 +33,8 @@ export const ENERGIA_PHASE_CLIPS = Object.freeze([
   { id: 'texture_D4_1', start: 44, end: 56, layer: 2,
     data: { texture: 'D4_1.jpg' } },
 
-  { id: 'compositor_mode_2', start: 44, end: 82, layer: 20,
+  // Master frame: 56 < t < 82 ([0x437640] / [0x437620]); [0x437624] = 44 only picks the D4_1 cut.
+  { id: 'compositor_mode_2', start: 56, end: 82, layer: 20,
     data: { mode: 2 } },
   { id: 'effect_40f070_opening', start: 0, end: 56, layer: 21,
     data: { effect: '0x40f070', effectTexture: 'kalju3512.jpg', phaseStart: 4 } },
