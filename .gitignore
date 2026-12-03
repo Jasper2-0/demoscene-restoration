@@ -113,6 +113,9 @@ productions/*/work/verify/*
 # fresh clone that cannot run the container can still run the gates that read it.
 # Only the accounting fields are kept — the full per-list geometry is ~7 MB and stays out.
 !productions/*/work/verify/oracle-*.json
+# Large call-stream oracles are stored gzipped (energia's oracle-callstream-*.json.gz:
+# s183 exceeds the pre-commit 10 MB limit as JSON).
+!productions/*/work/verify/oracle-*.json.gz
 
 # Genoaux's site reads the preserved extraction through two symlinks rather than a
 # second copy, the way nowhere's does. They would dangle in a fresh clone (the tree

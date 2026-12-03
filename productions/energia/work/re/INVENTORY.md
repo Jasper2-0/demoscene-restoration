@@ -64,9 +64,24 @@ normal-lines.json; the load-time rule for +0x18 is still UNKNOWN); (c) the wave 
 vertex POSITIONS (0x401dd0), sends them unnormalised and enables GL_NORMALIZE (s8 call 15509); (d) the
 skymap's first strip inherits the previous frame's last normal. The gate now records the texgen
 normal (normalised as GL does under GL_NORMALIZE), texgen and GL_NORMALIZE, sabotage `normal`.
-HYPOTHESIS, not checked by layer: s90 and s57/s60's remainder (13.7 % / 10 % of pixels > 8) is the
-1-pixel GL_LINES / particle layers, where Chrome and Mesa rasterise differently — the s90 frames are
-indistinguishable by eye. UNMODELLED: the normal mode 3 inherits on the FIRST call of a run.
+OBSERVED (2026-12-03): the s90 remainder is the GL_LINES layer. With the ten line blocks cut out
+on both sides (apitrace trim / MiniGL begin(LINES) skipped) port vs Mesa is 1.05, the level of the
+other windows; with them 4.12. The draw calls feeding the lines agree. The original draws them
+under GL_LINE_SMOOTH (scene streaks 0x41b490: s57 64 blocks, s90 10; mode 4 wireframe; mode 2's
+3 blocks aliased, widths 1/4/12). Antialiased-line coverage is implementation-defined in GL: in
+Mesa the s90 line layer adds R +12.3, the port's aliased 1 px lines +16.7, and a one-pixel
+coverage ramp emulation +19.3 (gap 5.98) — tried and reverted. Neither Mesa's kernel nor 2000-era
+hardware's is the original's semantics, and the capture is too soft to show 1 px lines, so the
+port keeps WebGL's aliased lines; s57/s60 are the same class (unconfirmed by layer). Mode 3's FIRST call (window s182, 181.9–182.9 s, entered by the recorder's jump): 182.0 s draws
+nothing, 182.1 s is the first call and its skymap starts at (0, 0, 1) — the GL default, as the
+port's beginFrame — draw stream ALL AGREE. In an unbroken show the entry normal would be the last
+immediate glNormal before 182 s (no effect between the wave field's last frame and mode 3 issues
+one; array draws leave the current normal as the GL spec permits) — not observable by a jumping
+recorder; bounded to the first two skymap vertices of 182.1 s.
+SCENE6 DIRECTIONS (kurwa's): scene6 draws with NO normal array (s145 frame 0: nine stride-64
+glVertexPointer + glDrawElements, no glNormalPointer), so +0x18 reaches pixels only through the
+CPU-lit colour arrays — which the `scene-colours` gate holds at s145 to 1e-5 (sabotage dim/order).
+The copy is therefore gate-checked, not assumed.
 Window s178 (178.6–179.7 s, 12 frames) added 2026-12-03: draw stream agrees; the box +0x18 arrays
 are identical to 200.1 s's (max |Δ| 0); port vs Mesa 0.82. The capture differs from the original's
 own Mesa frame by 18.7 there (best capture offset r 0.81) — the capture-verdict drop on
