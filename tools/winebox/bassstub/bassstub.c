@@ -48,6 +48,8 @@
  * per stub:
  *
  *   SUNF_QPC / SUNF_QPC_STEP / SUNF_QPC_FREQ    free-running pinned counter
+ *   SUNF_QPC_FRAME / SUNF_QPC_FROM              stepped clock: frozen within a frame, +FRAME s
+ *                                               at each wglSwapBuffers, starting at FROM s
  *   SUNF_QPC_HOLD / SUNF_QPC_LATCH              two-phase latch: 0 for the first
  *                                               LATCH calls, then HOLD*freq
  *                                               forever — one instant, held.
@@ -82,6 +84,15 @@ static int    g_qpc_forced = 0;
 static double g_qpc_hold = -1.0;      /* absolute show seconds; <0 = disabled */
 static long   g_qpc_latch = 8;        /* calls reported as 0 before the jump */
 static long   g_qpc_calls = 0;
+/* SUNF_QPC_FRAME: the STEPPED clock (2026-12-03, energia's call-stream oracle). QPC reads 0
+ * through the latch, then (SUNF_QPC_FROM + frames * SUNF_QPC_FRAME) seconds, CONSTANT within a
+ * frame; `frames` advances only at wglSwapBuffers. One run is then a whole window of the show at
+ * known instants — instead of one held instant per container run (SUNF_QPC_HOLD). */
+static double g_qpc_frame = 0.0, g_qpc_from = 0.0;
+static int    g_qpc_log = 0;   /* SUNF_QPC_LOG: every stepped QPC read, with its caller */
+static long   g_frames = 0;
+typedef BOOL (WINAPI *swap_fn)(HDC);
+static swap_fn g_real_swap = NULL;
 
 static void parse_peek(const char *v, int deref);   /* defined below */
 static void do_peek(void);
@@ -121,6 +132,9 @@ static void init_once(void) {
     if ((v = envs("SUNF_QPC_FREQ")))     g_qpc_freq = atoll(v);
     if ((v = envs("SUNF_QPC_LATCH")))    g_qpc_latch = atol(v);
     if ((v = envs("SUNF_QPC_HOLD")))   { g_qpc_hold = atof(v); g_qpc_forced = 1; }
+    if ((v = envs("SUNF_QPC_FRAME")))  { g_qpc_frame = atof(v); g_qpc_forced = 1; }
+    if ((v = envs("SUNF_QPC_FROM")))     g_qpc_from = atof(v);
+    if (envs("SUNF_QPC_LOG"))            g_qpc_log = 1;
     if ((v = envs("SUNF_PEEK_BACK")))    g_peek_back = strtoul(v, NULL, 16);
     if ((v = envs("SUNF_SCAN_LO")))      g_scan_lo = strtoul(v, NULL, 16);
     if ((v = envs("SUNF_SCAN_HI")))      g_scan_hi = strtoul(v, NULL, 16);
@@ -223,6 +237,14 @@ static DWORD WINAPI hooked_GetTickCount(void) {
  * "a few frames in" means frames of the held instant, not of the latch. */
 static BOOL WINAPI hooked_QueryPerformanceCounter(LARGE_INTEGER *out) {
     if (!out) return FALSE;
+    if (g_qpc_frame > 0.0) {
+        long call = g_qpc_calls++;
+        out->QuadPart = (call < g_qpc_latch) ? (LONGLONG)0
+            : (LONGLONG)((g_qpc_from + (double)g_frames * g_qpc_frame) * (double)g_qpc_freq);
+        if (g_qpc_log) TR("qpc call=%ld frame=%ld -> %.6f caller=%p", call, g_frames,
+                          (double)out->QuadPart / (double)g_qpc_freq, __builtin_return_address(0));
+        return TRUE;
+    }
     if (g_qpc_hold >= 0.0) {
         /* Two-phase: zero while the engine latches its epoch, then a constant
          * offset forever. elapsed == HOLD exactly, on every call after. */
@@ -245,6 +267,29 @@ static BOOL WINAPI hooked_QueryPerformanceFrequency(LARGE_INTEGER *out) {
     if (!out) return FALSE;
     out->QuadPart = g_qpc_freq;
     return TRUE;
+}
+
+/* energia reaches opengl32 through GetProcAddress, not its import table, so the frame boundary
+ * is caught there: a request for wglSwapBuffers gets this wrapper. A frame counts only once the
+ * latch is over, so frame 0 is the first frame drawn at SUNF_QPC_FROM. Each swap is logged with
+ * the instant it presented, so a recording's frames map to clock seconds without guessing. */
+static BOOL WINAPI hooked_wglSwapBuffers(HDC dc) {
+    BOOL r = g_real_swap ? g_real_swap(dc) : FALSE;
+    /* only once a STEPPED read has happened: the latch's zero reads span energia's startup
+     * frames (2 init reads + one per frame), and a frame drawn at clock 0 is not frame 0 */
+    if (g_qpc_calls > g_qpc_latch) {
+        TR("swap frame=%ld clock=%.6f", g_frames, g_qpc_from + (double)g_frames * g_qpc_frame);
+        g_frames++;
+    }
+    return r;
+}
+static FARPROC WINAPI hooked_GetProcAddress(HMODULE m, LPCSTR name) {
+    FARPROC p = GetProcAddress(m, name);
+    if (p && ((ULONG_PTR)name >> 16) && lstrcmpA(name, "wglSwapBuffers") == 0) {
+        g_real_swap = (swap_fn)p;
+        return (FARPROC)hooked_wglSwapBuffers;
+    }
+    return p;
 }
 
 /* Overwrite one IAT slot of the process's main image. Walking the import
@@ -450,6 +495,11 @@ BOOL WINAPI DllMain(HINSTANCE h, DWORD reason, LPVOID reserved) {
             TR("QPC IAT patch: counter=%s frequency=%s (qpc=%.0f step=%.3f freq=%lld hold=%.3f latch=%ld)",
                a ? "installed" : "NOT FOUND", b ? "installed" : "NOT FOUND",
                g_qpc, g_qpc_step, (long long)g_qpc_freq, g_qpc_hold, g_qpc_latch);
+            if (g_qpc_frame > 0.0) {
+                int c = patch_iat("KERNEL32.dll", "GetProcAddress", (void *)hooked_GetProcAddress);
+                TR("stepped clock: from=%.4f frame=%.6f s; GetProcAddress IAT patch: %s",
+                   g_qpc_from, g_qpc_frame, c ? "installed" : "NOT FOUND");
+            }
         }
     }
     return TRUE;

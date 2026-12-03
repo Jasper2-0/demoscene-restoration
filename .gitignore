@@ -325,3 +325,5 @@ productions/contour/work/oracle/ctwinmm/*.dll
 !productions/contour/work/verify/filedat-manifest.json
 # contour: the artist's source PNGs of the remaster textures (shipped as web/remaster/ JPEG pairs).
 productions/contour/work/remaster/src/
+# energia: stepped-clock oracle recordings (tools/winebox/record-stepped.sh) — large, regenerable.
+productions/energia/work/oracle/out/
