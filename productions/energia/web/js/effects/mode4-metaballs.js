@@ -362,14 +362,14 @@ export class EnergiaMode4MetaballEffect {
     mgl.enableLighting(false);
     mgl.enableBlend(false);
     mgl.bindTexture(this.primary);
-    // DELIBERATE DEPARTURE FROM THE CALL STREAM, toward the reference capture. The executable
-    // sets glColor3f(1,1,1) and GL_TEXTURE_ENV_MODE = GL_ADD with blending off (trace s145
-    // calls 21235/21251/21249): under Wine's Mesa that is white + texel = a white surface. The
-    // reference capture of real hardware shows the sotku2 texel alone (comparisons/
-    // mode4-show-144.5.jpg) — its driver did not add the primary colour. The port keeps the
-    // traced colour (held by the call-stream gate) and samples the texel with REPLACE, which is
-    // the capture's picture; the texture environment itself is not compared by any gate.
-    mgl.texEnv({ mode: 'replace' });
+    // The executable calls glTexEnvf(GL_TEXTURE_2D, GL_TEXTURE_ENV_MODE, GL_ADD) (trace s145 call
+    // 21251) — target GL_TEXTURE_2D, not GL_TEXTURE_ENV, so GL raises GL_INVALID_ENUM and the
+    // call does nothing. No glTexEnv in the show names a valid target (0 in every recorded
+    // window; 24–30 invalid ones per mode-4 window), so the environment is GL's default,
+    // MODULATE, throughout: with glColor3f(1,1,1) (call 21235) the surface is the sotku2 texel
+    // alone — what the capture shows, and what the Mesa replay of the trace draws. The
+    // call-stream gate holds the unit-0 env mode per draw (parse-apitrace.mjs `env0`).
+    mgl.texEnv({ mode: 'modulate' });
     mgl.color4(1, 1, 1, 1);
     this._drawMesh(mesh, camera, { textureCoordinates: true });
 

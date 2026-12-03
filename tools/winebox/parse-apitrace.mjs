@@ -83,6 +83,9 @@ let tex2d = false;    // unit-0 GL_TEXTURE_2D: while off, a draw's texture ident
 // per vertex (verts[5..8]), so a fade's alpha or a lattice's hole colour is held, not just its shape.
 const rs = { blend: false, blendFunc: 'ONE,ZERO', depthTest: false, depthMask: true, cull: false, cullFace: 'BACK', shade: 'SMOOTH', normalize: false };
 let curColor = [1, 1, 1, 1];
+// unit-0 GL_TEXTURE_ENV_MODE: GL's default until a glTexEnv names target GL_TEXTURE_ENV (a call
+// with any other target is GL_INVALID_ENUM and changes nothing — energia's GL_TEXTURE_2D ones)
+let env0 = 'MODULATE';
 let curNormal = [0, 0, 1];
 // the normal as a vertex field: read only by unit-0 texgen here (lighting is never on), and only as a
 // direction when GL_NORMALIZE is on — null where nothing reads it
@@ -91,7 +94,7 @@ const normalField = () => (!(texGen && tex2d) ? [null, null, null]
 const r4 = (v) => +(+v).toFixed(4);
 // texGen: unit-0 sphere-map texgen while unit 0 samples — the one consumer of the normal (and so of
 // GL_NORMALIZE) with lighting off, which energia never turns on.
-const glState = () => ({ ...rs, texGen: tex2d && texGen, color: curColor.map(r4), texMatrix0: tex2d ? m16((stacks.TEXTURE0 ?? [I()]).at(-1)) : null });
+const glState = () => ({ ...rs, texGen: tex2d && texGen, env0: tex2d ? env0 : null, color: curColor.map(r4), texMatrix0: tex2d ? m16((stacks.TEXTURE0 ?? [I()]).at(-1)) : null });
 let swap = 0, frame = newFrame();
 const out = [];
 const texIds = new Map();   // GL name -> order of first bind over the whole recording (the port numbers its textures the same way)
@@ -174,6 +177,10 @@ for await (const raw of rl) {
     case 'glRotatef': case 'glRotated': { const a = args0(line); post(rotM(num(a.angle), num(a.x), num(a.y), num(a.z))); f.ops.push(`rot ${n3(a.angle)} ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
     case 'glTranslatef': case 'glTranslated': { const a = args0(line); post([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, num(a.x), num(a.y), num(a.z), 1]); f.ops.push(`tr ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
     case 'glScalef': case 'glScaled': { const a = args0(line); post([num(a.x), 0, 0, 0, 0, num(a.y), 0, 0, 0, 0, num(a.z), 0, 0, 0, 0, 1]); f.ops.push(`sc ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
+    case 'glTexEnvf': case 'glTexEnvi': {
+      const a = args0(line);
+      if (a.target === 'GL_TEXTURE_ENV' && a.pname === 'GL_TEXTURE_ENV_MODE' && gls.unit === 0) env0 = String(a.param).replace(/^GL_/, '');
+      break; }
     case 'glActiveTextureARB': case 'glActiveTexture': { const a = args0(line); gls.unit = Number((a.texture.match(/TEXTURE(\d+)/) ?? [0, 0])[1]); break; }
     case 'glBindTexture': { const a = args0(line); gls.bound[gls.unit] = a.texture; f.ops.push(`bind ${texId(f, a.texture)}@${gls.unit}`); break; }
     case 'glTexCoord2f': case 'glTexCoord2i': case 'glTexCoord2d': { const a = args0(line); curUV = [num(a.s), num(a.t)]; break; }

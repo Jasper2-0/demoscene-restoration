@@ -3,7 +3,7 @@
 //
 //   node productions/energia/work/verify/callstream.mjs s20 [more windows…]
 //   node productions/energia/work/verify/callstream.mjs --bless s20 productions/energia/work/oracle/out/s20/original.jsonl
-//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip|blend|colour|shade|texmatrix|normal node productions/energia/work/verify/callstream.mjs s20
+//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip|blend|colour|shade|texmatrix|normal|texenv node productions/energia/work/verify/callstream.mjs s20
 //
 // PURPOSE / INVOCATION: the call-stream oracle's gate (work/re/ORACLE_WORKFLOW.md). A window of the
 //             original was recorded under Wine on a stepped clock (tools/winebox/record-stepped.sh)
@@ -34,7 +34,8 @@
 //             2026-12-03), `blend` toggles one draw's blend enable, `colour` raises one draw's alpha
 //             by 0.05, `shade` flips one draw's shade model, `texmatrix` shifts one textured draw's
 //             texture matrix by 0.05 in s, `normal` tilts one texgen draw's normals by 0.05 in x
-//             — and each must fail the check.
+//             `texenv` sets one textured draw's unit-0 env mode to REPLACE — and each must fail
+//             the check.
 // FALSE FINDING PREVENTED: the pixel campaign's r ≈ 0.36 against overlapping layers, which could
 //             not say which layer was wrong; and a relative-to-largest-entry matrix metric that
 //             read a 50° rotation difference as 1e-3 next to a 900-unit translation; and sixteen
@@ -48,8 +49,10 @@
 //             edge-vector normals with GL_NORMALIZE off where the original crosses two vertex
 //             POSITIONS (0x401dd0) and normalises (s8 mean |d| 11.75 vs the Mesa replay), and a skymap whose
 //             first strip restarted at (0, 0, 1) instead of the previous frame's last normal —
-//             both invisible until the normal was recorded.
-// LIMITATIONS: the texture environment, unit-1 texture matrix, colour arrays (scene-colours.mjs holds those) and texture
+//             both invisible until the normal was recorded; and mode 4 drawn with REPLACE as a
+//             'departure toward the capture' from a GL_ADD that GL never applied (the call's
+//             target is GL_TEXTURE_2D: GL_INVALID_ENUM) — invisible until the env was recorded.
+// LIMITATIONS: the texture environment beyond unit 0's mode (combiner state, env colour), unit-1 texture matrix, colour arrays (scene-colours.mjs holds those) and texture
 //             CONTENTS are not compared;
 //             texture identity is first-bind order (a consistent swap passes); draws from a
 //             buffer (`elems`) carry no vertex bbox, so the cylinder's positions are unheld; the
@@ -93,7 +96,7 @@ if (args[0] === '--bless') {
 const windows = args.filter((a) => !a.startsWith('--'));
 if (!windows.length) { console.error('usage: callstream.mjs <window…> | --bless <window> <original.jsonl>'); process.exit(2); }
 const sabotage = process.env.CALLSTREAM_SABOTAGE ?? '';
-if (sabotage && !['matrix', 'order', 'drop', 'flip', 'blend', 'colour', 'shade', 'texmatrix', 'normal'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
+if (sabotage && !['matrix', 'order', 'drop', 'flip', 'blend', 'colour', 'shade', 'texmatrix', 'normal', 'texenv'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'energia-callstream-'));
 let failed = false;
 try {
@@ -124,6 +127,10 @@ try {
       if (sabotage === 'normal') {                                          // a texgen normal tilted 0.05
         const lit = st.find((s) => s.kind && s.verts?.some((v) => v[9] != null));
         if (lit) lit.verts = lit.verts.map((v) => v.map((x, c) => (c === 9 && x != null ? x + 0.05 : x)));   // windows without one stay clean
+      }
+      if (sabotage === 'texenv') {                                          // a texture env mode not in force
+        const textured = st.find((s) => s.kind && s.gl?.env0);
+        if (textured) textured.gl.env0 = 'REPLACE';                       // windows without one stay clean
       }
       if (sabotage === 'shade') st[k].gl.shade = st[k].gl.shade === 'FLAT' ? 'SMOOTH' : 'FLAT';
       if (sabotage === 'colour') {                                          // a fade alpha 0.05 off

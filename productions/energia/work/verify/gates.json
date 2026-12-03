@@ -4,7 +4,7 @@
     {
       "name": "callstream",
       "cmd": ["node", "productions/energia/work/verify/callstream.mjs", "s0", "s8", "s13", "s20", "s35", "s50", "s57", "s60", "s90", "s125", "s133", "s145", "s165", "s178", "s183", "s200", "s250"],
-      "sabotage": { "CALLSTREAM_SABOTAGE": ["matrix", "order", "drop", "flip", "blend", "colour", "shade", "texmatrix", "normal"] },
+      "sabotage": { "CALLSTREAM_SABOTAGE": ["matrix", "order", "drop", "flip", "blend", "colour", "shade", "texmatrix", "normal", "texenv"] },
       "timeoutMs": 300000
     },
     {

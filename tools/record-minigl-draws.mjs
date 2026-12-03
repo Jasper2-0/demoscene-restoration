@@ -144,6 +144,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         cull: gl.isEnabled(gl.CULL_FACE), cullFace: GLN[gl.getParameter(gl.CULL_FACE_MODE)],
         shade: self.flatShade ? 'FLAT' : 'SMOOTH',
         normalize: !!self.normalizeNormals,
+        env0: self.textureUnits?.[0]?.enabled ? String(self.textureUnits[0].env?.mode ?? 'modulate').toUpperCase() : null,
         texGen: !!(self.textureUnits?.[0]?.enabled && self.textureUnits[0].sphereMap),
         // bakedTexMatrix0: an effect that applies the texture matrix on the CPU (MiniGL has 2D
         // texcoords only) names the matrix it applied; reported in place of the identity GL one.

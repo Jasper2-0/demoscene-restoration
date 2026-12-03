@@ -205,7 +205,8 @@ standalone particle system and loads `sotku2.jpg` plus `water2.jpg`:
 - normalized field vectors double as three-component texture coordinates.
   The texture matrix is
   `T(.5,.5,0) * S(.7400000095) * Rx(cameraX) * Ry(cameraY)`;
-- the surface renderer uses the dark `sotku2` GL_ADD pass, repeats the same
+- the surface renderer uses the dark `sotku2` pass (its GL_ADD env call targets
+  GL_TEXTURE_2D and is ignored by GL: MODULATE with white, the texel alone), repeats the same
   triangle index stream as opaque black `GL_LINES`, then binds `water2` but
   disables texturing and draws a black shell under a model-view scale of
   `2.0999999046`. The unusual dark body, sparse highlights, triangle lines,

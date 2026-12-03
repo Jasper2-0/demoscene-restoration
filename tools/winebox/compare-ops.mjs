@@ -102,7 +102,7 @@ if (drawsMode) {
           // Only state that can change a pixel: GL writes no depth while the depth test is off
           // (whatever the mask says), and culling acts on polygons only, never on lines or points.
           const polygon = !/^(LINES|LINE_STRIP|LINE_LOOP|POINTS)$/.test(da.mode);
-          for (const f of ['blend', 'depthTest', 'shade', 'texGen']) if (g[f] !== undefined && h[f] !== undefined && g[f] !== h[f]) why.push(`${f} ${g[f]}/${h[f]}`);
+          for (const f of ['blend', 'depthTest', 'shade', 'texGen', 'env0']) if (g[f] !== undefined && h[f] !== undefined && g[f] !== h[f]) why.push(`${f} ${g[f]}/${h[f]}`);
           // GL_NORMALIZE changes a pixel only where the normal is read: under texgen (lighting is off)
           if ((g.texGen || h.texGen) && g.normalize !== undefined && h.normalize !== undefined && g.normalize !== h.normalize) why.push(`normalize ${g.normalize}/${h.normalize}`);
           if (g.depthTest && h.depthTest && g.depthMask !== h.depthMask) why.push(`depthMask ${g.depthMask}/${h.depthMask}`);
