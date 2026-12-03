@@ -884,6 +884,7 @@ export class MiniGL {
   depthFunc(fn) { this.gl.depthFunc(fn); }
   cullFace(face) { this.gl.cullFace(face); }
   lineWidth(width) {
+    this.requestedLineWidth = width;
     const range = this.gl.getParameter(this.gl.ALIASED_LINE_WIDTH_RANGE);
     this.gl.lineWidth(Math.max(range[0], Math.min(range[1], width)));
   }
@@ -1015,7 +1016,86 @@ export class MiniGL {
 
   vertex3v(v) { this.vertex3(v.x, v.y, v.z); }
 
+  _drawWideLines(n, width) {
+    const W = this.gl.drawingBufferWidth, H = this.gl.drawingBufferHeight;
+    const mv = this.matrices[this.MODELVIEW].m, pr = this.matrices[this.PROJECTION].m;
+    const t = new Float32Array(16);   // pr · mv, column-major
+    for (let c = 0; c < 4; c++) {
+      for (let r = 0; r < 4; r++) {
+        t[c * 4 + r] = pr[r] * mv[c * 4] + pr[4 + r] * mv[c * 4 + 1] + pr[8 + r] * mv[c * 4 + 2] + pr[12 + r] * mv[c * 4 + 3];
+      }
+    }
+    const src = this.immData.slice(0, n * IMM_FLOATS);
+    const clipOf = (v) => {
+      const o = v * IMM_FLOATS, x = src[o], y = src[o + 1], z = src[o + 2];
+      return [0, 1, 2, 3].map((r) => x * t[r] + y * t[4 + r] + z * t[8 + r] + t[12 + r]);
+    };
+    const out = [];
+    for (let v = 0; v + 1 < n; v += 2) {
+      let a = clipOf(v), b = clipOf(v + 1), s0 = 0, s1 = 1;
+      let reject = false;
+      for (let k = 0; k < 6 && !reject; k++) {
+        const axis = k >> 1, sign = k & 1 ? -1 : 1;
+        const pa = a[3] + sign * a[axis], pb = b[3] + sign * b[axis];
+        if (pa < 0 && pb < 0) reject = true;
+        else if (pa < 0) s0 = Math.max(s0, pa / (pa - pb));
+        else if (pb < 0) s1 = Math.min(s1, pa / (pa - pb));
+      }
+      if (reject || s0 > s1) continue;
+      const at = (s) => a.map((x, i) => x + (b[i] - x) * s);
+      const ca = at(s0), cb = at(s1);
+      const na = [ca[0] / ca[3], ca[1] / ca[3], ca[2] / ca[3]], nb = [cb[0] / cb[3], cb[1] / cb[3], cb[2] / cb[3]];
+      const dx = (nb[0] - na[0]) * W * 0.5, dy = (nb[1] - na[1]) * H * 0.5, len = Math.hypot(dx, dy);
+      if (!(len > 1e-7)) continue;
+      const ox = -dy / len * width / W, oy = dx / len * width / H;
+      const attrs = (s) => {   // uv, colour, normal interpolated to the clipped endpoint
+        const o0 = v * IMM_FLOATS, o1 = o0 + IMM_FLOATS, r = new Float32Array(IMM_FLOATS);
+        for (let i = 3; i < IMM_FLOATS; i++) r[i] = src[o0 + i] + (src[o1 + i] - src[o0 + i]) * s;
+        return r;
+      };
+      const ea = attrs(s0), eb = attrs(s1);
+      for (const [p, e, side] of [[na, ea, 1], [na, ea, -1], [nb, eb, -1], [nb, eb, 1]]) {
+        const r = e.slice(); r[0] = p[0] + ox * side; r[1] = p[1] + oy * side; r[2] = p[2];
+        out.push(r);
+      }
+    }
+    const saved = [this.matrices[this.MODELVIEW].m.slice(), this.matrices[this.PROJECTION].m.slice()];
+    const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    this.matrices[this.MODELVIEW].m.set(identity);
+    this.matrices[this.PROJECTION].m.set(identity);
+    this.matricesDirty = true;
+    const mode = this.immMode;
+    this.immMode = this.QUADS;
+    out.forEach((r, i) => this.immData.set(r, i * IMM_FLOATS));
+    this.immCount = out.length;
+    try {
+      if (out.length) this._flushImmediate();
+    } finally {
+      this.immCount = 0;
+      this.immMode = mode;
+      this.matrices[this.MODELVIEW].m.set(saved[0]);
+      this.matrices[this.PROJECTION].m.set(saved[1]);
+      this.matricesDirty = true;
+    }
+  }
+
   end() {
+    const n = this.immCount;
+    if (n === 0) return;
+    // Opt-in (`emulateWideLines = true`): WebGL may expose only width-1 lines, so a GL_LINES
+    // batch at a requested width > 1 is expanded here into clipped screen-space quads. The
+    // caller still submits LINES (what the executable did, and what the call-stream recorder
+    // sees); only the rasterisation is emulated.
+    if (this.immMode === this.LINES && this.emulateWideLines && this.requestedLineWidth > 1) {
+      this._drawWideLines(n, this.requestedLineWidth);
+      return;
+    }
+    this._flushImmediate();
+  }
+
+  // The GL submission behind end(). Separate and unwrapped, so an internal re-submission (wide
+  // lines) is not seen by tools that wrap the public end() as a second draw.
+  _flushImmediate() {
     const n = this.immCount;
     if (n === 0) return;
     const gl = this.gl;

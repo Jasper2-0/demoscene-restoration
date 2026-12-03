@@ -1135,21 +1135,15 @@ test('Energia compositor mode 2 retains its executable camera and emission densi
     rotation: [62.66667175292969, 17.666662216186523],
     distance: 120,
   });
-  const started = energiaMode2State(44);
-  assert.equal(started.localSeconds, 0);
-  assert.equal(started.particleCount, 2);
-  assert.deepEqual(started.center, [
-    40.557979583740234, 50, 57.92279815673828,
-  ]);
-  const oneSecond = energiaMode2State(45);
-  assert.equal(oneSecond.particleCount, 482);
-  assert.equal(oneSecond.simulatedSeconds, 1);
-  assert.equal(oneSecond.particles[0].born, 44.003997802734375);
-  assert.equal(oneSecond.particles[1].born, 44.007999420166016);
-  assert.notDeepEqual(oneSecond.particles[0].velocity, oneSecond.particles[1].velocity);
-  assert.ok(oneSecond.particles.every((value) => [
-    ...value.position, ...value.velocity, value.born, value.mass,
-  ].every(Number.isFinite)));
+  // Activation at the first call (0x406dc0), local clock, 1/24 s steps: the counts the
+  // original drew in call-stream windows s60 (60.0, 60.1) and s57 (58.0).
+  const calls = (clocks) => clocks.map(Math.fround).map((t, i, all) => ({ t, previous: i ? all[i - 1] : 0 }));
+  const started = energiaMode2State(calls([60]));
+  assert.equal(started.start, Math.fround(60));
+  assert.equal(started.particles.length, 6);
+  assert.deepEqual(started.camera.rotation, [7.000000953674316, 55]);   // [0x556c20] = 0 → key 0
+  assert.equal(energiaMode2State(calls([60, 60.1])).particles.length, 58);
+  assert.equal(energiaMode2State(calls([57, 58])).particles.length, 508);
 });
 
 test('Energia compositor mode 3 retains its executable camera and spring lattice', () => {

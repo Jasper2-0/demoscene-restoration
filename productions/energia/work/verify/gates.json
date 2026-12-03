@@ -3,7 +3,7 @@
   "gates": [
     {
       "name": "callstream",
-      "cmd": ["node", "productions/energia/work/verify/callstream.mjs", "s0", "s8", "s13", "s20", "s35", "s50", "s90", "s125", "s165", "s250"],
+      "cmd": ["node", "productions/energia/work/verify/callstream.mjs", "s0", "s8", "s13", "s20", "s35", "s50", "s57", "s60", "s90", "s125", "s165", "s250"],
       "sabotage": { "CALLSTREAM_SABOTAGE": ["matrix", "order", "drop", "flip"] },
       "timeoutMs": 300000
     },

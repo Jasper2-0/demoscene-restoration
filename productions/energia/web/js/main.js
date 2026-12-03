@@ -16,6 +16,7 @@ import {
 } from './effects/late-overlay.js';
 import { EnergiaMainTriangleEffect } from './effects/main-triangles.js';
 import { EnergiaMode2ParticleEffect } from './effects/mode2-particles.js';
+import { assumedDisplayed, integratingCalls } from './effects/integrating-clock.js';
 import { EnergiaMode3LatticeEffect } from './effects/mode3-lattice.js';
 import { EnergiaMode4MetaballEffect } from './effects/mode4-metaballs.js';
 import { EnergiaOpeningDotsEffect } from './effects/opening-dots.js';
@@ -234,6 +235,13 @@ try {
   // `history`: absolute show seconds of the frames DISPLAYED before this one, in order. The
   // executable's state machines integrate over displayed frames, not over show time; the call-
   // stream oracle replays a recorded window through this. Live playback passes nothing.
+  // Integrating modes 2–4 replay the displayed frames (effects/integrating-clock.js). The master
+  // gates them with the timeline clips; the clip test is the same float comparison.
+  const MODE_CLIPS = { 2: 'compositor_mode_2', 3: 'main_effect_mode_3_overlay', 4: 'compositor_mode_4' };
+  const modeActive = (mode, t32) => showTimeline.active(t32).some((clip) => clip.id === MODE_CLIPS[mode]);
+  const displayedThrough = (seconds, history) => (history
+    ? [...history.filter((h) => h < seconds), seconds]
+    : assumedDisplayed(seconds, 50));
   const renderAt = (requestedSeconds, { history = null } = {}) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
     // The executable's show clock [0x55a1ac] is a FLOAT; every effect reads it (or t − start,
@@ -315,7 +323,7 @@ try {
       textureOverlay.render('D5_2.jpg');
     }
     if (activeClips.some((clip) => clip.id === 'compositor_mode_2')) {
-      mode2Particles.render(seconds);
+      mode2Particles.render(integratingCalls(2, displayedThrough(seconds, history), modeActive));
     }
     if (activeClips.some((clip) => clip.id === 'transition_wave_dot')) {
       waveField.render(seconds, { cameraStart: 82 });
@@ -360,11 +368,14 @@ try {
       : 'Energia restoration';
     return { seconds, frame, active };
   };
-  let lastDrawnSeconds = null;
+  // Live playback keeps every displayed instant (reset on a backwards seek): the integrating
+  // modes and the fade replay them exactly as the executable integrated them.
+  let displayedHistory = [];
   const draw = () => {
     const now = fixedTime ?? clock.timeSeconds();
-    renderAt(now, { history: lastDrawnSeconds === null ? null : [lastDrawnSeconds] });
-    lastDrawnSeconds = now;
+    if (displayedHistory.length && now < displayedHistory.at(-1)) displayedHistory = [];
+    renderAt(now, { history: displayedHistory.length ? displayedHistory : null });
+    if (!(displayedHistory.length && now === displayedHistory.at(-1))) displayedHistory.push(now);
     if (fixedTime === null) requestAnimationFrame(draw);
   };
   // In inspect mode the tooling drives every frame, so there is no loop at all.
