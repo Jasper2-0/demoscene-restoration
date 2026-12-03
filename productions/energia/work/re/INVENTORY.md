@@ -43,8 +43,9 @@ So a flipped image is always a DRAW defect (texcoords or vertices), never an upl
 | 14 | 136–157 | `scene6.EXP` | scene vtable `0x437658` | shared scene runtime | — | UNVERIFIED |
 | 15 | 156–182 | 256-box scene + line overlay | `0x413050` | `effects/late-overlay.js` | — | UNVERIFIED |
 | 16 | 182–233 | triangle pass mode 3 + spring lattice (integrates, 30 fps) | `0x410f90` mode 3 | `effects/main-triangles.js`, `effects/mode3-lattice.js` | — | UNVERIFIED |
-| 17 | 233–290 | late triangle/dot pair | `0x410f90` + `0x410470` | `effects/main-triangles.js`, `effects/dot-field.js` | — | UNVERIFIED |
-| 18 | 233–290 | linked DISP2/wave cylinder | `0x40f570` | `effects/late-cylinder.js` | — | UNVERIFIED |
+| 17 | 233–290 | late triangle/dot pair | `0x410f90` + `0x410470` | `effects/main-triangles.js`, `effects/dot-field.js` | s250 | AGREES s250: matrices, first 64 vertices |
+| 18 | 233–290 | linked DISP2/wave cylinder | `0x40f570` | `effects/late-cylinder.js` | s250 | AGREES s250 incl. first 64 vertices + texcoords per copy. Two defects: it drew through raw `gl.drawArrays`, INVISIBLE to the recorder (so no gate could ever have held it), and it omitted the per-copy `glScalef(0.8)` before each `rotate(30)` — copies 2–6 were drawn too large |
+| 18b | 233–290 | `d5_2.jpg` design cut, ONE DISPLAYED FRAME LATE | `0x410080` | `effects/texture-overlay.js` | s250 | AGREES s250. Was MISSING: the master stores [0x55a270] = [0x55a230] (d5_2) after `0x410080` has drawn and cleared it, so the cut shows from the second frame of the interval (reads `history`) |
 
 Order of work: one window per row, earliest first. Each window is recorded
 (`record-stepped.sh`), parsed, compared, fixed, then blessed into the `callstream` gate — and only

@@ -91,7 +91,7 @@ try {
   const overlayNames = [...new Set([
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.texture).filter(Boolean),
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.effectTexture).filter(Boolean),
-    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'D4_3.jpg', 'sotku2.jpg', 'water2.jpg',
+    'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'D4_3.jpg', 'D5_2.jpg', 'sotku2.jpg', 'water2.jpg',
     'yellowshitred.jpg', 'skymap.jpg',
   ])];
   const overlayTextures = new Map(await Promise.all(overlayNames.map(async (name) => {
@@ -301,6 +301,16 @@ try {
     }
     const textureClip = activeClips.find((clip) => clip.data?.texture);
     if (textureClip) textureOverlay.render(textureClip.data.texture);
+    // 0x410080 draws [0x55a270] and clears it. 12–56 set it earlier in the same frame; 233–290
+    // sets it (to d5_2.jpg, [0x55a230]) AFTER the call, so D5_2 shows one displayed frame late:
+    // only when the PREVIOUS displayed frame was inside 233 < t < 290 (call-stream s250: absent
+    // on the jump frame, present from the next). Without a history, the previous frame is taken
+    // as 1/30 s earlier (the reference cadence), which keeps render() a pure function.
+    const previousSeconds = history?.length ? history[history.length - 1] : seconds - 1 / 30;
+    const previous32 = Math.fround(previousSeconds);
+    if (!textureClip && previous32 > 233 && previous32 < 290 && !(onlyOverride || onlyEffects.size)) {
+      textureOverlay.render('D5_2.jpg');
+    }
     if (activeClips.some((clip) => clip.id === 'compositor_mode_2')) {
       mode2Particles.render(seconds);
     }
@@ -347,8 +357,11 @@ try {
       : 'Energia restoration';
     return { seconds, frame, active };
   };
+  let lastDrawnSeconds = null;
   const draw = () => {
-    renderAt(fixedTime ?? clock.timeSeconds());
+    const now = fixedTime ?? clock.timeSeconds();
+    renderAt(now, { history: lastDrawnSeconds === null ? null : [lastDrawnSeconds] });
+    lastDrawnSeconds = now;
     if (fixedTime === null) requestAnimationFrame(draw);
   };
   // In inspect mode the tooling drives every frame, so there is no loop at all.

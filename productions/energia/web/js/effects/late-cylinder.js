@@ -226,11 +226,21 @@ export class EnergiaLateCylinderEffect {
     mgl.translate(0, 0, -700);
     mgl.rotate(state.rotation, 0, 1, 1);
     mgl.rotate(180, 1, 0, 0);
-    this._bindGeometry();
-
+    // Six immediate-mode copies, as the executable submits them (glBegin(GL_TRIANGLES), per
+    // corner glColor4f / glNormal3fv / glTexCoord2fv / glVertex3fv), and after EACH copy
+    // glScalef(0.8, 0.8, 0.8) then glRotatef(30, 0, 1, 0) (call-stream s250: 491517–491518).
+    // The port used to rotate only, and drew through raw gl.drawArrays the recorder never saw.
+    const n = this.geometry.indices.length;
+    const P = this.expandedPositions, C = this.colors, T = this.expandedTexcoords;
     for (let copy = 0; copy < 6; copy++) {
-      mgl._applyCommonUniforms();
-      gl.drawArrays(gl.TRIANGLES, 0, this.geometry.indices.length);
+      mgl.begin(mgl.TRIANGLES);
+      for (let v = 0; v < n; v++) {
+        mgl.color4(C[v * 4], C[v * 4 + 1], C[v * 4 + 2], C[v * 4 + 3]);
+        mgl.texCoord2(T[v * 2], T[v * 2 + 1]);
+        mgl.vertex3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      }
+      mgl.end();
+      mgl.scale(0.8, 0.8, 0.8);
       mgl.rotate(30, 0, 1, 0);
     }
 
