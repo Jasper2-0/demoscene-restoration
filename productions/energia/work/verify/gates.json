@@ -2,6 +2,12 @@
   "production": "energia",
   "gates": [
     {
+      "name": "callstream",
+      "cmd": ["node", "productions/energia/work/verify/callstream.mjs", "s20"],
+      "sabotage": { "CALLSTREAM_SABOTAGE": ["matrix", "order", "drop"] },
+      "timeoutMs": 300000
+    },
+    {
       "name": "verify-browser",
       "cmd": ["node", "productions/energia/work/tools/verify-browser.mjs"],
       "timeoutMs": 300000

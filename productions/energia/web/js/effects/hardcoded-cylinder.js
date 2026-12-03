@@ -180,7 +180,10 @@ export function energiaHardcodedCylinderState(seconds, startSeconds) {
       { translation: [Math.sin(time) * 30, height, -700], rotationX: 0 },
       {
         translation: [-430, height, Math.sin(time * 0.74) * 340 - 1200],
-        rotationX: Math.sin(time * 0.3 + 234234) * 400,
+        // 0x40f367 FLD time · FMUL [0x437418] (= 10.0) → glRotatef(…, 1, 0, 0) at 0x40f37e.
+        // Was sin(time·0.3 + 234234)·400, from no address; the call stream (2026-12-03, s20)
+        // reads 200, 201 … 204 at 20.0 … 20.4 s.
+        rotationX: Math.fround(time * 10),
       },
       { translation: [630, height, Math.sin(time * 0.64) * 500 - 1500], rotationX: 0 },
     ],
@@ -258,7 +261,9 @@ export class EnergiaHardcodedCylinderEffect {
     mgl.viewport(0, 0, width, height);
     mgl.matrixMode(mgl.PROJECTION);
     mgl.loadIdentity();
-    mgl.frustum(-1.75, 1.75, -aspect * 0.5, aspect * 0.5, 1, 5000);
+    // 0x40f0c5 / 0x40f0bf push the doubles -0.5 / +0.5 (0xbfe00000, 0x3fe00000): the call stream
+    // (2026-12-03, s20) confirms x scale 2. It read ±1.75 before, from no address.
+    mgl.frustum(-0.5, 0.5, -aspect * 0.5, aspect * 0.5, 1, 5000);
     mgl.matrixMode(mgl.MODELVIEW);
     mgl.loadIdentity();
 

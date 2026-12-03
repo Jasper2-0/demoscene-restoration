@@ -4,6 +4,16 @@
  * Constants and state below are transcribed from Energia_FIXED.exe. The
  * original evaluates four radial fields on a 25^3 lattice, then emits a
  * textured quad wherever round(field * .1) is positive.
+ *
+ * The quads are BILLBOARDS (call-stream oracle, 2026-12-03; s20 window): the
+ * executable builds translate(0,0,-100) · rotX · rotY · rotZ (glRotatef at
+ * 0x4104f5 x, 0x410514 y, 0x410533 z), reads it back with
+ * glGetFloatv(GL_MODELVIEW_MATRIX) (0x410936 PUSH 0xba6), loads identity, and
+ * emits each lattice point transformed to eye space with a screen-aligned square
+ * of half-size field·.1 around it, corners (−,−) (−,+) (+,+) (+,−) carrying
+ * texcoords (0,0) (0,1) (1,1) (1,0). The trace's quads back-project exactly onto
+ * the lattice through the read-back matrix. The port previously rotated z,y,x and
+ * drew model-space quads with the corners transposed.
  */
 
 const GRID_SIZE = 25;
@@ -73,9 +83,12 @@ export class EnergiaDotFieldEffect {
     mgl.matrixMode(mgl.MODELVIEW);
     mgl.loadIdentity();
     mgl.translate(0, 0, -100);
-    mgl.rotate(seconds * 10, 0, 0, 1);
-    mgl.rotate(seconds * 10, 0, 1, 0);
     mgl.rotate(seconds * 10, 1, 0, 0);
+    mgl.rotate(seconds * 10, 0, 1, 0);
+    mgl.rotate(seconds * 10, 0, 0, 1);
+    // glGetFloatv(GL_MODELVIEW_MATRIX) then glLoadIdentity: the vertices go out in eye space
+    const m = Float32Array.from(mgl.matrices[mgl.MODELVIEW].m);
+    mgl.loadIdentity();
 
     mgl.activeTexture(1);
     mgl.enableTexture(false);
@@ -107,10 +120,13 @@ export class EnergiaDotFieldEffect {
           // resulting integer with .21, so values below .5 do not emit.
           if (Math.round(field * 0.1) <= 0) continue;
           const halfSize = field * 0.1;
-          mgl.texCoord2(0, 0); mgl.vertex3(x - halfSize, y - halfSize, z);
-          mgl.texCoord2(0, 1); mgl.vertex3(x + halfSize, y - halfSize, z);
-          mgl.texCoord2(1, 1); mgl.vertex3(x + halfSize, y + halfSize, z);
-          mgl.texCoord2(1, 0); mgl.vertex3(x - halfSize, y + halfSize, z);
+          const ex = m[0] * x + m[4] * y + m[8] * z + m[12];
+          const ey = m[1] * x + m[5] * y + m[9] * z + m[13];
+          const ez = m[2] * x + m[6] * y + m[10] * z + m[14];
+          mgl.texCoord2(0, 0); mgl.vertex3(ex - halfSize, ey - halfSize, ez);
+          mgl.texCoord2(0, 1); mgl.vertex3(ex - halfSize, ey + halfSize, ez);
+          mgl.texCoord2(1, 1); mgl.vertex3(ex + halfSize, ey + halfSize, ez);
+          mgl.texCoord2(1, 0); mgl.vertex3(ex + halfSize, ey - halfSize, ez);
         }
       }
     }

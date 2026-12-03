@@ -1,4 +1,21 @@
-import { lookAtMatrix } from '../shared/scene.js';
+import { Mat4 } from '../shared/mathlib.js';
+
+// The wave field's camera is Y-UP: right = normalize(forward × Y), up = right × forward. The
+// shared lookAtMatrix is the EXP scenes' Z-up one, which rolled this camera ~126°.
+// OBSERVED (call-stream oracle, 2026-12-03, window s20 = 20.0..20.4 s): this reproduces every
+// glLoadMatrixf the original issues for both passes to < 6e-7, with the second pass's eye 300
+// lower in x than the first's.
+function lookAtYUp(eye, target) {
+  const f = [target[0] - eye[0], target[1] - eye[1], target[2] - eye[2]];
+  const fl = Math.hypot(...f); f[0] /= fl; f[1] /= fl; f[2] /= fl;
+  const r = [-f[2], 0, f[0]];                         // forward × (0,1,0)
+  const rl = Math.hypot(...r); r[0] /= rl; r[2] /= rl;
+  const u = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const m = new Mat4();
+  m.m.set([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1]);
+  return m;
+}
 
 const CAMERA_BOUNDARIES = Object.freeze([0, 6, 7, 12, 45, 46, 66]);
 const CAMERA_X = Object.freeze([400, 0, -3500, -5300, -6300, -5800, -5800]);
@@ -145,9 +162,11 @@ export class EnergiaWaveFieldEffect {
 
     mgl.matrixMode(mgl.PROJECTION);
     mgl.loadIdentity();
-    mgl.frustum(-aspect * 2.9, aspect * 2.9, -2.9, 2.9, 1, 5000);
+    // x half-width 2.9, y 2.9·aspect: the original's projection (x scale .3448, y .4598 at 4:3);
+    // the two were swapped
+    mgl.frustum(-2.9, 2.9, -aspect * 2.9, aspect * 2.9, 1, 5000);
     mgl.matrixMode(mgl.MODELVIEW);
-    mgl.loadMatrix(lookAtMatrix(camera.eye, camera.target));
+    mgl.loadMatrix(lookAtYUp(camera.eye, camera.target));
     mgl.rotate(60, 1, 0, 0);
 
     mgl.activeTexture(1);
@@ -170,7 +189,10 @@ export class EnergiaWaveFieldEffect {
     drawGrid(mgl, buildGrid(this.waveBytes, seconds, false));
 
     mgl.bindTexture(this.gradient);
+    // the second pass loads its OWN camera (eye 300 lower in x), then scales, then rotates
+    mgl.loadMatrix(lookAtYUp([camera.eye[0] - 300, camera.eye[1], camera.eye[2]], camera.target));
     mgl.scale(1.25, 1.25, 1.25);
+    mgl.rotate(60, 1, 0, 0);
     mgl.blendFunc(mgl.SRC_COLOR, mgl.ONE);
     drawGrid(mgl, buildGrid(this.waveBytes, seconds, true));
   }
