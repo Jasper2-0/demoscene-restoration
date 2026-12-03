@@ -236,7 +236,10 @@ try {
   // stream oracle replays a recorded window through this. Live playback passes nothing.
   const renderAt = (requestedSeconds, { history = null } = {}) => {
     if (!Number.isFinite(requestedSeconds)) throw new Error('render time must be finite');
-    const seconds = Math.max(0, Math.min(requestedSeconds, 290));
+    // The executable's show clock [0x55a1ac] is a FLOAT; every effect reads it (or t − start,
+    // an exact float subtraction) from there. Quantise once, here (call-stream s165: the boxes
+    // of 0x4133e0 drifted at 165.1 where f32(165.1) − 156 ≠ f32(9.1)).
+    const seconds = Math.fround(Math.max(0, Math.min(requestedSeconds, 290)));
     beginFrame();
     const activeClips = showTimeline.active(seconds).filter((clip) => (onlyOverride
       ? onlyOverride.has(clip.id)

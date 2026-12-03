@@ -69,7 +69,9 @@ export function energiaLateOverlaySceneState(localSeconds, mode, meshCount = 256
   const matrixCount = Math.max(0, meshCount | 0);
   const matrices = [];
   let objectPhase = 0;
-  const phaseStep = f32((Math.cos(local * 0.03) + Math.sin(local * 0.11)) * 2.91);
+  // Held as a DOUBLE (0x41357b: FSTP double [ESP+0x94]); only the running phase is stored as a
+  // float (0x413711), so rounding the step to f32 drifted the later boxes (call-stream s165).
+  const phaseStep = (Math.cos(local * 0.03) + Math.sin(local * 0.11)) * 2.91;
   const timeRotation = local * 0.6;
   for (let index = 0; index < matrixCount; index++) {
     const translationZ = f32(Math.sin(objectPhase * 0.073 + local) * 250);
@@ -319,11 +321,15 @@ export class EnergiaLateOverlayEffect {
     mgl.depthMask(false);
     mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
-    const quads = buildEnergiaLateOverlayLineQuads(
-      state, modelView, projection, viewportWidth, viewportHeight,
-    );
-    mgl.begin(mgl.QUADS);
-    for (const vertex of quads) {
+    // ONE glBegin(GL_TRIANGLE_STRIP) over all 6,528 vertices (0x413f0e: PUSH 5 = GL's
+    // TRIANGLE_STRIP; call-stream s165). glLineWidth(3) / LINE_SMOOTH are set but unused by a
+    // filled strip. The port used to read the 5 as MiniGL's LINE_STRIP and widen screen quads.
+    mgl.matrixMode(mgl.PROJECTION);
+    mgl.loadMatrix(projection);
+    mgl.matrixMode(mgl.MODELVIEW);
+    mgl.loadMatrix(modelView);
+    mgl.begin(mgl.TRIANGLE_STRIP);
+    for (const vertex of state.vertices) {
       mgl.color4(...vertex.color);
       mgl.vertex3(...vertex.position);
     }

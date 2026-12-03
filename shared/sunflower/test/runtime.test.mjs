@@ -1430,7 +1430,10 @@ test('Energia 0x4133e0 retains its 256-box transform and material controls', () 
   assert.equal(later.opacityScale, Math.fround(0.34299999475479126));
   assert.equal(later.scale, 1);
   assert.deepEqual(later.textureOffset, [Math.fround(0.88), 0]);
-  assert.equal(later.phaseStep, 4.128557205200195);
+  // A DOUBLE, not f32 (0x41357b: FSTP double [ESP+0x94]); the f32 value 4.128557205200195 this
+  // used to pin drifted the later boxes in call-stream window s165.
+  assert.equal(Math.fround(later.phaseStep), Math.fround(4.128557205200195));
+  assert.notEqual(later.phaseStep, Math.fround(later.phaseStep));
   assert.deepEqual([...later.matrices[0].m], [
     -0.7373937964439392, 0.6754631400108337, 0, 0,
     -0.6754631400108337, -0.7373937964439392, 0, 0,
