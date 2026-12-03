@@ -1,0 +1,421 @@
+{
+ "window": "s132",
+ "source": "apitrace dump --blobs (0x404610 client arrays)",
+ "blessed": "2026-12-03",
+ "frames": [
+  {
+   "clock": 132,
+   "mesh": null
+  },
+  {
+   "clock": 132.1,
+   "mesh": {
+    "vertices": 176,
+    "indices": 1044,
+    "positions": "17cf9e4e04c91fe60f2446b757ad8f08af48e5788384571d8f6bf59f71cccf05",
+    "normals": "692d0912a0e8b98f35c0125e7c9f580c90793c479e79a86c150231f0563cd503",
+    "indexList": "c6048043af13d74aa245a578b2cbdd56db939045fdd8c48946aa7c69f89a09e1"
+   }
+  },
+  {
+   "clock": 132.2,
+   "mesh": {
+    "vertices": 226,
+    "indices": 1344,
+    "positions": "a043fe83e7f7c136d02b04eb71c58b22e21d608719c358ea3b19463de96c631c",
+    "normals": "25f408aed05a9c1b498c2a2f317380ded16ac9ba4634d57efb4d488abd0a1ccc",
+    "indexList": "fdd6e49b81448b95be8546c5492a1e9aabfd4584258d82c7be8e9d94d110719b"
+   }
+  },
+  {
+   "clock": 132.3,
+   "mesh": {
+    "vertices": 236,
+    "indices": 1404,
+    "positions": "e6af5b842c30a859765a57c33d66b2d2de1ed08f0050900b15b5805eb2013cd3",
+    "normals": "d18e91c3c6ce58afedd1910cd8e94adf11d2a77e883591bd4fa694f797da7d4b",
+    "indexList": "c6281f8cebc2a9e6001d118554234dc579c82675a6ce96a3919dd78119e98376"
+   }
+  },
+  {
+   "clock": 132.4,
+   "mesh": {
+    "vertices": 276,
+    "indices": 1644,
+    "positions": "7d33ffd70f70fb72bd92d99799888c3c6a110583ae9fc79a0465e01a2fb95800",
+    "normals": "36140bae41902101ce3f87b7de2467f5573e803333d6ad807ae50a40bf268b95",
+    "indexList": "ff9d654a9a6f0264bd8670c270b0c693a195d5da7927ee0add9df7104ace8afe"
+   }
+  },
+  {
+   "clock": 132.5,
+   "mesh": {
+    "vertices": 320,
+    "indices": 1908,
+    "positions": "42520b33df5c951b34d587ab033836f20947bca710a0e811f8110f48cbcc68bf",
+    "normals": "7791d613935f9c4e608ff4095c9fffbd4cb53ba2b25b40f0a6f48bdfa637373f",
+    "indexList": "b5873db62b28d223105326c1eac672fbe2fa0544681777fb40337540fefc0ccb"
+   }
+  },
+  {
+   "clock": 132.6,
+   "mesh": {
+    "vertices": 378,
+    "indices": 2256,
+    "positions": "952b0cfd5d918212e70a60f21acb92f4e4603676a246dcbb2a7f0df1b8e3daed",
+    "normals": "cd92358775b645f87230f017ec5f71f431a634472bc0d44d8c4518b3e90ec806",
+    "indexList": "5709b94dab10456144d519f5ba1094cc3464341bcf9bfa9dab1af878ffa5623e"
+   }
+  },
+  {
+   "clock": 132.7,
+   "mesh": {
+    "vertices": 452,
+    "indices": 2700,
+    "positions": "9d0cd28c56aa633d7e5782f1b7010732df9539055b62731b8cdd160c449953a4",
+    "normals": "55fbdb8d72e2ed0bab7693b50c3aec5a82a5ebbc6996a21d2c9570bc4e3105e7",
+    "indexList": "e461db5699d985ab98c75bdf752dc0959c96634c3f1dfcb6bad2fce02fd135e2"
+   }
+  },
+  {
+   "clock": 132.8,
+   "mesh": {
+    "vertices": 534,
+    "indices": 3192,
+    "positions": "bcbffd9ea7625a04908c81216d4f795059899e6d34c1d81c2ba7edec441ed5a5",
+    "normals": "b95365291783c57e033e85483f37853d618bcb0d2ccd6a95ccfdf6539dc67f83",
+    "indexList": "81fc99f23eb21c783b04f99067def7a21ad655e92271ca378edfff4abbf8910a"
+   }
+  },
+  {
+   "clock": 132.9,
+   "mesh": {
+    "vertices": 594,
+    "indices": 3552,
+    "positions": "b515d9fe021de8b927d2762eae37801b0ea4bf9e4eb5652aedfb5cfc1b9baf8d",
+    "normals": "1eb384bfe45f4c3f7dc886a6a539ea410b67ea5665a41996658a6dfc9dcaa50a",
+    "indexList": "1147a492486813643a91c17bce66af4da6625ca9782c37f85ce36826d6c98610"
+   }
+  },
+  {
+   "clock": 133,
+   "mesh": {
+    "vertices": 686,
+    "indices": 4104,
+    "positions": "6b55a0dfd39812a5d2841e3df220706e62974dc6f6eceb2058edc051a3b94bf5",
+    "normals": "74a3af76311b856fac048d68369b5c8e62d24cc9e63ef6b24e30386a0a0f4b26",
+    "indexList": "1f722a0d1c9b6f0bdd3adb8d452ed2b1b129fe0067aead7b579c2bfd7a9f9d43"
+   }
+  },
+  {
+   "clock": 133.1,
+   "mesh": {
+    "vertices": 794,
+    "indices": 4752,
+    "positions": "35b2cba6b570e50c82e34f15a567f254e7fb0d73918050ac30342db4b652da72",
+    "normals": "319d4857d7fb4c9e5f27cf17447bc0f767477e7dfc1786e8d34e75f944a4de79",
+    "indexList": "5505cdafaceb248b51d42be561dc2d8caf83326e2e15c895ebfe1caccdc31ec8"
+   }
+  },
+  {
+   "clock": 133.2,
+   "mesh": {
+    "vertices": 882,
+    "indices": 5268,
+    "positions": "b7ce87a448cc2cdaf37e670a5d2eacc13991de8c7c9f4413543fa74a0564a832",
+    "normals": "8e7b2faaa84fbc9c02def1a4728fcc844f4b3aa3bf1e5b93cce69d776f98a913",
+    "indexList": "3329da7197a54b6dc032679d2729f04a12749edff436063a403ee06b14acfee8"
+   }
+  },
+  {
+   "clock": 133.3,
+   "mesh": {
+    "vertices": 1024,
+    "indices": 6120,
+    "positions": "f7039af9eab9e34194c171909b73bd6e07afd45b415a61ab01a489f0334c5ad9",
+    "normals": "3140dc41bded6c1d1e8ac703e4f233284cc1230a24b984e72f793cbd55ae5492",
+    "indexList": "fddf114e0d7ff5d67c034405d662ce2b678c088164b3e5e487237f53188bd738"
+   }
+  },
+  {
+   "clock": 133.4,
+   "mesh": {
+    "vertices": 1088,
+    "indices": 6492,
+    "positions": "48f830efacdf95be275461d5523d61672357d4534609c2bb50e000cb6d12c9e8",
+    "normals": "3a4aa5f4fc664cf5c33ca61822582badabeb60cf5624a0049370b741699e3ad7",
+    "indexList": "bb2f3943ca144c2b3aedb3cfa31d6797a53dfaaa99bcfd0e1b7ff28cf70aab29"
+   }
+  },
+  {
+   "clock": 133.5,
+   "mesh": {
+    "vertices": 1186,
+    "indices": 7080,
+    "positions": "0853e9aaeb1149f5148f4fbccff3bc55e790e455f86dd89083962aafd86451f8",
+    "normals": "6c72910f0f9bf3f5a007b99b66b7565a5515acb1aa6f972c057f418634e5c9a9",
+    "indexList": "484588cfe9a34012541237c4930d602ce8bf111876c0da500fdece00d4781248"
+   }
+  },
+  {
+   "clock": 133.6,
+   "mesh": {
+    "vertices": 1312,
+    "indices": 7836,
+    "positions": "3f2b3603b13213174d319fc18a99d154f43fcc87e40d128477f0ce8b9d4d4f87",
+    "normals": "e94fdb0d6bccb24cee132dfeeacd58e4f841c007d209316f24a15a1f29841783",
+    "indexList": "caafd59b16dc6d9f881f07ebb889fc71a90ead714766ea0ff087334c1dda1e29"
+   }
+  },
+  {
+   "clock": 133.7,
+   "mesh": {
+    "vertices": 1378,
+    "indices": 8208,
+    "positions": "0b814fb657b54c167d2e204caba49ca45f006452196b716c7534b6eabf8b5065",
+    "normals": "029db88d01198cd1363ad3a2803f208da874a280c4d81098efb776c375408b4b",
+    "indexList": "e1a554f1cb44818e0c8aee40479c1cfc13a7a8d9f4d70f7bf30ab48ba23a999f"
+   }
+  },
+  {
+   "clock": 133.8,
+   "mesh": {
+    "vertices": 1448,
+    "indices": 8628,
+    "positions": "42091a5e30aa001d3dba649c71539591e9264133e04e3035162bd77cac2325ee",
+    "normals": "0561788c030b7ac8e70c63e14dc54b7e31b778f61de68a9f8ac436cc2e3fc6f3",
+    "indexList": "77b975ccd7d73498bd867b4645f165d81034462a1f114b060eb8c88447057010"
+   }
+  },
+  {
+   "clock": 133.9,
+   "mesh": {
+    "vertices": 1586,
+    "indices": 9456,
+    "positions": "dbbdd6d9ec80caa65d28e9514ca2fa065cefdea121bd9e5a3a747a5baf49089c",
+    "normals": "b9ff7e7267c467209558e75b71c26f286a97009b0155673b5e15495943491c5a",
+    "indexList": "a26360837ee1bd163c93c87a7446cacdefa84b72a761eb4ae01f102fe911316d"
+   }
+  },
+  {
+   "clock": 134,
+   "mesh": {
+    "vertices": 1650,
+    "indices": 9816,
+    "positions": "e537dd652ef953b662dec0b83c7424b6a2e79ee53df77498a8d3048a2e222022",
+    "normals": "321507e270422714c6bdb22e3cbdd6978d0e9667c878714672464e275b9abff8",
+    "indexList": "cdd3a0ed988bf23c829d7b9880c17a7fd74dcc34b81d6626b6de6e9e7f0b1e61"
+   }
+  },
+  {
+   "clock": 134.1,
+   "mesh": {
+    "vertices": 1688,
+    "indices": 10044,
+    "positions": "5ca4dd56493fd5b518f4b4e0d58837bf0a23c20d91dae8fbe7e6d9f9ca2a560b",
+    "normals": "60edc63ce55591ee8a320464fae8a53a075aed3fcb739484ae94492999a49da5",
+    "indexList": "f7f43e1f2ca192720015a621a86b81ae75bc71f520eba2df023a5c163099ecce"
+   }
+  },
+  {
+   "clock": 134.2,
+   "mesh": {
+    "vertices": 1800,
+    "indices": 10740,
+    "positions": "2d5027fe6fc0e69f9ff48ce3d6965cd94354b1bb9afd5d96be700aced44a7330",
+    "normals": "c8b5cbd400effce75c8e4216156379ac49302e5def14798a609637714b70e916",
+    "indexList": "a5062f5825328f3218175721fc7ca036ba655c9af39dbbdbc469d34135698ddc"
+   }
+  },
+  {
+   "clock": 134.3,
+   "mesh": {
+    "vertices": 1884,
+    "indices": 11244,
+    "positions": "387214f8db2b647eb5dd747add6582eb8595b4583233ab5f3e82fdf92aa44867",
+    "normals": "a98425b5b050e01b11302e789a617dfdeb94d5d62ec5b9f98e8097bf16419e61",
+    "indexList": "409fe2de305cac3c92622f9906458edb1826b057363c4e65726e1ccde5d71ece"
+   }
+  },
+  {
+   "clock": 134.4,
+   "mesh": {
+    "vertices": 1954,
+    "indices": 11652,
+    "positions": "f8decf27d69d9ec590ed54e5757d9d0924de1d52c888d1f38195329e72782e90",
+    "normals": "3e577ca8e12d509a66e0f1adb4dc216513c98bb13a1e95e129d1b433f243cb4e",
+    "indexList": "1a96ba5a7c3b2bc7519a5e3d26c02a6fe46e905a8e1e996401541fa77f887a8a"
+   }
+  },
+  {
+   "clock": 134.5,
+   "mesh": {
+    "vertices": 1982,
+    "indices": 11820,
+    "positions": "fafc4bea972ce2e9eb39f2a8fe02134191ed6d67c38028bd00982591742d8eea",
+    "normals": "fd28ce300dc759bbfb5a68ec3cf12fb225f097fc555b4cb515efd077d81e2634",
+    "indexList": "cce3e3a7260c021241a71404a63d7b130214996d520a0635283ffa316295e53a"
+   }
+  },
+  {
+   "clock": 134.6,
+   "mesh": {
+    "vertices": 2034,
+    "indices": 12120,
+    "positions": "9b0a1951b4f308ff81f03923aba2fcd593a45384e016e8735b575bf7f82f8758",
+    "normals": "6edc2edf002e6bcaa5a9af4254ce6843aeaa12a1e7d5b30c2aa1ea3817057fcd",
+    "indexList": "94f251113e8c9f65bba1dadd2ccfb31222ab6dbd1970818ebd6896be79be49e3"
+   }
+  },
+  {
+   "clock": 134.7,
+   "mesh": {
+    "vertices": 2050,
+    "indices": 12216,
+    "positions": "9fa16f0c26e6f960d75e6490f4ab6a9215f287f853a8fc395d787a4bb829e1ad",
+    "normals": "df2988ae4e92ec2926cbaac5eefb3da888266112d4d6924946c85fc339a8ef3f",
+    "indexList": "afe4dbbf927bc5271beb994d3f9f2491166451da7caa2609db4ef9d1c630d556"
+   }
+  },
+  {
+   "clock": 134.8,
+   "mesh": {
+    "vertices": 2162,
+    "indices": 12900,
+    "positions": "82a9a02bcdd0547ccad63a31ce3c3fc62e653322f68499265594ccb1d54e7f86",
+    "normals": "03ce4da8a5b9ae520e06eb87fb5dc2c1e5f94e0d5df240e0fb8a1df657a478cb",
+    "indexList": "c0b7df878c7bf000613727b9cb877d7e69677724779d6c6d33e736a187fd0a69"
+   }
+  },
+  {
+   "clock": 134.9,
+   "mesh": {
+    "vertices": 2208,
+    "indices": 13188,
+    "positions": "9d18951ff31926cf07c13fbad7ee1196ff2fee610190f44715ca9823a0cff5e9",
+    "normals": "75417cf014cb7538ecd376fc0e35d7a564edce8efc57e3dd843966ebff9cdceb",
+    "indexList": "8f45e03195dbfb83688a907794759a653f2adc05f6342214fb4d1604a3b75fd3"
+   }
+  },
+  {
+   "clock": 135,
+   "mesh": {
+    "vertices": 2254,
+    "indices": 13452,
+    "positions": "75b22f5717237a10f2e10515a2736945ccf131c82499d68f5e1897057f487d2f",
+    "normals": "8e4bcefde4246c515f031cc8eba1df749ba9e416aef45876123f7607b5ebdeed",
+    "indexList": "6dc77c615772f4535eae22715c4451df87e10fda645b07f7abb1af7b95643e43"
+   }
+  },
+  {
+   "clock": 135.1,
+   "mesh": {
+    "vertices": 2278,
+    "indices": 13608,
+    "positions": "b73f0c954eeb2acda798184b65786566a657bcf3fbff976d5b42b3d9869feb0e",
+    "normals": "e44786a70f4a14d6a4526f8b1ffb878a2a286009a51ad4cfc0f28956828b481c",
+    "indexList": "9c690b47eb554109b4781a5d06b1164cdf3109ed65b6303a46a3cd4fc4af4c91"
+   }
+  },
+  {
+   "clock": 135.2,
+   "mesh": {
+    "vertices": 2250,
+    "indices": 13440,
+    "positions": "5eeea1ac1cce64b55d36b9dd50411dfde9114512d83efb8953a14f8478ecfb3a",
+    "normals": "ed0989508fdc9a727e8bee311a4ff3be3c589bc14a9081b8e99f56c5fc4a46dd",
+    "indexList": "bf47b486c65a5924da7d0bdf0c280fcea98bbce32a9613af5bd49b5cb47d71ce"
+   }
+  },
+  {
+   "clock": 135.3,
+   "mesh": {
+    "vertices": 2334,
+    "indices": 13944,
+    "positions": "7ea0ea33ce79ce08457480c5992dda72ab7d086e73c1a15c473e96635ed0578f",
+    "normals": "623d628ad013e284bd9c785b41179dc7653700b6ce9c2e3dc88fda3806545eba",
+    "indexList": "046f96265aa42de305101ed55f03e6e16fb9242abe30390fffdd48c140d663b5"
+   }
+  },
+  {
+   "clock": 135.4,
+   "mesh": {
+    "vertices": 2304,
+    "indices": 13752,
+    "positions": "04214437ffc9816b214454f4c5a059b4a29cf6476c4c3d6e5887b5623eacd580",
+    "normals": "f2a07dded4bf6b5af379fc440737313ef7ee947c4b352718802123b23fdb711d",
+    "indexList": "41ae532f330fa1ed72d446c792615db2da377e558a8d92c91ae738800f1f7e98"
+   }
+  },
+  {
+   "clock": 135.5,
+   "mesh": {
+    "vertices": 2384,
+    "indices": 14232,
+    "positions": "4d60329b2efa534d5f65eb0ff9d0bfed6c4830fb59441745fa0704e106c5ff61",
+    "normals": "2041e1f38fe86371cc3fed991cab8bf7aef99b712497ee5f8cfe431ddca5de49",
+    "indexList": "2151569bdaeb1bcc24aa1074006eafd61637e31afee4aa17862e47814f4f0059"
+   }
+  },
+  {
+   "clock": 135.6,
+   "mesh": {
+    "vertices": 2476,
+    "indices": 14772,
+    "positions": "91ef12291831d5b10190617593d3aa030da33259235dab1b5f681b8b051ceffd",
+    "normals": "f6ff37cd2264d95f1f2c543537a11f9b882477f0978e55756d888662e27e4fee",
+    "indexList": "2e44508986a48f638e880910f7c88485921ea3c5b92c3c35d52adf5dce4c85f8"
+   }
+  },
+  {
+   "clock": 135.7,
+   "mesh": {
+    "vertices": 2524,
+    "indices": 15060,
+    "positions": "47bc7ba8535f08769479cd5b079dc02260f5cbcdee9ed7e1916bcec6c5a3f65f",
+    "normals": "42c7a035d377328c12030ff93a01f222b10800973aca2f60993a59f793c934b4",
+    "indexList": "7d2069f2269964160875c6171643563e702d25aca20c8186c03845b14f532659"
+   }
+  },
+  {
+   "clock": 135.8,
+   "mesh": {
+    "vertices": 2628,
+    "indices": 15720,
+    "positions": "48d1d9bb9db627dc9ee8c8bfc2f24e86d6ecab3f82b5060782d3c1d52a0c4b4f",
+    "normals": "d73b52e8a797ce3703ebfadf0eab2f5f2d5a14367b8226b6745eb8cee322ae91",
+    "indexList": "adbd3c7ed932eabc0eecc468cc00c14988ca2a5d748c364660b3debc711d6205"
+   }
+  },
+  {
+   "clock": 135.9,
+   "mesh": {
+    "vertices": 2616,
+    "indices": 15636,
+    "positions": "21fbe4d2cf4cf56bea6ff8c8298d528cf0f55b2cf625b438f3de77ee2e7112d6",
+    "normals": "0cb6553f69f262b0192efa111300859692d4bd7dbecc822375680f8867ffe0a4",
+    "indexList": "b3410807cc9fae4e21934303c6e7073e38333103166f798e27c4b18553aa604b"
+   }
+  },
+  {
+   "clock": 136,
+   "mesh": {
+    "vertices": 2578,
+    "indices": 15432,
+    "positions": "021f629d62bc78ef6db17eadbb133eaf6304dda94ead2700106199adad1e0292",
+    "normals": "193466208b7d98a56a5957dbc7fc2a0f3d7f7c692245c4a808a534b2d5a7419c",
+    "indexList": "36bcb58b9e773f3eccbc1708edfc54d2c20edbf8bf21d43fef3a28d3a164d175"
+   }
+  },
+  {
+   "clock": 136.1,
+   "mesh": {
+    "vertices": 2616,
+    "indices": 15660,
+    "positions": "74fb1245669e24c75350ca307ac793634b82810d3a70a2be4efcacfda844e702",
+    "normals": "ad216ebc31feff6b05787b4aaeb5426d39eff0de0e18a73dc440ac4b55466d79",
+    "indexList": "7095e241f83b0d605340bf86570cf367a21741f3a8d1ed4894b343cc0aa0d13b"
+   }
+  }
+ ]
+}

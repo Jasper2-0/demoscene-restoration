@@ -23,52 +23,91 @@ const GRID_SIZE = 25;
 const GRID_EXTENT = 100;
 const GRID_ORIGIN = -50;
 
+// 0x4105b5–0x410750: the four sources, every parameter FSTP'd to a float. x87 runs at 53-bit
+// precision (MSVC default control word), so a JS double reproduces each unstored intermediate;
+// the multipliers are FLOATS except where marked double (FMUL float/double ptr in the disasm).
+const f32 = Math.fround;
+const K0 = 0.41;    // [0x43775c]
+const K1 = 0.61;    // [0x437758]
+const K2 = 0.21;    // [0x437754]
+const K3 = 2.21;    // [0x43774c]
+const A40 = 40;     // [0x437230]
+const A50 = 50;     // [0x437750]
+const A36 = 36;     // [0x4375e0]
+const S48 = 48;     // [0x4375b4]
+const P7 = 7;       // [0x437748]
+const T123 = 123;   // [0x437730]
+const P17 = 17;     // [0x43772c]
+const S38 = 38;     // [0x437728]
+const A30 = 30;     // [0x437278]
+const P117 = 117;   // [0x437710]
+const D051 = 0.051;   // [0x4376c0] double
+const D021 = 0.021;   // [0x437740] double
+const D321 = 0.321;   // [0x437738] double
+const D2151 = 0.2151; // [0x437720] double
+const D0521 = 0.0521; // [0x437718] double
+const D10151 = 1.0151; // [0x437708] double
+const D10221 = 1.0221; // [0x437700] double
+const D14321 = 1.4321; // [0x4376f8] double
+const ONE = 1;      // [0x4371e0]
+const BIAS = 2;     // [0x437298]
+const TENTH = 0.1;  // [0x4376f0]
+const EMIT = 0.21;  // [0x4376e8] double
+const fK = (k) => f32(k);
+
 export function energiaDotSources(seconds) {
-  const t = seconds;
-  const phase7 = t + 7;
-  const phase17 = t + 17;
+  const t = f32(seconds);                 // [0x55a1ac], a float
+  const p7 = t + fK(P7);                  // FADD float, kept on the stack (0x410633)
+  const p17 = t + fK(P17);                // 0x4106a7
   return [
     {
-      x: Math.sin(t * 0.41) * 40,
-      y: Math.cos(t * 0.61) * 40,
-      z: Math.sin(t * 0.21) * 50,
-      radius: 40,
-      strength: Math.sin(t * 2.21) * 36 + 48,
+      x: f32(Math.sin(t * fK(K0)) * fK(A40)),
+      y: f32(Math.cos(t * fK(K1)) * fK(A40)),
+      z: f32(Math.sin(t * fK(K2)) * fK(A50)),
+      radius: 40,                         // [0x55a28c]
+      strength: f32(Math.sin(t * fK(K3)) * fK(A36) + fK(S48)),
     },
     {
-      x: Math.sin(phase7 * 0.051) * 40,
-      y: Math.cos(phase7 * 0.021) * 40,
-      z: Math.sin(phase7 * 0.321) * 40,
-      radius: 40,
-      strength: Math.sin((t - 123) * 0.61) * 17 + 38,
+      x: f32(Math.sin(D051 * p7) * fK(A40)),
+      y: f32(Math.cos(D021 * p7) * fK(A40)),
+      z: f32(Math.sin(D321 * p7) * fK(A40)),
+      radius: 40,                         // [0x55a2a0]
+      strength: f32(Math.sin((t - fK(T123)) * fK(K1)) * fK(P17) + fK(S38)),
     },
     {
-      x: Math.sin(phase17 * 0.2151) * 30,
-      y: Math.cos(phase17 * 0.321) * 30,
-      z: Math.sin(phase17 * 0.0521) * 30,
-      radius: 40,
-      strength: 38,
+      x: f32(Math.sin(D2151 * p17) * fK(A30)),
+      y: f32(Math.cos(D321 * p17) * fK(A30)),
+      z: f32(Math.sin(D0521 * p17) * fK(A30)),
+      radius: 40,                         // [0x55a2b4]
+      strength: fK(S38),                  // the loop multiplies by [0x437728] directly
     },
     {
-      x: Math.sin((t + 117) * 1.0151) * 50,
-      y: Math.cos(phase17 * 1.0221) * 50,
-      z: Math.cos(phase7 * 1.4321) * 50,
-      radius: 30,
-      strength: 48,
+      x: f32(Math.sin((t + fK(P117)) * D10151) * fK(A50)),
+      y: f32(Math.cos(p17 * D10221) * fK(A50)),
+      z: f32(Math.cos(p7 * D14321) * fK(A50)),
+      radius: 30,                         // [0x55a2c8]
+      strength: fK(S48),                  // [0x4375b4]
     },
   ];
 }
 
-function fieldAt(x, y, z, sources) {
-  let field = -2;
+// 0x410783–0x4108ea, per lattice record (x, y, z, field: floats): field = 0, then per source
+// d = sqrt((dz² + dy²) + dx²) (that summation order, 0x4107a4–0x4107b4); if d < r,
+// field = (float)((1 − d/r)² · strength + field); finally field = (float)(field − 2).
+export function energiaDotField(x, y, z, sources) {
+  let field = 0;
   for (const source of sources) {
-    const distance = Math.hypot(x - source.x, y - source.y, z - source.z);
-    if (distance >= source.radius) continue;
-    const falloff = 1 - distance / source.radius;
-    field += falloff * falloff * source.strength;
+    const dx = x - source.x, dy = y - source.y, dz = z - source.z;
+    const distance = Math.sqrt((dz * dz + dy * dy) + dx * dx);
+    if (!(distance < source.radius)) continue;
+    const k = fK(ONE) - distance / source.radius;
+    field = f32(k * k * source.strength + field);
   }
-  return field;
+  return f32(field - fK(BIAS));
 }
+
+// 0x410997: FLD field; FMUL float 0.1; FISTP qword (ties to even); FILD; FCOMP double 0.21
+export const energiaDotEmits = (field) => fist32(field * fK(TENTH)) > EMIT;
 
 export class EnergiaDotFieldEffect {
   constructor(mgl, texture) {
@@ -118,11 +157,9 @@ export class EnergiaDotFieldEffect {
         const y = iy / GRID_SIZE * GRID_EXTENT + GRID_ORIGIN;
         for (let ix = 0; ix < GRID_SIZE; ix++) {
           const x = ix / GRID_SIZE * GRID_EXTENT + GRID_ORIGIN;
-          const field = fieldAt(x, y, z, sources);
-          // MSVC/x87 fistp rounds to nearest. The executable compares the
-          // resulting integer with .21, so values below .5 do not emit.
-          if (fist32(field * 0.1) <= 0) continue;
-          const halfSize = field * 0.1;
+          const field = energiaDotField(x, y, z, sources);
+          if (!energiaDotEmits(field)) continue;
+          const halfSize = field * fK(TENTH);
           const ex = m[0] * x + m[4] * y + m[8] * z + m[12];
           const ey = m[1] * x + m[5] * y + m[9] * z + m[13];
           const ez = m[2] * x + m[6] * y + m[10] * z + m[14];
