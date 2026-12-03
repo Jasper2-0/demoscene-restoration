@@ -73,7 +73,7 @@ Mesa the s90 line layer adds R +12.3, the port's aliased 1 px lines +16.7, and a
 coverage ramp emulation +19.3 (gap 5.98) — tried and reverted. Neither Mesa's kernel nor 2000-era
 hardware's is the original's semantics, and the capture is too soft to show 1 px lines, so the
 port keeps WebGL's aliased lines. s57 confirmed the same way: 67 line blocks cut on both sides →
-0.72 (2.90 with them); s60 is the same window type, not cut separately. Mode 3's FIRST call (window s182, 181.9–182.9 s, entered by the recorder's jump): 182.0 s draws
+0.72 (2.90 with them); s60 likewise — 67 line blocks cut → 0.65 (2.79 with them). Mode 3's FIRST call (window s182, 181.9–182.9 s, entered by the recorder's jump): 182.0 s draws
 nothing, 182.1 s is the first call and its skymap starts at (0, 0, 1) — the GL default, as the
 port's beginFrame — draw stream ALL AGREE. In an unbroken show the entry normal would be the last
 immediate glNormal before 182 s (no effect between the wave field's last frame and mode 3 issues
