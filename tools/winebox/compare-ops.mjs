@@ -83,9 +83,16 @@ if (drawsMode) {
         const da = A[ia++], db = B[ib++];
         const mv = mdiff(da.modelview, db.modelview), pj = mdiff(da.projection, db.projection);
         // vertex bounding boxes (object space), where both sides recorded one
+        let bbBad = false;
         const bb = da.lo && db.lo ? Math.max(mdiff(da.lo, db.lo), mdiff(da.hi, db.hi)) : null;
+        if (da.verts && db.verts) {
+          const vd = da.verts.length !== db.verts.length ? Infinity
+            : Math.max(0, ...da.verts.map((v, q) => Math.max(...v.map((x, c) => (x == null || db.verts[q][c] == null ? (x === db.verts[q][c] ? 0 : Infinity) : Math.abs(x - db.verts[q][c]) / (c < 3 ? Math.max(1, Math.abs(x)) : 1))))));
+          if (vd > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: vertices/texcoords ${vd.toExponential(1)}\n      original ${JSON.stringify(da.verts.slice(0, 4))}\n      port     ${JSON.stringify(db.verts.slice(0, 4))}`);
+          if (vd > TOL) bbBad = true;
+        }
         if (bb != null && bb > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: vertex bbox ${bb.toExponential(1)}  original ${JSON.stringify([da.lo, da.hi])}  port ${JSON.stringify([db.lo, db.hi])}`);
-        if (mv <= TOL && pj <= TOL && !(bb > TOL)) ok++;
+        if (mv <= TOL && pj <= TOL && !(bb > TOL) && !bbBad) ok++;
         else lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: modelview ${mv === Infinity ? 'missing' : mv.toExponential(1)}  projection ${pj === Infinity ? 'missing' : pj.toExponential(1)}`
           + (mv > TOL ? `\n      original mv ${JSON.stringify(da.modelview)}\n      port     mv ${JSON.stringify(db.modelview)}` : ''));
       } else if (t === '-') { lines.push(`  − ${k.padEnd(24)} original draw ${A[ia].i} has no port counterpart here`); ia++; }

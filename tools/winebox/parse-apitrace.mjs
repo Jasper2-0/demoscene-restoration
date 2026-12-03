@@ -73,6 +73,8 @@ const top = () => stacks[mmode][stacks[mmode].length - 1];
 const setTop = (m) => { stacks[mmode][stacks[mmode].length - 1] = m; };
 const post = (m) => setTop(mul(top(), m));
 
+let curUV = [0, 0];   // the current unit-0 texcoord: GL state, persists across frames
+let texGen = false;   // unit-0 GL_TEXTURE_GEN_S: while on, the current texcoord is not used — recorded as null
 let swap = 0, frame = newFrame();
 const out = [];
 const texIds = new Map();   // GL name -> order of first bind over the whole recording (the port numbers its textures the same way)
@@ -90,6 +92,7 @@ function endFrame() {
 function vertex(f, p) {
   const pr = f.prim; if (!pr) return;
   pr.n++; pr.pos.push(p.map((x) => Math.round(x * 1000)));
+  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen ? [null, null] : curUV)].map((v) => (v == null ? null : +(+v).toFixed(4))));
   for (let k = 0; k < 3; k++) { pr.lo[k] = Math.min(pr.lo[k], p[k] ?? 0); pr.hi[k] = Math.max(pr.hi[k], p[k] ?? 0); }
 }
 const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;
@@ -105,6 +108,7 @@ for await (const raw of rl) {
   const f = frame;
   switch (name) {
     case 'glXSwapBuffers': endFrame(); break;
+    case 'glEnable': case 'glDisable': if (/GL_TEXTURE_GEN_S\b/.test(line) && f.unit === 0) texGen = name === 'glEnable'; break;
     case 'glGetFloatv': case 'glGetDoublev': {
       const a = args0(line), which = { GL_MODELVIEW_MATRIX: 'MODELVIEW', GL_PROJECTION_MATRIX: 'PROJECTION' }[a.pname];
       if (!which || !a.params) break;
@@ -129,13 +133,17 @@ for await (const raw of rl) {
     case 'glScalef': { const a = args0(line); post([num(a.x), 0, 0, 0, 0, num(a.y), 0, 0, 0, 0, num(a.z), 0, 0, 0, 0, 1]); f.ops.push(`sc ${n3(a.x)},${n3(a.y)},${n3(a.z)}`); break; }
     case 'glActiveTextureARB': case 'glActiveTexture': { const a = args0(line); f.unit = Number((a.texture.match(/TEXTURE(\d+)/) ?? [0, 0])[1]); break; }
     case 'glBindTexture': { const a = args0(line); const t = texId(f, a.texture); f.bound[f.unit] = t; f.ops.push(`bind ${t}@${f.unit}`); break; }
-    case 'glBegin': { const a = args0(line); f.prim = { mode: a.mode.replace(/^GL_/, ''), n: 0, tex: f.bound[0], pos: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] }; break; }
+    case 'glTexCoord2f': case 'glTexCoord2i': case 'glTexCoord2d': { const a = args0(line); curUV = [num(a.s), num(a.t)]; break; }
+    case 'glTexCoord2fv': case 'glTexCoord2iv': case 'glTexCoord2dv': { const a = args0(line); curUV = vec(a.v).slice(0, 2); break; }
+    case 'glMultiTexCoord2fARB': case 'glMultiTexCoord2f': { const a = args0(line); if (/TEXTURE0/.test(a.target)) curUV = [num(a.s), num(a.t)]; break; }
+    case 'glBegin': { const a = args0(line); f.prim = { mode: a.mode.replace(/^GL_/, ''), n: 0, tex: f.bound[0], pos: [], vt: [], lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] }; break; }
     case 'glEnd': {
       const pr = f.prim; if (!pr) break; f.prim = null;
       if (!pr.n) break;
       const digest = crypto.createHash('sha256').update(pr.pos.join(';')).digest('hex').slice(0, 12);
       f.ops.push(`prim ${pr.mode}:${pr.n}:t${pr.tex}`);
-      draw(f, 'prim', pr.mode, pr.n, { lo: pr.lo.map(n3), hi: pr.hi.map(n3) });
+      draw(f, 'prim', pr.mode, pr.n, { lo: pr.lo.map(n3), hi: pr.hi.map(n3),
+        verts: pr.vt });
       f.prims.push({ i: f.prims.length, mode: pr.mode, n: pr.n, tex: pr.tex, lo: pr.lo.map(n3), hi: pr.hi.map(n3), posDigest: digest });
       break;
     }

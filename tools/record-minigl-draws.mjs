@@ -208,6 +208,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     wrap('enableLighting', (o) => function (on) { if (rec.on) rec.lighting = !!on; return o.apply(this, arguments); });
     wrap('begin', (o) => function (mode) { if (rec.on) rec.prim = { mode, n: 0, tex: rec.tex, unit: rec.unit, col: rec.col }; return o.apply(this, arguments); });
     wrap('end', (o) => function () {
+      if (rec.on && rec.prim && rec.prim.n === 0) rec.prim = null;   // an empty begin/end draws nothing (parse-apitrace drops them too)
       if (rec.on && rec.prim) {
         const cols = rec.prim.cols || (rec.prim.col ? [rec.prim.col.join(',')] : []);
         const c = cols.length === 0 ? ''
@@ -216,7 +217,8 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         rec.ops.push(`prim ${MODE[rec.prim.mode] ?? rec.prim.mode}:${rec.prim.n}:t${rec.prim.tex}${c}`
           + ` [blend=${rec.blend} ${rec.bf} depth=${rec.depth} dmask=${rec.dmask}]`);
         snapshot(this, { kind: 'prim', mode: MODE[rec.prim.mode] ?? rec.prim.mode, n: rec.prim.n,
-          ...(rec.prim.lo ? { lo: rec.prim.lo.map((v) => +v.toFixed(3)), hi: rec.prim.hi.map((v) => +v.toFixed(3)) } : {}) });
+          ...(rec.prim.lo ? { lo: rec.prim.lo.map((v) => +v.toFixed(3)), hi: rec.prim.hi.map((v) => +v.toFixed(3)) } : {}),
+          ...(rec.prim.verts ? { verts: rec.prim.verts } : {}) });
         rec.prim = null;
       }
       return o.apply(this, arguments);
@@ -226,7 +228,13 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
     // on vertex3 only, which vertex3v also reaches
     wrap('vertex3', (o) => function (x, y, z) {
       const pr = rec.on && rec.prim;
-      if (pr) { pr.lo ??= [x, y, z]; pr.hi ??= [x, y, z]; [x, y, z].forEach((v, k) => { if (v < pr.lo[k]) pr.lo[k] = v; if (v > pr.hi[k]) pr.hi[k] = v; }); }
+      if (pr) {
+        pr.lo ??= [x, y, z]; pr.hi ??= [x, y, z]; [x, y, z].forEach((v, k) => { if (v < pr.lo[k]) pr.lo[k] = v; if (v > pr.hi[k]) pr.hi[k] = v; });
+        // the FIRST 64 vertices of every prim, with the unit-0 texcoord MiniGL holds at that
+        // moment — orientation and flips live here, not in a bounding box
+        pr.verts ??= [];
+        if (pr.verts.length < 64) { const uv = this.textureUnits?.[0]?.sphereMap ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1]].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
+      }
       return o.apply(this, arguments);
     });
     // GL STATE. `compare-draws.mjs` pairs draws by vertex count and says nothing
