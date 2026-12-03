@@ -176,14 +176,15 @@ References:
 - [x] Run full-playback browser smoke tests with no missing assets, uncaught
   errors, invalid GL operations, or clock regressions.
 - [ ] Capture boundary and midpoint frames and produce reference/port/difference
-  montages.
+  montages (Wonder). Energia is verified by its call stream instead
+  (`productions/energia/work/re/ORACLE_WORKFLOW.md`): pixel montages are a last look, not sign-off.
 - [ ] Document every deviation that cannot be settled from executable evidence
   or the compressed 30-fps captures.
 - [x] Add README, methodology, provenance, licensing, and original credits to
   each standalone site.
 - [ ] Add independent distribution and publication entries.
 - [ ] Sign off the authentic 4:3 Wonder port.
-- [ ] Sign off the authentic 4:3 Energia port.
+- [ ] Sign off the authentic 4:3 Energia port — layer by layer, by call-stream agreement.
 - [ ] Only then open a separate remaster checklist.
 
 ## Repo gates

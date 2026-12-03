@@ -187,7 +187,7 @@ try {
   // fixed order, so the state at time T is well defined. An inspector renders
   // instants in arbitrary order, which turns that same leakage into scores of
   // frames no viewer would ever see (nowhere hit the same class from the other
-  // side — see docs/ENERGIA_WINE_ORACLE_PLAN.md).
+  // side — see productions/energia/work/re/archive/ENERGIA_WINE_ORACLE_PLAN.md (superseded)).
   //
   // THE VALUES BELOW ARE THE COLD-PAGE STATE, NOT YET AN ORACLE FINDING. They
   // are what a freshly loaded page has always produced, so frame.mjs/score1.mjs

@@ -26,7 +26,8 @@ constructor frame scaling and compositor behavior still require recovery.
 | 182–233 | effect `0x410f90`, mode 3, overlay | executable-derived triangle, spring-lattice, box-scene, and line passes |
 | 233–290 | late pair + effect `0x40f570` | executable-derived triangle/dot pair and linked DISP2/wave cylinder; capture ends during interval |
 
-No row is reference-signed-off yet. The early pass now contains the recovered
+No row is signed off yet. A layer is signed off when its draws AGREE WITH THE ORIGINAL'S CALL
+STREAM at recorded instants (`ORACLE_WORKFLOW.md`) — not by comparison with the capture. The early pass now contains the recovered
 dynamic wave grids, camera, four-source dot volume, textures, and blend state;
 capture/difference review can still correct interpretation errors. Compositor
 mode 2 now contains its recovered camera keys, absolute emission clock,

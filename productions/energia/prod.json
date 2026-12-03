@@ -81,10 +81,10 @@
     }
   ],
   "oracle": {
-    "note": "Inputs tools/winebox/oracle-at.sh needs to address an instant in the original under Wine. Energia has NO order table and NO BASS position query: the show clock is QueryPerformanceCounter read straight from KERNEL32 (import table, verified 2026-08-22), so clock qpc-absolute means SUNF_QPC_HOLD is the absolute show time itself. The stub rides bassstub (BASS_Stop was added for exactly this exe) and the alignment comes from captures[0].alignmentOffsetMs like everywhere else.",
+    "note": "Inputs to run the original under Wine. Energia has NO order table and NO BASS position query: the show clock is QueryPerformanceCounter, read once per frame (0x40eab7). The call-stream oracle (work/re/ORACLE_WORKFLOW.md) drives it with bassstub's STEPPED clock (SUNF_QPC_FRAME / SUNF_QPC_FROM; tools/winebox/record-stepped.sh), one window of frames per run; SUNF_QPC_HOLD (one held instant per run, tools/winebox/frame-at.sh) is the superseded pixel campaign's instrument.",
     "clock": "qpc-absolute",
     "holdBiasSeconds": 15.0,
-    "holdBiasNote": "MEASURED from the executable's own draw stream 2026-08-24, replacing the earlier empirical 14.9. A hold of H renders the frame the show has at H + 15.000, exactly. The engine's rotation channel is time*10, so a single recorded glRotatef gives the instant to three decimals: at hold 5.123 the original submits 'rot 201.23', i.e. show 20.123, not the 20.023 a 14.9 bias predicts. Five more quantities agree to the digit at 20.123 and none at 20.023 \u2014 vertex groups 1890 / 9870 / 6368, translate x 28.683, repeat rotations -23.18 / 10.01 \u2014 and the cylinder placement z values (-952.12, -1346.353) go from wrong to exact. PIXELS CANNOT SETTLE THIS and were not used to: scoring the port at T vs T+0.1 against the cached frames moves the median only 0.3629 -> 0.3847 and wins on 25 of 45, because the port is still far enough out that r is dominated by other error. Shows below ~15s remain unaddressable. The roundness of 15.000 is a lead on the still-unresolved mechanism, not an explanation.",
+    "holdBiasNote": "show = clock + 15.000. MEASURED 2026-08-24 from the executable's own draw stream (the rotation channel: clock 5.123 submits rot 201.23); its CAUSE found 2026-12-03 in the timer: time = (now - epoch)/freq + [0x55a26c] (FADD at 0x40eb42) — the engine's own start offset. Shows below 15 s are reachable only by the fixed-rate branch or not at all.",
     "exe": "Energia_FIXED.exe",
     "stub": "bassstub/BASS.DLL"
   },

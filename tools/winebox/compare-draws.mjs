@@ -90,7 +90,7 @@ function originalGroups(log) {
   // "Last frame whose op count repeats its predecessor" ALONE is not that frame,
   // and on energia it silently picked a startup frame. Energia's emitters advance
   // once per RENDERED frame even at a held clock (a measured quirk of this
-  // engine, see docs/ENERGIA_WINE_ORACLE_PLAN.md), so no two content frames ever
+  // engine, see productions/energia/work/re/archive/ENERGIA_WINE_ORACLE_PLAN.md (superseded)), so no two content frames ever
   // have the same op count — while the startup frames all have ONE op and
   // therefore repeat trivially. A capture-17 probe reported the original drawing
   // 4 vertices in 1 group from a 30-call startup frame, against real content

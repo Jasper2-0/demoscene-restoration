@@ -21,7 +21,7 @@
 // namespace per tool, and the trusted capture pipeline stays untouched. The
 // two instruments are reported side by side, not merged — the capture is the
 // real-hardware cross-check, the wine frames carry the r >= 0.9 claim
-// (docs/ENERGIA_WINE_ORACLE_PLAN.md, instrument decision 2026-08-22).
+// (productions/energia/work/re/archive/ENERGIA_WINE_ORACLE_PLAN.md (superseded), instrument decision 2026-08-22).
 //
 // COST. Every uncached original frame is one container run (apitrace record +
 // glretrace replay under qemu emulation — minutes each). The PNGs are cached

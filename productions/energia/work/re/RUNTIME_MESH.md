@@ -1,6 +1,6 @@
 # Energia's runtime mesh: the two records, and how they link
 
-Recovered 2026-08-24 while chasing the missing streak pass (`docs/ENERGIA_WINE_ORACLE_PLAN.md`).
+Recovered 2026-08-24 while chasing the missing streak pass (`productions/energia/work/re/archive/ENERGIA_WINE_ORACLE_PLAN.md (superseded)`).
 Written down because **the two records collide at both `+0x18` and `+0x24`**, and
 that collision caused two wrong readings before it was noticed. Check the STRIDE
 in the loop you are reading before trusting an offset.

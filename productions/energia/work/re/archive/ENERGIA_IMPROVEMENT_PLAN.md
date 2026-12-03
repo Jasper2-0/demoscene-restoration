@@ -1,5 +1,16 @@
 # Improving Energia across the board
 
+> **SUPERSEDED 2026-12-03 — archived, not current.** This campaign measured the port by
+> PIXEL CORRELATION (against the YouTube capture, then against frames of the original rendered
+> one held instant per container run). Pixels cannot attribute a defect in a demo whose effects
+> overlap, every sample cost a full Wine boot, and the campaign reached r ≈ 0.36 with several
+> findings later withdrawn as confounds. Energia now follows the CALL-STREAM method
+> (`../ORACLE_WORKFLOW.md`, `tools/DRAWSTREAM.md`): the original runs on a stepped clock and its
+> draw stream is diffed against the port's, call by call. The findings below that were measured
+> from the executable's own draw stream (e.g. the 15.000 s clock offset, the cylinder placement)
+> still stand; everything scored by r does not.
+
+
 > **Status: RESUMED 2026-08-22** under `ENERGIA_WINE_ORACLE_PLAN.md`, which
 > supersedes the phasing here but executes this document's substance. Progress so
 > far: hygiene gates done (drift synced comment-only, test 34 rewritten to the
