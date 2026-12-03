@@ -30,7 +30,7 @@ So a flipped image is always a DRAW defect (texcoords or vertices), never an upl
 
 | # | interval (s) | layer | executable | port | window(s) | state |
 |---:|---|---|---|---|---|---|
-| 1 | 0–56 | wave field (two passes) | `0x411e10` / grid `0x411ba0` | `effects/wave-field.js` | s8, s20 | AGREES s8, s20: matrices, vertices (heights exact after the ties-to-even fix). Camera fixes OBSERVED in two windows of one interval State: the first pass is unblended and FLAT, the second SRC_COLOR,ONE and FLAT (the port blended both). Neither pass selects GL_TEXTURE, so after a mode-4 frame it inherits that matrix (row 13). |
+| 1 | 0–56 | wave field (two passes) | `0x411e10` / grid `0x411ba0` | `effects/wave-field.js` | s8, s20 | AGREES s8, s20: matrices, vertices (heights exact after the ties-to-even fix). Camera fixes OBSERVED in two windows of one interval State: the first pass is unblended and FLAT, the second SRC_COLOR,ONE and FLAT (the port blended both). Neither pass selects GL_TEXTURE, so after a mode-4 frame it inherits that matrix (row 13). Normals: one per triangle = position × position (0x401dd0), unnormalised, under GL_NORMALIZE — the port's unit edge-vector normals sphere-mapped a darker field (s8 vs Mesa 10.55 → 1.31). |
 | 2 | 0–56 | dot field | `0x410470` | `effects/dot-field.js` | s8, s20 | AGREES s8, s20: matrices, first 64 billboard vertices + texcoords. Fixes PROVEN State: SMOOTH; no GL_TEXTURE write (inherits, as row 1). |
 | 3 | 0–56 | displaced cylinder ×3 placements × 5 copies, `kalju3512.jpg` | `0x40f070` | `effects/hardcoded-cylinder.js` | s8, s20 | AGREES s8, s20: matrices only (buffer-drawn; positions unheld) State: depth test, depth mask and culling OFF, FLAT (the port depth-tested and culled — the opening colour cast; the `disagree` gate went from failing to 0 disagreements). FLAT leaks to the logo and the fade. |
 | 4 | 0–56 | dot-design overlay, `dot.jpg`; then binds `sunftext.jpg` with an EMPTY quad | `0x40c6f0` | `effects/opening-dots.js` | s8, s20 | AGREES s8, s20: first 64 vertices + texcoords (orientation right). The `sunftext` bind was missing — added (it shifted texture identity for every later layer) |
@@ -52,16 +52,31 @@ So a flipped image is always a DRAW defect (texcoords or vertices), never an upl
 | 18 | 233–290 | linked DISP2/wave cylinder | `0x40f570` | `effects/late-cylinder.js` | s250 | AGREES s250 incl. first 64 vertices + texcoords per copy. Two defects: it drew through raw `gl.drawArrays`, INVISIBLE to the recorder (so no gate could ever have held it), and it omitted the per-copy `glScalef(0.8)` before each `rotate(30)` — copies 2–6 were drawn too large |
 | 18b | 233–290 | `d5_2.jpg` design cut, ONE DISPLAYED FRAME LATE | `0x410080` | `effects/texture-overlay.js` | s250 | AGREES s250. Was MISSING: the master stores [0x55a270] = [0x55a230] (d5_2) after `0x410080` has drawn and cleared it, so the cut shows from the second frame of the interval (reads `history`) |
 
-OPEN — the draw stream agrees and the PIXELS do not (2026-12-03). Replaying the original's own
-s200 trace in Mesa (`glretrace --snapshot=42548` on work/oracle/out/s200/trace.trace, the
-200.1 s frame) gives a mean RGB of 146,54,20; the port at 200.1 s (history 0, 200) 107,28,13;
-the capture about 200,83,23. Split by layer, the gap opens at the 256 boxes of row 15/16 (Mesa
-+81,+27,+9 against the port's +42,+1,+0) although their GL state agrees per draw — lighting off,
-colour (1,1,1,0.055), SRC_ALPHA/ONE, MODULATE, flat. What the gate cannot see there: the boxes'
-texcoords (buffer-drawn, unheld) and texture identity beyond first-bind order. Next step: dump
-the box draws' texcoord arrays (`apitrace dump --blobs`, as scene-colours does) and the bound
-image per draw. Mid-frame Mesa snapshots (taken before the boxes) read a flat 10,4,1 and are
-not yet trusted.
+PIXELS vs the original's own trace replayed in Mesa (2026-12-03, `glretrace --snapshot` of each
+window's first frame; the port rendered with history [0]; mean |d| per pixel at 640×480): s0 0.00,
+s8 1.31, s13 1.78, s20 1.77, s35 1.77, s50 1.60, s57 2.90, s60 2.79, s90 4.12, s125 1.47, s133 0.93,
+s145 1.19, s165 0.79, s183 1.08, s200 1.26, s250 1.24. The box gap once recorded here (s200 25.36)
+and the scene/wave gaps had one cause class: the NORMAL, which GL_SPHERE_MAP reads and the gate did
+not hold. Fixed: (a) GL sphere-maps through the inverse transpose of the modelview 3×3 (MiniGL used
+mat3(MV); the boxes are scaled ~48); (b) 0x41bb50 hands +0x18 to glNormalPointer with or without CPU
+lighting — the box and scene directions are OBSERVED arrays (`extract-normal-arrays.mjs`, data/
+normal-lines.json; the load-time rule for +0x18 is still UNKNOWN); (c) the wave field crosses two
+vertex POSITIONS (0x401dd0), sends them unnormalised and enables GL_NORMALIZE (s8 call 15509); (d) the
+skymap's first strip inherits the previous frame's last normal. The gate now records the texgen
+normal (normalised as GL does under GL_NORMALIZE), texgen and GL_NORMALIZE, sabotage `normal`.
+HYPOTHESIS, not checked by layer: s90 and s57/s60's remainder (13.7 % / 10 % of pixels > 8) is the
+1-pixel GL_LINES / particle layers, where Chrome and Mesa rasterise differently — the s90 frames are
+indistinguishable by eye. UNMODELLED: the normal mode 3 inherits on the FIRST call of a run.
+Window s178 (178.6–179.7 s, 12 frames) added 2026-12-03: draw stream agrees; the box +0x18 arrays
+are identical to 200.1 s's (max |Δ| 0); port vs Mesa 0.82. The capture differs from the original's
+own Mesa frame by 18.7 there (best capture offset r 0.81) — the capture-verdict drop on
+overlay_413050 (r 0.68 → 0.57) is the capture disagreeing with the original, not a port defect.
+AUTHORITY: the original's draw calls and their Mesa replay outrank capture pixels (decided 2026-12-03).
+FRAME RATE: the show clock is a float from the timer, so time-driven effects do not run faster on
+faster hardware (capture vs Mesa at s20/s90/s125/s145/s165/s178: best match at Δ 0 or −0.1 s, no
+drift). Modes 2–4 DO depend on frame cadence: fixed 1/24 s steps end on a partial step per displayed
+frame, and the camera reads the previous call's clock — the capture machine's cadence is unknown
+(the port assumes 1/30 s), so those modes cannot be pinned frame for frame from the capture.
 
 Order of work: one window per row, earliest first. Each window is recorded
 (`record-stepped.sh`), parsed, compared, fixed, then blessed into the `callstream` gate — and only

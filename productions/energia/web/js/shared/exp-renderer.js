@@ -141,6 +141,10 @@ export class ExpSceneRenderer {
     // Energia's per-mesh 0x41bb50: once the show clock passes 230 s ([0x4379b8]) it issues
     // glDepthMask(1) before EVERY mesh, translucent ones included (call stream s183 at 231 s).
     forceDepthWrite = false,
+    // Energia's 0x41bb50 hands GL the vertex record's +0x18 as the normal array (glNormalPointer,
+    // stride 64), which GL_SPHERE_MAP consumes. Per mesh, per render vertex (as cpuLighting's
+    // directions); null keeps the port's smoothed corner normals.
+    normalDirections = null,
   } = {}) {
     const { mgl } = this;
     const sampled = sampleScene(this.scene, frame);
@@ -344,7 +348,11 @@ export class ExpSceneRenderer {
       mgl.drawElements(
         geometry.positions,
         environmentUnits?.has(0) ? environmentTexcoords : geometry.texcoords,
-        drawIndices, vertexColors, cpuLighting ? null : geometry.normals, null,
+        drawIndices, vertexColors,
+        // the normal array is handed over with or without CPU lighting (0x41bb50 always sets
+        // glNormalPointer to +0x18); with GL lighting off only texgen reads it.
+        normalDirections?.[index] ? this._directionNormals(index, mesh, normalDirections[index]) : geometry.normals,
+        null,
         environmentUnits?.has(1) ? environmentTexcoords : geometry.texcoords,
       );
       mgl.popMatrix();
@@ -386,6 +394,22 @@ export class ExpSceneRenderer {
     }
     this.cornerRenderIndices[index] = map;
     return map;
+  }
+
+  // Per-render-vertex directions expanded to the geometry's corners (cached per mesh and array).
+  _directionNormals(index, mesh, directions) {
+    this.directionNormals ??= [];
+    const cached = this.directionNormals[index];
+    if (cached?.source === directions) return cached.normals;
+    const order = this._renderVertexOrder(index, mesh);
+    if (directions.length !== order.length) {
+      throw new Error(`normal directions: mesh ${index} has ${order.length} render vertices, ${directions.length} directions`);
+    }
+    const corner = this._cornerRenderIndex(index, mesh);
+    const normals = new Float32Array(corner.length * 3);
+    for (let c = 0; c < corner.length; c++) normals.set(directions[corner[c]], 3 * c);
+    this.directionNormals[index] = { source: directions, normals };
+    return normals;
   }
 
   // 0x41b8c0 for one mesh, expanded to the geometry's corners (RGBA per corner).

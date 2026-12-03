@@ -193,6 +193,16 @@ export class EnergiaMode3LatticeEffect {
   /** `calls`: this mode's call sequence so far, [{t, previous}] (integrating-clock.js). */
   render(calls) {
     if (!calls?.length) return;
+    // The first strip's first two vertices carry the normal current on entry (0x408f60 issues
+    // none before them). Nothing between one call's 0x408f60 and the next frame's sets a normal,
+    // so in a run of consecutive calls it is the previous call's last surface normal, (y 11, x 11):
+    // call stream s200 200.2 s / 200.3 s and s183 carry 200.1 s's / 200.2 s's. On the first call
+    // of a run the entering effect's leftover is not modelled: beginFrame's (0, 0, 1) stands.
+    let entryNormal = null;
+    if (calls.length > 1) {
+      this.simulation.replay(calls.slice(0, -1));
+      entryNormal = energiaMode3Strips(this.simulation.grid).surface.at(-1).vertices.at(-2).normal;
+    }
     this.simulation.replay(calls);
     const { previous } = calls.at(-1);
     // 0x406ed0: camera at [0x556c20] − [0x556c04], the PREVIOUS call's clock
@@ -244,6 +254,7 @@ export class EnergiaMode3LatticeEffect {
     mgl.enableTexture(true);
     mgl.bindTexture(this.skymap);
     mgl.texEnv({ mode: 'modulate' });
+    if (entryNormal) mgl.normal3(...entryNormal);
     for (const strip of surface) {
       mgl.begin(mgl.TRIANGLE_STRIP);
       for (const v of strip.vertices) {

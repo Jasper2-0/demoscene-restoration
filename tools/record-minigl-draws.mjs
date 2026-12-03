@@ -143,6 +143,8 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         depthTest: gl.isEnabled(gl.DEPTH_TEST), depthMask: !!gl.getParameter(gl.DEPTH_WRITEMASK),
         cull: gl.isEnabled(gl.CULL_FACE), cullFace: GLN[gl.getParameter(gl.CULL_FACE_MODE)],
         shade: self.flatShade ? 'FLAT' : 'SMOOTH',
+        normalize: !!self.normalizeNormals,
+        texGen: !!(self.textureUnits?.[0]?.enabled && self.textureUnits[0].sphereMap),
         // bakedTexMatrix0: an effect that applies the texture matrix on the CPU (MiniGL has 2D
         // texcoords only) names the matrix it applied; reported in place of the identity GL one.
         texMatrix0: self.textureUnits?.[0]?.enabled ? (m16(self.bakedTexMatrix0 ?? self.textureUnits[0].matrix) ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) : null,
@@ -253,7 +255,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         // the FIRST 64 vertices of every prim, with the unit-0 texcoord MiniGL holds at that
         // moment — orientation and flips live here, not in a bounding box
         pr.verts ??= [];
-        if (pr.verts.length < 64) { const u0 = this.textureUnits?.[0]; const uv = u0?.sphereMap || !u0?.enabled ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1], ...(this.curColor ?? [1, 1, 1, 1])].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
+        if (pr.verts.length < 64) { const u0 = this.textureUnits?.[0]; const uv = u0?.sphereMap || !u0?.enabled ? [null, null] : (this.curUV?.[0] ?? [0, 0]); const nr = this.curNormal ?? [0, 0, 1], nl = Math.hypot(...nr) || 1; const nf = !(u0?.enabled && u0?.sphereMap) ? [null, null, null] : this.normalizeNormals ? nr.map((v) => v / nl) : nr; pr.verts.push([x, y, z, uv[0], uv[1], ...(this.curColor ?? [1, 1, 1, 1]), ...nf].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
       }
       return o.apply(this, arguments);
     });

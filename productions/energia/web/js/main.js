@@ -313,6 +313,10 @@ try {
         depthWrite: false,
         // 0x41bb50: `if (230.0f < clock)` — depth writes forced on for every mesh after 230 s
         forceDepthWrite: Math.fround(seconds) > 230,
+        // 0x41bb50's normal array is the vertex +0x18 the sphere map consumes: one OBSERVED direction
+        // per shared corner (data/normal-lines.json, extract-normal-arrays.mjs, s200), not the port's
+        // per-face cube normals.
+        normalDirections: normalLineData.scenes['nowheretorun.exp'],
         opacityScale: state.opacityScale,
         materialTextureOffsets: new Map([[0, lateTextureOffset]]),
         materialTextureRotations: new Map([[0, state.textureRotationRate * seconds]]),
@@ -346,6 +350,7 @@ try {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
         entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, alwaysBlend: true, cpuLighting: cpuLightingFor(clip.data.scene),
+          normalDirections: cpuLightingFor(clip.data.scene).directions,
           materialTextureOffsets: sceneTextureOffsets(entry, seconds - clip.start) });
       });
     } else if (sceneClips.length) {
@@ -353,6 +358,7 @@ try {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
         entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, alwaysBlend: true, cpuLighting: cpuLightingFor(clip.data.scene),
+          normalDirections: cpuLightingFor(clip.data.scene).directions,
           materialTextureOffsets: sceneTextureOffsets(entry, seconds - clip.start) });
       });
     } else if (lateOverlayClip) {

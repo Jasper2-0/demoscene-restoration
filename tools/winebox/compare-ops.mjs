@@ -86,7 +86,9 @@ if (drawsMode) {
         let bbBad = false;
         const bb = da.lo && db.lo ? Math.max(mdiff(da.lo, db.lo), mdiff(da.hi, db.hi)) : null;
         if (da.verts && db.verts) {
-          const vd = da.verts.length !== db.verts.length ? Infinity
+          // a vertex-width mismatch (a field one side records and the other does not — e.g. an
+          // oracle blessed before normals were recorded) is a disagreement, never a silent pass
+          const vd = da.verts.length !== db.verts.length || da.verts.some((v, q) => v.length !== db.verts[q].length) ? Infinity
             : Math.max(0, ...da.verts.map((v, q) => Math.max(...v.map((x, c) => (x == null || db.verts[q][c] == null ? (x === (db.verts[q][c] ?? null) ? 0 : Infinity) : Math.abs(x - db.verts[q][c]) / (c < 3 ? Math.max(1, Math.abs(x)) : 1))))));
           if (vd > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: vertices/texcoords ${vd.toExponential(1)}\n      original ${JSON.stringify(da.verts.slice(0, 4))}\n      port     ${JSON.stringify(db.verts.slice(0, 4))}`);
           if (vd > TOL) bbBad = true;
@@ -100,7 +102,9 @@ if (drawsMode) {
           // Only state that can change a pixel: GL writes no depth while the depth test is off
           // (whatever the mask says), and culling acts on polygons only, never on lines or points.
           const polygon = !/^(LINES|LINE_STRIP|LINE_LOOP|POINTS)$/.test(da.mode);
-          for (const f of ['blend', 'depthTest', 'shade']) if (g[f] !== undefined && h[f] !== undefined && g[f] !== h[f]) why.push(`${f} ${g[f]}/${h[f]}`);
+          for (const f of ['blend', 'depthTest', 'shade', 'texGen']) if (g[f] !== undefined && h[f] !== undefined && g[f] !== h[f]) why.push(`${f} ${g[f]}/${h[f]}`);
+          // GL_NORMALIZE changes a pixel only where the normal is read: under texgen (lighting is off)
+          if ((g.texGen || h.texGen) && g.normalize !== undefined && h.normalize !== undefined && g.normalize !== h.normalize) why.push(`normalize ${g.normalize}/${h.normalize}`);
           if (g.depthTest && h.depthTest && g.depthMask !== h.depthMask) why.push(`depthMask ${g.depthMask}/${h.depthMask}`);
           if (polygon && g.cull !== h.cull) why.push(`cull ${g.cull}/${h.cull}`);
           if (g.blend && h.blend && g.blendFunc !== h.blendFunc) why.push(`blendFunc ${g.blendFunc}/${h.blendFunc}`);

@@ -75,7 +75,10 @@ void main() {
     // normalise it here: old fixed-function output changes when GL_NORMALIZE is
     // disabled, and these restorations preserve that behavior.
     vec3 u = normalize(eye.xyz);
-    vec3 nTex = mat3(uModelView) * aNormal;
+    // GL transforms the normal by the inverse transpose of the modelview's upper 3x3, not by
+    // mat3(MV): the two differ under non-uniform or large scale (energia's boxes are scaled ~48;
+    // with mat3(MV) the s200 frame read 25.36 mean |d| against the Mesa replay, 1.26 with this).
+    vec3 nTex = transpose(inverse(mat3(uModelView))) * aNormal;
     if (uNormalizeNormals) nTex = normalize(nTex);
     vec3 r = u - 2.0 * nTex * dot(nTex, u);
     float m = 2.0 * sqrt(max(dot(r.xy, r.xy) + (r.z + 1.0) * (r.z + 1.0), 1e-20));

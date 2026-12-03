@@ -89,15 +89,17 @@ function modulo(value, divisor) {
   return result < 0 ? result + divisor : result;
 }
 
-function normal(a, b, c) {
-  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
-  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-  let x = uy * vz - uz * vy;
-  let y = uz * vx - ux * vz;
-  let z = ux * vy - uy * vx;
-  const length = Math.hypot(x, y, z) || 1;
-  x /= length; y /= length; z /= length;
-  return [x, y, z];
+// FUN_00401dd0(p, q, out): out = p × q, each component stored as a float. 0x411e10 calls it on two
+// VERTEX POSITIONS — (row, col) × (row, col+1) for the first triangle, (row+1, col) × (row+1, col+1)
+// for the second — not on edge vectors, and sends the result unnormalised (GL_NORMALIZE is on).
+// Call stream s8: (−3000,−1253,−3000) × (−2800,−1463,−3000) = (−630000, −600000, 880600) as traced.
+// The float products are exact in a double, so the double difference rounds once, as x87 does.
+function positionCross(p, q) {
+  return [
+    Math.fround(q[2] * p[1] - q[1] * p[2]),
+    Math.fround(q[0] * p[2] - p[0] * q[2]),
+    Math.fround(p[0] * q[1] - q[0] * p[1]),
+  ];
 }
 
 /** Energia's wave1.raw grid generator at 0x411ba0. */
@@ -139,9 +141,9 @@ function drawGrid(mgl, grid) {
       const b = vertices[row * width + column + 1];
       const c = vertices[(row + 1) * width + column];
       const d = vertices[(row + 1) * width + column + 1];
-      mgl.normal3(...normal(a.position, b.position, c.position));
+      mgl.normal3(...positionCross(a.position, b.position));
       emitVertex(mgl, c); emitVertex(mgl, b); emitVertex(mgl, a);
-      mgl.normal3(...normal(c.position, d.position, b.position));
+      mgl.normal3(...positionCross(c.position, d.position));
       emitVertex(mgl, d); emitVertex(mgl, b); emitVertex(mgl, c);
     }
   }
@@ -182,6 +184,9 @@ export class EnergiaWaveFieldEffect {
     mgl.bindTexture(this.dust);
     mgl.texEnv({ mode: 'modulate' });
     mgl.texGenSphereMap(true);
+    // glEnable(GL_NORMALIZE) right after the texgen enables (s8 call 15509): the sphere map reads
+    // the grid's huge unnormalised normals (|n| ~ 1e6) normalised, as GL does with it on.
+    mgl.enableNormalize(true);
     // no GL_TEXTURE write: the original never selects it here, so the matrix left in force
     // (identity, or mode 4's from the previous frame — main.js) applies.
     mgl.enableLighting(false);
@@ -205,5 +210,9 @@ export class EnergiaWaveFieldEffect {
     mgl.blendFunc(mgl.SRC_COLOR, mgl.ONE);
     mgl.shadeModel(mgl.FLAT);
     drawGrid(mgl, buildGrid(this.waveBytes, seconds, true));
+    // after the second pass: texgen off, SMOOTH, glDisable(GL_NORMALIZE) (s8 calls 44511–44514)
+    mgl.texGenSphereMap(false);
+    mgl.shadeModel(mgl.SMOOTH);
+    mgl.enableNormalize(false);
   }
 }

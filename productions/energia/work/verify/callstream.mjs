@@ -3,7 +3,7 @@
 //
 //   node productions/energia/work/verify/callstream.mjs s20 [more windows…]
 //   node productions/energia/work/verify/callstream.mjs --bless s20 productions/energia/work/oracle/out/s20/original.jsonl
-//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip|blend|colour|shade|texmatrix node productions/energia/work/verify/callstream.mjs s20
+//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip|blend|colour|shade|texmatrix|normal node productions/energia/work/verify/callstream.mjs s20
 //
 // PURPOSE / INVOCATION: the call-stream oracle's gate (work/re/ORACLE_WORKFLOW.md). A window of the
 //             original was recorded under Wine on a stepped clock (tools/winebox/record-stepped.sh)
@@ -16,7 +16,9 @@
 //             and for each the modelview and projection in effect, the vertex bounding box, and
 //             the first 64 vertices of each begin/end prim with their unit-0 texcoord (null under
 //             texgen or with unit-0 texturing off, where the current texcoord is not sampled) and
-//             current colour; and the raster state that can change a pixel — blend enable and
+//             current colour, and the current normal where unit-0 sphere-map texgen reads it
+//             (normalised when GL_NORMALIZE is on, as GL hands it to texgen; null elsewhere —
+//             lighting is never on); and the raster state that can change a pixel — blend enable and
 //             factors (while blending), depth test, depth mask (while testing), culling and face
 //             (polygons only), shade model, current colour — and the unit-0 texture matrix while
 //             unit 0 samples (an effect that applies it on the CPU, mode 4, reports the matrix it
@@ -31,7 +33,8 @@
 //             draw, `flip` mirrors one textured card's t coordinate (the logo defect reported
 //             2026-12-03), `blend` toggles one draw's blend enable, `colour` raises one draw's alpha
 //             by 0.05, `shade` flips one draw's shade model, `texmatrix` shifts one textured draw's
-//             texture matrix by 0.05 in s — and each must fail the check.
+//             texture matrix by 0.05 in s, `normal` tilts one texgen draw's normals by 0.05 in x
+//             — and each must fail the check.
 // FALSE FINDING PREVENTED: the pixel campaign's r ≈ 0.36 against overlapping layers, which could
 //             not say which layer was wrong; and a relative-to-largest-entry matrix metric that
 //             read a 50° rotation difference as 1e-3 next to a 900-unit translation; and sixteen
@@ -41,7 +44,11 @@
 //             scene textures that never scrolled ("Material #1" offset, 0x40d600), box textures
 //             offset by the current instead of the previous call (0x4133e0), and wave/dot fields
 //             drawn with identity where the original inherits mode 4's matrix — all invisible
-//             until the texture matrix was recorded.
+//             until the texture matrix was recorded; and a wave field sphere-mapped through unit
+//             edge-vector normals with GL_NORMALIZE off where the original crosses two vertex
+//             POSITIONS (0x401dd0) and normalises (s8 mean |d| 11.75 vs the Mesa replay), and a skymap whose
+//             first strip restarted at (0, 0, 1) instead of the previous frame's last normal —
+//             both invisible until the normal was recorded.
 // LIMITATIONS: the texture environment, unit-1 texture matrix, colour arrays (scene-colours.mjs holds those) and texture
 //             CONTENTS are not compared;
 //             texture identity is first-bind order (a consistent swap passes); draws from a
@@ -55,19 +62,22 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '../../../..');
 // blessed windows follow the repo's committed-oracle convention: work/verify/oracle-*.json
-const windowFile = (name) => path.join(here, `oracle-callstream-${name}.json`);
+// gzipped: with the texgen normal per vertex, s183 passed the pre-commit 10 MB limit as JSON
+const windowFile = (name) => path.join(here, `oracle-callstream-${name}.json.gz`);
+const readWindow = (name) => JSON.parse(zlib.gunzipSync(fs.readFileSync(windowFile(name))).toString('utf8'));
 const args = process.argv.slice(2);
 
 if (args[0] === '--bless') {
   const [, name, src] = args;
   if (!name || !src) { console.error('usage: callstream.mjs --bless <window> <original.jsonl>'); process.exit(2); }
   const rows = fs.readFileSync(src, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-  const prev = fs.existsSync(windowFile(name)) ? JSON.parse(fs.readFileSync(windowFile(name), 'utf8')) : {};
+  const prev = fs.existsSync(windowFile(name)) ? readWindow(name) : {};
   const out = {
     window: name,
     source: 'tools/winebox/record-stepped.sh energia → apitrace → tools/winebox/parse-apitrace.mjs',
@@ -75,7 +85,7 @@ if (args[0] === '--bless') {
     allowed: prev.allowed ?? [],
     frames: rows.map((r) => ({ frame: r.frame, clock: r.clock, draws: r.draws })),
   };
-  fs.writeFileSync(windowFile(name), JSON.stringify(out) + '\n');
+  fs.writeFileSync(windowFile(name), zlib.gzipSync(JSON.stringify(out) + '\n', { level: 9 }));
   console.log(`blessed ${name}: ${out.frames.length} frames, ${out.frames.reduce((n, f) => n + f.draws.length, 0)} draws`);
   process.exit(0);
 }
@@ -83,14 +93,14 @@ if (args[0] === '--bless') {
 const windows = args.filter((a) => !a.startsWith('--'));
 if (!windows.length) { console.error('usage: callstream.mjs <window…> | --bless <window> <original.jsonl>'); process.exit(2); }
 const sabotage = process.env.CALLSTREAM_SABOTAGE ?? '';
-if (sabotage && !['matrix', 'order', 'drop', 'flip', 'blend', 'colour', 'shade', 'texmatrix'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
+if (sabotage && !['matrix', 'order', 'drop', 'flip', 'blend', 'colour', 'shade', 'texmatrix', 'normal'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'energia-callstream-'));
 let failed = false;
 try {
   for (const name of windows) {
     const file = windowFile(name);
     if (!fs.existsSync(file)) { console.error(`no blessed window ${path.relative(repo, file)}`); process.exit(2); }
-    const w = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const w = readWindow(name);
     // the original's side, minus the explicitly allowed draws (each carries its reason)
     const orig = w.frames.map((f) => ({ frame: f.frame, clock: f.clock, ops: [],
       draws: f.draws.filter((d) => !w.allowed.some((a) => a.clock === f.clock && a.draw === d.i)) }));
@@ -110,6 +120,10 @@ try {
       if (sabotage === 'texmatrix') {                                       // a texture scroll 0.05 off
         const textured = st.find((s) => s.kind && s.gl?.texMatrix0);
         if (textured) textured.gl.texMatrix0[12] += 0.05;                 // windows without one stay clean
+      }
+      if (sabotage === 'normal') {                                          // a texgen normal tilted 0.05
+        const lit = st.find((s) => s.kind && s.verts?.some((v) => v[9] != null));
+        if (lit) lit.verts = lit.verts.map((v) => v.map((x, c) => (c === 9 && x != null ? x + 0.05 : x)));   // windows without one stay clean
       }
       if (sabotage === 'shade') st[k].gl.shade = st[k].gl.shade === 'FLAT' ? 'SMOOTH' : 'FLAT';
       if (sabotage === 'colour') {                                          // a fade alpha 0.05 off

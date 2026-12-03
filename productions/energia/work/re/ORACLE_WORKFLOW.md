@@ -50,7 +50,7 @@ one-time reads at `0x40e682` and `0x40ea84`, the epoch) and keeps two values:
    submission order (LCS), or draws paired by order on mode:count:texture with their matrices and
    bounds compared numerically. The first differing draw names the defect; read the dump around it.
 6. **Gate** — `node work/verify/callstream.mjs --bless <window> original.jsonl` condenses the window
-   into `work/verify/oracle-callstream-<window>.json` (committed); the `callstream` gate records the port
+   into `work/verify/oracle-callstream-<window>.json.gz` (committed, gzipped); the `callstream` gate records the port
    and compares strictly. Sabotage `CALLSTREAM_SABOTAGE=matrix|order|drop`. A draw the port need not
    make goes in the window's `allowed` list WITH its reason.
 
@@ -89,7 +89,7 @@ Before: 1 of 20 draws per frame agreed. After: every paired draw agrees in all 5
 | texture cut (0x410080) | equivalent but written in another frame; now the original's ortho(−1,1,−1,1) and ±1 corners | trace |
 
 Open: the first stepped frame carries one extra black quad at alpha 0 (no visible effect AT s20; `allowed`
-in oracle-callstream-s20.json). Every one of these defects had been invisible to — or tuned around by — the pixel
+in oracle-callstream-s20.json.gz). Every one of these defects had been invisible to — or tuned around by — the pixel
 correlation.
 
 `work/re/EFFECT_STATUS.md` signs a layer off only when its draws agree with the original's.

@@ -81,10 +81,17 @@ let tex2d = false;    // unit-0 GL_TEXTURE_2D: while off, a draw's texture ident
 // RASTER STATE (2026-12-03): blend / depth / cull and the current colour are GL state, persisting
 // from load. Initial values are GL's defaults. Recorded per draw as `gl`, and the current colour
 // per vertex (verts[5..8]), so a fade's alpha or a lattice's hole colour is held, not just its shape.
-const rs = { blend: false, blendFunc: 'ONE,ZERO', depthTest: false, depthMask: true, cull: false, cullFace: 'BACK', shade: 'SMOOTH' };
+const rs = { blend: false, blendFunc: 'ONE,ZERO', depthTest: false, depthMask: true, cull: false, cullFace: 'BACK', shade: 'SMOOTH', normalize: false };
 let curColor = [1, 1, 1, 1];
+let curNormal = [0, 0, 1];
+// the normal as a vertex field: read only by unit-0 texgen here (lighting is never on), and only as a
+// direction when GL_NORMALIZE is on — null where nothing reads it
+const normalField = () => (!(texGen && tex2d) ? [null, null, null]
+  : rs.normalize ? (() => { const l = Math.hypot(...curNormal) || 1; return curNormal.map((v) => v / l); })() : curNormal);
 const r4 = (v) => +(+v).toFixed(4);
-const glState = () => ({ ...rs, color: curColor.map(r4), texMatrix0: tex2d ? m16((stacks.TEXTURE0 ?? [I()]).at(-1)) : null });
+// texGen: unit-0 sphere-map texgen while unit 0 samples — the one consumer of the normal (and so of
+// GL_NORMALIZE) with lighting off, which energia never turns on.
+const glState = () => ({ ...rs, texGen: tex2d && texGen, color: curColor.map(r4), texMatrix0: tex2d ? m16((stacks.TEXTURE0 ?? [I()]).at(-1)) : null });
 let swap = 0, frame = newFrame();
 const out = [];
 const texIds = new Map();   // GL name -> order of first bind over the whole recording (the port numbers its textures the same way)
@@ -106,7 +113,7 @@ function endFrame() {
 function vertex(f, p) {
   const pr = f.prim; if (!pr) return;
   pr.n++; pr.pos.push(p.map((x) => Math.round(x * 1000)));
-  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen || !tex2d ? [null, null] : curUV), ...curColor].map((v) => (v == null ? null : +(+v).toFixed(4))));
+  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen || !tex2d ? [null, null] : curUV), ...curColor, ...normalField()].map((v) => (v == null ? null : +(+v).toFixed(4))));
   for (let k = 0; k < 3; k++) { pr.lo[k] = Math.min(pr.lo[k], p[k] ?? 0); pr.hi[k] = Math.max(pr.hi[k], p[k] ?? 0); }
 }
 const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;
@@ -129,6 +136,7 @@ for await (const raw of rl) {
       if (/cap = GL_BLEND\)/.test(line)) rs.blend = name === 'glEnable';
       if (/cap = GL_DEPTH_TEST\)/.test(line)) rs.depthTest = name === 'glEnable';
       if (/cap = GL_CULL_FACE\)/.test(line)) rs.cull = name === 'glEnable';
+      if (/cap = GL_NORMALIZE\)/.test(line)) rs.normalize = name === 'glEnable';
       break;
     case 'glBlendFunc': { const a = args0(line); rs.blendFunc = `${a.sfactor.replace(/^GL_/, '')},${a.dfactor.replace(/^GL_/, '')}`; break; }
     case 'glDepthMask': { const a = args0(line); rs.depthMask = !/^(GL_FALSE|0)$/.test(String(a.flag)); break; }
@@ -140,6 +148,8 @@ for await (const raw of rl) {
       const a = args0(line); curColor = [num(a.red) / 255, num(a.green) / 255, num(a.blue) / 255, a.alpha == null ? 1 : num(a.alpha) / 255]; break; }
     case 'glColor3fv': case 'glColor4fv': case 'glColor3dv': case 'glColor4dv': {
       const a = args0(line), v = vec(a.v); curColor = [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; break; }
+    case 'glNormal3f': case 'glNormal3d': { const a = args0(line); curNormal = [num(a.nx), num(a.ny), num(a.nz)]; break; }
+    case 'glNormal3fv': case 'glNormal3dv': { const a = args0(line); curNormal = vec(a.v).slice(0, 3); break; }
     case 'glColor3ubv': case 'glColor4ubv': {
       const a = args0(line), v = vec(a.v).map((x) => x / 255); curColor = [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; break; }
     case 'glGetFloatv': case 'glGetDoublev': {
