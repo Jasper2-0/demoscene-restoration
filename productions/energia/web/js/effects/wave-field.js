@@ -76,12 +76,23 @@ export function energiaWaveCamera(seconds, cameraStart = 0) {
   };
 }
 
+// 0x411ba0(buffer, base, base, amp, amp, freqW, freqH): width = FISTP(sin(t · freqW) · amp + base)
+// with t the float clock [0x55a1ac] and freq/amp FLOAT arguments (FMUL float ptr [ESP+…]); the
+// callers push them as immediates — 0x411e10 (first pass) and 0x4123c7 (second pass). The double
+// literal 0.853 sits 1.5e-8 off the float, which moves the rounding boundary of the dimension.
+const FREQ_W1 = 0.853;    // [0x411e21]
+const FREQ_H1 = 0.9854;   // [0x411e1c]
+const FREQ_W2 = 2.853;    // [0x4123d3]
+const FREQ_H2 = 2.9854;   // [0x4123ce]
+const f32 = Math.fround;
+
 export function energiaWaveDimensions(seconds, secondPass = false) {
+  const t = f32(seconds);
   return secondPass
-    ? [fist32(Math.sin(seconds * 2.853) * 10 + 40),
-      fist32(Math.sin(seconds * 2.9854) * 10 + 40)]
-    : [fist32(Math.sin(seconds * 0.853) * 14 + 24),
-      fist32(Math.sin(seconds * 0.9854) * 14 + 24)];
+    ? [fist32(Math.sin(t * f32(FREQ_W2)) * 10 + 40),
+      fist32(Math.sin(t * f32(FREQ_H2)) * 10 + 40)]
+    : [fist32(Math.sin(t * f32(FREQ_W1)) * 14 + 24),
+      fist32(Math.sin(t * f32(FREQ_H1)) * 14 + 24)];
 }
 
 function modulo(value, divisor) {
