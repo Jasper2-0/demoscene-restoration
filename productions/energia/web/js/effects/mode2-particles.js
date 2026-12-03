@@ -9,6 +9,7 @@ const LINE_ALPHA = Math.fround(0.16099999845027924);
 
 // DAT_0043e908: seven keys, each followed by the five values consumed by
 // 0x406ed0 as T(x,y,z), Rx, Ry and the final camera-Z translation.
+// [0x43e908] rows stride 22
 export const ENERGIA_MODE2_CAMERA_KEYS = Object.freeze([
   [0, 0, 0, 0, 7.000000953674316, 55, 120],
   [5, -49.72534942626953, 0, 128.64120483398438,

@@ -69,13 +69,22 @@ const rotM = (deg, x, y, z) => {
 const m16 = (m) => m.map((v) => Math.round(v * 1e4) / 1e4);
 const stacks = { MODELVIEW: [I()], PROJECTION: [I()], TEXTURE: [I()] };
 let mmode = 'MODELVIEW';
-const top = () => stacks[mmode][stacks[mmode].length - 1];
-const setTop = (m) => { stacks[mmode][stacks[mmode].length - 1] = m; };
+// the TEXTURE stack is per texture unit (glMatrixMode(GL_TEXTURE) addresses the active unit)
+const sk = () => { const k = mmode === 'TEXTURE' ? `TEXTURE${gls.unit}` : mmode; return (stacks[k] ??= [I()]); };
+const top = () => sk()[sk().length - 1];
+const setTop = (m) => { sk()[sk().length - 1] = m; };
 const post = (m) => setTop(mul(top(), m));
 
 let curUV = [0, 0];   // the current unit-0 texcoord: GL state, persists across frames
 let texGen = false;
 let tex2d = false;    // unit-0 GL_TEXTURE_2D: while off, a draw's texture identity is 0 (not sampled)   // unit-0 GL_TEXTURE_GEN_S: while on, the current texcoord is not used — recorded as null
+// RASTER STATE (2026-12-03): blend / depth / cull and the current colour are GL state, persisting
+// from load. Initial values are GL's defaults. Recorded per draw as `gl`, and the current colour
+// per vertex (verts[5..8]), so a fade's alpha or a lattice's hole colour is held, not just its shape.
+const rs = { blend: false, blendFunc: 'ONE,ZERO', depthTest: false, depthMask: true, cull: false, cullFace: 'BACK', shade: 'SMOOTH' };
+let curColor = [1, 1, 1, 1];
+const r4 = (v) => +(+v).toFixed(4);
+const glState = () => ({ ...rs, color: curColor.map(r4), texMatrix0: tex2d ? m16((stacks.TEXTURE0 ?? [I()]).at(-1)) : null });
 let swap = 0, frame = newFrame();
 const out = [];
 const texIds = new Map();   // GL name -> order of first bind over the whole recording (the port numbers its textures the same way)
@@ -87,7 +96,7 @@ function newFrame() { return { ops: [], prims: [], draws: [], prim: null }; }
 // numbered from the first STEPPED frame on, as the port's recorder numbers from its first recorded
 // frame (binds during loading would otherwise shift every id)
 const texId = (f, name) => { if (name === '0') return 0; if (!swapMap.has(swap)) return -1; if (!texIds.has(name)) texIds.set(name, texIds.size + 1); return texIds.get(name); };
-const draw = (f, kind, mode, n, extra = {}) => f.draws.push({ i: f.draws.length, kind, mode, n, tex: tex2d ? texId(f, gls.bound[0]) : 0, ...extra,
+const draw = (f, kind, mode, n, extra = {}) => f.draws.push({ i: f.draws.length, kind, mode, n, tex: tex2d ? texId(f, gls.bound[0]) : 0, gl: glState(), ...extra,
   modelview: m16(stacks.MODELVIEW[stacks.MODELVIEW.length - 1]), projection: m16(stacks.PROJECTION[stacks.PROJECTION.length - 1]) });
 function endFrame() {
   const s = swapMap.get(swap);
@@ -97,7 +106,7 @@ function endFrame() {
 function vertex(f, p) {
   const pr = f.prim; if (!pr) return;
   pr.n++; pr.pos.push(p.map((x) => Math.round(x * 1000)));
-  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen || !tex2d ? [null, null] : curUV)].map((v) => (v == null ? null : +(+v).toFixed(4))));
+  if (pr.vt.length < 64) pr.vt.push([p[0], p[1], p[2] ?? 0, ...(texGen || !tex2d ? [null, null] : curUV), ...curColor].map((v) => (v == null ? null : +(+v).toFixed(4))));
   for (let k = 0; k < 3; k++) { pr.lo[k] = Math.min(pr.lo[k], p[k] ?? 0); pr.hi[k] = Math.max(pr.hi[k], p[k] ?? 0); }
 }
 const MATRIX_CALL = /^gl(Rotate|Translate|Scale|LoadMatrix|MultMatrix|LoadTransposeMatrix|MultTransposeMatrix|PushMatrix|PopMatrix|LoadIdentity|MatrixMode|Frustum|Ortho)/;
@@ -117,7 +126,22 @@ for await (const raw of rl) {
     case 'glEnable': case 'glDisable':
       if (/GL_TEXTURE_GEN_S\b/.test(line) && gls.unit === 0) texGen = name === 'glEnable';
       if (/cap = GL_TEXTURE_2D\)/.test(line) && gls.unit === 0) tex2d = name === 'glEnable';
+      if (/cap = GL_BLEND\)/.test(line)) rs.blend = name === 'glEnable';
+      if (/cap = GL_DEPTH_TEST\)/.test(line)) rs.depthTest = name === 'glEnable';
+      if (/cap = GL_CULL_FACE\)/.test(line)) rs.cull = name === 'glEnable';
       break;
+    case 'glBlendFunc': { const a = args0(line); rs.blendFunc = `${a.sfactor.replace(/^GL_/, '')},${a.dfactor.replace(/^GL_/, '')}`; break; }
+    case 'glDepthMask': { const a = args0(line); rs.depthMask = !/^(GL_FALSE|0)$/.test(String(a.flag)); break; }
+    case 'glShadeModel': { const a = args0(line); rs.shade = a.mode.replace(/^GL_/, ''); break; }
+    case 'glCullFace': { const a = args0(line); rs.cullFace = a.mode.replace(/^GL_/, ''); break; }
+    case 'glColor3f': case 'glColor4f': case 'glColor3d': case 'glColor4d': {
+      const a = args0(line); curColor = [num(a.red), num(a.green), num(a.blue), a.alpha == null ? 1 : num(a.alpha)]; break; }
+    case 'glColor3ub': case 'glColor4ub': {
+      const a = args0(line); curColor = [num(a.red) / 255, num(a.green) / 255, num(a.blue) / 255, a.alpha == null ? 1 : num(a.alpha) / 255]; break; }
+    case 'glColor3fv': case 'glColor4fv': case 'glColor3dv': case 'glColor4dv': {
+      const a = args0(line), v = vec(a.v); curColor = [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; break; }
+    case 'glColor3ubv': case 'glColor4ubv': {
+      const a = args0(line), v = vec(a.v).map((x) => x / 255); curColor = [v[0], v[1], v[2], v.length > 3 ? v[3] : 1]; break; }
     case 'glGetFloatv': case 'glGetDoublev': {
       const a = args0(line), which = { GL_MODELVIEW_MATRIX: 'MODELVIEW', GL_PROJECTION_MATRIX: 'PROJECTION' }[a.pname];
       if (!which || !a.params) break;
@@ -127,10 +151,10 @@ for await (const raw of rl) {
       if (d > 1e-4 && problems.length < 5) problems.push(`${raw.slice(0, sp)} ${which} readback differs from the tracked stack by ${d.toExponential(1)}`);
       break;
     }
-    case 'glMatrixMode': { const a = args0(line); mmode = a.mode.replace(/^GL_/, ''); stacks[mmode] ??= [I()]; f.ops.push(`mm ${mmode}`); break; }
+    case 'glMatrixMode': { const a = args0(line); mmode = a.mode.replace(/^GL_/, ''); f.ops.push(`mm ${mmode}`); break; }
     case 'glLoadIdentity': setTop(I()); f.ops.push('li'); break;
-    case 'glPushMatrix': stacks[mmode].push(top().slice()); f.ops.push('push'); break;
-    case 'glPopMatrix': if (stacks[mmode].length > 1) stacks[mmode].pop(); f.ops.push('pop'); break;
+    case 'glPushMatrix': sk().push(top().slice()); f.ops.push('push'); break;
+    case 'glPopMatrix': if (sk().length > 1) sk().pop(); f.ops.push('pop'); break;
     case 'glLoadMatrixf': case 'glLoadMatrixd': { const a = args0(line); setTop(vec(a.m)); f.ops.push('lm'); break; }
     case 'glMultMatrixf': case 'glMultMatrixd': { const a = args0(line); post(vec(a.m)); f.ops.push('mul'); break; }
     case 'glFrustum': { const a = args0(line); const [l, r, b, t, n, fa] = ['left', 'right', 'bottom', 'top', 'zNear', 'zFar'].map((k) => num(a[k]));

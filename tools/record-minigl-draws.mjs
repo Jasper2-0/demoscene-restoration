@@ -131,7 +131,25 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         envRgb: u.env?.rgb ? `${u.env.rgb.operation}(${(u.env.rgb.sources ?? []).join('|')})` : null,
         matrix: m16(u.matrix),
       }));
+      // RASTER STATE read from the context, not replayed from setter calls (the setters' initial
+      // values before recording began are unknown here): the same fields parse-apitrace.mjs
+      // tracks on the original's side, compared by compare-ops.mjs where both carry them.
+      const gl = self.gl, GLN = { 0: 'ZERO', 1: 'ONE', 768: 'SRC_COLOR', 769: 'ONE_MINUS_SRC_COLOR',
+        770: 'SRC_ALPHA', 771: 'ONE_MINUS_SRC_ALPHA', 772: 'DST_ALPHA', 773: 'ONE_MINUS_DST_ALPHA',
+        774: 'DST_COLOR', 775: 'ONE_MINUS_DST_COLOR', 1028: 'FRONT', 1029: 'BACK', 1032: 'FRONT_AND_BACK' };
+      const glState = gl ? {
+        blend: gl.isEnabled(gl.BLEND),
+        blendFunc: `${GLN[gl.getParameter(gl.BLEND_SRC_RGB)]},${GLN[gl.getParameter(gl.BLEND_DST_RGB)]}`,
+        depthTest: gl.isEnabled(gl.DEPTH_TEST), depthMask: !!gl.getParameter(gl.DEPTH_WRITEMASK),
+        cull: gl.isEnabled(gl.CULL_FACE), cullFace: GLN[gl.getParameter(gl.CULL_FACE_MODE)],
+        shade: self.flatShade ? 'FLAT' : 'SMOOTH',
+        // bakedTexMatrix0: an effect that applies the texture matrix on the CPU (MiniGL has 2D
+        // texcoords only) names the matrix it applied; reported in place of the identity GL one.
+        texMatrix0: self.textureUnits?.[0]?.enabled ? (m16(self.bakedTexMatrix0 ?? self.textureUnits[0].matrix) ?? [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]) : null,
+        color: [...(self.curColor ?? [1, 1, 1, 1])].map((v) => +(+v).toFixed(4)),
+      } : null;
       rec.states.push({
+        gl: glState,
         ...extra,
         uv: rec.uv ?? null,
         color: rec.col ?? null,
@@ -235,7 +253,7 @@ await withPage({ root: cfg.root, query: `?inspect=1${extraQuery ? `&${extraQuery
         // the FIRST 64 vertices of every prim, with the unit-0 texcoord MiniGL holds at that
         // moment — orientation and flips live here, not in a bounding box
         pr.verts ??= [];
-        if (pr.verts.length < 64) { const u0 = this.textureUnits?.[0]; const uv = u0?.sphereMap || !u0?.enabled ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1]].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
+        if (pr.verts.length < 64) { const u0 = this.textureUnits?.[0]; const uv = u0?.sphereMap || !u0?.enabled ? [null, null] : (this.curUV?.[0] ?? [0, 0]); pr.verts.push([x, y, z, uv[0], uv[1], ...(this.curColor ?? [1, 1, 1, 1])].map((v) => (v == null ? null : +(+v).toFixed(4)))); }
       }
       return o.apply(this, arguments);
     });

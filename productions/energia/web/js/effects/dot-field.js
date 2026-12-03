@@ -100,9 +100,8 @@ export class EnergiaDotFieldEffect {
     mgl.texGenSphereMap(false);
     mgl.bindTexture(this.texture);
     mgl.texEnv({ mode: 'modulate' });
-    mgl.matrixMode(mgl.TEXTURE);
-    mgl.loadIdentity();
-    mgl.matrixMode(mgl.MODELVIEW);
+    // no GL_TEXTURE write: the original never selects it here, so the matrix left in force
+    // (identity, or mode 4's from the previous frame — main.js) applies.
     mgl.enableLighting(false);
     mgl.enableDepthTest(false);
     mgl.depthMask(false);
@@ -111,6 +110,7 @@ export class EnergiaDotFieldEffect {
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
     mgl.color4(1, 0.91, 0.892, 0.074);
 
+    mgl.shadeModel(mgl.SMOOTH);   // 0x410470 sets GL_SMOOTH (call streams s0–s125)
     mgl.begin(mgl.QUADS);
     for (let iz = 0; iz < GRID_SIZE; iz++) {
       const z = iz / GRID_SIZE * GRID_EXTENT + GRID_ORIGIN;

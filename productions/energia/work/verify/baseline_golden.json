@@ -1,0 +1,231 @@
+{
+  "production": "energia",
+  "tag": null,
+  "blessedAt": "2026-12-03T10:38:03.604Z",
+  "fromRun": "2026-12-03T10:37:17.890Z",
+  "query": "?inspect=1",
+  "capture": "productions/energia/work/reference/energia_ref.mkv",
+  "captureSha256": "2a8d249222c3c415f1a0a4e5760165b5c9b1bb3af002eeb29fb489f2147df3da",
+  "step": 2,
+  "samples": 349,
+  "medianR": 0.9026,
+  "medianRmse": 27.07,
+  "instrument": {
+    "medianCeiling": 0.9642,
+    "saturatedParts": 1,
+    "partsWithCeiling": 21,
+    "totalReachableGain": 2.53
+  },
+  "parts": [
+    {
+      "name": "compositor_mode_4",
+      "samples": 12,
+      "medianR": 0.3692,
+      "medianRmse": 37.97,
+      "meanOurs": 23.6,
+      "meanRef": 24.1,
+      "ceiling": 0.8686,
+      "headroom": -0.4994
+    },
+    {
+      "name": "scene6_scene",
+      "samples": 10,
+      "medianR": 0.3978,
+      "medianRmse": 37.88,
+      "meanOurs": 19.1,
+      "meanRef": 20.7,
+      "ceiling": 0.8599,
+      "headroom": -0.4621
+    },
+    {
+      "name": "overlay_413050",
+      "samples": 12,
+      "medianR": 0.68,
+      "medianRmse": 44.81,
+      "meanOurs": 51.4,
+      "meanRef": 82.3,
+      "ceiling": 0.8917,
+      "headroom": -0.2117
+    },
+    {
+      "name": "compositor_mode_2",
+      "samples": 12,
+      "medianR": 0.7403,
+      "medianRmse": 53.61,
+      "meanOurs": 67.5,
+      "meanRef": 54.6,
+      "ceiling": 0.9496,
+      "headroom": -0.2093
+    },
+    {
+      "name": "kurwa2_scene",
+      "samples": 12,
+      "medianR": 0.7403,
+      "medianRmse": 53.61,
+      "meanOurs": 67.5,
+      "meanRef": 54.6,
+      "ceiling": 0.9496,
+      "headroom": -0.2093
+    },
+    {
+      "name": "freak_scene",
+      "samples": 12,
+      "medianR": 0.7403,
+      "medianRmse": 53.61,
+      "meanOurs": 67.5,
+      "meanRef": 54.6,
+      "ceiling": 0.9496,
+      "headroom": -0.2093
+    },
+    {
+      "name": "main_effect_mode_3_overlay",
+      "samples": 25,
+      "medianR": 0.7057,
+      "medianRmse": 51.05,
+      "meanOurs": 61.6,
+      "meanRef": 92.1,
+      "ceiling": 0.9033,
+      "headroom": -0.1976
+    },
+    {
+      "name": "main_effect_410f90",
+      "samples": 50,
+      "medianR": 0.8081,
+      "medianRmse": 36.58,
+      "meanOurs": 59.3,
+      "meanRef": 55.8,
+      "ceiling": 0.949,
+      "headroom": -0.1409
+    },
+    {
+      "name": "kurwa_scene",
+      "samples": 19,
+      "medianR": 0.8706,
+      "medianRmse": 32.39,
+      "meanOurs": 70.8,
+      "meanRef": 70.4,
+      "ceiling": 0.9489,
+      "headroom": -0.0783
+    },
+    {
+      "name": "transition_wave_dot",
+      "samples": 26,
+      "medianR": 0.8854,
+      "medianRmse": 31.94,
+      "meanOurs": 69.4,
+      "meanRef": 73.5,
+      "ceiling": 0.9488,
+      "headroom": -0.0634
+    },
+    {
+      "name": "effect_40f070",
+      "samples": 5,
+      "medianR": 0.9335,
+      "medianRmse": 26.91,
+      "meanOurs": 79.5,
+      "meanRef": 82.8,
+      "ceiling": 0.9642,
+      "headroom": -0.0307
+    },
+    {
+      "name": "texture_D2_3",
+      "samples": 5,
+      "medianR": 0.9561,
+      "medianRmse": 19.67,
+      "meanOurs": 67.7,
+      "meanRef": 70.2,
+      "ceiling": 0.9811,
+      "headroom": -0.025
+    },
+    {
+      "name": "texture_D4_4",
+      "samples": 6,
+      "medianR": 0.9588,
+      "medianRmse": 16.93,
+      "meanOurs": 72.9,
+      "meanRef": 75.2,
+      "ceiling": 0.9825,
+      "headroom": -0.0237
+    },
+    {
+      "name": "early_renderer_411e10_410470",
+      "samples": 27,
+      "medianR": 0.9617,
+      "medianRmse": 16.98,
+      "meanOurs": 71.4,
+      "meanRef": 73,
+      "ceiling": 0.9843,
+      "headroom": -0.0226
+    },
+    {
+      "name": "effect_40f070_opening",
+      "samples": 27,
+      "medianR": 0.9617,
+      "medianRmse": 16.98,
+      "meanOurs": 71.4,
+      "meanRef": 73,
+      "ceiling": 0.9843,
+      "headroom": -0.0226
+    },
+    {
+      "name": "opening_dots_40c6f0",
+      "samples": 27,
+      "medianR": 0.9617,
+      "medianRmse": 16.98,
+      "meanOurs": 71.4,
+      "meanRef": 73,
+      "ceiling": 0.9843,
+      "headroom": -0.0226
+    },
+    {
+      "name": "opening_logo_412750",
+      "samples": 27,
+      "medianR": 0.9617,
+      "medianRmse": 16.98,
+      "meanOurs": 71.4,
+      "meanRef": 73,
+      "ceiling": 0.9843,
+      "headroom": -0.0226
+    },
+    {
+      "name": "texture_D2_2",
+      "samples": 6,
+      "medianR": 0.9656,
+      "medianRmse": 18,
+      "meanOurs": 55.6,
+      "meanRef": 58.3,
+      "ceiling": 0.9871,
+      "headroom": -0.0215
+    },
+    {
+      "name": "late_effect_pair_410f90_410470",
+      "samples": 12,
+      "medianR": 0.9556,
+      "medianRmse": 20.53,
+      "meanOurs": 64.2,
+      "meanRef": 64.9,
+      "ceiling": 0.9759,
+      "headroom": -0.0203
+    },
+    {
+      "name": "effect_40f570",
+      "samples": 12,
+      "medianR": 0.9556,
+      "medianRmse": 20.53,
+      "meanOurs": 64.2,
+      "meanRef": 64.9,
+      "ceiling": 0.9759,
+      "headroom": -0.0203
+    },
+    {
+      "name": "texture_D4_1",
+      "samples": 5,
+      "medianR": 0.9708,
+      "medianRmse": 15.61,
+      "meanOurs": 73.7,
+      "meanRef": 75.6,
+      "ceiling": 0.9848,
+      "headroom": -0.014
+    }
+  ]
+}

@@ -4,6 +4,7 @@ import { f32, mode3System } from './particle-system.js';
 // DAT_0043eb78: ten keys followed by the tangent storage prepared by
 // 0x404060. As in modes 2 and 4, the six animated values are T(x,y,z),
 // Rx, Ry and the final camera-Z translation.
+// [0x43eb78] rows stride 22
 export const ENERGIA_MODE3_CAMERA_KEYS = Object.freeze([
   [0, -176.74708557128906, 0, 306.0207214355469,
     7.666667938232422, -108, 120],
@@ -219,7 +220,6 @@ export class EnergiaMode3LatticeEffect {
     mgl.texGenSphereMap(true);
     mgl.enableCullFace(true);
     mgl.cullFace(mgl.BACK);   // not set by mode 3; GL_BACK is in force (s200 trace)
-    // glShadeModel(GL_FLAT) — MiniGL has no flat shading; colours interpolate.
     mgl.clear({ color: false, depth: true });   // glClear(DEPTH); the depth mask is TRUE here (s200)
     mgl.enableBlend(true);
     mgl.enableDepthTest(false);
@@ -229,6 +229,9 @@ export class EnergiaMode3LatticeEffect {
     mgl.enableFog(false);
 
     const { lattice, surface } = energiaMode3Strips(this.simulation.grid);
+    // 0x408da0's caller sets glShadeModel(GL_FLAT) and nothing resets it until the next frame's
+    // 0x410f90 (call stream s200 call 48008): the lattice, the skymap and the boxes are flat.
+    mgl.shadeModel(mgl.FLAT);
     for (const strip of lattice) {
       mgl.begin(mgl[strip.mode]);
       for (const v of strip.vertices) { mgl.color4(...v.color); mgl.vertex3(...v.position); }

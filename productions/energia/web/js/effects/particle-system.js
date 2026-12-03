@@ -13,8 +13,8 @@
  */
 export const f32 = Math.fround;
 export const PI32 = f32(Math.PI);   // [0x556c98] / [0x556cf4]: FSTP float of 0x42c570([0x4372d0])
-const STEP = new Float32Array(new Uint32Array([0x3d2aaaab]).buffer)[0];   // 1/24 s (not 1/12)
-const LIFETIME = 5;   // [0x437410]
+const STEP = new Float32Array(new Uint32Array([0x3d2aaaab]).buffer)[0];   // [0x407248] immediate of MOV [ESI+4] at 0x407245: 1/24 s (not 1/12)
+const LIFETIME = 5;   // [0x437410] double
 
 export class ParticleSystem {
   constructor(makeOperators, { beforeStep = null } = {}) {
@@ -151,7 +151,8 @@ export const gravityOperator = (g) => ({
   },
 });
 
-// 0x43f180: the kick table, read at index 1..10 (index 0 is the 0.001 that precedes it)
+// the kick table, read at index 1..10 (index 0 is the 0.001 that precedes it)
+// [0x43f180] table
 const KICK_TABLE = new Float32Array(
   new Uint32Array([0x3a83126f, 0x404eb852, 0x4083d8f5, 0x4069d639, 0x401d63d7,
     0x40cc1893, 0x40bda1cb, 0x409689a0, 0x410be69b, 0x40898568, 0x3fc98b2f]).buffer);

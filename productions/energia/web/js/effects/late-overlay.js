@@ -94,7 +94,8 @@ export function energiaLateOverlaySceneState(localSeconds, mode, meshCount = 256
     frame: f32(local * 10),
     texture: LATE_TEXTURES[mode] ?? LATE_TEXTURES[1],
     opacityScale: LATE_OPACITY[mode] ?? LATE_OPACITY[1],
-    textureOffset: Object.freeze([f32(local * 0.22), 0]),
+    // no texture offset here: 0x4133e0 writes it AFTER drawing, so the draw uses the PREVIOUS
+    // call's local · 0.22 — main.js derives it from the displayed history (lateTextureOffset).
     textureRotationRate: 24,
     scale: scaleValue,
     phaseStep,
@@ -316,7 +317,10 @@ export class EnergiaLateOverlayEffect {
     mgl.enableTexture(false);
     mgl.enableLighting(false);
     mgl.enableFog(false);
-    mgl.enableCullFace(false);
+    // 0x413db0 never touches GL_CULL_FACE: the box scene drawn before it leaves culling ON
+    // (BACK) — call streams s165, s183, s200 — so the strip's back-facing triangles are dropped.
+    mgl.enableCullFace(true);
+    mgl.cullFace(mgl.BACK);
     mgl.enableDepthTest(false);
     mgl.depthMask(false);
     mgl.enableBlend(true);

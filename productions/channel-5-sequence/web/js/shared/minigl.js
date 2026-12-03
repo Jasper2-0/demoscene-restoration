@@ -61,6 +61,7 @@ uniform vec4 uLightSpot[${MAX_LIGHTS}];     // xyz direction (eye space), w = co
 out vec2 vUV0;
 out vec2 vUV1;
 out vec4 vColor;
+flat out vec4 vColorFlat;   // glShadeModel(GL_FLAT): the provoking vertex's colour
 out float vEyeDist;
 out vec3 vLit;
 out vec3 vSpec;
@@ -85,6 +86,7 @@ void main() {
   vUV0 = (uTexMatrix0 * vec4(uv0, 0.0, 1.0)).xy;
   vUV1 = (uTexMatrix1 * vec4(uv1, 0.0, 1.0)).xy;
   vColor = aColor;
+  vColorFlat = aColor;
   vEyeDist = -eye.z;
   // With GL_COLOR_MATERIAL on (the default here) glColor supplies both the
   // ambient and diffuse material terms, so they are 1 and the FS multiplies
@@ -124,6 +126,8 @@ precision mediump float;
 in vec2 vUV0;
 in vec2 vUV1;
 in vec4 vColor;
+flat in vec4 vColorFlat;
+uniform bool uFlatShade;
 in float vEyeDist;
 in vec3 vLit;
 in vec3 vSpec;
@@ -264,7 +268,7 @@ vec4 applyTextureEnv(vec4 previous, vec4 texel, vec4 primary,
 void main() {
   // uniform color for array draws: constant vertex attributes are
   // historically unreliable on Safari's Metal-backed WebGL
-  vec4 c = uUseVertexColor ? vColor : uColor;
+  vec4 c = uUseVertexColor ? (uFlatShade ? vColorFlat : vColor) : uColor;
   if (uLightingEnabled) c.rgb *= vLit;
   vec4 primary = c;
   vec4 tex0 = texture(uSampler0, vUV0);
@@ -379,6 +383,12 @@ export class MiniGL {
     // Drawn as a triangle strip over the even prefix: GL ignores a quad strip's odd last vertex,
     // and a quad strip's quads are exactly a triangle strip's triangle pairs (energia 0x408da0).
     this.QUAD_STRIP = 8;
+    this.FLAT = 0x1d00; this.SMOOTH = 0x1d01;
+    // glShadeModel. FLAT colours each primitive with its PROVOKING vertex — GL's and WebGL's agree
+    // for triangles, strips and lines (the last vertex); for QUADS and QUAD_STRIP, which MiniGL
+    // splits into triangles, _flushImmediate copies the quad's provoking colour (its 4th / its
+    // 2i+3) onto the vertex that provokes the first triangle. Colour only: lighting stays per vertex.
+    this.flatShade = false;
     this.PROJECTION = 0; this.MODELVIEW = 1; this.TEXTURE = 2;
     this.TEXTURE0 = 0; this.TEXTURE1 = 1;
     this.SRC_ALPHA = gl.SRC_ALPHA;
@@ -465,6 +475,7 @@ export class MiniGL {
       gl.getUniformLocation(prog, 'uCombineScale1'),
     ];
     this.uUseVertexColor = gl.getUniformLocation(prog, 'uUseVertexColor');
+    this.uFlatShade = gl.getUniformLocation(prog, 'uFlatShade');
     this.uColor = gl.getUniformLocation(prog, 'uColor');
     this.uFog = gl.getUniformLocation(prog, 'uFog');
     // [ptct ext] see fogExp()/fogExpOff() below
@@ -885,6 +896,7 @@ export class MiniGL {
   }
   blendFunc(src, dst) { this.gl.blendFunc(src, dst); }
   depthMask(on) { this.gl.depthMask(!!on); }
+  shadeModel(mode) { this.flatShade = mode === this.FLAT; }
   depthFunc(fn) { this.gl.depthFunc(fn); }
   cullFace(face) { this.gl.cullFace(face); }
   lineWidth(width) {
@@ -1116,6 +1128,13 @@ export class MiniGL {
     gl.enableVertexAttribArray(this.aColor);
     gl.vertexAttribPointer(this.aColor, 4, gl.FLOAT, false, IMM_FLOATS * 4, 28);
     gl.uniform1i(this.uUseVertexColor, 1);
+    gl.uniform1i(this.uFlatShade, this.flatShade ? 1 : 0);
+    if (this.flatShade && (this.immMode === this.QUADS || this.immMode === this.QUAD_STRIP)) {
+      const d = this.immData, copy = (to, from) => d.copyWithin(to * IMM_FLOATS + 7, from * IMM_FLOATS + 7, from * IMM_FLOATS + 11);
+      if (this.immMode === this.QUADS) for (let q = 0; q + 3 < n; q += 4) copy(q + 2, q + 3);
+      else for (let v = 2; v + 1 < n; v += 2) copy(v, v + 1);
+      gl.bufferData(gl.ARRAY_BUFFER, d.subarray(0, n * IMM_FLOATS), gl.STREAM_DRAW);
+    }
     if (this.aNormal >= 0) {
       gl.enableVertexAttribArray(this.aNormal);
       gl.vertexAttribPointer(this.aNormal, 3, gl.FLOAT, false, IMM_FLOATS * 4, 44);
@@ -1410,6 +1429,7 @@ export class MiniGL {
       gl.enableVertexAttribArray(this.aColor);
       gl.vertexAttribPointer(this.aColor, 4, gl.FLOAT, false, 0, 0);
       gl.uniform1i(this.uUseVertexColor, 1);
+      gl.uniform1i(this.uFlatShade, this.flatShade ? 1 : 0);
     } else {
       gl.disableVertexAttribArray(this.aColor);
       gl.uniform1i(this.uUseVertexColor, 0);

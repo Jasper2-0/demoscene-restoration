@@ -87,13 +87,32 @@ if (drawsMode) {
         const bb = da.lo && db.lo ? Math.max(mdiff(da.lo, db.lo), mdiff(da.hi, db.hi)) : null;
         if (da.verts && db.verts) {
           const vd = da.verts.length !== db.verts.length ? Infinity
-            : Math.max(0, ...da.verts.map((v, q) => Math.max(...v.map((x, c) => (x == null || db.verts[q][c] == null ? (x === db.verts[q][c] ? 0 : Infinity) : Math.abs(x - db.verts[q][c]) / (c < 3 ? Math.max(1, Math.abs(x)) : 1))))));
+            : Math.max(0, ...da.verts.map((v, q) => Math.max(...v.map((x, c) => (x == null || db.verts[q][c] == null ? (x === (db.verts[q][c] ?? null) ? 0 : Infinity) : Math.abs(x - db.verts[q][c]) / (c < 3 ? Math.max(1, Math.abs(x)) : 1))))));
           if (vd > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: vertices/texcoords ${vd.toExponential(1)}\n      original ${JSON.stringify(da.verts.slice(0, 4))}\n      port     ${JSON.stringify(db.verts.slice(0, 4))}`);
           if (vd > TOL) bbBad = true;
         }
         if (bb != null && bb > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: vertex bbox ${bb.toExponential(1)}  original ${JSON.stringify([da.lo, da.hi])}  port ${JSON.stringify([db.lo, db.hi])}`);
-        if (mv <= TOL && pj <= TOL && !(bb > TOL) && !bbBad) ok++;
-        else lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: modelview ${mv === Infinity ? 'missing' : mv.toExponential(1)}  projection ${pj === Infinity ? 'missing' : pj.toExponential(1)}`
+        // raster state (blend / depth / cull / current colour), where both sides recorded it. The
+        // blend function matters only while blending, the cull face only while culling.
+        let stBad = false;
+        if (da.gl && db.gl) {
+          const g = da.gl, h = db.gl, why = [];
+          // Only state that can change a pixel: GL writes no depth while the depth test is off
+          // (whatever the mask says), and culling acts on polygons only, never on lines or points.
+          const polygon = !/^(LINES|LINE_STRIP|LINE_LOOP|POINTS)$/.test(da.mode);
+          for (const f of ['blend', 'depthTest', 'shade']) if (g[f] !== undefined && h[f] !== undefined && g[f] !== h[f]) why.push(`${f} ${g[f]}/${h[f]}`);
+          if (g.depthTest && h.depthTest && g.depthMask !== h.depthMask) why.push(`depthMask ${g.depthMask}/${h.depthMask}`);
+          if (polygon && g.cull !== h.cull) why.push(`cull ${g.cull}/${h.cull}`);
+          if (g.blend && h.blend && g.blendFunc !== h.blendFunc) why.push(`blendFunc ${g.blendFunc}/${h.blendFunc}`);
+          if (polygon && g.cull && h.cull && g.cullFace !== h.cullFace) why.push(`cullFace ${g.cullFace}/${h.cullFace}`);
+          const cd = g.color && h.color ? Math.max(...g.color.map((x, c) => Math.abs(x - h.color[c]))) : 0;
+          if (cd > TOL) why.push(`colour ${JSON.stringify(g.color)}/${JSON.stringify(h.color)}`);
+          // the unit-0 texture matrix, while unit 0 samples (both sides record null otherwise)
+          if (g.texMatrix0 && h.texMatrix0 && mdiff(g.texMatrix0, h.texMatrix0) > TOL) why.push(`texMatrix0 ${JSON.stringify(g.texMatrix0)}/${JSON.stringify(h.texMatrix0)}`);
+          if (why.length) { stBad = true; lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: state (original/port) ${why.join('; ')}`); }
+        }
+        if (mv <= TOL && pj <= TOL && !(bb > TOL) && !bbBad && !stBad) ok++;
+        else if (mv > TOL || pj > TOL) lines.push(`  ≠ ${k.padEnd(24)} draw ${da.i}: modelview ${mv === Infinity ? 'missing' : mv.toExponential(1)}  projection ${pj === Infinity ? 'missing' : pj.toExponential(1)}`
           + (mv > TOL ? `\n      original mv ${JSON.stringify(da.modelview)}\n      port     mv ${JSON.stringify(db.modelview)}` : ''));
       } else if (t === '-') { lines.push(`  − ${k.padEnd(24)} original draw ${A[ia].i} has no port counterpart here`); ia++; }
       else { lines.push(`  + ${k.padEnd(24)} port draw ${ib} has no original counterpart here`); ib++; }

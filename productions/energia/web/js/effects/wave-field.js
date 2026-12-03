@@ -182,16 +182,18 @@ export class EnergiaWaveFieldEffect {
     mgl.bindTexture(this.dust);
     mgl.texEnv({ mode: 'modulate' });
     mgl.texGenSphereMap(true);
-    mgl.matrixMode(mgl.TEXTURE);
-    mgl.loadIdentity();
-    mgl.matrixMode(mgl.MODELVIEW);
+    // no GL_TEXTURE write: the original never selects it here, so the matrix left in force
+    // (identity, or mode 4's from the previous frame — main.js) applies.
     mgl.enableLighting(false);
     mgl.enableCullFace(true);
     mgl.cullFace(mgl.BACK);
     mgl.enableDepthTest(true);
     mgl.depthMask(true);
-    mgl.enableBlend(true);
+    // The first pass is OPAQUE: glDisable(GL_BLEND), then the SRC_ALPHA factors are set for later
+    // (trace s20 calls 15511/15512; every window s0–s125). Its colour alpha 0.61 is not used.
+    mgl.enableBlend(false);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
+    mgl.shadeModel(mgl.FLAT);   // glShadeModel(GL_FLAT) before each pass (call streams s0–s125)
     drawGrid(mgl, buildGrid(this.waveBytes, seconds, false));
 
     mgl.bindTexture(this.gradient);
@@ -199,7 +201,9 @@ export class EnergiaWaveFieldEffect {
     mgl.loadMatrix(lookAtYUp([camera.eye[0] - 300, camera.eye[1], camera.eye[2]], camera.target));
     mgl.scale(1.25, 1.25, 1.25);
     mgl.rotate(60, 1, 0, 0);
+    mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_COLOR, mgl.ONE);
+    mgl.shadeModel(mgl.FLAT);
     drawGrid(mgl, buildGrid(this.waveBytes, seconds, true));
   }
 }

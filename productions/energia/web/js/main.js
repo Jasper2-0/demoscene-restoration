@@ -18,7 +18,7 @@ import { EnergiaMainTriangleEffect } from './effects/main-triangles.js';
 import { EnergiaMode2ParticleEffect } from './effects/mode2-particles.js';
 import { assumedDisplayed, integratingCalls } from './effects/integrating-clock.js';
 import { EnergiaMode3LatticeEffect } from './effects/mode3-lattice.js';
-import { EnergiaMode4MetaballEffect } from './effects/mode4-metaballs.js';
+import { EnergiaMode4MetaballEffect, energiaMode4State, energiaMode4TextureMatrix } from './effects/mode4-metaballs.js';
 import { EnergiaOpeningDotsEffect } from './effects/opening-dots.js';
 import { EnergiaSunflowerLogoEffect } from './effects/sunflower-logo.js';
 import { EnergiaFadeOverlayEffect } from './effects/fade-overlay.js';
@@ -84,6 +84,13 @@ try {
   // scene6.EXP's nine meshes are byte-identical to kurwa.exp's first nine (positions, indices,
   // texcoord indices, face flags), so their load-time +0x18 directions are too: call-stream s145's
   // colour arrays agree to 9e-7 with kurwa's (and are 0.93 off with the port's own normals).
+  // The scene renderers 0x40d600 / 0x40d650 (vtables 0x43765c / 0x437658) set the texture
+  // offset of the material NAMED "Material #1" (0x413130) to local · (float)0.2 ([0x4375e8])
+  // before drawing — call streams s57 s60 s90 s133 s145 (0.2 per second from the clip start).
+  const sceneTextureOffsets = (entry, local) => {
+    const index = entry.scene.materials.findIndex((m) => m.name === 'Material #1');
+    return index < 0 ? null : new Map([[index, [Math.fround(Math.fround(local) * Math.fround(0.2)), 0]]]);
+  };
   const DIRECTIONS_FROM = { 'scene6.EXP': 'kurwa.exp' };
   const cpuLightingFor = (sceneName) => ({
     directions: normalLineData.scenes[sceneName] ?? normalLineData.scenes[DIRECTIONS_FROM[sceneName]] ?? null,
@@ -261,6 +268,22 @@ try {
     // of 0x4133e0 drifted at 165.1 where f32(165.1) − 156 ≠ f32(9.1)).
     const seconds = Math.fround(Math.max(0, Math.min(requestedSeconds, 290)));
     beginFrame();
+    // GL_TEXTURE (unit 0) persists across frames. 0x404610 leaves mode 4's matrix in force, and
+    // the wave and dot fields (0x411e10, 0x410470), which never select GL_TEXTURE, draw through
+    // it in the NEXT displayed frame (call stream s133: 134 s and 135 s carry the 133 s / 134 s
+    // mode-4 matrix; 133 s, entered from a jump, identity). Effects that set their own matrix
+    // (EXP scenes, mode 4) overwrite it.
+    {
+      const displayed = displayedThrough(seconds, history);
+      const previous = displayed.at(-2);
+      const calls = previous != null && modeActive(4, Math.fround(previous))
+        ? integratingCalls(4, displayed.slice(0, -1), modeActive) : [];
+      if (calls.length) {
+        mgl.matrixMode(mgl.TEXTURE);
+        mgl.loadMatrix({ m: energiaMode4TextureMatrix(energiaMode4State(calls).camera) });
+        mgl.matrixMode(mgl.MODELVIEW);
+      }
+    }
     const activeClips = showTimeline.active(seconds).filter((clip) => (onlyOverride
       ? onlyOverride.has(clip.id)
       : onlyEffects.size === 0 || onlyEffects.has(clip.id)));
@@ -270,13 +293,28 @@ try {
     ].includes(clip.id));
     const lateLocal = lateOverlayClip ? seconds - lateOverlayClip.start : null;
     const lateMode = lateOverlayClip?.id === 'main_effect_mode_3_overlay' ? 3 : 1;
+    // 0x4133e0 writes the box material's texture offset (+0xa4 = local · 0.22, double) AFTER
+    // 0x414a00 has drawn, so a frame draws with the PREVIOUS call's local — 0 before the first
+    // call (call streams s165, s183, s200: 0.22 · (previous clock − 156 or 182), 0 on a
+    // recording's first frame). The previous call is the latest earlier displayed instant at
+    // which either late clip ran, its local taken from the clip active then.
+    const lateLocalAt = (t) => {
+      const clip = showTimeline.active(Math.fround(t)).find((c) => c.id === 'overlay_413050' || c.id === 'main_effect_mode_3_overlay');
+      return clip ? Math.fround(t) - clip.start : null;
+    };
+    const previousLateLocal = lateOverlayClip
+      ? displayedThrough(seconds, history).slice(0, -1).map(lateLocalAt).filter((l) => l != null).at(-1) ?? null
+      : null;
+    const lateTextureOffset = [previousLateLocal == null ? 0 : Math.fround(previousLateLocal * 0.22), 0];
     const renderLateScene = (clear) => {
       const state = energiaLateOverlaySceneState(lateLocal, lateMode, fallback.scene.meshes.length);
       fallback.renderer.render(state.frame, {
         clear,
         depthWrite: false,
+        // 0x41bb50: `if (230.0f < clock)` — depth writes forced on for every mesh after 230 s
+        forceDepthWrite: Math.fround(seconds) > 230,
         opacityScale: state.opacityScale,
-        materialTextureOffsets: new Map([[0, state.textureOffset]]),
+        materialTextureOffsets: new Map([[0, lateTextureOffset]]),
         materialTextureRotations: new Map([[0, state.textureRotationRate * seconds]]),
         materialTextureOverrides: new Map([[
           0, [overlayTextures.get(state.texture)],
@@ -307,13 +345,15 @@ try {
       sceneClips.forEach((clip) => {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
-        entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, cpuLighting: cpuLightingFor(clip.data.scene) });
+        entry.renderer.render(frame, { clear: false, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, alwaysBlend: true, cpuLighting: cpuLightingFor(clip.data.scene),
+          materialTextureOffsets: sceneTextureOffsets(entry, seconds - clip.start) });
       });
     } else if (sceneClips.length) {
       sceneClips.forEach((clip, index) => {
         const entry = scenes.get(clip.data.scene);
         frame = energiaSceneFrame(clip, seconds - clip.start);
-        entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, cpuLighting: cpuLightingFor(clip.data.scene) });
+        entry.renderer.render(frame, { clear: index === 0, normalLines: sceneNormalLinesFor(clip), sortOpaqueByDepth: true, alwaysBlend: true, cpuLighting: cpuLightingFor(clip.data.scene),
+          materialTextureOffsets: sceneTextureOffsets(entry, seconds - clip.start) });
       });
     } else if (lateOverlayClip) {
       frame = renderLateScene(true);

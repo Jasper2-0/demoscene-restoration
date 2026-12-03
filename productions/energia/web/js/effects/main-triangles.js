@@ -165,6 +165,7 @@ export class EnergiaMainTriangleEffect {
     mgl.depthMask(false);
     mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
+    mgl.shadeModel(mgl.SMOOTH);   // glShadeModel(GL_SMOOTH) at entry (s200, s250)
 
     // 0x410f90 ROTATES THE WHOLE FAN BETWEEN PASSES. Without it all six passes
     // land on the same pixels, and five blacks at alpha 0.51 over one coloured

@@ -407,11 +407,20 @@ fs.writeFileSync(path.join(OUT, `run${suffix}.json`), JSON.stringify(run, null, 
 
 // ---- contact sheets: ours above the reference, so a defect is visible rather
 // than merely scored.
+// An ffmpeg built without libfreetype has no drawtext: the label is then dropped (the sample's
+// part, time and r stay in run.json and issues.md) instead of the sweep dying after run.json.
+let drawtext = true;
 const pairFor = (s, out) => {
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', s.ours, '-i', refFrame(s.captureTime),
-    '-filter_complex',
-    `[0:v]scale=320:240,drawtext=text='${s.part} ${s.local}s  r=${s.r}':x=4:y=4:fontsize=11:fontcolor=white:box=1:boxcolor=black@0.6[a];` +
-    `[1:v]scale=320:240[b];[a][b]vstack`, out]);
+  const label = drawtext ? `,drawtext=text='${s.part} ${s.local}s  r=${s.r}':x=4:y=4:fontsize=11:fontcolor=white:box=1:boxcolor=black@0.6` : '';
+  try {
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', s.ours, '-i', refFrame(s.captureTime),
+      '-filter_complex', `[0:v]scale=320:240${label}[a];[1:v]scale=320:240[b];[a][b]vstack`, out]);
+  } catch (error) {
+    if (!drawtext || !/Filter not found|No such filter/.test(String(error.stderr ?? error.message))) throw error;
+    drawtext = false;
+    console.error('sweep: ffmpeg has no drawtext filter — worst-sample tiles are unlabelled');
+    pairFor(s, out);
+  }
 };
 if (worst.length) {
   const tiles = worst.map((s, i) => {

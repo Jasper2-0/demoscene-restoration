@@ -1392,7 +1392,9 @@ test('Energia 0x4133e0 retains its 256-box transform and material controls', () 
   assert.equal(start.texture, 'yellowshitred.jpg');
   assert.equal(start.opacityScale, Math.fround(0.24300000071525574));
   assert.equal(start.scale, 0);
-  assert.deepEqual(start.textureOffset, [0, 0]);
+  // No texture offset in the state: 0x4133e0 writes it after drawing, so the frame uses the
+  // PREVIOUS call's local · 0.22 (main.js lateTextureOffset; call streams s165 s183 s200).
+  assert.equal(start.textureOffset, undefined);
   assert.equal(start.textureRotationRate, 24);
   assert.equal(start.matrices.length, 256);
   assert.deepEqual([...start.matrices[0].m].map((value) => Object.is(value, -0) ? 0 : value), [
@@ -1407,7 +1409,6 @@ test('Energia 0x4133e0 retains its 256-box transform and material controls', () 
   assert.equal(later.texture, 'sc2.jpg');
   assert.equal(later.opacityScale, Math.fround(0.34299999475479126));
   assert.equal(later.scale, 1);
-  assert.deepEqual(later.textureOffset, [Math.fround(0.88), 0]);
   // A DOUBLE, not f32 (0x41357b: FSTP double [ESP+0x94]); the f32 value 4.128557205200195 this
   // used to pin drifted the later boxes in call-stream window s165.
   assert.equal(Math.fround(later.phaseStep), Math.fround(4.128557205200195));

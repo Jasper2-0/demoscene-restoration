@@ -280,10 +280,13 @@ export class EnergiaHardcodedCylinderEffect {
     mgl.enableLighting(false);
     mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE);
-    mgl.enableCullFace(true);
-    mgl.cullFace(mgl.BACK);
-    mgl.enableDepthTest(true);
+    // State in force at the original's draws (call stream s0 s8 s13 s20 s35 s50 s125): no depth
+    // test and no culling — every face of all fifteen copies adds its light. Culling and a depth
+    // test hid most of it: the opening's sweep showed a colour cast (castDelta 0.25) there.
+    mgl.enableCullFace(false);
+    mgl.enableDepthTest(false);
     mgl.depthMask(false);
+    mgl.shadeModel(mgl.FLAT);   // left FLAT for the logo and fade drawn after it (s0, s8, s13)
     mgl.color4(1, 1, 1, TRIANGLE_ALPHA);
     this._bindGeometry();
 

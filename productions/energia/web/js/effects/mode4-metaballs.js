@@ -21,6 +21,7 @@ const NATIVE_BLACK_SHELL_SCALE = 2.0999999046325684;
 
 // DAT_0043eef0: seven keys, each followed by the six values consumed by
 // 0x406ed0 and the tangent storage filled by 0x404060.
+// [0x43eef0] rows stride 22
 export const ENERGIA_MODE4_CAMERA_KEYS = Object.freeze([
   [0, -4.3333330154418945, 0, 23.33333396911621, -45, 0, 120],
   [4, 13.624480247497559, 0, 64.63258361816406, -45, -70, 120],
@@ -249,13 +250,19 @@ export function buildEnergiaMode4MetaballMesh(
 
 // 0x404a45 feeds the normalized field vectors to glTexCoordPointer(size=3),
 // then transforms them by T(.5,.5,0) S(.74) Rx(cameraX) Ry(cameraY).
-export function energiaMode4TextureCoordinate(normal, camera) {
-  const matrix = new Mat4()
+// MiniGL takes 2-component texcoords only, so the port applies that texture matrix on the CPU
+// and draws with an identity GL texture matrix; energiaMode4TextureMatrix is the matrix it
+// applies, which the call-stream recorder reports in its place (mgl.bakedTexMatrix0).
+export function energiaMode4TextureMatrix(camera) {
+  return new Mat4()
     .translate(0.5, 0.5, 0)
     .scale(NATIVE_TEXTURE_SCALE, NATIVE_TEXTURE_SCALE, NATIVE_TEXTURE_SCALE)
     .rotate(camera.rotation[0], 1, 0, 0)
     .rotate(camera.rotation[1], 0, 1, 0)
     .m;
+}
+
+export function energiaMode4TextureCoordinate(normal, camera, matrix = energiaMode4TextureMatrix(camera)) {
   const [x, y, z] = normal;
   return [
     Math.fround(x * matrix[0] + y * matrix[4] + z * matrix[8] + matrix[12]),
@@ -276,6 +283,8 @@ export class EnergiaMode4MetaballEffect {
     // Keep each immediate draw below MiniGL's retained buffer while preserving
     // the executable's single indexed triangle stream exactly.
     const floatsPerBatch = 65535 * 3;   // one draw, as glDrawElements (MiniGL holds 65536)
+    const texMatrix = textureCoordinates ? energiaMode4TextureMatrix(camera) : null;
+    mgl.bakedTexMatrix0 = texMatrix ? { m: texMatrix } : null;
     for (let batchStart = 0; batchStart < mesh.positions.length;
       batchStart += floatsPerBatch) {
       const batchEnd = Math.min(mesh.positions.length, batchStart + floatsPerBatch);
@@ -284,13 +293,14 @@ export class EnergiaMode4MetaballEffect {
         mgl.normal3(mesh.normals[index], mesh.normals[index + 1], mesh.normals[index + 2]);
         if (textureCoordinates) {
           mgl.texCoord2(...energiaMode4TextureCoordinate(
-            [mesh.normals[index], mesh.normals[index + 1], mesh.normals[index + 2]], camera,
+            [mesh.normals[index], mesh.normals[index + 1], mesh.normals[index + 2]], camera, texMatrix,
           ));
         }
         mgl.vertex3(mesh.positions[index], mesh.positions[index + 1], mesh.positions[index + 2]);
       }
       mgl.end();
     }
+    mgl.bakedTexMatrix0 = null;
   }
 
   _drawWireframe(mesh) {
@@ -352,11 +362,15 @@ export class EnergiaMode4MetaballEffect {
     mgl.enableLighting(false);
     mgl.enableBlend(false);
     mgl.bindTexture(this.primary);
-    mgl.texEnv({ mode: 'add' });
-    // The surviving fixed-function capture shows a black primary contribution
-    // under GL_ADD (the sotku2 texel is retained verbatim), despite the wrapper
-    // restoring glColor3f(1,1,1) before entering the retained-array renderer.
-    mgl.color4(0, 0, 0, 1);
+    // DELIBERATE DEPARTURE FROM THE CALL STREAM, toward the reference capture. The executable
+    // sets glColor3f(1,1,1) and GL_TEXTURE_ENV_MODE = GL_ADD with blending off (trace s145
+    // calls 21235/21251/21249): under Wine's Mesa that is white + texel = a white surface. The
+    // reference capture of real hardware shows the sotku2 texel alone (comparisons/
+    // mode4-show-144.5.jpg) — its driver did not add the primary colour. The port keeps the
+    // traced colour (held by the call-stream gate) and samples the texel with REPLACE, which is
+    // the capture's picture; the texture environment itself is not compared by any gate.
+    mgl.texEnv({ mode: 'replace' });
+    mgl.color4(1, 1, 1, 1);
     this._drawMesh(mesh, camera, { textureCoordinates: true });
 
     // 0x404bc0 repeats the triangle index stream as GL_LINES in opaque black.

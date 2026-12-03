@@ -3,7 +3,7 @@
 //
 //   node productions/energia/work/verify/callstream.mjs s20 [more windows…]
 //   node productions/energia/work/verify/callstream.mjs --bless s20 productions/energia/work/oracle/out/s20/original.jsonl
-//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip node productions/energia/work/verify/callstream.mjs s20
+//   CALLSTREAM_SABOTAGE=matrix|order|drop|flip|blend|colour|shade|texmatrix node productions/energia/work/verify/callstream.mjs s20
 //
 // PURPOSE / INVOCATION: the call-stream oracle's gate (work/re/ORACLE_WORKFLOW.md). A window of the
 //             original was recorded under Wine on a stepped clock (tools/winebox/record-stepped.sh)
@@ -15,7 +15,12 @@
 // OBSERVABLE: per frame, the draws in submission order — mode, vertex count, texture identity —
 //             and for each the modelview and projection in effect, the vertex bounding box, and
 //             the first 64 vertices of each begin/end prim with their unit-0 texcoord (null under
-//             texgen or with unit-0 texturing off, where the current texcoord is not sampled).
+//             texgen or with unit-0 texturing off, where the current texcoord is not sampled) and
+//             current colour; and the raster state that can change a pixel — blend enable and
+//             factors (while blending), depth test, depth mask (while testing), culling and face
+//             (polygons only), shade model, current colour — and the unit-0 texture matrix while
+//             unit 0 samples (an effect that applies it on the CPU, mode 4, reports the matrix it
+//             applied: mgl.bakedTexMatrix0). Port side read from the WebGL context itself.
 // UNITS:      show seconds (= the original's stepped clock: the recorder presses no keys);
 //             matrices compared absolutely in their linear part, translations relative (1e-3).
 // PAIRING AND COVERAGE: frames pair by instant, draws by an LCS over their keys. Coverage is the
@@ -24,11 +29,21 @@
 // VALIDATION: sabotage modes corrupt the PORT's recording after capture — `matrix` nudges one
 //             rotation entry by 0.01, `order` swaps two differently-keyed draws, `drop` deletes a
 //             draw, `flip` mirrors one textured card's t coordinate (the logo defect reported
-//             2026-12-03) — and each must fail the check.
+//             2026-12-03), `blend` toggles one draw's blend enable, `colour` raises one draw's alpha
+//             by 0.05, `shade` flips one draw's shade model, `texmatrix` shifts one textured draw's
+//             texture matrix by 0.05 in s — and each must fail the check.
 // FALSE FINDING PREVENTED: the pixel campaign's r ≈ 0.36 against overlapping layers, which could
 //             not say which layer was wrong; and a relative-to-largest-entry matrix metric that
-//             read a 50° rotation difference as 1e-3 next to a 900-unit translation.
-// LIMITATIONS: blend / depth / colour state, texcoords and texture CONTENTS are not compared yet;
+//             read a 50° rotation difference as 1e-3 next to a 900-unit translation; and sixteen
+//             windows of "ALL AGREE" while the 0x40f070 cylinders were depth-tested and culled
+//             (the opening's colour cast), the wave field's first pass blended, the ribbon unculled
+//             and kurwa2_/freak unblended — draws that matched in shape and not in state; and
+//             scene textures that never scrolled ("Material #1" offset, 0x40d600), box textures
+//             offset by the current instead of the previous call (0x4133e0), and wave/dot fields
+//             drawn with identity where the original inherits mode 4's matrix — all invisible
+//             until the texture matrix was recorded.
+// LIMITATIONS: the texture environment, unit-1 texture matrix, colour arrays (scene-colours.mjs holds those) and texture
+//             CONTENTS are not compared;
 //             texture identity is first-bind order (a consistent swap passes); draws from a
 //             buffer (`elems`) carry no vertex bbox, so the cylinder's positions are unheld; the
 //             integrating effects (compositor modes 2–4) are replayed from the window's clocks. `allowed` entries in a window file are draws the port need not
@@ -68,7 +83,7 @@ if (args[0] === '--bless') {
 const windows = args.filter((a) => !a.startsWith('--'));
 if (!windows.length) { console.error('usage: callstream.mjs <window…> | --bless <window> <original.jsonl>'); process.exit(2); }
 const sabotage = process.env.CALLSTREAM_SABOTAGE ?? '';
-if (sabotage && !['matrix', 'order', 'drop', 'flip'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
+if (sabotage && !['matrix', 'order', 'drop', 'flip', 'blend', 'colour', 'shade', 'texmatrix'].includes(sabotage)) { console.error(`unknown CALLSTREAM_SABOTAGE=${sabotage}`); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'energia-callstream-'));
 let failed = false;
 try {
@@ -91,10 +106,20 @@ try {
       const k = draws[Math.floor(draws.length / 2)];
       if (sabotage === 'matrix') st[k].modelview[1] += 0.01;
       if (sabotage === 'drop') st.splice(k, 1);
+      if (sabotage === 'blend') st[k].gl.blend = !st[k].gl.blend;           // a blend enable left on/off
+      if (sabotage === 'texmatrix') {                                       // a texture scroll 0.05 off
+        const textured = st.find((s) => s.kind && s.gl?.texMatrix0);
+        if (textured) textured.gl.texMatrix0[12] += 0.05;                 // windows without one stay clean
+      }
+      if (sabotage === 'shade') st[k].gl.shade = st[k].gl.shade === 'FLAT' ? 'SMOOTH' : 'FLAT';
+      if (sabotage === 'colour') {                                          // a fade alpha 0.05 off
+        st[k].gl.color = st[k].gl.color.map((v, c) => (c === 3 ? v + 0.05 : v));
+        if (st[k].verts) st[k].verts = st[k].verts.map((v) => v.map((x, c) => (c === 8 && x != null ? x + 0.05 : x)));
+      }
       if (sabotage === 'flip') {          // the reported defect: a card drawn upside down (t → 1 − t)
         const card = st.filter((s) => s.kind && s.tex !== 0 && s.verts?.length === 4 && s.verts.every((v) => v[4] != null)).pop();
         if (!card) throw new Error('flip sabotage: no textured 4-vertex card in the last frame');
-        card.verts = card.verts.map((v) => [v[0], v[1], v[2], v[3], 1 - v[4]]);
+        card.verts = card.verts.map((v) => [v[0], v[1], v[2], v[3], 1 - v[4], ...v.slice(5)]);
       }
       if (sabotage === 'order') {
         const key = (s) => `${s.mode}:${s.n}`;

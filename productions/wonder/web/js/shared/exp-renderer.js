@@ -137,6 +137,10 @@ export class ExpSceneRenderer {
     // Call-stream s90 colour arrays (apitrace --blobs): rms 4e-5 with the supplied directions.
     // { directions } or null (off).
     cpuLighting = null,
+    alwaysBlend = false,
+    // Energia's per-mesh 0x41bb50: once the show clock passes 230 s ([0x4379b8]) it issues
+    // glDepthMask(1) before EVERY mesh, translucent ones included (call stream s183 at 231 s).
+    forceDepthWrite = false,
   } = {}) {
     const { mgl } = this;
     const sampled = sampleScene(this.scene, frame);
@@ -207,7 +211,10 @@ export class ExpSceneRenderer {
       // material by 0.9999999 (0x00433450), and that value blends natively while
       // failing a 0.999 comparison. DAT_004360c4 multiplies glColor alpha later and
       // does not participate in the enable decision.
-      mgl.enableBlend(Boolean(blendFuncOverride) || materialOpacity < 1 || blendMode !== 0);
+      // Energia's per-mesh material call 0x415590 enables GL_BLEND UNCONDITIONALLY, then sets the
+      // material's own factors — an opaque SRC_ALPHA/ONE_MINUS_SRC_ALPHA mesh still blends by its
+      // colour-array alpha (call-stream s60). `alwaysBlend` selects that rule.
+      mgl.enableBlend(alwaysBlend || Boolean(blendFuncOverride) || materialOpacity < 1 || blendMode !== 0);
       if (blendFuncOverride) mgl.blendFunc(...blendFuncOverride);
       // FOUR modes, not two. Wonder's renderer (0x004062xx, decompiled.c:6266-6273)
       // registers only 0 and 1, and this used to assert that 2 and 3 do not exist —
@@ -237,7 +244,8 @@ export class ExpSceneRenderer {
       // The rule is DESTINATION FACTOR ONE, not "mode 1". Modes 1, 2 and 3 all
       // accumulate into the framebuffer and all three must leave depth alone;
       // keying on the mode number was right only while 2 and 3 were unimplemented.
-      mgl.depthMask(depthWrite && !(blendMode === 1 || blendMode === 2 || blendMode === 3));
+      mgl.depthMask(forceDepthWrite
+        || (depthWrite && !(blendMode === 1 || blendMode === 2 || blendMode === 3)));
       mgl.enableCullFace(cullFaceOverride ?? material?.doubleSided === false);
       const explicitEnvironmentUnits = materialEnvironmentMapUnits?.get(mesh.materialIndex);
       const nativeEnvironmentUnit = material?.mapMode && material?.maps?.[2]

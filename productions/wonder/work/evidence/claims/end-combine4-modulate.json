@@ -51,7 +51,7 @@
       "path": "shared/sunflower/test/runtime.test.mjs",
       "name": "Wonder end card opts into the captured TNT2 combine4 RGB behavior",
       "kind": "unit",
-      "sha256": "eb508e63794c3ecb9eb471e559bc45794c01078a6cb99cc0038216b4b55b3f6c"
+      "sha256": "e38461e9d595718c059ebaeb5a545b02bd8b78f1ae8d28299f9b072cc608ce3e"
     }
   ],
   "reason": "The reference capture proves the monochrome output signature, but the executable deliberately enters a texture-environment state for which NV_texture_env_combine4 defines no RGB result. No TNT2/Detonator 2.25 framebuffer or combiner oracle is available to prove the driver's internal behavior."
