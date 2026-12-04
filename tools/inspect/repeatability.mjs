@@ -30,6 +30,12 @@
 //                          cannot make about itself.
 //   4. STATE               state() agrees across orderings. A pixel assertion
 //                          says "different"; this says WHICH FIELD.
+//
+// VALIDATION  REPEATABILITY_SABOTAGE=leak plants the defect this exists to catch IN THE
+//   PAGE, not in an assertion: it wraps window.__demo.render so every call bumps a
+//   counter that survives between calls and stamps a 32x32 corner whose brightness
+//   follows that counter's parity. ascending vs descending then disagree on every sample
+//   (RMSE ~10, 10x the floor) and the gate must exit 1. A blind run exits 0.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -52,6 +58,29 @@ if (!prodName) {
   process.exit(2);
 }
 const extra = QUERY ? QUERY.replace(/^[?&]/, '').split('&') : [];
+
+const SABOTAGE = process.env.REPEATABILITY_SABOTAGE ?? '';
+/** The planted leak (see VALIDATION). Installed per page; state lives in the page. */
+const plantLeak = async (page) => {
+  if (SABOTAGE !== 'leak') return;
+  await page.evaluate(() => {
+    const render = window.__demo.render.bind(window.__demo);
+    let calls = 0;
+    window.__demo.render = async (a) => {
+      const out = await render(a);
+      calls++;
+      const gl = document.querySelector('canvas').getContext('webgl2');
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(0, 0, 32, 32);
+      const v = calls % 2;
+      gl.clearColor(v, v, v, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.disable(gl.SCISSOR_TEST);
+      return out;
+    };
+  });
+};
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 16);
 const key = (s) => `${s.part}@${s.local}`;
@@ -112,6 +141,7 @@ let failures = 0;
 const fail = (msg) => { failures++; console.log(`  FAIL  ${msg}`); };
 
 await withDemo(prodName, extra, async (api) => {
+  await plantLeak(api.page);
   let plan = defaultPlan(api.schedule, STEP);
   // Subsample evenly rather than truncating: three orderings over every sample
   // is expensive, and a head slice would only ever exercise the opening.
@@ -195,6 +225,7 @@ await withDemo(prodName, extra, async (api) => {
   let isoDiff = 0, isoNoise = 0;
   for (const s of probes) {
     await withDemo(prodName, extra, async (api) => {
+      await plantLeak(api.page);
       const fresh = await shot(api.page, s);
       const warm = asc.get(key(s));
       const d = compareShots(fresh, warm);

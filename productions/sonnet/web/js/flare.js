@@ -166,6 +166,7 @@ export class Flare {
   constructor(d3d, o) {
     this.d3d = d3d;
     this.pos = (o.pos || [0, 0, 0]).slice();   // sprite[0].pos, the SUN position
+    this.pos0 = this.pos.slice();              // its build-time value, for reset()
     this.max = o.max || 0;                     // +0xd8
     this.cur = o.max || 0;                     // +0xdc, seeded to max by the ctor
     this.rate = o.rate || 0;                   // +0xe0
@@ -215,6 +216,13 @@ export class Flare {
 
   /** Back to the constructor's state. */
   reset() {
+    // THE SUN'S POSITION TOO. Object 7's sunset ramp writes sunY into pos[1] in place
+    // (200 → 50 over the ramp), and the original never rewinds, so it never restores it.
+    // The port's seek does rewind: without this a warm-up after any frame past the ramp
+    // started the beach with the sun at 50, not the descriptor's 200, until flag145
+    // re-armed. tools/inspect/repeatability.mjs measured it (2026-12-04): scene 4 at local
+    // 21.937 s gave three different frames ascending / descending / shuffled, RMSE 50.96.
+    for (let i = 0; i < 3; i++) this.pos[i] = this.pos0[i];
     this.cur = this.max;
     this.wasOccluded = false;
     this.screenX = this.screenY = -1;

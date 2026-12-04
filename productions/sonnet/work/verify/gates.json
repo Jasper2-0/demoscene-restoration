@@ -169,10 +169,15 @@
       "cmd": [
         "node",
         "tools/inspect/repeatability.mjs",
-        "sonnet"
+        "sonnet",
+        "--query=quality=original"
       ],
-      "slow": true,
-      "timeoutMs": 600000
+      "timeoutMs": 900000,
+      "sabotage": {
+        "REPEATABILITY_SABOTAGE": [
+          "leak"
+        ]
+      }
     }
   ],
   "note": "Sonnet's own suites (formerly run_all.mjs tiers 0-2) live here since 2026-12-04, each with sabotage modes planted in the data or code under test, never in an assertion. Two plants found blind spots on the way in: timeline's 'scenes enable in order' checked only the ends (swapscene passed), and inventory.mjs could not exit 1 at all."

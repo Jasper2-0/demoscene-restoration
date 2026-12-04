@@ -69,7 +69,7 @@
       "partR": 0.001,
       "globalRmse": 0.05,
       "partRmse": 0.05,
-      "note": "measured 2026-12-04 across two full step-2 sweeps of the same tree on the AUTHENTIC path (tools/inspect/sweep.mjs sonnet --query=quality=original; run-original.json vs run-original-repeat.json, 223 samples): every sample r and RMSE bit-identical, so repeat noise is 0. Thresholds are a rounding floor above 0 (r to 1e-3, RMSE to 0.05), not a tolerance. Valid ONLY for the canonical ascending sweep order: repeatability.mjs measured scene 4 (beach) at local 21.937 s ORDER-DEPENDENT the same day (asc/desc/shuffled three different frames, RMSE 50.96), so a sweep in any other order is not comparable to this baseline."
+      "note": "measured 2026-12-04 across two full step-2 sweeps of the same tree on the AUTHENTIC path (tools/inspect/sweep.mjs sonnet --query=quality=original; run-original.json vs run-original-repeat.json, 223 samples): every sample r and RMSE bit-identical, so repeat noise is 0. Thresholds are a rounding floor above 0 (r to 1e-3, RMSE to 0.05), not a tolerance. Order: repeatability.mjs (a fast gate since 2026-12-04) holds every ordering to the same frame, after the flare reset fix for scene 4 (beach), which had been order-dependent (RMSE 50.96)."
     }
   }
 }
