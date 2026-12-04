@@ -412,6 +412,17 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     const innerMax = q(s.inner, 1) * scale, innerP95 = q(s.inner, 0.95) * scale;
     return { ...s, silMax, silP95, innerMax, innerP95, levels: levels(Math.max(silP95, innerP95)) };
   }
+  // "scene.exp › Mesh*" rows open that mesh in the EXP inspector (exp.html), filtered to the
+  // row's object kind — the same pointing gesture, one level down: from the draw to the data.
+  const prodOf = new URLSearchParams(location.search).get('prod') ?? '';
+  function expLink(fn) {
+    const m = /^(.+\.exp) › (.+)$/i.exec(fn);
+    if (!m || m[2] === 'normal lines' || m[2] === 'mesh') return '';
+    const first = [...(st.meshSeen?.get(fn) ?? [])].sort()[0] ?? m[2];
+    const q = new URLSearchParams({ prod: prodOf, scene: m[1], mesh: first, filter: m[2] });
+    return ` <a class="expLink" href="exp.html?${q}" target="_blank" title="open ${m[2]} in the EXP inspector">exp ↗</a>`;
+  }
+
   function paintList() {
     // Every draw function live in this frame, in the order it drew. The swatch is its worst
     // facet error at the target size; grey when it has nothing to measure.
@@ -429,7 +440,7 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
         + `<input type="checkbox" class="mute" ${off ? '' : 'checked'} title="uncheck to mute this function's draw calls">`
         + `<i class="sw" style="background:${measured ? colourOf(worst) : '#555'}"></i>`
         + `<span class="nm"><b>${esc(s.fn)}</b>${s.via ? ` <span class="dim">via</span> ${esc(s.via)}` : ''} <span class="dim">${esc(s.where)}</span></span>`
-        + `<span class="dim">${s.draws}× · ${what}</span>`
+        + `<span class="dim">${s.draws}× · ${what}</span>${expLink(s.fn)}`
         + `<span class="v">${tag}</span></div>`;
     }).join('') || '<div class="dim">nothing drawn here</div>';
     // A frame with something muted is NOT the frame the sweep scores: say so where it is seen.
@@ -460,6 +471,7 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
   ui.list.addEventListener('click', async (e) => {
     // The list does not repaint while hovered (paint skips it), so these repaint it themselves.
     if (e.target.closest('.unmuteAll')) { st.muted.clear(); await rerender(); paintList(); return; }
+    if (e.target.closest('.expLink')) return;   // a link, not a selection
     const row = e.target.closest('.facetRow'); if (!row) return;
     if (e.target.classList.contains('mute')) {
       // Muted BY NAME, so it stays muted while stepping and scrubbing, until unmuted.

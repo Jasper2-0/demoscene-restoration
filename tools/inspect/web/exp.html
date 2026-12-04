@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>EXP inspector</title>
+<link rel="stylesheet" href="inspector.css">
+<style>
+  #exp { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+  #expMain { display: grid; grid-template-columns: minmax(420px, 46%) 1fr; min-height: 0; }
+  #left { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; border-right: 1px solid var(--line); }
+  #filterBar { display: flex; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); align-items: center; }
+  #filterBar input { flex: 1; background: #0a0c0f; color: var(--ink); border: 1px solid var(--line);
+    border-radius: 4px; padding: 3px 6px; font: inherit; }
+  #tableWrap { overflow: auto; min-height: 0; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { padding: 2px 8px; text-align: right; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); color: var(--dim); font-weight: normal;
+    border-bottom: 1px solid var(--line); cursor: default; }
+  td:first-child, th:first-child, td.l { text-align: left; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #1a2027; }
+  tbody tr.sel { background: #1d3245; }
+  .grp { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+  .round { color: var(--ok); } .near { color: var(--mid); } .dim { color: var(--dim); }
+  #sceneInfo { border-top: 1px solid var(--line); padding: 6px 10px; color: var(--dim); max-height: 30vh; overflow: auto; }
+  #right { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+  #viewBar { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--dim); }
+  #viewBar label { user-select: none; }
+  #view { width: 100%; height: 100%; display: block; background: #050607; cursor: grab; min-height: 0; }
+  #stats { border-top: 1px solid var(--line); padding: 6px 10px; max-height: 34vh; overflow: auto; white-space: pre; }
+  #legend { color: var(--dim); }
+</style>
+</head>
+<body>
+<div id="exp">
+  <header>
+    <b>EXP</b>
+    <select id="scene"></select>
+    <span id="meta"></span>
+    <span class="spacer"></span>
+    <a id="back" href="#" style="color: var(--accent)">← inspector</a>
+  </header>
+  <div id="expMain">
+    <div id="left">
+      <div id="filterBar">
+        <input id="filter" placeholder="filter meshes (glob, e.g. Sphere*)" spellcheck="false">
+        <span id="count" class="dim"></span>
+      </div>
+      <div id="tableWrap"><table>
+        <thead><tr>
+          <th title="mesh name; the swatch marks meshes that share topology">mesh</th>
+          <th>V</th><th>F</th>
+          <th title="from the vertices: sphere / ellipsoid / near-sphere / mesh; geosphere fN when (V,F) = (10N²+2, 20N²)">shape</th>
+          <th title="(rmax−rmin)/rmax about the least-squares sphere centre">r-spread</th>
+          <th title="mean edge length, model units">edge</th>
+          <th title="largest angle between adjacent face normals, degrees">turn°</th>
+          <th title="edges whose faces share no smoothing bit (or are flat)">hard</th>
+          <th title="transform keys: translation / rotation / scale">keys</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table></div>
+      <div id="sceneInfo"></div>
+    </div>
+    <div id="right">
+      <div id="viewBar">
+        <label><input type="radio" name="shade" value="smooth" checked> smoothing groups</label>
+        <label><input type="radio" name="shade" value="flat"> flat</label>
+        <label><input type="radio" name="shade" value="radius"> radius deviation</label>
+        <label><input type="radio" name="shade" value="groups"> smoothing-flag colour</label>
+        <label><input type="checkbox" id="wire" checked> edges</label>
+        <label><input type="checkbox" id="normals"> vertex normals</label>
+        <label><input type="checkbox" id="verts"> vertices</label>
+        <span id="legend"></span>
+      </div>
+      <canvas id="view"></canvas>
+      <div id="stats"></div>
+    </div>
+  </div>
+</div>
+<script type="module" src="exp-view.js"></script>
+</body>
+</html>

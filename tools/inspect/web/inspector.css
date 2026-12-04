@@ -143,6 +143,8 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .facetRow.sel { background: rgba(255,255,255,.08); }
 #facetPick { margin-top: 8px; font-size: 12px; line-height: 1.5; }
 .facetRow .mute { margin: 0 2px 0 0; accent-color: #4fd1ff; }
+.facetRow .expLink { color: var(--accent); font-size: 11px; text-decoration: none; }
+.facetRow .expLink:hover { text-decoration: underline; }
 .facetRow.muted .nm, .facetRow.muted > .dim, .facetRow.muted .v { opacity: .4; text-decoration: line-through; }
 .muteNote { background: rgba(229,72,59,.14); border: 1px solid rgba(229,72,59,.4); border-radius: 3px;
   padding: 4px 6px; margin-bottom: 6px; font-size: 11px; line-height: 1.4; }

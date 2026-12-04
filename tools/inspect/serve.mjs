@@ -211,6 +211,20 @@ const server = await serve(fromRepo('.'), {
       json(res, ok ? 200 : 404, ok ? { ok } : { error: `no region ${body?.id}` });
     },
     'GET /_inspect/issues': async (req, res) => json(res, 200, trackerInTime()),
+    // The production's .exp scenes, for the EXP inspector (exp.html). Repo-relative URLs: the
+    // page fetches the bytes itself and parses them with the shared parser.
+    'GET /_inspect/exp-list': async (req, res) => {
+      const root = fromRepo('productions', prod, 'web'), found = [];
+      const walk = (dir) => {
+        for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+          const f = path.join(dir, e.name);
+          if (e.isDirectory()) { if (e.name !== 'shared') walk(f); } else if (/\.exp$/i.test(e.name)) found.push(f);
+        }
+      };
+      walk(root);
+      json(res, 200, { prod, scenes: found.sort().map((f) => ({
+        name: path.basename(f), url: '/' + path.relative(fromRepo('.'), f).split(path.sep).join('/') })) });
+    },
     // The reference frame for one instant. The page cannot build this path
     // itself: the capture rect is encoded in the filename and the browser has
     // no prod.json. It used to try, and on a production WITH a rect the
@@ -230,6 +244,7 @@ const server = await serve(fromRepo('.'), {
 });
 
 const url = `${server.url}/tools/inspect/web/index.html?prod=${prod}${tag ? `&tag=${tag}` : ''}`;
-console.log(`\n  inspector  ->  ${url}\n`);
+console.log(`\n  inspector  ->  ${url}`);
+console.log(`  exp scenes ->  ${server.url}/tools/inspect/web/exp.html?prod=${prod}\n`);
 console.log('  notes go to work/verify/inspect/notes.json; tick "file" to also send to GitHub');
 console.log('  ctrl-c to stop\n');
