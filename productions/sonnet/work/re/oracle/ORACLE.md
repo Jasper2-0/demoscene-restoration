@@ -96,3 +96,23 @@ seed_before/seed_after (hex strings), image sha256, emulator+host provenance,
 dumps [{name,file,size,sha256}], rand_writes. Raw dumps are the VM's native
 byte order (textures: BGRA); the JS comparison owns the channel mapping.
 Fixtures are PINNED by construction — they are the original executing.
+
+## apitrace under winebox — TESTED 2026-12-04, negative on this host
+
+The hypothesis: record sonnet's real draws, with vertex data, by running the binary
+under Wine (tools/winebox, image haujobb-winebox) with apitrace wrapping the GLX that
+wined3d translates D3D8 into — a second oracle independent of this emulator.
+
+Run: `tools/winebox/record-apitrace.sh sonnet.exe 240` inside the image (linux/386,
+emulated on an arm64 Mac), LIBGL_ALWAYS_SOFTWARE=1, llvmpipe.
+
+Result: apitrace attaches to wine and wined3d creates its context (6,627 GL calls,
+36 draw calls — all wined3d's own setup and blits), but sonnet dies before its first
+frame: `wine: Unhandled illegal instruction at address 0040276D`. The bytes there
+(`a1 7c 48 47 00 | 8b 08 | ff 51 08` — mov eax,[0x47487c]; mov ecx,[eax];
+call [ecx+8]) are a COM call through the D3D object pointer at DAT_0047487c, i.e.
+D3D8 device creation did not give the program a working object under this stack.
+
+So: NOT a route on this machine. Untested and still plausible on a native x86-64
+host (no qemu user-mode emulation underneath wine). This emulator stays the oracle;
+the drawstream fixtures it records are what the gates read.

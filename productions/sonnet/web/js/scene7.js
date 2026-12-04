@@ -4140,14 +4140,30 @@ export class Landscape {
     // lets compare-drawstream.mjs pair the two streams pass by pass. Nothing reads it
     // on the render path. The WALK within a pass (mask/mode) is not tagged here: the
     // port has no +0xa4 model yet (re/scenes/DRAW_ORDER.md §4).
-    d3d.drawPass = { pass: ++this.passIndex, reflected };
+    //
+    // WALK TAG, per mesh, also inert. FUN_00406004 runs six masked walks (PASS_WALKS)
+    // and FUN_00405f8b routes a node into every walk whose mask meets the node's
+    // flags at +0xa4; walkFor() returns the one that draws it normally. Every drawable here is a mesh_new node, flags 8
+    // (`[esi+0xa4] = 8` @0x404322; no builder overrides it), and of the six masks only
+    // 0xc meets 8: walk 3, mode 1, a normal draw. walkFor() computes that from the flags
+    // rather than hard-coding it, so a node given other flags is tagged by the same rule.
+    // The oracle records the same fields from the running original (in, n, mask, mode,
+    // flags). Where the two disagree — the original draws its terrain OUTSIDE the pass,
+    // in the render tail (oracle `in: null`), while this loop draws it inside — the
+    // comparer shows it per walk. That is #50 (re/scenes/DRAW_ORDER.md), not a tag bug.
+    const pass = ++this.passIndex;
+    const tag = (m) => {
+      const flags = m.nodeFlags ?? MESH_NODE_FLAGS;
+      const w = walkFor(flags);
+      d3d.drawPass = { pass, reflected, in: 'walk', n: w.n, mask: w.mask, mode: w.mode, flags };
+    };
     try {
       if (reflected) {
-        for (const m of this.meshes) drawMesh(d3d, m);
+        for (const m of this.meshes) { tag(m); drawMesh(d3d, m); }
         return;
       }
-      for (const m of this.meshes) if (m !== this.terrainMesh) drawMesh(d3d, m);
-      if (this.terrainMesh) drawMesh(d3d, this.terrainMesh);
+      for (const m of this.meshes) if (m !== this.terrainMesh) { tag(m); drawMesh(d3d, m); }
+      if (this.terrainMesh) { tag(this.terrainMesh); drawMesh(d3d, this.terrainMesh); }
     } finally {
       d3d.drawPass = null;
     }
@@ -4164,6 +4180,30 @@ export class Landscape {
 }
 
 // ---------------------------------------------------------------------------
+// FUN_00406004's walk sequence: FUN_00405f8b(root, mask, t, mode), six times.
+const PASS_WALKS = Object.freeze([
+  { mask: 1, mode: 0 }, { mask: 4, mode: 0 }, { mask: 2, mode: 0 },
+  { mask: 0xc, mode: 1 }, { mask: 2, mode: 0 }, { mask: 4, mode: 2 },
+]);
+/** +0xa4 as mesh_new leaves it (@0x404322). */
+const MESH_NODE_FLAGS = 8;
+/**
+ * The walk of FUN_00406004 that DRAWS a node with these flags normally, as
+ * FUN_00405f8b routes it: `mask & flags` selects; bit 4 is a flare (FUN_0040520d /
+ * FUN_004050ed by mode, normal draw only at mode 2); bit 1 only for the active
+ * camera; otherwise a normal draw. A TAG for recorders, never consulted to draw.
+ */
+function walkFor(flags) {
+  for (let n = 0; n < PASS_WALKS.length; n++) {
+    const { mask, mode } = PASS_WALKS[n];
+    if (!(mask & flags)) continue;
+    if (flags & 4) { if (mode === 2) return { n, mask, mode }; continue; }
+    if (flags & 1) continue;
+    return { n, mask, mode };
+  }
+  return { n: -1, mask: null, mode: null };
+}
+
 export function buildScene7(d3d, opts = {}) {
   return new Landscape(d3d, 4, { objIndex: 7, ...opts });
 }

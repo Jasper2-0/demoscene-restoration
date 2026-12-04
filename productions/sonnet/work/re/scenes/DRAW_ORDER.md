@@ -378,6 +378,20 @@ port maintains it for its own purposes.
 > captures SETTLE_MS (half a row) later than the position it is given, so time-evolved
 > values need the oracle at the port's songMs, not its position.
 > Every drawstream fixture was re-recorded on the fixed harness, tagged per pass.
+>
+> **The §3 table is mis-attributed too.** The traversal tag was never cleared when
+> `FUN_00405f8b` returned, so draws issued AFTER the scene pass kept the last walk's
+> mask/mode. With tags ended at each call's return (and the issuing node read from
+> the `+0xa4` access), the beach at 4 frames shows: reflection pass, walk 3 (mask
+> 0xc, mode 1), 67 draws from flag-8 nodes starting at node 64; main pass, walk 3,
+> 66 draws starting at node 65; and **37 draws outside any pass** — the Landscape's
+> render tail (5766, 768, 23814, 23040 vertices…). There is no "mask 4, mode 2"
+> traversal of the terrain: of 167 nodes only one has bit 4 (node 164, the Flare,
+> FUN_00405082 sets `+0xa4 = 4`). The 64 flag-1 nodes and the flag-2 node 166 issue
+> no draws. So #50 is: the original draws those meshes AFTER FUN_00406004 returns,
+> and the port draws them inside `#drawAll`. The port tags every #drawAll draw with
+> the walk its node flags route it to (scene7.js `walkFor`), and the comparer pairs
+> walk by walk and counts the tail separately.
 
 
 Scoping statement for everything above. Learned by getting it wrong twice.

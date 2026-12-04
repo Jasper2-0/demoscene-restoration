@@ -18,7 +18,9 @@
 //
 // OBSERVABLE: per scene — shapeAgree (draws whose prim:vertexCount:stride pair by
 //   order), firstDiff (index of the first shape divergence, -1 = none), and per pass
-//   (FUN_00406004 call k / the k-th #drawAll) the same two. Not vertex bytes and not
+//   (FUN_00406004 call k / the k-th #drawAll) and per WALK within it (FUN_00405f8b call
+//   n, routed by node flags +0xa4) the same two. Draws outside any pass (the original's
+//   render tail) are counted, never paired into a pass. Not vertex bytes and not
 //   state: the port's capture instant is SETTLE_MS later than the oracle's (main.js),
 //   so time-evolved values legitimately differ; structure does not.
 //
@@ -98,7 +100,9 @@ try {
     const c = JSON.parse(out.trim().split('\n').pop());
     now[name] = { pos, obj: OBJ_FOR_SCENE[scene], drawsOriginal: c.drawsA, drawsPort: c.drawsB,
       shapeAgree: c.shapeAgree, firstDiff: c.firstDiff,
-      passes: Object.fromEntries(c.passes.map((p) => [p.pass, { agree: p.agree, firstDiff: p.firstDiff, a: p.a, b: p.b }])) };
+      passes: Object.fromEntries(c.passes.map((p) => [p.pass, { agree: p.agree, firstDiff: p.firstDiff, a: p.a, b: p.b,
+        walks: Object.fromEntries((p.walks ?? []).map((w) => [w.walk, { agree: w.agree, firstDiff: w.firstDiff, a: w.a, b: w.b,
+          mask: w.mask, mode: w.mode }])) }])) };
     const passTxt = c.passes.map((p) => `p${p.pass} ${p.agree}/${Math.max(p.a, p.b)}${p.firstDiff < 0 ? '' : `@${p.firstDiff}`}`).join('  ');
     console.log(`  ${name.padEnd(18)} obj ${OBJ_FOR_SCENE[scene]}  ${pos}  original ${c.drawsA} / port ${c.drawsB}` +
       `  agree ${c.shapeAgree}  first divergence ${c.firstDiff < 0 ? 'none' : c.firstDiff}   ${passTxt}`);
@@ -118,6 +122,12 @@ try {
       if (q.agree < pp.agree) worse.push(`pass ${p} agreement ${pp.agree} -> ${q.agree}`);
       if (rank(q.firstDiff) < rank(pp.firstDiff)) worse.push(`pass ${p} first divergence ${pp.firstDiff} -> ${q.firstDiff}`);
       if (q.agree > pp.agree || rank(q.firstDiff) > rank(pp.firstDiff)) better.push(`pass ${p}`);
+      for (const [w, pw] of Object.entries(pp.walks ?? {})) {
+        const qw = q.walks?.[w];
+        if (!qw) { worse.push(`pass ${p} walk ${w} vanished`); continue; }
+        if (qw.agree < pw.agree) worse.push(`pass ${p} walk ${w} agreement ${pw.agree} -> ${qw.agree}`);
+        if (rank(qw.firstDiff) < rank(pw.firstDiff)) worse.push(`pass ${p} walk ${w} first divergence ${pw.firstDiff} -> ${qw.firstDiff}`);
+      }
     }
     if (worse.length) fail(`${name}: REGRESSED — ${worse.join('; ')}`);
     else if (better.length) { improved++; console.log(`  note  ${name}: improved (${better.join('; ')}) — re-pin with --bless in the commit that earned it`); }

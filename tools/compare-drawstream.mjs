@@ -149,7 +149,20 @@ if (SHOW_STATE && firstDiff >= 0) {
 }
 
 // ---- pass by pass
-const passOf = (d) => (d?.walk && Number.isInteger(d.walk.pass) && d.walk.pass >= 0 ? d.walk.pass : null);
+// A draw belongs to a pass only while that pass is running: the oracle marks draws
+// after FUN_00406004 returned with `in: null` (the render tail), and those are counted
+// separately, never paired into the pass they happen to follow.
+const passOf = (d) => (d?.walk && d.walk.in !== null && Number.isInteger(d.walk.pass) && d.walk.pass >= 0
+  ? d.walk.pass : null);
+const walkOf = (d) => (d?.walk?.in === 'walk' && Number.isInteger(d.walk.n) && d.walk.n >= 0 ? d.walk.n : null);
+const pairUp = (a, b) => {
+  let agreeP = 0, firstP = -1;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const same = a[i] && b[i] && shape(a[i]) === shape(b[i]);
+    if (same) agreeP++; else if (firstP < 0) firstP = i;
+  }
+  return { agree: agreeP, firstDiff: firstP };
+};
 const tagged = (r) => r.draws.some((d) => passOf(d) !== null);
 const passes = [];
 if (tagged(A) && tagged(B)) {
@@ -158,15 +171,26 @@ if (tagged(A) && tagged(B)) {
   say('  pass  A draws  B draws  shape agree  first divergence (index within the pass)');
   for (const p of ids) {
     const a = A.draws.filter((d) => passOf(d) === p), b = B.draws.filter((d) => passOf(d) === p);
-    let agreeP = 0, firstP = -1;
-    for (let i = 0; i < Math.max(a.length, b.length); i++) {
-      const same = a[i] && b[i] && shape(a[i]) === shape(b[i]);
-      if (same) agreeP++; else if (firstP < 0) firstP = i;
+    const { agree: agreeP, firstDiff: firstP } = pairUp(a, b);
+    // ...and walk by walk inside it (FUN_00405f8b call n of this pass), when both sides say.
+    const walks = [];
+    const wids = [...new Set([...a, ...b].map(walkOf).filter((w) => w !== null))].sort((x, y) => x - y);
+    for (const w of wids) {
+      const aw = a.filter((d) => walkOf(d) === w), bw = b.filter((d) => walkOf(d) === w);
+      walks.push({ walk: w, a: aw.length, b: bw.length, ...pairUp(aw, bw),
+                   mask: (aw[0] ?? bw[0]).walk.mask, mode: (aw[0] ?? bw[0]).walk.mode });
     }
-    passes.push({ pass: p, a: a.length, b: b.length, agree: agreeP, firstDiff: firstP });
+    passes.push({ pass: p, a: a.length, b: b.length, agree: agreeP, firstDiff: firstP, walks });
     say(`  ${String(p).padStart(4)}  ${String(a.length).padStart(7)}  ${String(b.length).padStart(7)}  ` +
         `${`${agreeP}/${Math.max(a.length, b.length)}`.padStart(11)}  ${firstP < 0 ? 'none — pairs fully' : firstP}`);
+    for (const w of walks) {
+      say(`        walk ${w.walk} (mask ${w.mask}, mode ${w.mode})  A ${w.a}  B ${w.b}  ` +
+          `agree ${w.agree}  ${w.firstDiff < 0 ? 'pairs fully' : `first divergence ${w.firstDiff}`}`);
+    }
   }
+  const outside = (r) => r.draws.filter((d) => d.walk && d.walk.in === null).length;
+  const untagged = (r) => r.draws.filter((d) => !d.walk).length;
+  say(`  outside any pass: A ${outside(A)} (render tail)  B ${outside(B)};  untagged: A ${untagged(A)}  B ${untagged(B)}`);
 } else {
   say('\n(no pass-by-pass section: ' + (tagged(A) ? 'B' : 'A') + ' carries no walk.pass tags)');
 }

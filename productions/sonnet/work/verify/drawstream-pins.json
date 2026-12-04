@@ -11,9 +11,19 @@
       "passes": {
         "0": {
           "agree": 80,
-          "firstDiff": 80,
-          "a": 82,
-          "b": 80
+          "firstDiff": -1,
+          "a": 80,
+          "b": 80,
+          "walks": {
+            "3": {
+              "agree": 80,
+              "firstDiff": -1,
+              "a": 80,
+              "b": 80,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -28,8 +38,18 @@
         "0": {
           "agree": 0,
           "firstDiff": 0,
-          "a": 4,
-          "b": 2
+          "a": 1,
+          "b": 2,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 1,
+              "b": 2,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -44,8 +64,18 @@
         "0": {
           "agree": 260,
           "firstDiff": 0,
-          "a": 272,
-          "b": 269
+          "a": 270,
+          "b": 269,
+          "walks": {
+            "3": {
+              "agree": 260,
+              "firstDiff": 0,
+              "a": 270,
+              "b": 269,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -60,8 +90,18 @@
         "0": {
           "agree": 4,
           "firstDiff": 4,
-          "a": 7,
-          "b": 5
+          "a": 4,
+          "b": 5,
+          "walks": {
+            "3": {
+              "agree": 4,
+              "firstDiff": 4,
+              "a": 4,
+              "b": 5,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -77,13 +117,33 @@
           "agree": 67,
           "firstDiff": -1,
           "a": 67,
-          "b": 67
+          "b": 67,
+          "walks": {
+            "3": {
+              "agree": 67,
+              "firstDiff": -1,
+              "a": 67,
+              "b": 67,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         },
         "1": {
           "agree": 66,
           "firstDiff": 66,
-          "a": 104,
-          "b": 67
+          "a": 66,
+          "b": 67,
+          "walks": {
+            "3": {
+              "agree": 66,
+              "firstDiff": 66,
+              "a": 66,
+              "b": 67,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -99,13 +159,33 @@
           "agree": 0,
           "firstDiff": 0,
           "a": 5,
-          "b": 5
+          "b": 5,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 5,
+              "b": 5,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         },
         "1": {
           "agree": 0,
           "firstDiff": 0,
-          "a": 8,
-          "b": 6
+          "a": 5,
+          "b": 6,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 5,
+              "b": 6,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -121,13 +201,33 @@
           "agree": 0,
           "firstDiff": 0,
           "a": 5,
-          "b": 5
+          "b": 5,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 5,
+              "b": 5,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         },
         "1": {
           "agree": 0,
           "firstDiff": 0,
-          "a": 7,
-          "b": 6
+          "a": 5,
+          "b": 6,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 5,
+              "b": 6,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -142,8 +242,18 @@
         "0": {
           "agree": 1,
           "firstDiff": 0,
-          "a": 6,
-          "b": 3
+          "a": 3,
+          "b": 3,
+          "walks": {
+            "3": {
+              "agree": 1,
+              "firstDiff": 0,
+              "a": 3,
+              "b": 3,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     },
@@ -158,8 +268,18 @@
         "0": {
           "agree": 0,
           "firstDiff": 0,
-          "a": 4,
-          "b": 2
+          "a": 1,
+          "b": 2,
+          "walks": {
+            "3": {
+              "agree": 0,
+              "firstDiff": 0,
+              "a": 1,
+              "b": 2,
+              "mask": 12,
+              "mode": 1
+            }
+          }
         }
       }
     }

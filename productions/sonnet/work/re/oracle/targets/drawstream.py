@@ -209,12 +209,49 @@ def main():
     # happened to emit draws. The PORT tags its draws with the same `pass`
     # (tools/record-minid3d8-draws.mjs: one #drawAll per FUN_00406004 call), which
     # is what lets tools/compare-drawstream.mjs pair streams pass by pass.
-    walk = {'pass': -1, 'n': -1, 'mask': None, 'mode': None}
+    # `in` says where the draw happened: 'walk' (inside FUN_00405f8b), 'pass'
+    # (inside FUN_00406004 but between walks — the camera node's render), or None
+    # (outside any pass). A TAG MUST END WHEN ITS CALL RETURNS: before 2026-12-04
+    # nothing cleared it, so every draw the Landscape issues AFTER its pass (the
+    # render tail) inherited the last walk's mask/mode — which is how DRAW_ORDER.md
+    # came to read "mask 4, mode 2: 37 draws, terrain among them" off a stale tag.
+    # The end of each call is caught by a code hook on its return address.
+    walk = {'pass': -1, 'n': -1, 'mask': None, 'mode': None, 'in': None}
+    returns = {}            # return address -> 'walk' | 'pass'
+
+    def on_return(uc, address, size, user):
+        kind = returns.get(address)
+        if kind == 'walk' and walk['in'] == 'walk':
+            walk['in'] = 'pass'
+            walk['mask'] = walk['mode'] = None
+            walk['node'] = walk['flags'] = walk['nodeVtbl'] = None
+        elif kind == 'pass' and walk['in'] in ('pass', 'walk'):
+            walk['in'] = None
+            walk['n'] = -1
+            walk['mask'] = walk['mode'] = None
+            walk['node'] = walk['flags'] = walk['nodeVtbl'] = None
+
+    def arm_return(uc, kind):
+        ret = struct.unpack('<I', uc.mem_read(uc.reg_read(UC_X86_REG_ESP), 4))[0]
+        if ret not in returns:
+            returns[ret] = kind
+            uc.hook_add(UC_HOOK_CODE, on_return, begin=ret, end=ret)
 
     def on_pass(uc, address, size, user):
         walk['pass'] += 1
         walk['n'] = -1
         walk['mask'] = walk['mode'] = None
+        walk['in'] = 'pass'
+        arm_return(uc, 'pass')
+
+    # THE NODE behind each draw. FUN_00405f8b reads each child's flags at
+    # node+0xa4 (`this_00[0x29]`) before routing it, so the last such read
+    # before a draw names the node that issued it. At walk entry `this` (ECX)
+    # holds the child array (+0) and count (+4); `flag_at` maps each child's
+    # +0xa4 address to (index, node). A memory-read hook is costly, so it is
+    # armed for the KEPT frame only (see the step loop).
+    from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EIP
+    flag_at = {}
 
     def on_walk(uc, address, size, user):
         esp = uc.reg_read(UC_X86_REG_ESP)
@@ -222,6 +259,27 @@ def main():
         walk['n'] += 1
         walk['mask'] = mask
         walk['mode'] = mode & 0xff
+        walk['node'] = walk['flags'] = walk['nodeVtbl'] = None
+        walk['in'] = 'walk'
+        arm_return(uc, 'walk')
+        root = uc.reg_read(UC_X86_REG_ECX)
+        arr, count = struct.unpack('<II', uc.mem_read(root, 8))
+        flag_at.clear()
+        for i in range(min(count, 4096)):
+            node = struct.unpack('<I', uc.mem_read(arr + 4 * i, 4))[0]
+            flag_at[node + 0xa4] = (i, node)
+
+    def on_flag_read(uc, access, address, size, value, user):
+        hit = flag_at.get(address)
+        if hit is None or size != 4:
+            return
+        eip = uc.reg_read(UC_X86_REG_EIP)
+        if not (TRAVERSAL_VA <= eip < PASS_VA):
+            return
+        i, node = hit
+        walk['node'] = i
+        walk['flags'] = struct.unpack('<I', uc.mem_read(address, 4))[0]
+        walk['nodeVtbl'] = f'0x{struct.unpack("<I", uc.mem_read(node, 4))[0]:08x}'
     emu.uc.hook_add(UC_HOOK_CODE, on_pass, begin=PASS_VA, end=PASS_VA)
     emu.uc.hook_add(UC_HOOK_CODE, on_walk, begin=TRAVERSAL_VA, end=TRAVERSAL_VA)
     d3d.walk = walk
@@ -345,6 +403,10 @@ def main():
             # nothing calls Present here, so clear explicitly per frame.
             d3d.draws = []
             walk['pass'] = -1; walk['n'] = -1; walk['mask'] = walk['mode'] = None
+            walk['in'] = None
+            if k == nsteps - 1:
+                from unicorn import UC_HOOK_MEM_READ
+                emu.uc.hook_add(UC_HOOK_MEM_READ, on_flag_read)
             d3d.frames += 1
             emu.call(render_va, layer, this=this, timeout_s=3600)
         partial = None
