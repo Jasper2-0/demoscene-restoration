@@ -52,19 +52,24 @@ const _fb = new DataView(new ArrayBuffer(4));
 function f32bits(x) { _fb.setFloat32(0, x, true); return _fb.getUint32(0, true) >>> 0; }
 
 /**
- * FUN_00404224 — x87 `fistp` under the default control word, i.e. round-half-to
- * EVEN.  Not `Math.trunc` and not `Math.round`.  Every `m N` index and every
+ * FUN_00404224 — MSVC `__ftol`: TRUNCATION toward zero. Every `m N` index and every
  * float-to-int in the generators goes through it.  (Same function js/flare.js
  * transcribes; duplicated rather than imported so scene7.js keeps no dependency
  * on the flare, which attaches itself from outside.)
+ *
+ * IT USED TO ROUND HALF TO EVEN, transcribed from Ghidra's `ROUND(in_ST0)`, which
+ * hides the control-word change. The bytes say otherwise (unpacked/sonnet_img.bin
+ * @0x404224): `fnstcw [ebp-2]; mov ax,[ebp-2]; or ah,0x0c; mov [ebp-4],ax;
+ * fldcw [ebp-4]; fistp qword [ebp-0xc]; fldcw [ebp-2]` — RC = 11, round toward
+ * zero. Corroborated three ways: work/js/texgen.mjs already truncates here and is
+ * bit-exact against the emulated original's textures; shared/fp/x87.mjs models
+ * __ftol the same way; and the emulated original's beach fog at 0x151f,
+ * 0xFFBCA1B2, is consistent with one ramp t only under truncation (rounding needs
+ * t >= 0.311 for R and t <= 0.305 for B). Found 2026-12-04.
  */
 function ftol(x) {
   if (!Number.isFinite(x)) return 0;
-  const f = Math.floor(x);
-  const d = x - f;
-  if (d > 0.5) return f + 1;
-  if (d < 0.5) return f;
-  return (f % 2 === 0) ? f : f + 1;
+  return Math.trunc(x);
 }
 
 // ---------------------------------------------------------------------------
@@ -3251,11 +3256,12 @@ export class Landscape {
       // t = 0 reproduces 0xa34701 exactly; t = 1 is a flat 50,50,50 storm grey.
       if (pos > 0x16ff && pos < 0x1e00) {
         const t = this.t154, it = F(1 - t), t50 = F(50 * t);
-        const R = Math.round(F(163 * it) + t50);
-        const G = Math.round(F(71 * it) + t50);
-        const B = Math.round(t50 + it);
+        // ftol, not Math.round: calls to 0x404224 @0x408fa4 / 0x408fba / 0x408fc6.
+        const R = ftol(F(163 * it) + t50);
+        const G = ftol(F(71 * it) + t50);
+        const B = ftol(t50 + it);
         this.fogColour = (0xff000000 | (R << 16) | (G << 8) | B) >>> 0;
-        this.cloudByte = Math.round(F(225.0 - F(t * 225.0))) & 0xff;
+        this.cloudByte = ftol(F(225.0 - F(t * 225.0))) & 0xff;   // 0x404224 @0x408f7b
       }
       const on = (pos > 0x1aff && pos < 0x1e00) || pos > 0x1fff;
       this.precip.mesh.hidden = !on;
@@ -3268,7 +3274,7 @@ export class Landscape {
         // [0x418ebc] = 0.08 when precipType != 0 (rain), [0x418260] = 0.01 for snow.
         const r = desc.precip.isRain ? K.PRECIP_FADE_RAIN : K.PRECIP_FADE_SNOW;
         this.t158 = Math.min(1, F(this.t158 + F(dt * r)));
-        this.precipAlpha = Math.round(F(this.t158 * K.PRECIP_ALPHA_MAX));
+        this.precipAlpha = ftol(F(this.t158 * K.PRECIP_ALPHA_MAX));   // 0x404224 @0x40905c
       }
     }
     // ---- the rest of FUN_00408eef's per-frame update block, in call order
@@ -3349,9 +3355,11 @@ export class Landscape {
     // descriptor fog colour, i.e. the beach fades into the autumn palette.
     if (this.flag145) {
       const t = this.t148, it = F(1 - t);
-      const R = Math.round(F(163 * t) + F(200 * it));
-      const G = Math.round(F(71 * t) + F(200 * it));
-      const B = Math.round(F(255 * it) + t);
+      // ftol, not Math.round: 0x404224 @0x40908e / 0x4090a8 / 0x4090c2 (x87:
+      // fld1; fsub t; fld st0; fmul 200; fld t; fmul 163; fadd st0,st1; call ftol …).
+      const R = ftol(F(163 * t) + F(200 * it));
+      const G = ftol(F(71 * t) + F(200 * it));
+      const B = ftol(F(255 * it) + t);
       this.fogColour = (0xff000000 | (R << 16) | (G << 8) | B) >>> 0;
       this.sunY = F(200.0 - F(t * 150.0));
       this.t148 = Math.min(1, F(this.t148 + F(dt * 0.0020000000949949026)));

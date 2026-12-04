@@ -33,7 +33,11 @@ vtable 0x418e68  +0x00 FUN_00408d72   ctor / reset
 
 ### `FUN_00409acb` — the event handler (confidence: **high**)
 
-`FUN_00404224` is `ftol` (x87 `ROUND`, i.e. round-half-even, **not** truncate);
+`FUN_00404224` is MSVC `__ftol`: **truncation toward zero**. (This line said
+"x87 `ROUND`, i.e. round-half-even, not truncate" until 2026-12-04 — read off
+Ghidra's `ROUND(in_ST0)`, which hides the `or ah,0x0c; fldcw` before the `fistp`.
+The bytes @0x404224 set RC = 11; see scene7.js `ftol`.) For the integer-valued
+event params here the two agree, so this table is unaffected.
 Ghidra emits it with no argument because the value is on the FPU stack. Every
 `m N` that takes an index goes through it.
 

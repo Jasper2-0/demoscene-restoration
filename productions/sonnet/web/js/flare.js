@@ -58,16 +58,15 @@ export const K = {
 const IDENTITY = Object.freeze([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 
 /**
- * FUN_00404224 — x87 `fistp`, i.e. round-half-to-EVEN, not truncate and not
- * JS's round-half-up.  SCENES_7_10.md §0 makes the same point about `m3`.
+ * FUN_00404224 — MSVC `__ftol`: TRUNCATION toward zero (`or ah,0x0c; fldcw;
+ * fistp` @0x404224). It used to round half to even, from Ghidra's ROUND(), which
+ * hides the control-word change — see scene7.js `ftol` for the bytes and the three
+ * corroborations. The flare's calls: the query position @0x402975/0x402984, the
+ * sprite alpha @0x4051db.
  */
 export function ftol(x) {
   if (!Number.isFinite(x)) return 0;
-  const f = Math.floor(x);
-  const d = x - f;
-  if (d > 0.5) return f + 1;
-  if (d < 0.5) return f;
-  return (f % 2 === 0) ? f : f + 1;      // exactly .5 -> to even
+  return Math.trunc(x);
 }
 
 /** FUN_00402773. `clearColour` is DAT_00474790, the scene's fog colour dword. */
