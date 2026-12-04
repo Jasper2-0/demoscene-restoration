@@ -145,15 +145,17 @@ References:
 - [x] Render one animated SUNF scene exercising arrays, normals, lighting, and
   sphere mapping as a vertical slice.
 - [x] Encode the four managed scene instances as independent timeline layers.
-- [~] Recover the complete overlapping master phase-gate ladder. Every layer set agrees on
-  both sides of every switch (21 `callstream` windows); the switch INSTANTS are pinned only at
-  22.914 s, 55.059 s and 182.0–182.1 s. 56, 82, 122, 132, 136, 157 and 233 are bracketed by
-  windows, not pinned, and `show-data.js` carries them unannotated, so `exe-constants` does not
-  hold them. Closing this: annotate each with its VA, or record a window across each switch.
-- [~] Recover constructor parameters and direct filename associations. Every parameter the
-  draw stream depends on agrees in its windows (e.g. scene speeds 0.86 / 2.2 / 0.56, INVENTORY
-  row 9), and every filename binds the texture the original binds (texture first-bind identity is
-  gate-held); the parameters are not yet address-annotated for `exe-constants`.
+- [x] Recover the complete overlapping master phase-gate ladder. Master frame `0x40eb50`
+  compares show time against one f32 table (0x437608–0x437640, plus 0 @ 0x4371b8, 12 @ 0x4375d0,
+  31.5 double @ 0x437628): all 31 x87 memory operands of the function were listed by VA
+  (2026-12-04) and every one is a ladder constant. `show-data.js` now names each switch with its
+  VA and `exe-constants` holds all of them; every layer set agrees on both sides of every switch
+  (21 `callstream` windows), with the instants themselves pinned at 22.914, 55.059 and 182 s.
+- [x] Recover constructor parameters and direct filename associations. Each scene
+  constructor's [start, end] (MOV [esp+18h/1Ch], imm32) and speed (MOV [esi+0Ch], imm32), the
+  scene-frame scale constants, and 0x40f070's per-call phase origin (PUSH imm32 at 0x40ed1e = 4,
+  0x40edd5 = 122) are VA-annotated and held by `exe-constants` (83 constants, sabotage `ulp`).
+  Filenames bind the texture the original binds (first-bind identity is `callstream`-held).
 - [x] Port and sign off effects chronologically, including feedback,
   compositing, displacement, overlays, and the late section. All 18 INVENTORY rows AGREE;
   signed off 2026-12-03 (§5).

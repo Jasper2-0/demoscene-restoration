@@ -6,7 +6,7 @@ import { ExpSceneRenderer } from './shared/exp-renderer.js';
 import { MiniGL } from './shared/minigl.js';
 import { LayeredTimeline } from './shared/timeline.js';
 import {
-  ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS, ENERGIA_SHOW_END, energiaSceneFrame, sceneNormalLines,
+  ENERGIA_LATE_START, ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS, ENERGIA_SHOW_END, energiaSceneFrame, sceneNormalLines,
 } from './show-data.js';
 import { RAW_TEXTURES, uploadEnergiaRawAssets } from './raw-assets.js';
 import { EnergiaDotFieldEffect } from './effects/dot-field.js';
@@ -341,7 +341,7 @@ try {
     // The executable's show clock [0x55a1ac] is a FLOAT; every effect reads it (or t − start,
     // an exact float subtraction) from there. Quantise once, here (call-stream s165: the boxes
     // of 0x4133e0 drifted at 165.1 where f32(165.1) − 156 ≠ f32(9.1)).
-    const seconds = Math.fround(Math.max(0, Math.min(requestedSeconds, 290)));
+    const seconds = Math.fround(Math.max(0, Math.min(requestedSeconds, ENERGIA_SHOW_END)));
     beginFrame();
     // GL_TEXTURE (unit 0) persists across frames. 0x404610 leaves mode 4's matrix in force, and
     // the wave and dot fields (0x411e10, 0x410470), which never select GL_TEXTURE, draw through
@@ -452,7 +452,7 @@ try {
     // as 1/30 s earlier (the reference cadence), which keeps render() a pure function.
     const previousSeconds = history?.length ? history[history.length - 1] : seconds - 1 / 30;
     const previous32 = Math.fround(previousSeconds);
-    if (!textureClip && previous32 > 233 && previous32 < 290 && !(onlyOverride || onlyEffects.size)) {
+    if (!textureClip && previous32 > ENERGIA_LATE_START && previous32 < ENERGIA_SHOW_END && !(onlyOverride || onlyEffects.size)) {
       textureOverlay.render('D5_2.jpg');
     }
     if (activeClips.some((clip) => clip.id === 'compositor_mode_2')) {
