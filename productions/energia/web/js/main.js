@@ -619,6 +619,7 @@ try {
   window.__energiaMainTriangles = mainTriangles;
   window.__energiaLateOverlay = lateOverlay;
   window.__energiaMode2Particles = mode2Particles;
+  window.__energiaMode4Metaballs = mode4Metaballs;
   window.__energiaMode3Lattice = mode3Lattice;
   window.__energiaMode4Metaballs = mode4Metaballs;
   window.__energiaHardcodedCylinder = hardcodedCylinder;

@@ -10,7 +10,10 @@ function expandIndexed({ positions, normals, indices }) {
   return { positions: P, normals: N };
 }
 import { ENERGIA_MODE4_TRI_TABLE } from './mode4-marching-table.js';
+import { refineMetaballMesh } from './refine-metaballs.js';
+import { immediateLayout, submitImmediate } from './refine.js';
 
+const METABALL_MAX_DETAIL = 2;   // ?remaster only, see render()
 const FIELD_MIN = -115;
 const FIELD_MAX = 115;
 const FIELD_RADIUS_SQUARED = 1024;
@@ -323,6 +326,67 @@ export class EnergiaMode4MetaballEffect {
     }
   }
 
+  // ---- REMASTER ONLY (mgl.meshDetail > 1; refine-metaballs.js). The fine stream, as prebuilt
+  // immediate records (refine.js submitImmediate): per corner the normal (and, textured, the
+  // texcoord 0x404a45's matrix makes of it), every other attribute the current state — what
+  // _drawMesh's per-corner calls would record. The state is left where those calls would leave it.
+  _drawFineMesh(positions, normals, camera, { textureCoordinates = false } = {}) {
+    const { mgl } = this;
+    const L = immediateLayout(mgl), S = L.stride, n = positions.length / 3;
+    if (!this.surfaceBlock || this.surfaceBlock.length < n * S) this.surfaceBlock = new Float32Array(n * S);
+    const B = this.surfaceBlock, m = textureCoordinates ? energiaMode4TextureMatrix(camera) : null;
+    const uv0 = mgl.curUV[0], uv1 = mgl.curUV[1], color = mgl.curColor;
+    let u = uv0[0], v = uv0[1];
+    for (let i = 0; i < n; i++) {
+      const o = i * S, x = normals[i * 3], y = normals[i * 3 + 1], z = normals[i * 3 + 2];
+      if (m) {
+        u = Math.fround(x * m[0] + y * m[4] + z * m[8] + m[12]);
+        v = Math.fround(x * m[1] + y * m[5] + z * m[9] + m[13]);
+      }
+      B[o + L.pos] = positions[i * 3]; B[o + L.pos + 1] = positions[i * 3 + 1]; B[o + L.pos + 2] = positions[i * 3 + 2];
+      B[o + L.uv0] = u; B[o + L.uv0 + 1] = v; B[o + L.uv1] = uv1[0]; B[o + L.uv1 + 1] = uv1[1];
+      B[o + L.color] = color[0]; B[o + L.color + 1] = color[1]; B[o + L.color + 2] = color[2]; B[o + L.color + 3] = color[3];
+      B[o + L.normal] = x; B[o + L.normal + 1] = y; B[o + L.normal + 2] = z;
+    }
+    mgl.bakedTexMatrix0 = m ? { m } : null;
+    for (let start = 0; start < n; start += 65535) submitImmediate(mgl, mgl.TRIANGLES, B, start, Math.min(65535, n - start));
+    mgl.bakedTexMatrix0 = null;
+    if (n) {
+      mgl.normal3(normals[n * 3 - 3], normals[n * 3 - 2], normals[n * 3 - 1]);
+      if (m) mgl.texCoord2(u, v);
+    }
+  }
+
+  // The shell: the surface pass's block again (same positions, same normals, the wireframe used
+  // its own), recoloured with the current colour. Its texcoords stay the surface's, where
+  // _drawMesh would repeat the last one — invisible: texturing is off for this pass (0x406ed0).
+  _drawFineShell(n) {
+    const { mgl } = this;
+    const L = immediateLayout(mgl), S = L.stride, B = this.surfaceBlock, color = mgl.curColor;
+    for (let i = 0; i < n; i++) {
+      const o = i * S + L.color;
+      B[o] = color[0]; B[o + 1] = color[1]; B[o + 2] = color[2]; B[o + 3] = color[3];
+    }
+    for (let start = 0; start < n; start += 65535) submitImmediate(mgl, mgl.TRIANGLES, B, start, Math.min(65535, n - start));
+  }
+
+  _drawFineWireframe(lines) {
+    const { mgl } = this;
+    const L = immediateLayout(mgl), S = L.stride, n = lines.length / 3;
+    if (!this.lineBlock || this.lineBlock.length < n * S) this.lineBlock = new Float32Array(n * S);
+    const B = this.lineBlock, uv0 = mgl.curUV[0], uv1 = mgl.curUV[1], color = mgl.curColor, nrm = mgl.curNormal;
+    for (let i = 0; i < n; i++) {
+      const o = i * S;
+      B[o + L.pos] = lines[i * 3]; B[o + L.pos + 1] = lines[i * 3 + 1]; B[o + L.pos + 2] = lines[i * 3 + 2];
+      B[o + L.uv0] = uv0[0]; B[o + L.uv0 + 1] = uv0[1]; B[o + L.uv1] = uv1[0]; B[o + L.uv1 + 1] = uv1[1];
+      B[o + L.color] = color[0]; B[o + L.color + 1] = color[1]; B[o + L.color + 2] = color[2]; B[o + L.color + 3] = color[3];
+      B[o + L.normal] = nrm[0]; B[o + L.normal + 1] = nrm[1]; B[o + L.normal + 2] = nrm[2];
+    }
+    // a remaster's wide lines become quads, 4 vertices a segment (MiniGL._drawWideLines): half the
+    // buffer per batch. Line batches split anywhere on a pair boundary without changing a pixel.
+    for (let start = 0; start < n; start += 32766) submitImmediate(mgl, mgl.LINES, B, start, Math.min(32766, n - start));
+  }
+
   /** `calls`: this mode's call sequence so far, [{t, previous}] (integrating-clock.js). */
   render(calls) {
     if (!calls?.length) return null;
@@ -332,8 +396,18 @@ export class EnergiaMode4MetaballEffect {
     const camera = energiaMode4Camera(localSeconds);
     // 0x404610 (mode4-polygonizer.js, bit-identical to the trace's arrays in s145), expanded
     // through its index list: the three draws submit the same indices.
-    const mesh = expandIndexed(buildEnergiaMode4Polygons(this.simulation.list));
+    const indexed = buildEnergiaMode4Polygons(this.simulation.list);
+    const mesh = expandIndexed(indexed);
     const { mgl } = this;
+    // ?remaster: the same blobs, smoother; the wireframe the same pairs (refine-metaballs.js)
+    // At most 2 subdivisions, whatever the render scale: every new point sits ON the field, so k=2
+    // already reads round at 1920x1440, and k=3 put this part over a 16 ms frame (bench-remaster.mjs
+    // 136–156 s, 2026-12-04: sync median 17.6 ms at k=3, 13.9 at k=2; frames compared by eye).
+    const detail = Math.min(mgl.meshDetail ?? 1, METABALL_MAX_DETAIL);
+    const fine = detail > 1 ? refineMetaballMesh(indexed, this.simulation.list, detail, this.refineScratch ??= {}) : null;
+    if (fine) this.refinedRenders = (this.refinedRenders ?? 0) + 1;   // read by remaster-native
+    this.fineStats = fine && { detail, coarseTriangles: fine.coarseTriangles, fineTriangles: fine.fineTriangles,
+      linePairs: Math.floor(indexed.indices.length / 2), lineSegments: fine.lineSegments };
     const aspect = mgl.gl.drawingBufferWidth / mgl.gl.drawingBufferHeight;
     // 0x406f61 glFrustum, 0x406f7c glScaled(1, 1, −1) on the PROJECTION
     const projection = new Mat4().frustum(-aspect, aspect, -1, 1, 1, 2000).scale(1, 1, -1);
@@ -371,12 +445,14 @@ export class EnergiaMode4MetaballEffect {
     // call-stream gate holds the unit-0 env mode per draw (parse-apitrace.mjs `env0`).
     mgl.texEnv({ mode: 'modulate' });
     mgl.color4(1, 1, 1, 1);
-    this._drawMesh(mesh, camera, { textureCoordinates: true });
+    if (fine) this._drawFineMesh(fine.positions, fine.normals, camera, { textureCoordinates: true });
+    else this._drawMesh(mesh, camera, { textureCoordinates: true });
 
     // 0x404bc0 repeats the triangle index stream as GL_LINES in opaque black.
     mgl.enableTexture(false);
     mgl.color4(0, 0, 0, 1);   // lighting stays off (0x406ed0 path: glDisable(GL_LIGHTING), never enabled)
-    this._drawWireframe(mesh);
+    if (fine) this._drawFineWireframe(fine.lines);
+    else this._drawWireframe(mesh);
 
     // The executable binds water2.jpg, then disables texturing and draws an
     // enlarged black shell. This displaced cover is what leaves the inner
@@ -388,7 +464,8 @@ export class EnergiaMode4MetaballEffect {
     ));
     mgl.enableTexture(false);
     mgl.color4(0, 0, 0, 1);
-    this._drawMesh(mesh, camera);
+    if (fine) this._drawFineShell(fine.positions.length / 3);
+    else this._drawMesh(mesh, camera);
 
     mgl.enableBlend(false);
     mgl.loadIdentity();

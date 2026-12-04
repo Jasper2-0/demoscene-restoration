@@ -1070,39 +1070,50 @@ export class MiniGL {
         t[c * 4 + r] = pr[r] * mv[c * 4] + pr[4 + r] * mv[c * 4 + 1] + pr[8 + r] * mv[c * 4 + 2] + pr[12 + r] * mv[c * 4 + 3];
       }
     }
-    const src = this.immData.slice(0, n * IMM_FLOATS);
-    const clipOf = (v) => {
-      const o = v * IMM_FLOATS, x = src[o], y = src[o + 1], z = src[o + 2];
-      return [0, 1, 2, 3].map((r) => x * t[r] + y * t[4 + r] + z * t[8 + r] + t[12 + r]);
-    };
-    const out = [];
+    // Allocation-free (2026-12-04): energia's refined metaball wireframe sends ~68k segments a
+    // frame through here, and the per-vertex arrays and closures this was written with were ~5 ms
+    // of it. The arithmetic is the original's, operation for operation, in the same order: clip
+    // the segment against the six clip planes in clip space, divide, offset each endpoint by
+    // the requested width (in NDC) across the screen-space direction, interpolate the other
+    // attributes to the clipped ends. Results are written straight into the immediate buffer
+    // (from a copy of the input) as one quad per surviving segment.
+    const F = IMM_FLOATS;
+    if (!this._wideSrc || this._wideSrc.length < n * F) this._wideSrc = new Float32Array(n * F);
+    const src = this._wideSrc;
+    src.set(this.immData.subarray(0, n * F));
+    const d = this.immData;
+    let quads = 0;
     for (let v = 0; v + 1 < n; v += 2) {
-      let a = clipOf(v), b = clipOf(v + 1), s0 = 0, s1 = 1;
-      let reject = false;
+      const oa = v * F, ob = oa + F;
+      const ax = src[oa], ay = src[oa + 1], az = src[oa + 2], bx = src[ob], by = src[ob + 1], bz = src[ob + 2];
+      const a0 = ax * t[0] + ay * t[4] + az * t[8] + t[12], a1 = ax * t[1] + ay * t[5] + az * t[9] + t[13];
+      const a2 = ax * t[2] + ay * t[6] + az * t[10] + t[14], a3 = ax * t[3] + ay * t[7] + az * t[11] + t[15];
+      const b0 = bx * t[0] + by * t[4] + bz * t[8] + t[12], b1 = bx * t[1] + by * t[5] + bz * t[9] + t[13];
+      const b2 = bx * t[2] + by * t[6] + bz * t[10] + t[14], b3 = bx * t[3] + by * t[7] + bz * t[11] + t[15];
+      let s0 = 0, s1 = 1, reject = false;
       for (let k = 0; k < 6 && !reject; k++) {
         const axis = k >> 1, sign = k & 1 ? -1 : 1;
-        const pa = a[3] + sign * a[axis], pb = b[3] + sign * b[axis];
+        const pa = a3 + sign * (axis === 0 ? a0 : axis === 1 ? a1 : a2);
+        const pb = b3 + sign * (axis === 0 ? b0 : axis === 1 ? b1 : b2);
         if (pa < 0 && pb < 0) reject = true;
         else if (pa < 0) s0 = Math.max(s0, pa / (pa - pb));
         else if (pb < 0) s1 = Math.min(s1, pa / (pa - pb));
       }
       if (reject || s0 > s1) continue;
-      const at = (s) => a.map((x, i) => x + (b[i] - x) * s);
-      const ca = at(s0), cb = at(s1);
-      const na = [ca[0] / ca[3], ca[1] / ca[3], ca[2] / ca[3]], nb = [cb[0] / cb[3], cb[1] / cb[3], cb[2] / cb[3]];
-      const dx = (nb[0] - na[0]) * W * 0.5, dy = (nb[1] - na[1]) * H * 0.5, len = Math.hypot(dx, dy);
+      const ca0 = a0 + (b0 - a0) * s0, ca1 = a1 + (b1 - a1) * s0, ca2 = a2 + (b2 - a2) * s0, ca3 = a3 + (b3 - a3) * s0;
+      const cb0 = a0 + (b0 - a0) * s1, cb1 = a1 + (b1 - a1) * s1, cb2 = a2 + (b2 - a2) * s1, cb3 = a3 + (b3 - a3) * s1;
+      const na0 = ca0 / ca3, na1 = ca1 / ca3, na2 = ca2 / ca3, nb0 = cb0 / cb3, nb1 = cb1 / cb3, nb2 = cb2 / cb3;
+      const dx = (nb0 - na0) * W * 0.5, dy = (nb1 - na1) * H * 0.5, len = Math.hypot(dx, dy);
       if (!(len > 1e-7)) continue;
       const ox = -dy / len * width / W, oy = dx / len * width / H;
-      const attrs = (s) => {   // uv, colour, normal interpolated to the clipped endpoint
-        const o0 = v * IMM_FLOATS, o1 = o0 + IMM_FLOATS, r = new Float32Array(IMM_FLOATS);
-        for (let i = 3; i < IMM_FLOATS; i++) r[i] = src[o0 + i] + (src[o1 + i] - src[o0 + i]) * s;
-        return r;
-      };
-      const ea = attrs(s0), eb = attrs(s1);
-      for (const [p, e, side] of [[na, ea, 1], [na, ea, -1], [nb, eb, -1], [nb, eb, 1]]) {
-        const r = e.slice(); r[0] = p[0] + ox * side; r[1] = p[1] + oy * side; r[2] = p[2];
-        out.push(r);
+      if ((quads + 1) * 4 > MAX_IMM_VERTS) throw new Error('MiniGL immediate buffer overflow (wide lines)');
+      // corners: (a, +1) (a, −1) (b, −1) (b, +1)
+      for (let c = 0; c < 4; c++) {
+        const atB = c >= 2, side = c === 0 || c === 3 ? 1 : -1, s = atB ? s1 : s0, o = (quads * 4 + c) * F;
+        for (let i = 3; i < F; i++) d[o + i] = src[oa + i] + (src[ob + i] - src[oa + i]) * s;
+        d[o] = (atB ? nb0 : na0) + ox * side; d[o + 1] = (atB ? nb1 : na1) + oy * side; d[o + 2] = atB ? nb2 : na2;
       }
+      quads++;
     }
     const saved = [this.matrices[this.MODELVIEW].m.slice(), this.matrices[this.PROJECTION].m.slice()];
     const identity = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
@@ -1111,10 +1122,9 @@ export class MiniGL {
     this.matricesDirty = true;
     const mode = this.immMode;
     this.immMode = this.QUADS;
-    out.forEach((r, i) => this.immData.set(r, i * IMM_FLOATS));
-    this.immCount = out.length;
+    this.immCount = quads * 4;
     try {
-      if (out.length) this._flushImmediate();
+      if (quads) this._flushImmediate();
     } finally {
       this.immCount = 0;
       this.immMode = mode;

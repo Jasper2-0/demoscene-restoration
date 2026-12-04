@@ -238,6 +238,15 @@ The authentic port stays the default; everything here is behind `?remaster`, and
   0x41b490 normal streaks keep coming from the original vertices. CPU-lit colours, texgen
   normals and texcoords are interpolated across the original triangle. DETAIL check reads the
   refiner's own draw count.
+- [x] Mode-4 metaballs: 0x404610's triangles split k×k (k = min(scale, 2)) with each new point
+  Newton-moved onto the executable's own field kernel, aiming at the level interpolated from the
+  corners (`web/js/effects/refine-metaballs.js`): original vertices exact, edges shared (no
+  cracks), normals — and so the sotku2 texcoords — from the field's gradient. The black 2.1×
+  shell is the same refined mesh. The black WIREFRAME is a design element: the same 0x404bc0
+  index pairs, none added, each only bent through the surface's edge points so the depth test
+  does not hide it under the now-rounder surface. Capped at k=2 for the frame budget (k=3: sync
+  median 17.6 ms, k=2: 13.9, `work/tools/bench-remaster.mjs`). DETAIL check, sabotage
+  `flatballs`; like the spheres, INK/STRUCTURE on those samples read the unrefined render.
 - [ ] Line rasterisation: decide whether remastered lines should be antialiased (the original
   asked for GL_LINE_SMOOTH, whose coverage is implementation-defined — INVENTORY), and if so
   how, without leaving [0.98, 1.05].

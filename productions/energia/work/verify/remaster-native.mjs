@@ -65,6 +65,7 @@
 //   flat       0.0000      (flat)     INK, STRUCTURE, COVERAGE, both ISOLATIONs
 //   stale      1.0371      0.9991     ROUND-TRIP alone
 //   hollowspheres (2026-12-04) SPHERES alone (refined draws counted, nothing drawn differently)
+//   flatballs  (2026-12-04) DETAIL alone: mode 4's metaballs drawn from the original arrays
 //   nodetail   (2026-12-04) DETAIL alone: meshDetail 1, cylinder 840 verts (want 7198),
 //              late cylinder 9360 corners (want 84240); with the spheres: 0 refined draws
 //
@@ -130,6 +131,9 @@ const PATCH = {
     const r = window.__energiaScenes.get('freak.exp').renderer, inner = r.refineDraw;
     r.refineDraw = Object.assign((...a) => { inner(...a); return null; }, { stats: inner.stats });
   },
+  // The metaballs alone left at the original's 32³ facets (refine-metaballs.js bypassed):
+  // DETAIL must fail on them while every other refined mesh still passes.
+  flatballs: 'NO_METABALLS',   // the NO_METABALLS expression (defined below), resolved where `patch` is built
   // MESH DETAIL left at 1: the wave field and both cylinders keep the original's density at
   // 1920x1440, so their facets show at three times their 640x480 size. present.js sets
   // mgl.meshDetail to the rounded render scale; pinned here, DETAIL must fail.
@@ -233,6 +237,20 @@ const SPHERE_DRAWS = `window.__energiaScenes.get('freak.exp')?.renderer.refineDr
 // The same page with ONLY the sphere refinement switched off (the hook unset, so the renderer
 // issues the original draw) — the frame the INK/STRUCTURE bounds were measured for.
 const NO_SPHERES = `(() => { const r = window.__energiaScenes.get('freak.exp')?.renderer; if (r) r.refineDraw = null; })()`;
+// mode 4's refined renders so far (mode4-metaballs.js counts them).
+const METABALL_RENDERS = `window.__energiaMode4Metaballs?.refinedRenders ?? 0`;
+// ONLY the metaball refinement off: mode 4 renders as at detail 1 (its original arrays), every
+// other refined mesh untouched. Also the `flatballs` sabotage.
+const NO_METABALLS = `(${(() => {
+  const fx = window.__energiaMode4Metaballs, render = fx.render;
+  fx.render = function unrefined(calls) {
+    const mgl = this.mgl, keep = Object.getOwnPropertyDescriptor(mgl, 'meshDetail');
+    Object.defineProperty(mgl, 'meshDetail', { value: 1, configurable: true, writable: true });
+    try { return render.call(this, calls); } finally {
+      if (keep) Object.defineProperty(mgl, 'meshDetail', keep); else delete mgl.meshDetail;
+    }
+  };
+}).toString()})()`;
 
 async function shoot(label, extra, plan = null, patch = null, also = null) {
   return withDemo('energia', extra, async (api) => {
@@ -248,11 +266,13 @@ async function shoot(label, extra, plan = null, patch = null, also = null) {
         return Array.from(gl.getParameter(gl.VIEWPORT));
       });
       const refinedBefore = await api.page.evaluate(SPHERE_DRAWS);
+      const ballsBefore = await api.page.evaluate(METABALL_RENDERS);
       const { pngPath } = await api.render(s.part, s.local);
       const vpCalls = await api.page.evaluate(() => window.__vpCalls);
       const spheresRefined = (await api.page.evaluate(SPHERE_DRAWS)) > refinedBefore;
+      const metaballsRefined = (await api.page.evaluate(METABALL_RENDERS)) > ballsBefore;
       rows.push({ key: `${s.part}@${s.local}`, part: s.part, png: keep(pngPath),
-                  vpAtStart, latched: vpCalls === 0, spheresRefined });
+                  vpAtStart, latched: vpCalls === 0, spheresRefined, metaballsRefined });
     }
     const shape = await api.page.evaluate(() => {
       const c = document.querySelector('canvas');
@@ -268,6 +288,8 @@ async function shoot(label, extra, plan = null, patch = null, also = null) {
         lateDetail: window.__energiaLateCylinder?.detail ?? null,
         lateVerts: (window.__energiaLateCylinder?.fine ?? window.__energiaLateCylinder?.geometry)?.indices.length,
         spheres: window.__energiaScenes.get('freak.exp')?.renderer.refineDraw?.stats ?? null,
+        // mode 4's last render (refine-metaballs.js): null when it drew the original arrays
+        metaballs: window.__energiaMode4Metaballs?.fineStats ?? null,
       };
     });
     console.log(`  rendered ${label}: ${rows.length} samples at ${shape.canvasW}x${shape.canvasH}`);
@@ -310,7 +332,8 @@ console.log(`remaster-native energia${SAB ? `  [SABOTAGE ${SAB}]` : ''}`);
 // `nosize` runs the whole native gate at scale 1, where every metric is
 // trivially 1.000 — so SIZE has to be what fails.
 const nativeExtra = SAB === 'nosize' ? ['remaster=640'] : [`remaster=${WIDTH}`];
-const patch = PATCH[SAB] ? `(${PATCH[SAB].toString()})()` : null;
+const patch = PATCH[SAB] === 'NO_METABALLS' ? NO_METABALLS
+  : PATCH[SAB] ? `(${PATCH[SAB].toString()})()` : null;
 
 const A = await shoot('A (640x480)', ['remaster=640']);
 const N = await shoot(`N (${nativeExtra.join('&')}${patch ? ` +${SAB}` : ''})`,
@@ -347,13 +370,20 @@ if (nativeSized) {
   // drawn refined — every refined triangle becomes k² of them, so corners per draw are a multiple of 3k².
   const sp = sh.spheres;
   const spheresOk = sp && sp.spheres === 54 && sp.refinedDraws > 0 && sp.refinedCorners % (3 * k * k) === 0;
+  // mode 4's metaballs (refine-metaballs.js), capped at 2 subdivisions: the last mode-4 sample
+  // drew every original triangle as m² and every original line pair as m bent pieces
+  const m = Math.min(k, 2), mb = sh.metaballs;
+  const metaballsOk = mb && mb.detail === m && mb.coarseTriangles > 0 && mb.fineTriangles === mb.coarseTriangles * m * m
+    && mb.lineSegments === mb.linePairs * m;
   if (sh.meshDetail !== k || sh.cylinderDetail !== k || sh.lateDetail !== k
-      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate || !spheresOk) {
+      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate || !spheresOk || !metaballsOk) {
     fail(`DETAIL: meshDetail ${sh.meshDetail}, cylinder ${sh.cylinderDetail} (${sh.cylinderVerts} verts, `
       + `want ${wantCyl}), late cylinder ${sh.lateDetail} (${sh.lateVerts} corners, want ${wantLate}), `
-      + `freak spheres ${sp ? `${sp.spheres} found, ${sp.refinedDraws} refined draws` : 'no refiner'}; expected detail ${k}`);
+      + `freak spheres ${sp ? `${sp.spheres} found, ${sp.refinedDraws} refined draws` : 'no refiner'}, `
+      + `metaballs ${mb ? `x${mb.detail}, ${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} pairs -> ${mb.lineSegments} lines` : 'not refined'} (want x${m}); expected detail ${k}`);
   } else ok(`DETAIL: procedural meshes refined x${k} (cylinder ${wantCyl} verts, late cylinder ${wantLate} corners); `
-    + `freak's ${sp.spheres} spheres drawn refined ${sp.refinedDraws} times`);
+    + `freak's ${sp.spheres} spheres drawn refined ${sp.refinedDraws} times; metaballs x${m} `
+    + `(${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} wireframe pairs, each bent in ${m})`);
 }
 
 // ---- SPHERES (2026-12-04, decided by the maintainer): freak's refined spheres are an INTENDED
@@ -365,12 +395,20 @@ if (nativeSized) {
 // asserted only to exist (a refiner that changed nothing would otherwise pass unnoticed).
 // Measured at introduction: worst ink 1.0520, worst structure 0.9598, both at
 // main_effect_410f90@2.164 (freak over the main triangles) — outside [0.98, 1.05] / 0.995.
+//
+// METABALLS (2026-12-04, same rule, the maintainer's request): mode 4's blobs refined onto their
+// own field (refine-metaballs.js) change their outline against the 640x480 frame the same way.
+// Measured at introduction: structure worst 0.9943 < 0.995 with only the metaballs refined.
+// Their samples join the unrefined re-render, which turns off BOTH refinements (NO_SPHERES,
+// NO_METABALLS) and nothing else.
 const sphereIdx = N.rows.map((r, i) => (r.spheresRefined ? i : -1)).filter((i) => i >= 0);
-const S = sphereIdx.length
-  ? await shoot(`N without sphere refinement (${sphereIdx.length} samples)`, nativeExtra,
-    sphereIdx.map((i) => N.plan[i]), patch, NO_SPHERES)
+const ballIdx = N.rows.map((r, i) => (r.metaballsRefined ? i : -1)).filter((i) => i >= 0);
+const refinedIdx = [...new Set([...sphereIdx, ...ballIdx])].sort((a, b) => a - b);
+const S = refinedIdx.length
+  ? await shoot(`N without sphere/metaball refinement (${refinedIdx.length} samples)`, nativeExtra,
+    refinedIdx.map((i) => N.plan[i]), patch, `${NO_SPHERES}; ${NO_METABALLS}`)
   : null;
-const sphereless = new Map(sphereIdx.map((i, j) => [i, S.rows[j]]));
+const sphereless = new Map(refinedIdx.map((i, j) => [i, S.rows[j]]));   // the unrefined render
 
 // ---- INK, STRUCTURE, VIEWPORT, COVERAGE
 {
@@ -386,10 +424,14 @@ const sphereless = new Map(sphereIdx.map((i, j) => [i, S.rows[j]]));
     rows.push({ ...A.rows[i], ink, r, isFlat, nativeVp: N.rows[i].vpAtStart });
   }
 
-  // the spheres' own effect, against the 640x480 frame and against the sphereless native one
-  if (sphereIdx.length) {
+  // each refinement's own effect, against the 640x480 frame and against the unrefined native one
+  for (const [NAME, idx] of [['SPHERES', sphereIdx], ['METABALLS', ballIdx]]) {
+    if (!idx.length) {
+      if (nativeSized) fail(`${NAME}: no sample drew refined ${NAME.toLowerCase()} — nothing to hold`);
+      continue;
+    }
     let worstInk = 1, worstR = 1, worstKey = '', changed = 0;
-    for (const i of sphereIdx) {
+    for (const i of idx) {
       const a = stats(A.rows[i].png), n = stats(N.rows[i].png), sOnly = stats(sphereless.get(i).png);
       const ink = a.mean > 0.5 ? n.mean / a.mean : 1;
       const r = pearson(blocks(N.rows[i].png, N.shape.canvasW, N.shape.canvasH, BX, BY),
@@ -398,10 +440,11 @@ const sphereless = new Map(sphereIdx.map((i, j) => [i, S.rows[j]]));
       if (r < worstR) worstR = r;
       if (Math.abs(n.mean - sOnly.mean) > 1e-6 || Math.abs(n.variance - sOnly.variance) > 1e-6) changed++;
     }
-    console.log(`\n  spheres: ${sphereIdx.length} samples drew refined spheres; against 640x480 there `
+    const what = NAME.toLowerCase();
+    console.log(`\n  ${what}: ${idx.length} samples drew refined ${what}; against 640x480 there `
       + `ink worst ${worstInk.toFixed(4)} (${worstKey}), structure worst ${worstR.toFixed(4)} — reported, not bounded`);
-    if (!changed) fail(`SPHERES: refined and sphereless renders are identical on all ${sphereIdx.length} samples — the refinement draws nothing different`);
-    else ok(`SPHERES: refinement visible on ${changed}/${sphereIdx.length} samples; INK/STRUCTURE there read the sphereless render`);
+    if (!changed) fail(`${NAME}: refined and unrefined renders are identical on all ${idx.length} samples — the refinement draws nothing different`);
+    else ok(`${NAME}: refinement visible on ${changed}/${idx.length} samples; INK/STRUCTURE there read the unrefined render`);
   }
 
   const worstInk = (xs) => xs.reduce((a, b) =>
