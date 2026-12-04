@@ -184,8 +184,42 @@ References:
   each standalone site.
 - [ ] Add independent distribution and publication entries.
 - [ ] Sign off the authentic 4:3 Wonder port.
-- [ ] Sign off the authentic 4:3 Energia port — layer by layer, by call-stream agreement.
-- [ ] Only then open a separate remaster checklist.
+- [x] Sign off the authentic 4:3 Energia port — layer by layer, by call-stream agreement.
+  Signed off 2026-12-03 by the maintainer: every recorded window (21) agrees draw for draw,
+  `mesa-frames` holds 17 frames against the original's own GL calls replayed in Mesa, and four
+  items that the available oracles cannot settle are accepted as OPEN in
+  `productions/energia/work/re/INVENTORY.md` (modes 2–4 against the capture's unknown cadence,
+  GL_LINE_SMOOTH coverage, the +0x18 normal-array rule, mode 3's unbroken-show entry normal).
+- [~] Open a separate remaster checklist — Energia's is below. It started before Wonder's
+  sign-off, at the maintainer's request (Wonder's own `?remaster` predates this list too).
+
+## 6. Energia remaster (`?remaster`)
+
+The authentic port stays the default; everything here is behind `?remaster`, and
+`remaster-inert` proves `?remaster=640` is bit-identical to the artifact (199 samples).
+
+- [x] Native resolution: the shared 4:3 presenter (`shared/present/js/backbuffer.js`, vendored),
+  bound in `web/js/present.js`. No size-dependent GPU resources; every pass sizes by ratio.
+- [x] Pen scales with resolution: `MiniGL.lineScale` = render scale (set in the presenter's
+  `afterResize`), routing GL_LINES through MiniGL's wide-line expansion. Before it, 1920x1440
+  rendered mode 2 at 0.3498 of the 640x480 light; after, every part is 0.99–1.037.
+- [x] Gates: `remaster-inert` (scale/flat/leak) and `remaster-native` (pen/nosize/viewport/
+  warp/flat/stale; bounds [0.98, 1.05] measured, the +3.7% being aliased-line vs quad coverage).
+- [x] Title card: poster rendered from the port at 128 s through `?remaster=1920`
+  (`work/tools/make-poster.mjs`, palette derived from it), byte-weighted loading bar, start/
+  pause/fullscreen/replay; `launcher-inert` (poster/autostart/cover/stuckposter/deadend/noseek).
+- [ ] Line rasterisation: decide whether remastered lines should be antialiased (the original
+  asked for GL_LINE_SMOOTH, whose coverage is implementation-defined — INVENTORY), and if so
+  how, without leaving [0.98, 1.05].
+- [ ] Texture filtering at native resolution: the 256x256 / 512x128 sources magnify 3x or more;
+  decide on (and gate) any higher-quality magnification, keeping scale 1 bit-identical.
+- [ ] Widescreen: the original is 4:3 with ratio-built projections; any wider framing is an
+  addition, not a correction, and needs its own switch.
+- [ ] A build script (`scripts/build-energia.sh`, gating on its own verification like
+  build-wonder.sh) and a Pages entry — deploy only with the maintainer's per-change yes.
+- [ ] Watch a full playback in a real browser with sound: headless Chrome stalls a media element
+  routed through Web Audio (show time stays 0 under automation, before and after the launcher),
+  so audio-clock playback is not machine-checked here.
 
 ## Repo gates
 

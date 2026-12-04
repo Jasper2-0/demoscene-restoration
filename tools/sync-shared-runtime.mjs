@@ -106,6 +106,7 @@ const PACKAGES = {
     source: 'shared/present/js',
     files: ['backbuffer.js'],
     targets: [
+      'productions/energia/web/js/shared',
       'productions/lapsus/web/js/shared',
       'productions/nowhere/web/js/shared',
       'productions/wonder/web/js/shared',

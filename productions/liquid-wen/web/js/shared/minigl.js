@@ -1105,8 +1105,15 @@ export class MiniGL {
     // batch at a requested width > 1 is expanded here into clipped screen-space quads. The
     // caller still submits LINES (what the executable did, and what the call-stream recorder
     // sees); only the rasterisation is emulated.
-    if (this.immMode === this.LINES && this.emulateWideLines && this.requestedLineWidth > 1) {
-      this._drawWideLines(n, this.requestedLineWidth);
+    //
+    // `lineScale` (default 1, set only by a ?remaster presenter) multiplies every requested width:
+    // GL line widths are DEVICE pixels, so at render scale 3 a width-1 line carries a third of the
+    // light it did at 640x480. Any scale other than 1 routes LINES through the same expansion.
+    // At the default the condition below is exactly the old one — remaster-inert holds it.
+    const lineScale = this.lineScale ?? 1;
+    const lineWidth = (this.requestedLineWidth ?? 1) * lineScale;
+    if (this.immMode === this.LINES && (this.emulateWideLines || lineScale !== 1) && lineWidth > 1) {
+      this._drawWideLines(n, lineWidth);
       return;
     }
     this._flushImmediate();

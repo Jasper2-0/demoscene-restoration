@@ -1,13 +1,14 @@
 import { AssetCatalog } from './shared/asset-catalog.js';
+import { applyBackbuffer } from './present.js';
 import { MediaShowClock } from './shared/audio-clock.js';
 import { parseExp } from './shared/exp.js';
 import { ExpSceneRenderer } from './shared/exp-renderer.js';
 import { MiniGL } from './shared/minigl.js';
 import { LayeredTimeline } from './shared/timeline.js';
 import {
-  ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS, energiaSceneFrame, sceneNormalLines,
+  ENERGIA_PHASE_CLIPS, ENERGIA_SCENE_CLIPS, ENERGIA_SHOW_END, energiaSceneFrame, sceneNormalLines,
 } from './show-data.js';
-import { uploadEnergiaRawAssets } from './raw-assets.js';
+import { RAW_TEXTURES, uploadEnergiaRawAssets } from './raw-assets.js';
 import { EnergiaDotFieldEffect } from './effects/dot-field.js';
 import { EnergiaHardcodedCylinderEffect } from './effects/hardcoded-cylinder.js';
 import { EnergiaLateCylinderEffect } from './effects/late-cylinder.js';
@@ -28,6 +29,7 @@ import { EnergiaWaveFieldEffect } from './effects/wave-field.js';
 const canvas = document.querySelector('#screen');
 const status = document.querySelector('#status');
 const startButton = document.querySelector('#start');
+const fullscreenButton = document.querySelector('#fullscreen');
 const parameters = new URLSearchParams(location.search);
 const fixedTime = parameters.has('t') ? Number(parameters.get('t')) : null;
 // ?inspect=1 installs the production-agnostic tooling adapter (window.__demo,
@@ -37,6 +39,82 @@ const inspect = parameters.has('inspect');
 // Both modes skip the soundtrack, the AudioContext and the transport.
 const headless = fixedTime !== null || inspect;
 const debug = parameters.has('debug');
+if (parameters.has('embedded')) document.documentElement.classList.add('embedded');
+
+// THE CLASS STATE IS DECIDED HERE, BEFORE THE FIRST await AND BEFORE ANY PAINT.
+// index.html raises a title card and a poster over the canvas whenever
+// `body.playing` is absent, and both are transitioned. A harness reads the canvas
+// as soon as __energiaReady goes true, so a launcher that merely faded out would be
+// measured mid-fade for anything that composites the page. `headless` gets
+// display:none instead, which no transition can race (wonder's and lapsus's rule;
+// work/verify/launcher-inert.mjs holds it).
+if (headless) {
+  document.documentElement.classList.add('headless');
+  document.body.classList.add('playing');
+} else {
+  document.body.classList.add('loading');
+}
+
+// ---- the loading bar: BYTE-WEIGHTED from the `size` assets-manifest.json carries.
+// The denominator is every manifest entry EXCEPT the soundtrack: energia.mp3 is played
+// through an <audio> element that streams it, so nothing waits on it before start and
+// counting it would park the bar near a third and then jump. `arrived` is keyed by URL
+// so an asset reached under two names counts once; the bar only moves forwards.
+const barFill = document.querySelector('#bar > i');
+const progress = { arrived: new Map(), denom: 0, live: false, sizeByHref: new Map() };
+const reportProgress = () => {
+  if (!progress.live) return;
+  let done = 0;
+  for (const bytes of progress.arrived.values()) done += bytes;
+  const fraction = progress.denom > 0 ? Math.min(1, done / progress.denom) : 0;
+  if (barFill) barFill.style.width = `${Math.round(100 * fraction)}%`;
+  if (startButton.disabled) startButton.textContent = `loading… ${Math.round(100 * fraction)}%`;
+};
+const noteFetched = (url) => {
+  if (!progress.live) return;
+  const href = new URL(url, document.baseURI).href;
+  if (progress.arrived.has(href)) return;
+  progress.arrived.set(href, progress.sizeByHref.get(href) ?? 0);
+  reportProgress();
+};
+/** Narrow the denominator to what is still to come, once that set is known — the
+ *  manifest also lists ~2 MB the show never loads (unused textures and scenes from the
+ *  release), which held the bar under half. It can only shrink. */
+function narrowProgress(assets, names) {
+  if (!progress.live) return;
+  let done = 0;
+  for (const bytes of progress.arrived.values()) done += bytes;
+  let outstanding = 0;
+  for (const name of new Set(names)) {
+    const url = assets.resolve(name);
+    if (!url || progress.arrived.has(url.href)) continue;
+    outstanding += progress.sizeByHref.get(url.href) ?? 0;
+  }
+  progress.denom = Math.min(progress.denom, done + outstanding);
+  reportProgress();
+}
+function installProgress(assets) {
+  if (headless) return;                       // measured paths run today's code
+  for (const entry of assets.entries) {
+    if (/\.mp3$/i.test(entry.path)) continue;
+    const href = new URL(entry.path, assets.baseUrl).href;
+    progress.sizeByHref.set(href, entry.size ?? 0);
+    progress.denom += entry.size ?? 0;
+  }
+  progress.live = true;
+  // Wrapped on the INSTANCE, not in the vendored module: js/shared/ is synced from
+  // shared/sunflower and editing it here would drift every other Sunflower site.
+  for (const method of ['loadImage', 'loadBytes']) {
+    const inner = assets[method].bind(assets);
+    assets[method] = async (name) => {
+      const result = await inner(name);
+      const url = assets.resolve(name);
+      if (url) noteFetched(url.href);
+      return result;
+    };
+  }
+  reportProgress();
+}
 // ?only=<clip-id>[,<clip-id>...] renders just those clips (wonder's isolation
 // pattern, verbatim). Repeatable and comma-separable.
 const onlyEffects = new Set(parameters.getAll('only')
@@ -53,13 +131,19 @@ let onlyOverride = null;
 async function loadBytes(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`cannot load ${url}: ${response.status} ${response.statusText}`);
-  return response.arrayBuffer();
+  const bytes = await response.arrayBuffer();
+  noteFetched(url);
+  return bytes;
 }
 
 try {
   if (fixedTime !== null && !Number.isFinite(fixedTime)) throw new Error('?t must be a finite number of seconds');
   const mgl = new MiniGL(canvas);
+  // ?remaster sizes the drawing buffer before anything rasterises (present.js);
+  // absent the flag it writes nothing and this page is the 640x480 artifact.
+  const present = applyBackbuffer(canvas, mgl, parameters);
   const assets = await AssetCatalog.load('./assets-manifest.json');
+  installProgress(assets);
   const managedSceneNames = [...new Set(ENERGIA_SCENE_CLIPS.map((clip) => clip.data.scene))];
   const sceneNames = ['nowheretorun.exp', ...managedSceneNames];
   const sceneEntries = await Promise.all(sceneNames.map(async (name) => {
@@ -103,16 +187,22 @@ try {
     [...ENERGIA_PHASE_CLIPS, ...ENERGIA_SCENE_CLIPS],
     { float32Time: true },
   );
-  const [, rawTextures] = await Promise.all([
-    Promise.all([...scenes.values()].map(({ renderer }) => renderer.prepare())),
-    uploadEnergiaRawAssets(mgl, assets),
-  ]);
   const overlayNames = [...new Set([
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.texture).filter(Boolean),
     ...ENERGIA_PHASE_CLIPS.map((clip) => clip.data?.effectTexture).filter(Boolean),
     'dust.jpg', 'back_gradient.jpg', 'dot.jpg', 'sunftext.jpg', 'D4_3.jpg', 'D5_2.jpg', 'sotku2.jpg', 'water2.jpg',
     'yellowshitred.jpg', 'skymap.jpg',
   ])];
+  // Everything still to load is now known: the scenes' own material textures, the
+  // overlay list above and the raw table.
+  narrowProgress(assets, [
+    ...[...scenes.values()].flatMap(({ scene }) => scene.materials.flatMap((m) => m.textureNames ?? [])),
+    ...overlayNames, ...RAW_TEXTURES.map(([name]) => name),
+  ]);
+  const [, rawTextures] = await Promise.all([
+    Promise.all([...scenes.values()].map(({ renderer }) => renderer.prepare())),
+    uploadEnergiaRawAssets(mgl, assets),
+  ]);
   const overlayTextures = new Map(await Promise.all(overlayNames.map(async (name) => {
     const image = await assets.loadImage(name);
     return [name, mgl.createTextureFromImage(image, true, true)];
@@ -160,24 +250,9 @@ try {
     const context = new AudioContext({ latencyHint: 'playback' });
     context.createMediaElementSource(audio).connect(context.destination);
     clock = new MediaShowClock(audio, { audioContext: context });
-    startButton.addEventListener('click', async () => {
-      startButton.disabled = true;
-      try {
-        if (playing) {
-          clock.pause();
-          playing = false;
-          startButton.textContent = 'Resume sound';
-        } else {
-          await clock.start();
-          playing = true;
-          startButton.textContent = 'Pause';
-        }
-      } finally {
-        startButton.disabled = false;
-      }
-    });
   } else {
     startButton.hidden = true;
+    fullscreenButton?.remove();
   }
   // FRAME PROLOGUE — the state every frame starts from, set explicitly.
   //
@@ -423,21 +498,109 @@ try {
     const active = activeClips.map((clip) => clip.id);
     status.textContent = debug
       ? `Energia restoration — t=${seconds.toFixed(3)}s frame=${frame.toFixed(2)} active=${active.join(',') || 'none'}`
-      : 'Energia restoration';
+      : '';
     return { seconds, frame, active };
   };
   // Live playback keeps every displayed instant (reset on a backwards seek): the integrating
   // modes and the fade replay them exactly as the executable integrated them.
   let displayedHistory = [];
+  // ---- follow the window, in the player only. `headless` (?t= and ?inspect=1)
+  // keeps one backbuffer for the life of the page so samples stay reproducible;
+  // remaster-native drives resizes through __energiaPresent.set() instead. The
+  // listener only sets a flag: draw() applies it between frames.
+  let pendingResize = false, resizeTimer = 0;
+  if (present.active && !headless) {
+    const onViewportChange = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { pendingResize = true; }, 250);
+    };
+    addEventListener('resize', onViewportChange);
+    addEventListener('fullscreenchange', onViewportChange);
+  }
+  let running = false;
+  let started = false;
+  let ticks = 0;
   const draw = () => {
+    if (pendingResize) { pendingResize = false; present.set(null); }
     const now = fixedTime ?? clock.timeSeconds();
     if (displayedHistory.length && now < displayedHistory.at(-1)) displayedHistory = [];
-    renderAt(now, { history: displayedHistory.length ? displayedHistory : null });
+    const info = renderAt(now, { history: displayedHistory.length ? displayedHistory : null });
     if (!(displayedHistory.length && now === displayedHistory.at(-1))) displayedHistory.push(now);
-    if (fixedTime === null) requestAnimationFrame(draw);
+    if (fixedTime !== null) return;             // ?t= renders exactly one frame
+    // The side-effect-free "is the show running" observable for harnesses
+    // (launcher-inert); they must not ask the clock themselves.
+    // `ticks` counts loop iterations: the only proof the loop is live that does not
+    // depend on the clock advancing (headless Chrome stalls a media element routed
+    // through Web Audio, so show time can sit at 0 under automation).
+    window.__energiaNow = { t: info.seconds, frame: info.frame, active: info.active, ticks: ++ticks };
+    if (clock.ended || now >= ENERGIA_SHOW_END) { finish(); return; }
+    if (running) requestAnimationFrame(draw);
   };
-  // In inspect mode the tooling drives every frame, so there is no loop at all.
-  if (!inspect) requestAnimationFrame(draw);
+
+  /** THE END — hand the screen back to the title card it came from, with the
+   *  poster, rather than freezing on whatever frame the show stopped on. */
+  const finish = () => {
+    running = false;
+    playing = false;
+    clock.pause();
+    document.body.classList.remove('playing');
+    document.body.classList.add('ended');
+    startButton.disabled = false;
+    startButton.textContent = 'replay';
+  };
+
+  /** Take the screen and play. Replay is this same function, so the two cannot
+   *  drift; `rewind` is false on the first play, where there is nothing to rewind. */
+  const runShow = async ({ rewind }) => {
+    startButton.disabled = true;
+    try {
+      document.body.classList.remove('ended', 'loading');
+      document.body.classList.add('playing');
+      if (rewind) await clock.seek(0);
+      await clock.start();
+      started = true;
+      playing = true;
+      if (!running) { running = true; requestAnimationFrame(draw); }
+    } finally {
+      startButton.disabled = false;
+      startButton.textContent = 'pause';
+    }
+  };
+
+  const togglePause = async () => {
+    if (!started || !running) return;
+    if (playing) { await clock.pause(); playing = false; startButton.textContent = 'resume'; }
+    else { await clock.start(); playing = true; startButton.textContent = 'pause'; }
+  };
+
+  const toggleFullscreen = () => {
+    // May be refused inside an iframe without allow="fullscreen"; nothing depends
+    // on it succeeding, and the presenter re-picks on fullscreenchange.
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  if (!headless) {
+    // #start means "start" once and "replay" afterwards. No document-wide "any key
+    // starts it": #start stays the mechanism that harnesses press.
+    startButton.addEventListener('click', () => {
+      if (running) togglePause();
+      else runShow({ rewind: started });
+    });
+    fullscreenButton?.addEventListener('click', toggleFullscreen);
+    addEventListener('keydown', (event) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;   // never steal a shortcut
+      if (event.key === ' ' || event.key === 'Spacebar') { event.preventDefault(); togglePause(); }
+      // `f` works before the show starts: sizing the window is the one thing a
+      // viewer reasonably wants from a title card, and it must not start the demo.
+      else if (event.key === 'f' || event.key === 'F') { event.preventDefault(); toggleFullscreen(); }
+      else if (event.key === 'Enter' && !running) runShow({ rewind: started });
+    });
+  }
+
+  // The PLAYER loop starts on the gesture, not at load. ?t= still renders its one
+  // frame here, and ?inspect=1 draws nothing at all — the tooling drives it.
+  if (fixedTime !== null) requestAnimationFrame(draw);
   window.__energiaScene = fallback.scene;
   window.__energiaScenes = scenes;
   window.__energiaClock = clock;
@@ -514,7 +677,16 @@ try {
   // race a half-built adapter. __energiaReady kept for its existing tools.
   window.__demoReady = true;
   window.__energiaReady = true;
+  // Only now can #start do anything: its handler and the whole show exist. Before
+  // this the button was live while nothing listened, and a click was lost.
+  if (!headless) {
+    if (barFill) barFill.style.width = '100%';
+    document.body.classList.remove('loading');
+    startButton.disabled = false;
+    startButton.textContent = 'start';
+  }
 } catch (error) {
   status.textContent = error.message;
+  if (!headless) startButton.textContent = 'failed to load';
   throw error;
 }

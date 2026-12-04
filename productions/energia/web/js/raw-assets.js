@@ -1,6 +1,6 @@
 import { uploadRawTexture } from './shared/textures.js';
 
-const RAW_TEXTURES = Object.freeze([
+export const RAW_TEXTURES = Object.freeze([
   ['s.raw', { width: 512, height: 128, format: 'rgb24' }],
   ['sb.raw', { width: 512, height: 128, format: 'rgb24' }],
   ['ADDICT1.raw', { width: 256, height: 256 }],
