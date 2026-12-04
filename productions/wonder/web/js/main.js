@@ -732,6 +732,29 @@ try {
       const previous = onlyOverride;
       if (only) onlyOverride = new Set(only);
       try {
+        // START FROM THE BUFFER THE PLAYER STARTS FROM. A layer that draws without
+        // clearing (effect_40dab0's additive dust cards, SRC_ALPHA/ONE, and nothing
+        // clears before it at e.g. 84.536 s) composites onto whatever the drawing
+        // buffer holds. In the player the browser has composited between rAF frames,
+        // which with preserveDrawingBuffer:false leaves colour 0, depth 1, stencil 0.
+        // Back-to-back render() calls get no composite in between UNLESS one happens
+        // to fall there — so the dust landed on the PREVIOUS SAMPLE'S frame on some
+        // page loads and on black on others (measured 2026-12-03: effect_40dab0@14.783
+        // rendered after effect_410300@15.002 gave 42cf0ea48e on 2 of 5 loads and
+        // 37b076c7f8 on 3; alone it gave 37b0 on 8 of 8). That made render() impure
+        // and remaster-inert's MAGNITUDE trip on HEAD. Reproduce the post-composite
+        // state explicitly, restoring the clear values so no GL state leaks.
+        {
+          const gl = mgl.gl;
+          const cc = gl.getParameter(gl.COLOR_CLEAR_VALUE), cd = gl.getParameter(gl.DEPTH_CLEAR_VALUE);
+          const cs = gl.getParameter(gl.STENCIL_CLEAR_VALUE), cm = gl.getParameter(gl.COLOR_WRITEMASK);
+          const dm = gl.getParameter(gl.DEPTH_WRITEMASK), sc = gl.isEnabled(gl.SCISSOR_TEST);
+          gl.disable(gl.SCISSOR_TEST); gl.colorMask(true, true, true, true); gl.depthMask(true);
+          gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clearStencil(0);
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+          gl.clearColor(cc[0], cc[1], cc[2], cc[3]); gl.clearDepth(cd); gl.clearStencil(cs);
+          gl.colorMask(cm[0], cm[1], cm[2], cm[3]); gl.depthMask(dm); if (sc) gl.enable(gl.SCISSOR_TEST);
+        }
         // renderAt takes ABSOLUTE show time and is safe to call repeatedly, which
         // is what lets a whole sweep run in one page load.
         const info = renderAt(c.start + local);
