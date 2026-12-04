@@ -81,37 +81,43 @@ for (const file of files) {
   results.push({ file: path.relative(fromRepo('.'), file), ...a });
 }
 
-if (asJson) { console.log(JSON.stringify(results, null, 1)); process.exit(0); }
+// --json returns instead of process.exit(): exit() after a large write to a PIPE drops the
+// unflushed tail (the first --json run over all of energia was cut off mid-object).
+if (asJson) process.stdout.write(JSON.stringify(results, null, 1) + '\n');
+else printText();
 
-for (const r of results) {
-  console.log(`\n${r.file}  (${r.magic}, ${r.variant} variant, ${r.byteLength} bytes, frameEnd ${r.frameEnd})`);
-  console.log(`  ${r.meshes.length} meshes${meshRe ? ` matching ${meshGlob}` : ''}, ${r.cameras.length} cameras, `
-    + `${r.lights.length} lights, ${r.materials.length} materials`);
-  if (!r.meshes.length) continue;
-  const W = Math.max(6, ...r.meshes.map((m) => m.name.length)) + 1;
-  console.log(`  ${pad('mesh', W)}${lpad('V', 6)}${lpad('F', 6)}${lpad('UV', 5)} mat  ${pad('shape', 28)}`
-    + `${lpad('r-spread', 9)}${lpad('ell', 8)} closed${lpad('χ', 3)}${lpad('dup', 5)}${lpad('edge', 8)}`
-    + `${lpad('turn°max', 9)}${lpad('hard', 6)}  smoothing flags        keys T/R/S`);
-  for (const m of r.meshes) {
-    const flags = Object.entries(m.smoothing.flags).map(([k, v]) => `${k === '0' ? 'flat' : `0x${Number(k).toString(16)}`}×${v}`).join(' ');
-    console.log(`  ${pad(m.name, W)}${lpad(m.vertices, 6)}${lpad(m.faces, 6)}${lpad(m.texcoords, 5)} ${lpad(m.materialIndex, 3)}  `
-      + `${pad(m.shape, 28)}${lpad(pct(m.sphereErr), 9)}${lpad(pct(m.ellipsoidErr), 8)} ${pad(m.closed ? 'yes' : `no(${m.boundaryEdges})`, 6)}`
-      + `${lpad(m.euler, 3)}${lpad(m.duplicatePositions, 5)}${lpad(fx(m.edgeLength.mean), 8)}${lpad(fx(m.turn.max), 9)}`
-      + `${lpad(m.smoothing.hardEdges, 6)}  ${pad(flags, 22)} ${m.keys.translation}/${m.keys.rotation}/${m.keys.scale}`);
-  }
-  const shared = r.groups.filter((g) => g.names.length > 1);
-  if (shared.length && !meshRe) {
-    console.log('  shared topology:');
-    for (const g of shared) {
-      const list = g.names.length > 6 ? `${g.names.slice(0, 3).join(', ')} … ${g.names.at(-1)}` : g.names.join(', ');
-      console.log(`    ${g.names.length} × ${g.vertices}V/${g.faces}F, ${g.identicalShape ? 'identical positions' : `${g.shapes} distinct shapes`}: ${list}`);
+function printText() {
+
+  for (const r of results) {
+    console.log(`\n${r.file}  (${r.magic}, ${r.variant} variant, ${r.byteLength} bytes, frameEnd ${r.frameEnd})`);
+    console.log(`  ${r.meshes.length} meshes${meshRe ? ` matching ${meshGlob}` : ''}, ${r.cameras.length} cameras, `
+      + `${r.lights.length} lights, ${r.materials.length} materials`);
+    if (!r.meshes.length) continue;
+    const W = Math.max(6, ...r.meshes.map((m) => m.name.length)) + 1;
+    console.log(`  ${pad('mesh', W)}${lpad('V', 6)}${lpad('F', 6)}${lpad('UV', 5)} mat  ${pad('shape', 28)}`
+      + `${lpad('r-spread', 9)}${lpad('ell', 8)} closed${lpad('χ', 3)}${lpad('dup', 5)}${lpad('edge', 8)}`
+      + `${lpad('turn°max', 9)}${lpad('hard', 6)}  smoothing flags        keys T/R/S`);
+    for (const m of r.meshes) {
+      const flags = Object.entries(m.smoothing.flags).map(([k, v]) => `${k === '0' ? 'flat' : `0x${Number(k).toString(16)}`}×${v}`).join(' ');
+      console.log(`  ${pad(m.name, W)}${lpad(m.vertices, 6)}${lpad(m.faces, 6)}${lpad(m.texcoords, 5)} ${lpad(m.materialIndex, 3)}  `
+        + `${pad(m.shape, 28)}${lpad(pct(m.sphereErr), 9)}${lpad(pct(m.ellipsoidErr), 8)} ${pad(m.closed ? 'yes' : `no(${m.boundaryEdges})`, 6)}`
+        + `${lpad(m.euler, 3)}${lpad(m.duplicatePositions, 5)}${lpad(fx(m.edgeLength.mean), 8)}${lpad(fx(m.turn.max), 9)}`
+        + `${lpad(m.smoothing.hardEdges, 6)}  ${pad(flags, 22)} ${m.keys.translation}/${m.keys.rotation}/${m.keys.scale}`);
+    }
+    const shared = r.groups.filter((g) => g.names.length > 1);
+    if (shared.length && !meshRe) {
+      console.log('  shared topology:');
+      for (const g of shared) {
+        const list = g.names.length > 6 ? `${g.names.slice(0, 3).join(', ')} … ${g.names.at(-1)}` : g.names.join(', ');
+        console.log(`    ${g.names.length} × ${g.vertices}V/${g.faces}F, ${g.identicalShape ? 'identical positions' : `${g.shapes} distinct shapes`}: ${list}`);
+      }
+    }
+    if (r.materials.length && !meshRe) {
+      console.log('  materials: ' + r.materials.map((m) => `${m.index} ${m.name}${m.maps.length ? ` [${m.maps.join(', ')}]` : ''}`
+        + `${m.doubleSided ? ' 2-sided' : ''}${m.blendMode ? ` blend ${m.blendMode}` : ''}`).join(' · '));
     }
   }
-  if (r.materials.length && !meshRe) {
-    console.log('  materials: ' + r.materials.map((m) => `${m.index} ${m.name}${m.maps.length ? ` [${m.maps.join(', ')}]` : ''}`
-      + `${m.doubleSided ? ' 2-sided' : ''}${m.blendMode ? ` blend ${m.blendMode}` : ''}`).join(' · '));
-  }
+  console.log('\n  r-spread = (rmax−rmin)/rmax about the least-squares sphere centre; ell = worst |q−1| against the least-squares\n  axis-aligned ellipsoid;'
+    + '\n  χ = V−E+F (2 for a closed sphere-like mesh); dup = vertices sharing a position; hard = edges whose'
+    + '\n  faces share no smoothing bit (or are flat); turn = angle between adjacent face normals.');
 }
-console.log('\n  r-spread = (rmax−rmin)/rmax about the least-squares sphere centre; ell = worst |q−1| against the least-squares\n  axis-aligned ellipsoid;'
-  + '\n  χ = V−E+F (2 for a closed sphere-like mesh); dup = vertices sharing a position; hard = edges whose'
-  + '\n  faces share no smoothing bit (or are flat); turn = angle between adjacent face normals.');

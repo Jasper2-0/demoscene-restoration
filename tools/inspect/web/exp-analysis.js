@@ -9,7 +9,9 @@
 // Shared by the terminal report (tools/inspect/exp.mjs) and the browser page
 // (tools/inspect/web/exp.html), so both print the same numbers. Plain ES module, no DOM.
 //
-// FALSE FINDINGS PREVENTED: (1) deciding how to refine a mesh from its NAME — the shape class
+// FALSE FINDINGS PREVENTED: (0) round vertices taken for a round surface — nowheretorun.exp's
+// 256 boxes (8 corners on a sphere) were "sphere"; a fold limit (SPHERE_MAX_TURN) now separates
+// them. (1) deciding how to refine a mesh from its NAME — the shape class
 // here comes from the vertices. (2) Centring the fit on the vertex centroid: freak.exp's
 // Sphere01/28 are exact spheres whose vertices are spread unevenly; a centroid fit (and before
 // it, a bbox-ellipsoid fit) reported them 14% / 2.7% out of round, which would have argued
@@ -23,6 +25,8 @@
 // production's question, not this module's.
 
 const EPS = 1e-6;
+/** Largest fold between adjacent faces that still counts as a curved surface, degrees. */
+export const SPHERE_MAX_TURN = 60;
 
 /** Geodesic (icosahedral) sphere frequency f if (V, F) = (10f²+2, 20f²), else 0. */
 export function geosphereFrequency(vertices, faces) {
@@ -173,10 +177,14 @@ export function analyzeMesh(mesh) {
   for (let f = 0; f < F; f++) { const s = flags[f] ?? 0; flagCounts[s] = (flagCounts[s] ?? 0) + 1; }
 
   const geo = closed ? geosphereFrequency(V, F) : 0;
+  // Round VERTICES are not a round SURFACE: a box's 8 corners lie on a sphere too (nowheretorun's
+  // 256 boxes read as "sphere" before this). A surface approximating a sphere folds gently
+  // between faces — an icosahedron, the coarsest, by 41.8°; an octahedron by 70.5°, a box by 90°.
+  const curved = closed && maxTurn < SPHERE_MAX_TURN;
   let shape = 'mesh';
-  if (sphereErr < 1e-4) shape = 'sphere';
-  else if (ellErr < 1e-4) shape = 'ellipsoid';
-  else if (sphereErr < 0.05) shape = 'near-sphere';
+  if (sphereErr < 1e-4) shape = curved ? 'sphere' : 'vertices on a sphere';
+  else if (ellErr < 1e-4) shape = curved ? 'ellipsoid' : 'vertices on an ellipsoid';
+  else if (sphereErr < 0.05 && curved) shape = 'near-sphere';
   if (geo) shape += ` (geosphere f${geo})`;
 
   const tr = mesh.tracks ?? {};
