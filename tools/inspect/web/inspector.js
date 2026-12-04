@@ -39,7 +39,6 @@ const state = { run: null, schedule: [], samples: [], idx: 0, ready: false,
 
 // ---------------------------------------------------------------- boot
 $('#title').textContent = PROD;
-demo.src = `${BASE}/web/index.html?inspect=1`;
 
 try {
   const res = await fetch(RUN);
@@ -61,6 +60,15 @@ try {
     ? `<span style="color:#d6503f">no run for tag "${TAG}"</span> — looked for ${asked} · ${known}`
     : `no sweep yet — ${known}`;
 }
+// THE DEMO LOADS WITH THE QUERY THE SWEEP RAN WITH. run.json records it (sweep.mjs --query),
+// and it used to be ignored: the iframe always got a bare ?inspect=1. For sonnet that is the
+// REMASTER, while its blessed run (tag `original`) was swept on ?quality=original — so every
+// frame on screen was a different path from the one its score describes, with nothing to say so.
+// Only an inspect=1 query is taken; anything else falls back to the bare one.
+const runQuery = state.run?.query ?? '';
+demo.src = `${BASE}/web/index.html${/^\?(.*&)?inspect=1(&|$)/.test(runQuery) ? runQuery : '?inspect=1'}`;
+if (runQuery && runQuery !== '?inspect=1') $('#title').textContent = `${PROD}  ${runQuery.replace(/^\?inspect=1&?/, '')}`;
+
 if (state.run) {
   // CHRONOLOGICAL, ALWAYS. The plan is built part-by-part, and for a LAYERED
   // production the parts are not in start order — Wonder's clip table lists
@@ -105,6 +113,16 @@ state.lanes = (() => {
 const activeAt = (t) => state.schedule
   .filter((p) => t >= p.captureStart && t < p.captureStart + p.dur)
   .map((p) => p.name);
+// THE LAYERS OF THE FRAME ON SCREEN, for the isolation panel. An adapter that knows its
+// frame's layers better than the schedule does reports them as state().objects
+// ([{id, …}], ids valid in render({only})); otherwise they are the schedule's live parts.
+// sonnet needs it: its bands are exclusive, so by schedule every frame has ONE layer,
+// while the frame is really text + border + scene (ADAPTER.md, "Isolating layers").
+// Isolated renders keep reporting muted objects, so the list is stable under `only`.
+const layersAt = (s) => {
+  const o = demo.contentWindow?.__demo?.state?.()?.objects;
+  return Array.isArray(o) && o.length ? o.map((x) => x.id) : activeAt(s.captureTime);
+};
 async function refreshTracker() {
   try {
     const t = await (await fetch('/_inspect/issues')).json();
@@ -333,7 +351,7 @@ function paintLayers(s) {
   const block = $('#layerBlock');
   if (!canIsolate()) { block.hidden = true; return; }
   block.hidden = false;
-  const live = activeAt(s.captureTime);
+  const live = layersAt(s);
   const on = state.only ? new Set(state.only) : new Set(live);
   $('#layers').innerHTML = live.map((name) => {
     const d = state.deltas?.get(name);
@@ -365,7 +383,7 @@ $('#layers').addEventListener('click', async (e) => {
   const row = e.target.closest('.layerRow');
   if (!row?.dataset.name) return;
   const s = state.samples[state.idx];
-  const live = activeAt(s.captureTime);
+  const live = layersAt(s);
   const on = new Set(state.only ?? live);
   if (e.target.classList.contains('nm')) {
     // clicking the name solos, unless it is already the only one — then restore
@@ -386,7 +404,7 @@ $('#layerAll').addEventListener('click', async () => {
 
 $('#layerMeasure').addEventListener('click', async () => {
   const s = state.samples[state.idx];
-  const live = activeAt(s.captureTime);
+  const live = layersAt(s);
   const note = $('#layerNote');
   note.textContent = `measuring ${live.length + 1} renders…`;
   try {

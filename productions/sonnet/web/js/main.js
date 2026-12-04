@@ -828,18 +828,68 @@ if (HEADLESS) {
   const parsePos = (pos) => Math.min(END_POSITION, typeof pos === 'string'
     ? (pos.startsWith('0x') ? parseInt(pos, 16) : parseInt(pos, 10)) : (pos | 0));
 
-  const renderWarmed = (p, ms, warmed) => {
+  // ---- THE CAPTURED FRAME, attributed per object and optionally isolated.
+  //
+  // `keep(i)` decides whether object i's DRAWS reach the device; its render() always
+  // runs, because scene7's render advances the clock, the ramps and the flare query —
+  // muting the call instead of its draws would hand the next frame a different state.
+  // Applied to the captured frame only (never the warm-up or the flare burst), so an
+  // isolated render integrates exactly as the full one did.
+  //
+  // Instance-level shadows of the two draw entry points (the only geometry paths,
+  // re/engine/D3D8_API.md), deleted in `finally`: the vendored device is not touched,
+  // and they call through to the PROTOTYPE, so the inspector's facets hooks still see
+  // every draw that is kept.
+  const DRAWS = ['DrawPrimitiveUP', 'DrawIndexedPrimitiveUP'];
+  const objectLabel = (i) => `obj ${i}`;
+  let lastObjects = [];
+  const renderCaptured = (p, t, keep) => {
+    const d3d = app.d3d, proto = Object.getPrototypeOf(d3d);
+    const counts = new Map();
+    let current = -1;
+    const saved = app.objects.map((o) => o && Object.prototype.hasOwnProperty.call(o, 'render'));
+    for (const name of DRAWS) {
+      // Named __drawTap: harness frames carry a `__` prefix, and the inspector's
+      // facets panel skips them when it names a draw's call site.
+      d3d[name] = function __drawTap(...a) {
+        counts.set(current, (counts.get(current) ?? 0) + 1);
+        if (current >= 0 && keep && !keep(current)) return 0;
+        return proto[name].apply(this, a);
+      };
+    }
+    app.objects.forEach((o, i) => {
+      if (!o || !o.render) return;
+      const inner = o.render;
+      o.render = function __renderTap(...a) {
+        const prev = current; current = i;
+        try { return inner.apply(this, a); } finally { current = prev; }
+      };
+    });
+    try {
+      renderAt(app, p, t);
+      d3d.Present();
+    } finally {
+      for (const name of DRAWS) delete d3d[name];
+      app.objects.forEach((o, i) => { if (o && o.render && !saved[i]) delete o.render; });
+    }
+    lastObjects = [...counts].filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0])
+      .map(([i, draws]) => ({ id: objectLabel(i), cls: app.objects[i].constructor.name,
+                              layer: app.objects[i].layer, draws,
+                              muted: !!(keep && !keep(i)) }));
+    return lastObjects;
+  };
+
+  const renderWarmed = (p, ms, warmed, keep = null) => {
     const t = ms === undefined ? warmed : ms;
-    renderAt(app, p, t);
-    app.d3d.Present();
-    return { pos: p, ms: t, quads: app.objects[1].stats.quads };
+    renderCaptured(p, t, keep);
+    return { pos: p, ms: t, quads: app.objects[1].stats.quads, objects: lastObjects };
   };
 
   // Always warms from cold. Deterministic and self-contained; use for one-off
   // captures and whenever a sample must not depend on what was rendered before.
-  window.__sonnetRender = (pos, ms) => {
+  window.__sonnetRender = (pos, ms, keep = null) => {
     const p = parsePos(pos);
-    return renderWarmed(p, ms, warmToBurst(app, p, FLARE_BURST).endMs);
+    return renderWarmed(p, ms, warmToBurst(app, p, FLARE_BURST).endMs, keep);
   };
 
   // Continues the previous warm-up when `pos` is forward of it (falls back to a
@@ -898,6 +948,13 @@ if (HEADLESS) {
   //     contract's repeatability requirement without any change — and it is why
   //     97-99% of a sample's cost is the replay rather than the draw. Use a
   //     coarser --step here than for the Sunflower ports.
+  //
+  //  3. ISOLATION IS PER TIMELINE OBJECT, not per part. Bands are exclusive, so the
+  //     part-level layer panel would only ever offer one row; the layers that share
+  //     a frame are objects — the poem/text (obj 1), the border (obj 2) and the
+  //     band's scene. `only` takes part names (ADAPTER.md semantics: the band's own
+  //     name keeps everything) and/or object ids ('obj 7'); state().objects lists
+  //     which objects submitted draws in the captured frame, and how many.
   // Capture alignment comes from prod.json, not a constant here. It was
   // REF_OFFSET = 2.43 duplicated in web/test/sweep.mjs AND web/test/capture.mjs
   // — a measured value with two copies free to drift. SETTLE_MS is added because
@@ -921,12 +978,18 @@ if (HEADLESS) {
       captureStart: b.start + REF_OFFSET,
     })),
     // plan() intentionally omitted — tools/inspect/plan.mjs owns the grid.
-    async render({ part, local }) {
+    features: { only: true },
+    async render({ part, local, only }) {
       const b = BANDS.find((x) => x.name === part);
       if (!b) return null;
-      const r = window.__sonnetRender(secondsToPosition(b.start + local));
+      // null/undefined = everything; [] = nothing (ADAPTER.md: NOT "no filter").
+      // The band's own name whitelists every object, as one clip would elsewhere.
+      const keep = only == null || only.includes(part) ? null
+        : ((i) => only.includes(`obj ${i}`));
+      const r = window.__sonnetRender(secondsToPosition(b.start + local), undefined, keep);
       lastState = { scene: part, pos: r.pos, posHex: '0x' + r.pos.toString(16).padStart(4, '0'),
-                    songMs: r.ms, quads: r.quads, active: [part] };
+                    songMs: r.ms, quads: r.quads, active: [part], objects: r.objects,
+                    ...(only == null ? {} : { only: [...only] }) };
       return lastState;
     },
     state: () => lastState,

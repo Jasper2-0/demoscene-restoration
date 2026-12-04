@@ -40,8 +40,14 @@
 // then not the full composite. Turning "facets" off unmutes everything. Raw WebGL draws that
 // bypass MiniGL (energia's opening cylinder) are hooked too, so every row's mute is real.
 
-// Works for any port whose page imports ./js/shared/minigl.js (energia, wonder). Others get
-// a disabled toggle and a reason.
+// Works for any port whose page imports ./js/shared/minigl.js (energia, wonder).
+//
+// D3D8 PORTS (sonnet, 2026-12-04): a page without MiniGL but with ./js/minid3d8.js gets the
+// panel's NAMING and MUTE, not its measurement — every DrawPrimitiveUP/DrawIndexedPrimitiveUP is
+// a row, named by the mesh it submits when the page publishes its objects (window.__sonnetObjects:
+// any object reachable from there with `verts` and `name` is a mesh), so a row reads
+// "obj 5 Landscape › tree.leaves". The facet edges and outlines need MiniGL's matrices and are not
+// drawn for these rows. Others get a disabled toggle and a reason.
 
 const IMM = 14, NORMAL_AT = 11;
 
@@ -62,7 +68,7 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
   async function install() {
     if (st.installed) return true;
     const win = demo.contentWindow;
-    let MiniGL;
+    let MiniGL = null, MiniD3D8 = null;
     try {
       // A Function built in the IFRAME'S realm, so import() goes through the iframe's module
       // map and returns the SAME instance the demo draws through. The URL must be absolute:
@@ -71,10 +77,16 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
       const url = new URL('./js/shared/minigl.js', win.location.href).href;
       ({ MiniGL } = await new win.Function('u', 'return import(u)')(url));
     } catch (e) {
-      st.error = `this port does not draw through ./js/shared/minigl.js (${e.message})`;
-      return false;
+      try {
+        const d3dUrl = new URL('./js/minid3d8.js', win.location.href).href;
+        ({ MiniD3D8 } = await new win.Function('u', 'return import(u)')(d3dUrl));
+        if (!MiniD3D8) throw new Error('no MiniD3D8 export');
+      } catch (e2) {
+        st.error = `this port draws through neither ./js/shared/minigl.js nor ./js/minid3d8.js (${e.message})`;
+        return false;
+      }
     }
-    const P = MiniGL.prototype;
+    const P = MiniGL ? MiniGL.prototype : {};
     // EXP SCENES BY OBJECT. Every EXP draw comes from one line of the shared scene renderer, so
     // by call site a whole scene is one row. Wrapping its render() (when the port vendors it)
     // names the scene being drawn, and maps each mesh's position array to the mesh's own name,
@@ -113,7 +125,12 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     // called it — "via EnergiaSceneEffect.render" — since that is what a person points at.
     const site = () => {
       const frames = (new Error().stack || '').split('\n').slice(2)
-        .filter((l) => /\/js\//.test(l) && !/minigl\.js|facets\.js/.test(l))
+        .filter((l) => /\/js\//.test(l) && !/minigl\.js|minid3d8\.js|facets\.js/.test(l))
+        // harness taps (`__drawTap`, `__renderTap` in sonnet's main.js) wrap the draw they
+        // attribute and are never the call site a person points at. Matched on the RAW
+        // frame: V8 prints them as "MiniD3D8.__drawTap [as DrawPrimitiveUP]", which the
+        // name regex below does not parse.
+        .filter((l) => !/__\w*Tap\b/.test(l))
         .map((l) => {
           const m = l.match(/\/js\/([^?:)]+):(\d+)/), n = l.match(/^\s*at (?:async )?([^\s(]+) \(/);
           return { file: m ? m[1] : '?', line: m ? m[2] : '?', name: n ? n[1].replace(/^Object\./, '') : null };
@@ -175,8 +192,58 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     // what the other functions draw on top of it.
     const muted = (id) => st.enabled && st.muted.has(id);
     let inMiniGL = 0;   // raw gl.draw* issued by MiniGL itself is already attributed above
+    // D3D8: mesh names from the page's published objects, rebuilt per render (cheap: a few
+    // hundred meshes), so a mesh created by a later scene build is named too.
+    let d3dMeshes = new WeakMap();
+    const indexMeshes = () => {
+      d3dMeshes = new WeakMap();
+      const objs = win.__sonnetObjects;
+      if (!Array.isArray(objs)) return;
+      const seen = new Set();
+      const walk = (v, owner, depth) => {
+        if (!v || typeof v !== 'object' || seen.has(v) || depth > 4 || ArrayBuffer.isView(v)) return;
+        seen.add(v);
+        if (ArrayBuffer.isView(v.verts) && typeof v.name === 'string') d3dMeshes.set(v.verts, `${owner} › ${v.name || 'mesh'}`);
+        for (const k of Object.keys(v)) walk(v[k], owner, depth + 1);
+      };
+      objs.forEach((o, i) => { if (o) walk(o, `obj ${i} ${o.constructor?.name ?? ''}`.trim(), 0); });
+    };
+    // ONE FRAME'S ROWS, not one render() call's. sonnet's render() is cold: it replays the
+    // script and re-renders a 48-frame flare burst before the captured frame, so counting
+    // every draw in the call reported "94×" for a mesh drawn twice (measured 2026-12-04, the
+    // beach). Present() closes a frame: keep the rows of the LAST presented one.
+    let d3dLastFrame = null;
+    if (MiniD3D8) {
+      const DP = MiniD3D8.prototype;
+      const present = DP.Present;
+      if (present) DP.Present = function facetPresent(...args) {
+        if (st.enabled) { d3dLastFrame = st.sites; st.sites = new Map(); }
+        return present.apply(this, args);
+      };
+      for (const [name, vertsAt] of [['DrawPrimitiveUP', 2], ['DrawIndexedPrimitiveUP', 6]]) {
+        const orig = DP[name];
+        if (!orig) continue;
+        DP[name] = function facetD3D(...args) {
+          let id = null;
+          if (st.enabled) try {
+            const mesh = d3dMeshes.get(args[vertsAt]);
+            if (mesh) {
+              const { where } = site();
+              id = `${mesh} · ${where}`;
+              let s2 = st.sites.get(id);
+              if (!s2) st.sites.set(id, s2 = { id, fn: mesh, where, via: null, order: st.sites.size, draws: 0, tris: 0, segs: 0, other: 0,
+                flat: 0, noNormals: true, creases: 0, folds: 0, sil: [], inner: [], wire: [] });
+              s2.draws++; s2.other++;
+            } else id = record(null, null, null, null);
+          } catch (e) { console.warn('[facets]', e); }
+          if (id && muted(id)) return 0;
+          inMiniGL++;
+          try { return orig.apply(this, args); } finally { inMiniGL--; }
+        };
+      }
+    }
     const end = P.end;
-    P.end = function facetEnd() {
+    if (end) P.end = function facetEnd() {
       let id = null;
       if (st.enabled) try {
         const n = this.immCount;
@@ -234,7 +301,9 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     const d = win.__demo, render = d.render.bind(d);
     d.render = async (args) => {
       st.edges = []; st.sites = new Map(); st.meshSeen = new Map();
+      if (MiniD3D8) { indexMeshes(); d3dLastFrame = null; }
       const out = await render(args);
+      if (MiniD3D8 && d3dLastFrame) st.sites = d3dLastFrame;
       const cvs = win.document.querySelector('canvas');
       st.bufW = cvs.width; st.bufH = cvs.height;
       if (st.enabled) paint();

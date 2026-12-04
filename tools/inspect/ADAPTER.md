@@ -206,6 +206,13 @@ render({ part, local, only })
 //        frame at the moment the user has unchecked every layer.
 ```
 
+**Layers need not be parts.** By default the panel's layers are the schedule's parts live at
+the instant. An adapter whose frame is layered differently reports its layers for the frame
+just rendered as `state().objects = [{ id, … }]`, and the panel lists those ids instead —
+each must be valid in `only`. Sonnet does this: its bands are exclusive, so by schedule every
+frame has one layer, while the frame is the text (`obj 1`), the border (`obj 2`) and the
+band's scene object; `only` takes those ids, and the band's own name keeps everything.
+
 Declare `features: { only: true }` when you support it. The inspector hides its
 layer panel otherwise, and every existing caller that never passes `only` is
 unaffected.
