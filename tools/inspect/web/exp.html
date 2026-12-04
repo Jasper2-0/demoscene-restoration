@@ -23,7 +23,11 @@
   .grp { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
   .round { color: var(--ok); } .near { color: var(--mid); } .dim { color: var(--dim); }
   #sceneInfo { border-top: 1px solid var(--line); padding: 6px 10px; color: var(--dim); max-height: 30vh; overflow: auto; }
-  #right { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; }
+  #right { display: grid; grid-template-rows: auto auto 1fr auto; min-height: 0; }
+  #sceneBar { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--dim); }
+  #sceneBar label { user-select: none; }
+  #sceneBar #frame { flex: 1; accent-color: var(--accent); }
+  #sceneBar .sep { color: var(--line); }
   #viewBar { display: flex; flex-wrap: wrap; gap: 12px; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--dim); }
   #viewBar label { user-select: none; }
   #view { width: 100%; height: 100%; display: block; background: #050607; cursor: grab; min-height: 0; }
@@ -62,6 +66,15 @@
       <div id="sceneInfo"></div>
     </div>
     <div id="right">
+      <div id="sceneBar">
+        <label title="the whole scene placed by its tracks, or the selected mesh alone in model space"><input type="radio" name="what" value="scene" checked> scene</label>
+        <label><input type="radio" name="what" value="mesh"> mesh alone</label>
+        <span class="sep">|</span>
+        <label title="the file's own camera (Camera01 → its target), as the port projects it"><input type="checkbox" id="sceneCam"> scene camera</label>
+        <button id="play" type="button" title="play the scene's frames (space)">▶</button>
+        <input id="frame" type="range" min="0" max="100" step="1" value="0">
+        <span id="frameLabel" class="dim"></span>
+      </div>
       <div id="viewBar">
         <label><input type="radio" name="shade" value="smooth" checked> smoothing groups</label>
         <label><input type="radio" name="shade" value="flat"> flat</label>

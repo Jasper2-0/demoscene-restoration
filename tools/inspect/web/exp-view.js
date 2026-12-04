@@ -6,13 +6,20 @@
 // UNITS:      model units; degrees; radius deviation as a fraction of the mean radius.
 //
 // Served by tools/inspect/serve.mjs (repo root), which lists the scenes at /_inspect/exp-list.
-// URL state: ?prod=<production>&scene=<file>&mesh=<name> — linkable from the draw-functions
-// panel's "scene › mesh" rows.
+// URL state: ?prod=&scene=&mesh=&filter=&view=mesh&frame=&cam=1 — linkable from the
+// draw-functions panel's "scene › mesh" rows.
+//
+// SCENE view: every mesh placed by the shared sampleScene(scene, frame) at the scrubbed frame;
+// "scene camera" looks through the file's camera with the port's projection. Click a mesh to
+// select it (picked against the drawn triangles), double-click a row to frame it; the filter
+// dims what it excludes. Play advances 25 EXP frames per second — the file's clock, not a show
+// time (each production maps show seconds to frames its own way).
 //
 // LIMITATIONS: the shading here is a READING of the file's smoothing flags (flag 0 = faceted,
 // else faces sharing a bit share a normal), not the production's own normal path; whether an
 // executable honours the flags is answered by that production's code and call stream.
 import { parseExp } from '/shared/sunflower/js/exp.js';
+import { sampleScene, perspectiveMatrix } from '/shared/sunflower/js/scene.js';
 import { analyzeScene, parseAnyVariant } from './exp-analysis.js';
 
 const $ = (s) => document.querySelector(s);
@@ -31,7 +38,7 @@ for (const s of state.scenes) sel.append(new Option(s.name, s.name));
 if (!state.scenes.length) $('#meta').textContent = `${prod}: no .exp files (or the page is not served by serve.mjs)`;
 sel.onchange = () => loadScene(sel.value, null);
 $('#filter').value = state.filter;
-$('#filter').oninput = (e) => { state.filter = e.target.value; paintRows(); syncUrl(); };
+$('#filter').oninput = (e) => { state.filter = e.target.value; paintRows(); pushView(); syncUrl(); };
 
 async function loadScene(name, meshName) {
   const entry = state.scenes.find((s) => s.name.toLowerCase() === String(name).toLowerCase()) ?? state.scenes[0];
@@ -50,7 +57,9 @@ async function loadScene(name, meshName) {
     + `${a.meshes.length} meshes, ${a.cameras.length} cameras, ${a.lights.length} lights, ${a.materials.length} materials`;
   paintSceneInfo();
   paintRows();
-  selectMesh(meshName && a.meshes.find((m) => m.name === meshName) ? meshName : a.meshes[0]?.name);
+  $('#frame').max = String(a.frameEnd);
+  state.frame = Math.min(state.frame, a.frameEnd); $('#frame').value = state.frame;
+  selectMesh(meshName && a.meshes.find((m) => m.name === meshName) ? meshName : a.meshes[0]?.name, { reframe: true });
 }
 
 function globRe(g) {
@@ -77,6 +86,7 @@ function paintRows() {
       + `<td>${pct(m.sphereErr)}</td><td>${m.edgeLength.mean.toFixed(1)}</td><td>${m.turn.max.toFixed(1)}</td>`
       + `<td>${m.smoothing.hardEdges}</td><td class="dim">${m.keys.translation}/${m.keys.rotation}/${m.keys.scale}</td>`;
     tr.onclick = () => selectMesh(m.name);
+    tr.ondblclick = () => { selectMesh(m.name); view.frameOn(m.name); };
     tb.append(tr);
   }
   $('#count').textContent = `${shown} / ${state.analysis?.meshes.length ?? 0}`;
@@ -95,15 +105,51 @@ function paintSceneInfo() {
   ].join('');
 }
 
-function selectMesh(name) {
+function selectMesh(name, { reframe = false } = {}) {
   state.mesh = name;
-  for (const tr of $('#rows').children) tr.classList.toggle('sel', tr.dataset.name === name);
+  for (const tr of $('#rows').children) {
+    tr.classList.toggle('sel', tr.dataset.name === name);
+    if (tr.dataset.name === name) tr.scrollIntoView({ block: 'nearest' });
+  }
   const raw = state.parsed.meshes.find((m) => m.name === name), m = state.analysis.meshes.find((x) => x.name === name);
   if (!raw) return;
-  view.setMesh(raw, m);
+  pushView({ reframe: reframe || state.what === 'mesh' });
   paintStats(raw, m);
   syncUrl();
 }
+
+// ---------------------------------------------------------------- scene / mesh, frames, play
+state.what = qs.get('view') === 'mesh' ? 'mesh' : 'scene';
+state.frame = Number(qs.get('frame') ?? 0) || 0;
+document.querySelector(`input[name=what][value=${state.what}]`).checked = true;
+$('#sceneCam').checked = qs.get('cam') === '1';
+function pushView({ reframe = false } = {}) {
+  if (!state.parsed) return;
+  view.set({ parsed: state.parsed, analysis: state.analysis, selected: state.mesh, what: state.what,
+    frame: state.frame, filter: globRe(state.filter) }, { reframe });
+  $('#frameLabel').textContent = `frame ${state.frame.toFixed(0)} / ${state.parsed.frameEnd}`;
+}
+for (const r of document.querySelectorAll('input[name=what]')) r.addEventListener('change', (e) => {
+  state.what = e.target.value; pushView({ reframe: true }); syncUrl();
+});
+$('#frame').addEventListener('input', (e) => { state.frame = Number(e.target.value); pushView(); syncUrl(); });
+$('#sceneCam').addEventListener('change', syncUrl);
+let playing = null;
+function togglePlay() {
+  if (playing) { cancelAnimationFrame(playing); playing = null; $('#play').textContent = '▶'; return; }
+  if (state.what !== 'scene') { state.what = 'scene'; document.querySelector('input[name=what][value=scene]').checked = true; }
+  $('#play').textContent = '❚❚';
+  let last = performance.now();
+  const step = (now) => {
+    // the EXP clock: frames; the managers advance at 25 frames/s unless a production says otherwise
+    state.frame = (state.frame + (now - last) / 1000 * 25) % Math.max(1, state.parsed.frameEnd);
+    last = now; $('#frame').value = state.frame; pushView();
+    playing = requestAnimationFrame(step);
+  };
+  playing = requestAnimationFrame(step);
+}
+$('#play').addEventListener('click', togglePlay);
+addEventListener('keydown', (e) => { if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); togglePlay(); } });
 
 function paintStats(raw, m) {
   const f3 = (v) => v.map((x) => x.toFixed(2)).join(', ');
@@ -137,12 +183,21 @@ function syncUrl() {
   if (state.scene) u.set('scene', state.scene);
   if (state.mesh) u.set('mesh', state.mesh);
   if (state.filter) u.set('filter', state.filter);
+  if (state.what === 'mesh') u.set('view', 'mesh');
+  if (state.frame) u.set('frame', String(Math.round(state.frame)));
+  if ($('#sceneCam').checked) u.set('cam', '1');
   history.replaceState(null, '', `?${u}`);
 }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 // ---------------------------------------------------------------- the 3-D view
+//
+// Two subjects, one renderer. SCENE: every mesh placed by sampleScene(scene, frame) — the shared
+// sampler the port's ExpSceneRenderer uses — optionally seen through the file's own camera with
+// the port's projection (perspectiveMatrix(fov, aspect, 1, 10000)). MESH: the selected mesh alone
+// in model space. Vertices are transformed on the CPU into one world-space triangle soup, so a
+// click can be picked against the same triangles that were drawn.
 const view = (() => {
   const canvas = $('#view');
   const gl = canvas.getContext('webgl2', { antialias: true });
@@ -170,12 +225,11 @@ const view = (() => {
     void main() {
       vec3 n = normalize(vN);
       if (!gl_FrontFacing) n = -n;
-      float l = uLit == 1 ? 0.25 + 0.75 * max(n.z, 0.0) : 1.0;
+      float l = uLit == 1 ? 0.25 + 0.75 * abs(n.z) : 1.0;
       vec3 c = vCol * l;
-      if (!gl_FrontFacing) c *= vec3(0.55, 0.45, 0.45);
       if (uWire == 1) {
         vec3 w = fwidth(vBar); vec3 e = smoothstep(vec3(0.0), w * 1.2, vBar);
-        c = mix(vec3(0.9, 0.95, 1.0), c, min(min(e.x, e.y), e.z));
+        c = mix(vec3(0.9, 0.95, 1.0) * max(vCol.r, max(vCol.g, vCol.b)) * 1.2, c, min(min(e.x, e.y), e.z));
       }
       o = vec4(c, 1.0);
     }`);
@@ -199,14 +253,18 @@ const view = (() => {
   gl.bindVertexArray(null);
 
   const cam = { yaw: 0.6, pitch: 0.35, dist: 300, target: [0, 0, 0] };
-  let counts = { tri: 0, line: 0, pt: 0 }, current = null;
+  const counts = { tri: 0, line: 0, pt: 0 };
+  let ctx = null;          // { parsed, analysis, selected, filter(re), what, frame }
+  let soup = null;         // world-space positions + the mesh name per triangle, for picking
+  let sceneCamera = null;  // sampled camera of the current frame
+  const cornerCache = new Map();   // mesh name → per-corner model-space normals (smoothing groups / flat)
 
-  function build() {
-    if (!current) return;
-    const { raw, m } = current;
-    const mode = document.querySelector('input[name=shade]:checked').value;
+  const shadeMode = () => document.querySelector('input[name=shade]:checked').value;
+
+  function cornerNormals(raw, flat) {
+    const key = `${raw.name}|${flat}`;
+    if (cornerCache.has(key)) return cornerCache.get(key);
     const p = raw.positions, idx = raw.indices, F = raw.faceCount, flags = raw.faceFlags ?? [];
-    // face normals (area-weighted, un-normalised) and the faces around each vertex
     const fn = new Float32Array(F * 3), around = Array.from({ length: raw.vertexCount }, () => []);
     for (let f = 0; f < F; f++) {
       const [a, b, c] = [idx[f * 3], idx[f * 3 + 1], idx[f * 3 + 2]];
@@ -214,71 +272,119 @@ const view = (() => {
       fn[f * 3] = u[1] * v[2] - u[2] * v[1]; fn[f * 3 + 1] = u[2] * v[0] - u[0] * v[2]; fn[f * 3 + 2] = u[0] * v[1] - u[1] * v[0];
       around[a].push(f); around[b].push(f); around[c].push(f);
     }
-    const norm = (x, y, z) => { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; };
-    const cornerNormal = (f, v) => {
-      const s = flags[f] ?? 0;
-      if (mode === 'flat' || s === 0) return norm(fn[f * 3], fn[f * 3 + 1], fn[f * 3 + 2]);
-      let x = 0, y = 0, z = 0;
-      for (const g of around[v]) if ((flags[g] ?? 0) & s) { x += fn[g * 3]; y += fn[g * 3 + 1]; z += fn[g * 3 + 2]; }
-      return norm(x, y, z);
-    };
-    // radius deviation: blue (inside the mean radius) → grey → red (outside), ± the spread
-    const c0 = m.center, rMean = (m.radius.min + m.radius.max) / 2, rHalf = Math.max((m.radius.max - m.radius.min) / 2, 1e-9);
-    const radiusColour = (v) => {
-      const r = Math.hypot(p[v * 3] - c0[0], p[v * 3 + 1] - c0[1], p[v * 3 + 2] - c0[2]);
-      const t = Math.max(-1, Math.min(1, (r - rMean) / rHalf));
-      return t < 0 ? [0.55 + 0.45 * t * 0.3, 0.6 + 0.25 * t, 0.65 - 0.35 * t] : [0.65 + 0.35 * t, 0.6 - 0.35 * t, 0.55 - 0.4 * t];
-    };
-    const flagColour = (f) => {
-      const s = flags[f] ?? 0; if (!s) return [0.9, 0.3, 0.3];
-      const h = (Math.log2(s & -s) * 0.618) % 1;
-      return [0.5 + 0.4 * Math.cos(6.283 * h), 0.5 + 0.4 * Math.cos(6.283 * (h + 0.33)), 0.5 + 0.4 * Math.cos(6.283 * (h + 0.67))];
-    };
-    const pos = new Float32Array(F * 9), nrm = new Float32Array(F * 9), col = new Float32Array(F * 9), bar = new Float32Array(F * 9);
+    const out = new Float32Array(F * 9);
     for (let f = 0; f < F; f++) for (let j = 0; j < 3; j++) {
-      const v = idx[f * 3 + j], o = (f * 3 + j) * 3;
-      pos.set([p[v * 3], p[v * 3 + 1], p[v * 3 + 2]], o);
-      nrm.set(cornerNormal(f, v), o);
-      col.set(mode === 'radius' ? radiusColour(v) : mode === 'groups' ? flagColour(f) : [0.72, 0.74, 0.78], o);
-      bar.set([j === 0 ? 1 : 0, j === 1 ? 1 : 0, j === 2 ? 1 : 0], o);
-    }
-    for (const [b, d] of [[buf.pos, pos], [buf.nrm, nrm], [buf.col, col], [buf.bar, bar]]) { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.STATIC_DRAW); }
-    counts.tri = F * 3;
-    $('#legend').textContent = mode === 'radius'
-      ? `blue r=${m.radius.min.toFixed(2)} · grey ${rMean.toFixed(2)} · red r=${m.radius.max.toFixed(2)}`
-      : mode === 'groups' ? 'one colour per lowest smoothing bit; red = flat (flag 0)' : '';
-
-    // vertex normals as lines (smoothing-group normals, one per distinct corner normal), length ~ edge
-    const len = m.edgeLength.mean * 0.6, lp = [], lc = [];
-    if ($('#normals').checked) {
-      const seen = new Set();
-      for (let f = 0; f < F; f++) for (let j = 0; j < 3; j++) {
-        const v = idx[f * 3 + j], n = cornerNormal(f, v), key = `${v}:${n.map((x) => x.toFixed(3))}`;
-        if (seen.has(key)) continue; seen.add(key);
-        lp.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2], p[v * 3] + n[0] * len, p[v * 3 + 1] + n[1] * len, p[v * 3 + 2] + n[2] * len);
-        lc.push(0.35, 0.8, 0.45, 0.35, 0.8, 0.45);
+      const v = idx[f * 3 + j], s = flags[f] ?? 0;
+      let x = fn[f * 3], y = fn[f * 3 + 1], z = fn[f * 3 + 2];
+      if (!flat && s !== 0) {
+        x = y = z = 0;
+        for (const g of around[v]) if ((flags[g] ?? 0) & s) { x += fn[g * 3]; y += fn[g * 3 + 1]; z += fn[g * 3 + 2]; }
       }
+      const l = Math.hypot(x, y, z) || 1;
+      out.set([x / l, y / l, z / l], (f * 3 + j) * 3);
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf.lpos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lp), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf.lcol); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lc), gl.STATIC_DRAW);
-    counts.line = lp.length / 3;
-    const pp = [], pc = [];
-    if ($('#verts').checked) for (let v = 0; v < raw.vertexCount; v++) { pp.push(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]); pc.push(1, 0.85, 0.3); }
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf.ppos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pp), gl.STATIC_DRAW);
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf.pcol); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pc), gl.STATIC_DRAW);
-    counts.pt = pp.length / 3;
+    cornerCache.set(key, out);
+    return out;
+  }
+
+  /** The meshes to draw and where: [{ raw, m, M (column-major 4x4 or null) }]. */
+  function items() {
+    const { parsed, analysis, selected, what, frame } = ctx;
+    if (what === 'mesh') {
+      const i = parsed.meshes.findIndex((r) => r.name === selected);
+      sceneCamera = null;
+      return i < 0 ? [] : [{ raw: parsed.meshes[i], m: analysis.meshes[i], M: null }];
+    }
+    let sampled = null;
+    try { sampled = sampleScene(parsed, frame); } catch (e) { console.warn('[exp] sampleScene', e); }
+    sceneCamera = sampled?.camera ?? null;
+    return parsed.meshes.map((raw, i) => ({ raw, m: analysis.meshes[i], M: sampled ? Array.from(sampled.meshes[i].matrix.m) : null }));
+  }
+
+  function build() {
+    if (!ctx) return;
+    const mode = shadeMode(), list = items(), re = ctx.filter;
+    const total = list.reduce((s, it) => s + it.raw.faceCount * 9, 0);
+    const pos = new Float32Array(total), nrm = new Float32Array(total), col = new Float32Array(total), bar = new Float32Array(total);
+    const triMesh = [];
+    const lp = [], lc = [], pp = [], pc = [];
+    let o = 0;
+    for (const { raw, m, M } of list) {
+      const p = raw.positions, idx = raw.indices, F = raw.faceCount, flags = raw.faceFlags ?? [];
+      const N = cornerNormals(raw, mode === 'flat');
+      const isSel = raw.name === ctx.selected, inFilter = !re || re.test(raw.name);
+      const xf = (x, y, z) => (M ? [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]] : [x, y, z]);
+      const xn = (x, y, z) => { if (!M) return [x, y, z]; const v = [M[0] * x + M[4] * y + M[8] * z, M[1] * x + M[5] * y + M[9] * z, M[2] * x + M[6] * y + M[10] * z]; const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+      // colour: the mode's own, then the scene's emphasis (selected accent, filtered-out dim)
+      const c0 = m.center, rMean = (m.radius.min + m.radius.max) / 2, rHalf = Math.max((m.radius.max - m.radius.min) / 2, 1e-9);
+      const base = (f, v) => {
+        if (mode === 'radius') {
+          const r = Math.hypot(p[v * 3] - c0[0], p[v * 3 + 1] - c0[1], p[v * 3 + 2] - c0[2]);
+          const t = Math.max(-1, Math.min(1, (r - rMean) / rHalf));
+          return t < 0 ? [0.55 + 0.135 * t, 0.6 + 0.25 * t, 0.65 - 0.35 * t] : [0.65 + 0.35 * t, 0.6 - 0.35 * t, 0.55 - 0.4 * t];
+        }
+        if (mode === 'groups') {
+          const s = flags[f] ?? 0; if (!s) return [0.9, 0.3, 0.3];
+          const h = (Math.log2(s & -s) * 0.618) % 1;
+          return [0.5 + 0.4 * Math.cos(6.283 * h), 0.5 + 0.4 * Math.cos(6.283 * (h + 0.33)), 0.5 + 0.4 * Math.cos(6.283 * (h + 0.67))];
+        }
+        return [0.72, 0.74, 0.78];
+      };
+      const emph = (c) => (ctx.what === 'mesh' ? c : isSel ? [c[0] * 0.35 + 0.35, c[1] * 0.45 + 0.45, c[2] * 0.25 + 0.75]
+        : inFilter ? c : c.map((x) => x * 0.28));
+      for (let f = 0; f < F; f++) {
+        for (let j = 0; j < 3; j++) {
+          const v = idx[f * 3 + j], at = o + j * 3;
+          pos.set(xf(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]), at);
+          const nb = (f * 3 + j) * 3;
+          nrm.set(xn(N[nb], N[nb + 1], N[nb + 2]), at);
+          col.set(emph(base(f, v)), at);
+          bar.set([j === 0 ? 1 : 0, j === 1 ? 1 : 0, j === 2 ? 1 : 0], at);
+        }
+        triMesh.push(raw.name);
+        o += 9;
+      }
+      const showDetail = ctx.what === 'mesh' || isSel;
+      if (showDetail && $('#normals').checked) {
+        const len = m.edgeLength.mean * 0.6 * (M ? Math.hypot(M[0], M[1], M[2]) : 1), seen = new Set();
+        for (let f = 0; f < F; f++) for (let j = 0; j < 3; j++) {
+          const v = idx[f * 3 + j], nb = (f * 3 + j) * 3, key = `${v}:${N[nb].toFixed(3)},${N[nb + 1].toFixed(3)},${N[nb + 2].toFixed(3)}`;
+          if (seen.has(key)) continue; seen.add(key);
+          const a = xf(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]), n = xn(N[nb], N[nb + 1], N[nb + 2]);
+          lp.push(...a, a[0] + n[0] * len, a[1] + n[1] * len, a[2] + n[2] * len); lc.push(0.35, 0.8, 0.45, 0.35, 0.8, 0.45);
+        }
+      }
+      if (showDetail && $('#verts').checked) for (let v = 0; v < raw.vertexCount; v++) { pp.push(...xf(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])); pc.push(1, 0.85, 0.3); }
+    }
+    for (const [b, d] of [[buf.pos, pos], [buf.nrm, nrm], [buf.col, col], [buf.bar, bar],
+      [buf.lpos, new Float32Array(lp)], [buf.lcol, new Float32Array(lc)], [buf.ppos, new Float32Array(pp)], [buf.pcol, new Float32Array(pc)]]) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, gl.DYNAMIC_DRAW);
+    }
+    counts.tri = total / 3; counts.line = lp.length / 3; counts.pt = pp.length / 3;
+    soup = { pos, triMesh };
+    const sel = ctx.analysis.meshes.find((x) => x.name === ctx.selected);
+    $('#legend').textContent = mode === 'radius' && sel
+      ? `per mesh: blue = its min radius · red = its max (${ctx.selected}: ${sel.radius.min.toFixed(2)} … ${sel.radius.max.toFixed(2)})`
+      : mode === 'groups' ? 'one colour per lowest smoothing bit; red = flat (flag 0)' : '';
     draw();
   }
 
   function matrices() {
     const w = canvas.clientWidth, h = canvas.clientHeight, dpr = devicePixelRatio || 1;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+    const a = w / Math.max(h, 1);
+    if (ctx?.what === 'scene' && $('#sceneCam').checked && sceneCamera) {
+      // the port's own projection and view (exp-renderer.js render())
+      const proj = Array.from(perspectiveMatrix(sceneCamera.fov, a, 1, 10000).m);
+      const viewM = Array.from(sceneCamera.viewMatrix.m);
+      return { viewM, proj, mvp: mul(proj, viewM) };
+    }
     const cp = Math.cos(cam.pitch), eye = [cam.target[0] + cam.dist * cp * Math.sin(cam.yaw), cam.target[1] + cam.dist * Math.sin(cam.pitch), cam.target[2] + cam.dist * cp * Math.cos(cam.yaw)];
     const f = norm3(sub(cam.target, eye)), s = norm3(cross(f, [0, 1, 0])), u = cross(s, f);
     const viewM = [s[0], u[0], -f[0], 0, s[1], u[1], -f[1], 0, s[2], u[2], -f[2], 0, -dot(s, eye), -dot(u, eye), dot(f, eye), 1];
-    const near = cam.dist * 0.01, far = cam.dist * 10, t = 1 / Math.tan(0.5 * 0.7), a = w / Math.max(h, 1);
+    const near = cam.dist * 0.005, far = cam.dist * 20, t = 1 / Math.tan(0.5 * 0.7);
     const proj = [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, 2 * far * near / (near - far), 0];
-    return { viewM, mvp: mul(proj, viewM) };
+    return { viewM, proj, mvp: mul(proj, viewM) };
   }
   function draw() {
     const { viewM, mvp } = matrices();
@@ -286,7 +392,7 @@ const view = (() => {
     gl.clearColor(0.02, 0.024, 0.03, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     if (!counts.tri) return;
-    const mode = document.querySelector('input[name=shade]:checked').value;
+    const mode = shadeMode();
     gl.useProgram(surf);
     gl.uniformMatrix4fv(gl.getUniformLocation(surf, 'uMvp'), false, mvp);
     gl.uniformMatrix4fv(gl.getUniformLocation(surf, 'uView'), false, viewM);
@@ -303,29 +409,94 @@ const view = (() => {
     gl.bindVertexArray(null);
   }
 
-  // orbit: drag rotates, wheel zooms, double-click re-frames
+  /** The nearest drawn triangle under a canvas point → its mesh name (Möller–Trumbore). */
+  function pick(clientX, clientY) {
+    if (!soup) return null;
+    const r = canvas.getBoundingClientRect();
+    const nx = ((clientX - r.left) / r.width) * 2 - 1, ny = 1 - ((clientY - r.top) / r.height) * 2;
+    const inv = invert4(matrices().mvp);
+    if (!inv) return null;
+    const un = (z) => { const v = [0, 1, 2, 3].map((i) => inv[i] * nx + inv[4 + i] * ny + inv[8 + i] * z + inv[12 + i]); return [v[0] / v[3], v[1] / v[3], v[2] / v[3]]; };
+    const o = un(-1), d = sub(un(1), o);
+    const P = soup.pos;
+    let best = Infinity, hit = null;
+    for (let t = 0; t < soup.triMesh.length; t++) {
+      const b = t * 9, a = [P[b], P[b + 1], P[b + 2]];
+      const e1 = [P[b + 3] - a[0], P[b + 4] - a[1], P[b + 5] - a[2]], e2 = [P[b + 6] - a[0], P[b + 7] - a[1], P[b + 8] - a[2]];
+      const pv = cross(d, e2), det = dot(e1, pv);
+      if (Math.abs(det) < 1e-12) continue;
+      const tv = sub(o, a), u = dot(tv, pv) / det; if (u < 0 || u > 1) continue;
+      const qv = cross(tv, e1), v = dot(d, qv) / det; if (v < 0 || u + v > 1) continue;
+      const s = dot(e2, qv) / det;
+      if (s > 0 && s < best) { best = s; hit = soup.triMesh[t]; }
+    }
+    return hit;
+  }
+
+  // orbit: drag rotates (and leaves the scene camera), wheel zooms, click picks, double-click frames
   let drag = null;
-  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
+  canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; });
   canvas.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    cam.yaw -= (e.clientX - drag.x) * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + (e.clientY - drag.y) * 0.008));
-    drag = { x: e.clientX, y: e.clientY }; draw();
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    drag.moved += Math.abs(dx) + Math.abs(dy);
+    if (drag.moved > 3 && $('#sceneCam').checked) { $('#sceneCam').checked = false; }
+    cam.yaw -= dx * 0.008; cam.pitch = Math.max(-1.55, Math.min(1.55, cam.pitch + dy * 0.008));
+    drag.x = e.clientX; drag.y = e.clientY; draw();
   });
-  canvas.addEventListener('pointerup', () => { drag = null; canvas.style.cursor = 'grab'; });
+  canvas.addEventListener('pointerup', (e) => {
+    const click = drag && drag.moved <= 3;
+    drag = null; canvas.style.cursor = 'grab';
+    if (click && ctx?.what === 'scene') { const name = pick(e.clientX, e.clientY); if (name) onPick(name); }
+  });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); cam.dist *= Math.exp(e.deltaY * 0.0015); draw(); }, { passive: false });
-  canvas.addEventListener('dblclick', () => frame());
+  canvas.addEventListener('dblclick', () => frameOn(ctx?.what === 'scene' ? null : ctx?.selected));
   new ResizeObserver(() => draw()).observe(canvas);
   for (const el of document.querySelectorAll('#viewBar input')) el.addEventListener('change', () => build());
+  $('#sceneCam').addEventListener('change', () => draw());
 
-  function frame() {
-    if (!current) return;
-    const { m } = current;
-    cam.target = m.bbox.min.map((v, a) => (v + m.bbox.max[a]) / 2);
-    cam.dist = Math.max(...m.bbox.size, 1e-3) * 1.9;
+  /** Frame the orbit on a mesh (by name) or on everything drawn. */
+  function frameOn(name) {
+    if (!soup) return;
+    const P = soup.pos, min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+    for (let t = 0; t < soup.triMesh.length; t++) {
+      if (name && soup.triMesh[t] !== name) continue;
+      for (let k = 0; k < 9; k++) { const a = k % 3; min[a] = Math.min(min[a], P[t * 9 + k]); max[a] = Math.max(max[a], P[t * 9 + k]); }
+    }
+    if (!Number.isFinite(min[0])) return;
+    cam.target = min.map((v, a) => (v + max[a]) / 2);
+    cam.dist = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2], 1e-3) * 1.6;
     draw();
   }
-  return { setMesh(raw, m) { const fresh = current?.m.name !== m.name; current = { raw, m }; if (fresh) frame(); build(); } };
+  let onPick = () => {};
+  return {
+    set(next, { reframe = false } = {}) { ctx = next; build(); if (reframe) frameOn(ctx.what === 'mesh' ? ctx.selected : null); },
+    rebuild: () => build(),
+    frameOn, onPick: (fn) => { onPick = fn; },
+  };
 })();
+
+function invert4(m) {
+  const inv = new Array(16);
+  inv[0] = m[5] * m[10] * m[15] - m[5] * m[11] * m[14] - m[9] * m[6] * m[15] + m[9] * m[7] * m[14] + m[13] * m[6] * m[11] - m[13] * m[7] * m[10];
+  inv[4] = -m[4] * m[10] * m[15] + m[4] * m[11] * m[14] + m[8] * m[6] * m[15] - m[8] * m[7] * m[14] - m[12] * m[6] * m[11] + m[12] * m[7] * m[10];
+  inv[8] = m[4] * m[9] * m[15] - m[4] * m[11] * m[13] - m[8] * m[5] * m[15] + m[8] * m[7] * m[13] + m[12] * m[5] * m[11] - m[12] * m[7] * m[9];
+  inv[12] = -m[4] * m[9] * m[14] + m[4] * m[10] * m[13] + m[8] * m[5] * m[14] - m[8] * m[6] * m[13] - m[12] * m[5] * m[10] + m[12] * m[6] * m[9];
+  inv[1] = -m[1] * m[10] * m[15] + m[1] * m[11] * m[14] + m[9] * m[2] * m[15] - m[9] * m[3] * m[14] - m[13] * m[2] * m[11] + m[13] * m[3] * m[10];
+  inv[5] = m[0] * m[10] * m[15] - m[0] * m[11] * m[14] - m[8] * m[2] * m[15] + m[8] * m[3] * m[14] + m[12] * m[2] * m[11] - m[12] * m[3] * m[10];
+  inv[9] = -m[0] * m[9] * m[15] + m[0] * m[11] * m[13] + m[8] * m[1] * m[15] - m[8] * m[3] * m[13] - m[12] * m[1] * m[11] + m[12] * m[3] * m[9];
+  inv[13] = m[0] * m[9] * m[14] - m[0] * m[10] * m[13] - m[8] * m[1] * m[14] + m[8] * m[2] * m[13] + m[12] * m[1] * m[10] - m[12] * m[2] * m[9];
+  inv[2] = m[1] * m[6] * m[15] - m[1] * m[7] * m[14] - m[5] * m[2] * m[15] + m[5] * m[3] * m[14] + m[13] * m[2] * m[7] - m[13] * m[3] * m[6];
+  inv[6] = -m[0] * m[6] * m[15] + m[0] * m[7] * m[14] + m[4] * m[2] * m[15] - m[4] * m[3] * m[14] - m[12] * m[2] * m[7] + m[12] * m[3] * m[6];
+  inv[10] = m[0] * m[5] * m[15] - m[0] * m[7] * m[13] - m[4] * m[1] * m[15] + m[4] * m[3] * m[13] + m[12] * m[1] * m[7] - m[12] * m[3] * m[5];
+  inv[14] = -m[0] * m[5] * m[14] + m[0] * m[6] * m[13] + m[4] * m[1] * m[14] - m[4] * m[2] * m[13] - m[12] * m[1] * m[6] + m[12] * m[2] * m[5];
+  inv[3] = -m[1] * m[6] * m[11] + m[1] * m[7] * m[10] + m[5] * m[2] * m[11] - m[5] * m[3] * m[10] - m[9] * m[2] * m[7] + m[9] * m[3] * m[6];
+  inv[7] = m[0] * m[6] * m[11] - m[0] * m[7] * m[10] - m[4] * m[2] * m[11] + m[4] * m[3] * m[10] + m[8] * m[2] * m[7] - m[8] * m[3] * m[6];
+  inv[11] = -m[0] * m[5] * m[11] + m[0] * m[7] * m[9] + m[4] * m[1] * m[11] - m[4] * m[3] * m[9] - m[8] * m[1] * m[7] + m[8] * m[3] * m[5];
+  inv[15] = m[0] * m[5] * m[10] - m[0] * m[6] * m[9] - m[4] * m[1] * m[10] + m[4] * m[2] * m[9] + m[8] * m[1] * m[6] - m[8] * m[2] * m[5];
+  const det = m[0] * inv[0] + m[1] * inv[4] + m[2] * inv[8] + m[3] * inv[12];
+  return Math.abs(det) < 1e-30 ? null : inv.map((x) => x / det);
+}
 
 function sub(a, b) { return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]; }
 function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
@@ -337,4 +508,5 @@ function mul(a, b) { // column-major 4x4
   return o;
 }
 
+view.onPick((name) => selectMesh(name));
 await loadScene(qs.get('scene') ?? state.scenes[0]?.name, qs.get('mesh'));
