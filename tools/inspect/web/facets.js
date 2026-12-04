@@ -33,6 +33,12 @@
 // it drew; click to pin it, which also paints ITS facet edges (only its own, so the frame is
 // not buried) and its numbers. Clicking the frame pins the topmost function under the cursor.
 // Soloing a layer in "layers here" narrows the list to that layer's functions.
+//
+// MUTE. Each row has a checkbox; unchecking it skips that function's draw calls — and nothing
+// else: its blend, texture, matrix and clear calls still run, so what remains is what the other
+// functions draw over it. Muted by name, so it holds while stepping; a banner says the frame is
+// then not the full composite. Turning "facets" off unmutes everything. Raw WebGL draws that
+// bypass MiniGL (energia's opening cylinder) are hooked too, so every row's mute is real.
 
 // Works for any port whose page imports ./js/shared/minigl.js (energia, wonder). Others get
 // a disabled toggle and a reason.
@@ -44,7 +50,7 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     on: $('#facetsOn'), target: $('#facetsTarget'), canvas: $('#ovFacets'),
     block: $('#facetBlock'), list: $('#facetList'), pick: $('#facetPick'),
   };
-  const st = { installed: false, enabled: false, edges: [], sites: new Map(), selected: null, bufW: 640, bufH: 480, error: null };
+  const st = { installed: false, enabled: false, muted: new Set(), edges: [], sites: new Map(), selected: null, bufW: 640, bufH: 480, error: null };
 
   const k = () => Number(ui.target.value) / st.bufW;
 
@@ -125,7 +131,10 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
       else if (mode === g.QUAD_STRIP) for (let i = 0; i + 3 < n; i += 2) { out.push(i, i + 1, i + 3, i, i + 3, i + 2); out.diag.push([i, i + 3]); }
       return out;
     };
-    const record = (gl, positions, normals, tris, verts) => {
+    // Every draw is ATTRIBUTED (its row exists, so it can be muted) whatever its mode; only
+    // triangles and lines carry geometry for the outline and the facet measurement.
+    // Returns the row id, so the caller can decide whether to let the draw through.
+    const record = (gl, positions, normals, tris) => {
       // One normal for the whole draw means glNormal was never varied — it says nothing
       // about smoothness, so the draw is measured as having no normals.
       if (normals && normals.length > 3) {
@@ -134,56 +143,88 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
           varied = normals[i] !== normals[0] || normals[i + 1] !== normals[1] || normals[i + 2] !== normals[2];
         if (!varied) normals = null;
       }
-      if (!st.enabled) return;
       let { fn, where, via } = site();
       if (st.scene) {   // inside an EXP scene render: name the object, not the loop line
-        const mesh = meshNames.get(positions);
+        const mesh = positions ? meshNames.get(positions) : null;
         // Numbered copies (Box238…Box256) are one object kind: one row, with a count.
         const base = mesh ? mesh.replace(/[\s_.-]*\d+$/, '') || mesh : null;
-        fn = `${st.scene} › ${base ? (base !== mesh ? `${base}*` : mesh) : (tris.lines ? 'normal lines' : 'mesh')}`;
+        fn = `${st.scene} › ${base ? (base !== mesh ? `${base}*` : mesh) : (tris?.lines ? 'normal lines' : 'mesh')}`;
         if (mesh) (st.meshSeen ??= new Map()).set(fn, (st.meshSeen.get(fn) ?? new Set()).add(mesh));
         via = null;
       }
       const id = `${fn} · ${where}${via ? ` · ${via}` : ''}`;
       let s = st.sites.get(id);
-      if (!s) st.sites.set(id, s = { id, fn, where, via, order: st.sites.size, draws: 0, tris: 0, segs: 0, flat: 0,
-        noNormals: true, creases: 0, folds: 0, sil: [], inner: [], wire: [] });
+      if (!s) st.sites.set(id, s = { id, fn, where, via, order: st.sites.size, draws: 0, tris: 0, segs: 0, other: 0,
+        flat: 0, noNormals: true, creases: 0, folds: 0, sil: [], inner: [], wire: [] });
       s.draws++;
-      if (tris.lines) { s.segs += tris.lines.length / 2; project(gl, positions, null, tris.lines, s, true); return; }
-      if (!tris.length) return;
+      if (!positions || !tris) { s.other++; return id; }   // points, raw buffer draws: attributed only
+      if (tris.lines) { s.segs += tris.lines.length / 2; project(gl, positions, null, tris.lines, s, true); return id; }
+      if (!tris.length) { s.other++; return id; }
       s.tris += tris.length / 3;
       if (normals) s.noNormals = false;
       if (gl.flatShade) s.flat++;
       measure(gl, positions, gl.flatShade ? null : normals, tris, s, gl.flatShade);
+      return id;
     };
+    // MUTE: the draw call is skipped, NOTHING ELSE. Every state change the function makes
+    // (blend, textures, matrices, the clear before it) still happens, so what remains is exactly
+    // what the other functions draw on top of it.
+    const muted = (id) => st.enabled && st.muted.has(id);
+    let inMiniGL = 0;   // raw gl.draw* issued by MiniGL itself is already attributed above
     const end = P.end;
     P.end = function facetEnd() {
-      try {
+      let id = null;
+      if (st.enabled) try {
         const n = this.immCount;
-        let tris = st.enabled ? triList(this.immMode, n, this) : [];
-        if (st.enabled && this.immMode === this.LINES) { tris = []; tris.lines = []; for (let i = 0; i + 1 < n; i += 2) tris.lines.push(i, i + 1); }
-        if (tris.length || tris.lines?.length) {
+        let tris = triList(this.immMode, n, this);
+        if (this.immMode === this.LINES) { tris = []; tris.lines = []; for (let i = 0; i + 1 < n; i += 2) tris.lines.push(i, i + 1); }
+        if (n > 0) {
           const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
           for (let v = 0; v < n; v++) for (let c = 0; c < 3; c++) {
             pos[v * 3 + c] = this.immData[v * IMM + c]; nor[v * 3 + c] = this.immData[v * IMM + NORMAL_AT + c];
           }
-          record(this, pos, nor, tris, n);
+          id = record(this, pos, nor, (tris.length || tris.lines?.length) ? tris : null);
         }
       } catch (e) { console.warn('[facets]', e); }
-      return end.apply(this, arguments);
+      if (id && muted(id)) this.immCount = 0;   // end() returns at once on an empty batch
+      inMiniGL++;
+      try { return end.apply(this, arguments); } finally { inMiniGL--; }
     };
-    const elements = P.drawElements;
-    P.drawElements = function facetElements(positions, uvs, indices, colors = null, normals = null, mode = null) {
-      try { if (mode === null || mode === this.gl.TRIANGLES) record(this, positions, normals, indices, positions.length / 3); }
-      catch (e) { console.warn('[facets]', e); }
-      return elements.apply(this, arguments);
+    const wrap = (name, attribute) => {
+      const orig = P[name];
+      if (!orig) return;
+      P[name] = function facetWrapped(...args) {
+        let id = null;
+        if (st.enabled) try { id = attribute(this, ...args); } catch (e) { console.warn('[facets]', e); }
+        if (id && muted(id)) return undefined;
+        inMiniGL++;
+        try { return orig.apply(this, args); } finally { inMiniGL--; }
+      };
     };
-    const arrays = P.drawArraysTri;
-    P.drawArraysTri = function facetArrays(positions) {
-      try { const n = positions.length / 3; record(this, positions, null, triList(this.TRIANGLES, n, this), n); }
-      catch (e) { console.warn('[facets]', e); }
-      return arrays.apply(this, arguments);
-    };
+    wrap('drawElements', (g, positions, uvs, indices, colors = null, normals = null, mode = null) =>
+      record(g, positions, normals, (mode === null || mode === g.gl.TRIANGLES) ? indices : null));
+    wrap('drawArraysTri', (g, positions) => record(g, positions, null, triList(g.TRIANGLES, positions.length / 3, g)));
+    wrap('drawArraysLines', (g, positions) => {
+      const t = []; t.lines = []; for (let i = 0; i + 1 < positions.length / 3; i += 2) t.lines.push(i, i + 1);
+      return record(g, positions, null, t);
+    });
+    wrap('drawMesh', (g) => record(g, null, null, null));
+    // RAW WebGL draws that bypass MiniGL (energia's opening cylinder: hardcoded-cylinder.js:243
+    // calls mgl.gl.drawElements on its own buffers). Without this its row would not exist and
+    // its mute would silently do nothing. Attributed, never outlined (the vertices live in a
+    // GPU buffer the hook cannot read).
+    const GLP = win.WebGL2RenderingContext?.prototype;
+    for (const name of ['drawElements', 'drawArrays']) {
+      const orig = GLP?.[name];
+      if (!orig) continue;
+      GLP[name] = function facetRaw(...args) {
+        if (inMiniGL || !st.enabled) return orig.apply(this, args);
+        let id = null;
+        try { id = record(null, null, null, null); } catch (e) { console.warn('[facets]', e); }
+        if (id && muted(id)) return undefined;
+        return orig.apply(this, args);
+      };
+    }
     // Every render starts a fresh frame of edges and repaints after — so stepping, scrubbing
     // and layer solo/toggle all keep the overlay true without touching the inspector's flow.
     const d = win.__demo, render = d.render.bind(d);
@@ -376,14 +417,23 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
       const measured = s.sil.length || s.inner.length;
       const worst = Math.max(s.silMax, s.innerMax);
       const n = st.meshSeen?.get(s.fn)?.size;
-      const what = (n > 1 ? `${n} meshes · ` : '') + (s.tris ? `${Math.round(s.tris)} tris` : `${s.segs} lines`);
+      const what = (n > 1 ? `${n} meshes · ` : '')
+        + (s.tris ? `${Math.round(s.tris)} tris` : s.segs ? `${s.segs} lines` : 'buffer/points, no outline');
+      const off = st.muted.has(s.id);
       const tag = s.tris && s.flat === s.draws ? 'flat' : measured ? `${worst.toFixed(1)}px` : '—';
-      return `<div class="facetRow${st.selected === s.id ? ' sel' : ''}" data-id="${esc(s.id)}" title="${esc(s.id)}">`
+      return `<div class="facetRow${st.selected === s.id ? ' sel' : ''}${off ? ' muted' : ''}" data-id="${esc(s.id)}" title="${esc(s.id)}">`
+        + `<input type="checkbox" class="mute" ${off ? '' : 'checked'} title="uncheck to mute this function's draw calls">`
         + `<i class="sw" style="background:${measured ? colourOf(worst) : '#555'}"></i>`
         + `<span class="nm"><b>${esc(s.fn)}</b>${s.via ? ` <span class="dim">via</span> ${esc(s.via)}` : ''} <span class="dim">${esc(s.where)}</span></span>`
         + `<span class="dim">${s.draws}× · ${what}</span>`
         + `<span class="v">${tag}</span></div>`;
-    }).join('') || '<div class="dim">nothing drawn through MiniGL here</div>';
+    }).join('') || '<div class="dim">nothing drawn here</div>';
+    // A frame with something muted is NOT the frame the sweep scores: say so where it is seen.
+    const mutedHere = rows.filter((s) => st.muted.has(s.id)).length;
+    if (st.muted.size) ui.list.insertAdjacentHTML('afterbegin',
+      `<div class="muteNote">${st.muted.size} function(s) muted${mutedHere < st.muted.size ? ` (${mutedHere} drawing here)` : ''}`
+      + ` — this frame is not the full composite; scores and "measure" read it as shown.`
+      + ` <button type="button" class="unmuteAll">unmute all</button></div>`);
     const sel = st.selected && st.sites.get(st.selected);
     if (!sel) { ui.pick.innerHTML = '<span class="dim">hover a function to outline what it drew · click to pin it</span>'; return; }
     if (!(sel.sil.length || sel.inner.length)) {
@@ -403,8 +453,18 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
       + `<br><span class="dim">at ${ui.target.value}x${Number(ui.target.value) * 3 / 4} (×${k().toFixed(2)} of this frame)</span>`;
   }
 
-  ui.list.addEventListener('click', (e) => {
+  ui.list.addEventListener('click', async (e) => {
+    // The list does not repaint while hovered (paint skips it), so these repaint it themselves.
+    if (e.target.closest('.unmuteAll')) { st.muted.clear(); await rerender(); paintList(); return; }
     const row = e.target.closest('.facetRow'); if (!row) return;
+    if (e.target.classList.contains('mute')) {
+      // Muted BY NAME, so it stays muted while stepping and scrubbing, until unmuted.
+      const id = row.dataset.id;
+      if (st.muted.has(id)) st.muted.delete(id); else st.muted.add(id);
+      await rerender();
+      paintList();
+      return;
+    }
     st.selected = st.selected === row.dataset.id ? null : row.dataset.id;
     st.hover = null; paint();
   });
@@ -442,7 +502,8 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
       ui.list.innerHTML = `<div class="dim">${st.error}</div>`;
       return;
     }
-    if (st.enabled) await rerender();   // re-draw THIS sample, under the current layer whitelist
+    if (!st.enabled && st.muted.size) st.muted.clear();   // never leave a page silently muted
+    await rerender();   // re-draw THIS sample, under the current layer whitelist (and mutes)
     paint();
   });
   addEventListener('resize', () => st.enabled && paint());
