@@ -24,6 +24,11 @@ const ok = (c, msg, extra = '') => {
 
 // ---------------------------------------------------------------- timeline <-> audio
 const tl = JSON.parse(readFileSync(join(WEB, 'assets/timeline.json'), 'utf8'));
+// SABOTAGE (work/verify/gates.json), planted in the loaded data:
+//   tempo — the timeline's row duration off by 1% (a hardcoded tempo drifting from the XM)
+//   glyph — a poem line carrying a character the font atlas does not have
+const SABOTAGE = process.env.INTEGRATION_SABOTAGE ?? '';
+if (SABOTAGE === 'tempo') tl.row_seconds *= 1.01;
 const { positionToSeconds, END_POSITION } = await import(join(WEB, 'js/timeline.js'));
 
 ok(tl.event_count === 293, 'timeline: 293 events', String(tl.event_count));
@@ -139,6 +144,7 @@ const poemPath = join(WORK, 'work/re/text/poem.json');
 ok(existsSync(poemPath), 'text: poem.json exists');
 if (existsSync(poemPath)) {
   const poem = JSON.parse(readFileSync(poemPath, 'utf8'));
+  if (SABOTAGE === 'glyph') poem.items[7].text += '~';
   ok(poem.items.length === 50, 'text: 50 poem items', String(poem.items.length));
 
   // Every character the poem uses must exist in the atlas the texgen bakes,

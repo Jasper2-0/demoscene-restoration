@@ -1,7 +1,7 @@
 # Sonnet — timeline objects 2, 3, 4, 5, 6
 
-Port notes for `web-sonnet/js/scene_camera.js` (object 2) and
-`web-sonnet/js/scene3.js` … `scene6.js` (objects 3..6 = scene indices 0..3).
+Port notes for `web/js/scene_camera.js` (object 2) and
+`web/js/scene3.js` … `scene6.js` (objects 3..6 = scene indices 0..3).
 
 All VAs are image VAs: `unpacked/sonnet_img.bin`, **VA `0x401000` = offset 0**.
 Every numeric constant quoted here was read out of the image with
@@ -458,7 +458,7 @@ featureless frame that still has the right sky colour.
 
 `scene3.js` no longer contains a `Landscape` class. Objects 3..10 are eight
 instances of **one** class in the original, and they are again in the port: the
-class lives in `web-sonnet/js/scene7.js` and `scene3/4/5/6.js` are three-line
+class lives in `web/js/scene7.js` and `scene3/4/5/6.js` are three-line
 wrappers. `re/scenes/CONSOLIDATION.md` records what each of the two independent
 ports had that the other lacked, what was merged, what was dropped, and the
 per-position measurements. Everything in §§1–9 above about *this scene set*

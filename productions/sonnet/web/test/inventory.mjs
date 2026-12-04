@@ -10,6 +10,12 @@
 //
 //   node web/test/inventory.mjs            # table
 //   node web/test/inventory.mjs --md       # markdown for re/scenes/
+//   node web/test/inventory.mjs --check    # CHECK: exit 1 if any requested system is absent
+//                                          # or built-but-static (the gate, gates.json)
+// Without --check it is a REPORT and always exits 0 (it sat in run_all's tier 0 as if it were a
+// gate until 2026-12-04, and could not fail).
+// SABOTAGE: INVENTORY_SABOTAGE=unbuilt points the spires' call-site pattern at nothing, as if
+// the port had dropped buildRevolution; INVENTORY_SABOTAGE=frozen does the same to their updater.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -91,6 +97,9 @@ const UPDATERS = [
   { key: 'arrayF',  label: 'prop wind/seeds',  build: /#stepProps/,       gen: 'FUN_0040cfed' },
 ];
 
+const SABOTAGE = process.env.INVENTORY_SABOTAGE ?? '';
+if (SABOTAGE === 'unbuilt') SYSTEMS.find((x) => x.key === 'arrayA').build = /(?!)/;
+if (SABOTAGE === 'frozen') UPDATERS.find((x) => x.key === 'arrayA').build = /(?!)/;
 const has = (re) => re && re.test(src);
 
 // ACTIVE_SCENES, not 0..7: scene 6 does not exist (DESC_RES_MAP[6] aliases
@@ -164,4 +173,10 @@ if (md) {
     console.log(`  STATIC  ${r.sys.label} (${r.up.label}, ${r.up.gen}) — scenes ` +
       r.cells.map((c, k) => c === 'static' ? scenes[k].i : null).filter((x) => x !== null).join(','));
   }
+}
+if (process.argv.includes('--check')) {
+  const bad = rows.filter((r) => r.cells.includes('MISSING') || r.cells.includes('static')).length
+    + UPDATERS.filter((u) => !has(u.build)).length;
+  console.log(bad ? `CHECK FAILED: ${bad} problem(s)` : 'CHECK OK');
+  process.exit(bad ? 1 : 0);
 }

@@ -2,14 +2,16 @@
 
 How an agent session (or `/loop`) works Sonnet's phase-1 divergence list
 without a human babysitting each step.  Prereqs: the pipeline
-(`./run-verify.sh`, tiers in `web-sonnet/test/run_all.mjs`), the warm store
+(`./run-verify.sh`, a wrapper over the repo tools since 2026-12-04: the gates in
+`work/verify/gates.json`, `tools/inspect/sweep.mjs`, `verdict.mjs`, `claim.mjs`), the warm store
 (fast boots), and the emulator oracle (`re/oracle/ORACLE.md`).  A blessed
-baseline must exist (`verify/baseline_golden.json`).
+baseline must exist (`verify/baseline_golden-original.json`, the authentic path's sweep).
 
 ## One iteration
 
-1. **Measure.** `./run-verify.sh --full` (add `--quality=remaster` only for
-   remaster-path work).  Read `verify/report_<stamp>.md`.  If any tier 0–2
+1. **Measure.** `./run-verify.sh --full` (the authentic path; remaster-path work sweeps
+   with `tools/inspect/sweep.mjs sonnet --tag=remaster`).  Read the claim block it prints and
+   `verify/inspect/issues-original.md`.  If any gate
    check fails, THAT is the work item — a broken invariant outranks any RMSE.
 2. **Pick the target.** Priority order:
    a. an oracle-confirmed divergence (oracle_test / stream_trace_test —
@@ -34,7 +36,7 @@ baseline must exist (`verify/baseline_golden.json`).
    do NOT fix silently: sagacity policy (batch questions, Jasper sends them)
    and the draw-time-gate pattern (`?quality=original` reproduces the bug).
 5. **Verify.**  `./run-verify.sh --full`.  A fix lands only if:
-   * tiers 0–2 all green (incl. every oracle fixture and stream pin), AND
+   * every gate green (incl. the oracle and stream-trace gates), AND
    * the sweep verdict is OK or improved-only, AND
    * for a visual fix: the target frame moved the same way as the metric
      (RMSE and frame agreeing is the signature of a fix vs a fudge).
@@ -78,8 +80,8 @@ baseline must exist (`verify/baseline_golden.json`).
 
 * State the quality path and warm/cold beside every number you quote.
 * A zero-cost measurement usually means the code did not run — check.
-* Baselines move only via `--bless`, which refuses warm sweeps.
-* Never run two sweeps concurrently; run_all guards, respect it.
+* Baselines move only via `--bless`, after a green gate run, in the commit that earned it.
+* Never run two sweeps concurrently.
 * The sweep is blind to integrators (flare) and to time (animation ramps) —
   use `flare_live.mjs` / advancing-clock probes for those.
 * Scene 2 is judged on FRAMES, not RMSE (documented metric inversion).

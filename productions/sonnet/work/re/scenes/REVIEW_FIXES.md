@@ -146,7 +146,7 @@ needles.
 
 ### Ported
 
-`web-sonnet/js/scene7.js`: the array-A build now draws the 80 delays (they are part
+`web/js/scene7.js`: the array-A build now draws the 80 delays (they are part
 of the shared RNG stream), keeps the template vertex array, and `#stepSpires` is the
 transcription above.  `reset()` restores delays, `t`, `T` and the template verts.
 
@@ -556,7 +556,7 @@ reach its 256 limit while the camera holds its upward tilt.
 
 ### PORTED, and measured
 
-`web-sonnet/js/scene7.js`: `#emitDroplet` (the ring), `#drawDroplets` (the two
+`web/js/scene7.js`: `#emitDroplet` (the ring), `#drawDroplets` (the two
 passes), the 64² render target and its per-frame scene copy, `precip.T`, and the
 ring's reset.  `MG.buildLensDroplets()` — which had sat unused in
 `js/meshgen.mjs` since it was written — is now its constructor.
@@ -708,7 +708,7 @@ DAT_00474794 = material[0x14] ;  FUN_00401b45(1)
 The leaf material is `FUN_00401c67(mat, leafTex, 0, 0x300)`, whose ctor default
 is `[0x14] = 0x80` — and then `FUN_00409d45` **overwrites it with 0xF0**.
 
-`web-sonnet/js/scene7.js` had `alphaRef: 0x80` on BOTH tree leaf materials —
+`web/js/scene7.js` had `alphaRef: 0x80` on BOTH tree leaf materials —
 the impostor bake (line 666) and the array-E trees (line 1032).  At ref 0x80
 every texel of the leaf texture with alpha ≥ 128 is drawn, so each 40×40 leaf
 quad renders as a fat opaque blob; at 0xF0 only the leaf's solid core survives
@@ -717,7 +717,7 @@ also why the near-side swept foliage smears across the whole target.
 
 ### APPLIED — and honestly measured: a real transcription fix, but a SMALL one
 
-`web-sonnet/js/scene7.js`, both leaf materials now `alphaRef: 0xf0`
+`web/js/scene7.js`, both leaf materials now `alphaRef: 0xf0`
 (line 668, the impostor bake; line 1038, the array-E trees).
 
 Clean A/B, same build, only this byte changed (`--positions=0x0a28,0x1210`,

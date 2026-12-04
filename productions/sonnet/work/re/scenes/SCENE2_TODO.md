@@ -81,7 +81,7 @@ generator's draw count can ever reach them.
 
 Confirmed numerically rather than by argument: there is **no LCG path** from
 set 0's post-state `0xdedf2c8d` to set 1's pre-state `0x577c5291` within 4 M
-steps (`web-sonnet/test/scene2_stream.mjs` + a step-count search). A missing
+steps (`web/test/scene2_stream.mjs` + a step-count search). A missing
 path *is* a reseed.
 
 **Two things worth keeping from this:**
@@ -370,7 +370,7 @@ Recorded so the working docs' dead ends do not get re-run:
 
 ## 5. Pre-existing failure found while validating (NOT caused by this work)
 
-`node web-sonnet/test/warm_equiv_test.mjs` **fails** — 7 positions consistently
+`node web/test/warm_equiv_test.mjs` **fails** — 7 positions consistently
 (0x1210, 0x1c00, 0x1c30, 0x1d00, 0x2000, 0x2100, 0x2200) plus 0x0a30
 intermittently. Proven pre-existing by A/B: with `#stepProps`'s dispatch
 disabled the **same** failures appear, and every consistent failure is in a

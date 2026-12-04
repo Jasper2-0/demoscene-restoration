@@ -172,7 +172,7 @@ for every program, including the one place tiling made it load-bearing.
 
 ## Fix
 
-`web-sonnet/js/scene7.js` only. Program 16 is pinned to scale 1 at both of its
+`web/js/scene7.js` only. Program 16 is pinned to scale 1 at both of its
 two use sites — the terrain material (`flags 0x18`) and the terrain cross-fade
 overlay (`flags 0xc018`) — plus a matching entry in `texturePlan` so the
 pre-warm bakes it once, at 1, instead of baking a 1024^2 nobody uses and then a
@@ -299,7 +299,7 @@ project owner.
 
 ### Sweep (2026-08-05)
 
-`node web-sonnet/test/sweep.mjs --quality=remaster --tag=terrdetail`, 354
+`node web/test/sweep.mjs --quality=remaster --tag=terrdetail`, 354
 samples, against `verify/results_groundmask.json` — the immediately preceding
 remaster-quality full sweep, i.e. this change and nothing else.
 
@@ -338,7 +338,7 @@ Written to the session scratchpad (`.../scratchpad/tshots/`):
 
 ### `?quality=original` regression sweep
 
-`node web-sonnet/test/sweep.mjs --tag=terrdetail_orig` (default quality =
+`node web/test/sweep.mjs --tag=terrdetail_orig` (default quality =
 original), 354 samples: median **27.13**, p10 8.02, p25 15.29 — identical to
 `results_fixfull.json` (18:15), the last original-quality full sweep. Its mean
 and tail differ (28.15 vs 29.18; worst 74.43 @0x1408 vs 118.98 @0x0710) because

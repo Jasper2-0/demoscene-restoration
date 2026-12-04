@@ -1,6 +1,6 @@
 # Sonnet — TEXGEN port report
 
-Port: `work-sonnet/js/texgen.mjs` (+ `bake_tex.mjs`, `kernel_scaling_test.mjs`, `png.mjs`).
+Port: `work/js/texgen.mjs` (+ `bake_tex.mjs`, `kernel_scaling_test.mjs`, `png.mjs`).
 All 28 programs parse, execute and bake. Method: read `re/out/sonnet.c`, then
 **disassemble** (`ndisasm -b 32`) every handler whose x87 work Ghidra dropped, and read
 every float constant out of `unpacked/sonnet_img.bin`. That was necessary far more often

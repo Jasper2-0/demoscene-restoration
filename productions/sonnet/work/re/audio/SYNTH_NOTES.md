@@ -12,9 +12,9 @@ batched to the end. (The previous agent lost all its work by saving nothing.)
 
 Three modules survived from a previous agent that was killed mid-task:
 
-- `work-sonnet/audio/module.mjs`
-- `work-sonnet/audio/synth.mjs`
-- `work-sonnet/audio/oracle.mjs`
+- `work/audio/module.mjs`
+- `work/audio/synth.mjs`
+- `work/audio/oracle.mjs`
 
 Last reported (unverified) status of that agent: *"down to ±1–3 LSB (x87 80-bit vs
 float64) — now let me try to recover the PRNG state for the noise instruments by
@@ -28,11 +28,11 @@ extended; `writexm.mjs` and `seedsearch.c` are new.
 Files now in play:
 | file | role |
 |---|---|
-| `work-sonnet/audio/module.mjs` | reads the four packed streams out of `unpacked/sonnet_img.bin` |
-| `work-sonnet/audio/synth.mjs` | the softsynth port (@0x00403580) + the recovered PRNG seed |
-| `work-sonnet/audio/oracle.mjs` | reads `reference/sonnet.xm` and delta-decodes its PCM; `ncc()` |
-| `work-sonnet/audio/writexm.mjs` | **new** — emits a standard XM 1.04, correct or party-pan |
-| `work-sonnet/re/audio/seedsearch.c` | **new** — exhaustive 32-bit rand-state recovery (23 s) |
+| `work/audio/module.mjs` | reads the four packed streams out of `unpacked/sonnet_img.bin` |
+| `work/audio/synth.mjs` | the softsynth port (@0x00403580) + the recovered PRNG seed |
+| `work/audio/oracle.mjs` | reads `reference/sonnet.xm` and delta-decodes its PCM; `ncc()` |
+| `work/audio/writexm.mjs` | **new** — emits a standard XM 1.04, correct or party-pan |
+| `work/re/audio/seedsearch.c` | **new** — exhaustive 32-bit rand-state recovery (23 s) |
 
 ---
 
@@ -44,14 +44,14 @@ Files now in play:
   (44100 Hz), allocates 0x100000, then `DAT_004748b4 = FUN_0040fd38(0, 0x402f19)`
   = FMUSIC_LoadSong. `FUN_004030ba(pos)` starts playback.
 - Master clock `FUN_004030ef` = `(order << 8) | row`; timeline VM runs 0x0000..0x2c0f.
-- Oracle: `work-sonnet/reference/sonnet.xm` (vic's public release).
+- Oracle: `work/reference/sonnet.xm` (vic's public release).
 - 1.55 MB XM ⇒ PCM cannot be embedded ⇒ intro synthesizes instrument samples at init.
 
 ---
 
 ## 2. Module (song data) format — VERIFIED
 
-Reader: `work-sonnet/audio/module.mjs`. Confirmed against the loader disassembly and
+Reader: `work/audio/module.mjs`. Confirmed against the loader disassembly and
 against the oracle XM; every field matches.
 
 The intro does **not** store a contiguous XM. sagacity split the module into four
@@ -121,7 +121,7 @@ for every one of the 22 records, another strong check.
 
 ## 3. Synth algorithm — VERIFIED
 
-Port: `work-sonnet/audio/synth.mjs`. `SAMPLELOADCALLBACK` @0x00402f19 dispatches on
+Port: `work/audio/synth.mjs`. `SAMPLELOADCALLBACK` @0x00402f19 dispatches on
 the record's mode word; mode 1 enters the generator @**0x00403580**. Ghidra cannot
 decompile it (x87), so it was transcribed from `ndisasm -b 32` with the FPU stack
 tracked by hand. Signal chain, per sample slot:
@@ -281,7 +281,7 @@ predictions from a search that only ever saw 16 samples of instrument 23.
 
 ## 6. Emitted XM — DONE
 
-Writer: `work-sonnet/audio/writexm.mjs`.
+Writer: `work/audio/writexm.mjs`.
 ```
 node audio/writexm.mjs                                        -> extracted/sonnet.xm
 node audio/writexm.mjs --authentic-pan extracted/sonnet_partypan.xm
@@ -549,7 +549,7 @@ genuine A/B switch; option (a) is lossy (the original pan bytes are destroyed).
 
 ## 9. The mode-0 codec (instruments 13, 14) — PORTED, BIT-EXACT
 
-Port: `work-sonnet/audio/codec0.mjs`. Result: **NCC 1.000000, 100.00% of samples
+Port: `work/audio/codec0.mjs`. Result: **NCC 1.000000, 100.00% of samples
 bit-identical, max |diff| 0** for both instruments — 6034 of 6034 samples exact.
 The writer no longer touches the oracle.
 

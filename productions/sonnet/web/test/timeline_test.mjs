@@ -5,6 +5,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 import { Timeline, positionToSeconds, secondsToPosition, activeSceneAt, seek, END_POSITION } from '../js/timeline.js';
 
 const data = JSON.parse(readFileSync(join(HERE,'..','assets','timeline.json'),'utf8'));
+// SABOTAGE (work/verify/gates.json): plant a defect in the DATA, never in an assertion.
+//   dropevent — lose the script's last event (a truncated extraction)
+//   swapscene — enable scenes 4 and 5 in each other's slots (a mis-sorted script)
+const SABOTAGE = process.env.TIMELINE_SABOTAGE ?? '';
+if (SABOTAGE === 'dropevent') data.events.pop();
+if (SABOTAGE === 'swapscene') {
+  for (const e of data.events) if (e.m === 255 && (e.obj === 4 || e.obj === 5)) e.obj = 9 - e.obj;
+}
 let fails = 0;
 const ok = (c,msg,extra='') => { console.log((c?'PASS':'FAIL')+'  '+msg+(extra?'   ['+extra+']':'')); if(!c) fails++; };
 
@@ -40,7 +48,9 @@ const handovers = data.events.filter(e => e.m === 255 && e.obj >= 3);
 ok(handovers.length === 16, '8 scenes = 16 enable/disable events', String(handovers.length));
 const seq = [];
 for (const e of handovers) if (e.f === 1) seq.push([e.obj, '0x'+e.t.toString(16)]);
-ok(seq.length === 8 && seq[0][0] === 3 && seq[7][0] === 10, 'scenes 3..10 enable in order', JSON.stringify(seq));
+// The WHOLE order, not its ends: a check of seq[0] and seq[7] alone let two middle scenes
+// swap unnoticed (TIMELINE_SABOTAGE=swapscene exited 0 against it, 2026-12-04).
+ok(seq.map(([o]) => o).join(',') === '3,4,5,6,7,8,9,10', 'scenes 3..10 enable in order', JSON.stringify(seq));
 
 // render: 16 layers, objects draw on their own layer only
 let drawn = [];

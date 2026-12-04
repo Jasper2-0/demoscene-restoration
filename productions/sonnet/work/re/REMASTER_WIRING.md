@@ -6,7 +6,7 @@ Work log, appended as I go (2026-08-05).
 
 `js/texgen.mjs` has been resolution-independent since Part II of `re/gen/TEXGEN_PORT.md`
 (kernel `continuous`, noise `pinned`, ops 31/32/34 unit-fixed, round-trip 2.3 / 3.0 / 3.0
-mean at S = 2/3/4). **Nothing called it with a scale.** `web-sonnet/js/scene7.js`:
+mean at S = 2/3/4). **Nothing called it with a scale.** `web/js/scene7.js`:
 
 ```js
 const r = runTexgen(RESOURCES[id]);        // scale defaults to 1
@@ -19,7 +19,7 @@ So every in-demo texture was 1x on both paths, which is exactly what the owner's
 ## 1. Inventory of every texture-sized thing in the scene layer
 
 Taken by grepping `createTexture` / `createRenderTargetTexture` / `texgenImage` in
-`web-sonnet/js/`.
+`web/js/`.
 
 | site | size at 1x | source | scales? | why |
 |---|---|---|---|---|
@@ -337,7 +337,7 @@ variable between the panels is texture resolution.
 
 ### Sweep — and read it carefully
 
-`node web-sonnet/test/sweep.mjs` (354 samples, step 8, default cold warm-up, **no
+`node web/test/sweep.mjs` (354 samples, step 8, default cold warm-up, **no
 `--seq`**):
 
 | run | median | mean | p75 | p90 | over 60 |
@@ -383,9 +383,9 @@ case (0x0710) is unchanged to two decimals.
 
 | file | what |
 |---|---|
-| `web-sonnet/js/scene7.js` | `setTexScale` / `getTexScale` / `getRtScale`, scale-keyed texgen cache, `dataTextureIds()`, `texturePlan()`, `bakeGroundTexture(..., size, step)`, RT scaling, the heightmap pin, decision comments at the two sites that stay 256² |
-| `web-sonnet/js/assets.js` | `warmTextures` takes a plan of `{id, scale}` |
-| `web-sonnet/js/main.js` | `?texscale=1\|2\|4`, `?quality=original` forces 1, `setTexScale` called before the pre-warm |
+| `web/js/scene7.js` | `setTexScale` / `getTexScale` / `getRtScale`, scale-keyed texgen cache, `dataTextureIds()`, `texturePlan()`, `bakeGroundTexture(..., size, step)`, RT scaling, the heightmap pin, decision comments at the two sites that stay 256² |
+| `web/js/assets.js` | `warmTextures` takes a plan of `{id, scale}` |
+| `web/js/main.js` | `?texscale=1\|2\|4`, `?quality=original` forces 1, `setTexScale` called before the pre-warm |
 | `js/texgen.mjs` | **unchanged** — it was already resolution-independent; that was the whole finding |
 | `verify/remaster/` | the crops, plus the two harness scripts that made them |
 

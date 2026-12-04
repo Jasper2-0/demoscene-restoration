@@ -96,7 +96,7 @@ fault; the near clusters expose it.
 
 ## The sharp contradiction
 
-`web-sonnet/tools/assets.html` → "impostor bake SIMULATION" reproduces the
+`web/tools/assets.html` → "impostor bake SIMULATION" reproduces the
 port's live RT numbers (54% coverage vs the live dump's 50.4%; margins L0 R0
 T85 B0). Geometry: the canopy spans x ±117, z −114..112; the camera sits at
 z −150, so near foliage is ~35 units from the eye and smears across the frame
@@ -198,7 +198,7 @@ type-1 path (template already in meshgen.mjs).
 
 ## Tools
 
-- `web-sonnet/tools/assets.html` — texture browser, mesh orbit viewer with
+- `web/tools/assets.html` — texture browser, mesh orbit viewer with
   per-mesh bboxes, "impostor bake camera" preset, and the bake simulator with
   passes / leafSize / alphaRef / seed ablation controls.
 - Reference crops this session: scratchpad `ref_tree_crop.png`,

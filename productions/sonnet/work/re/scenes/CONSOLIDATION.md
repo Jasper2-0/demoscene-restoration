@@ -9,7 +9,7 @@ dtor 0x408276}`), differing only by the descriptor index passed to
 
 Two agents ported that class independently and neither imported the other:
 
-| | `web-sonnet/js/scene3.js:137` | `web-sonnet/js/scene7.js:397` |
+| | `web/js/scene3.js:137` | `web/js/scene7.js:397` |
 |---|---|---|
 | used by | objects 3,4,5,6 | objects 7,8,9,10 |
 | scene indices | 0,1,2,3 | 4,5,7,8 |
@@ -198,7 +198,7 @@ race cannot happen.
 
 ## 5. Measurements
 
-`node web-sonnet/test/sweep.mjs`, 354 samples, `--quality=original`, same
+`node web/test/sweep.mjs`, 354 samples, `--quality=original`, same
 harness and same cached reference frames throughout. "Before" is a full sweep
 run against the tree as it was handed over, *not* the numbers quoted in
 `verify/SWEEP.md` — those were 33.76 / 35.88, and the ±0.6 difference is the

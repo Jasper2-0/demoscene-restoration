@@ -2,28 +2,178 @@
   "production": "sonnet",
   "gates": [
     {
+      "name": "timeline",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/timeline_test.mjs"
+      ],
+      "sabotage": {
+        "TIMELINE_SABOTAGE": [
+          "dropevent",
+          "swapscene"
+        ]
+      }
+    },
+    {
+      "name": "integration",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/integration_test.mjs"
+      ],
+      "sabotage": {
+        "INTEGRATION_SABOTAGE": [
+          "tempo",
+          "glyph"
+        ]
+      }
+    },
+    {
+      "name": "text",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/text_test.mjs"
+      ],
+      "sabotage": {
+        "TEXT_SABOTAGE": [
+          "charmap",
+          "atlas"
+        ]
+      }
+    },
+    {
+      "name": "meshgen",
+      "cmd": [
+        "node",
+        "productions/sonnet/work/js/meshgen_test.mjs"
+      ],
+      "sabotage": {
+        "MESHGEN_SABOTAGE": [
+          "winding",
+          "keycount"
+        ]
+      }
+    },
+    {
+      "name": "inventory",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/inventory.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "INVENTORY_SABOTAGE": [
+          "unbuilt",
+          "frozen"
+        ]
+      }
+    },
+    {
+      "name": "modulegraph",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/modulegraph.mjs",
+        "--check"
+      ],
+      "sabotage": {
+        "MODULEGRAPH_SABOTAGE": [
+          "missing",
+          "importmap"
+        ]
+      }
+    },
+    {
       "name": "minid3d8-shim-tests",
-      "cmd": ["node", "productions/sonnet/web/test/run_minid3d8_test.mjs"],
-      "timeoutMs": 120000
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/run_minid3d8_test.mjs"
+      ],
+      "timeoutMs": 120000,
+      "sabotage": {
+        "MINID3D8_SABOTAGE": [
+          "winding",
+          "blend"
+        ]
+      }
+    },
+    {
+      "name": "generate",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/generate_test.mjs"
+      ],
+      "timeoutMs": 600000,
+      "sabotage": {
+        "GENERATE_SABOTAGE": [
+          "texgen",
+          "xm"
+        ]
+      }
+    },
+    {
+      "name": "oracle",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/oracle_test.mjs"
+      ],
+      "timeoutMs": 600000,
+      "sabotage": {
+        "ORACLE_SABOTAGE": [
+          "texgen",
+          "camera"
+        ]
+      }
+    },
+    {
+      "name": "stream-trace",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/stream_trace_test.mjs"
+      ],
+      "timeoutMs": 600000,
+      "sabotage": {
+        "STREAM_SABOTAGE": [
+          "extradraw"
+        ]
+      }
     },
     {
       "name": "plan-identity",
-      "cmd": ["node", "tools/inspect/plan-identity.mjs", "sonnet"],
+      "cmd": [
+        "node",
+        "tools/inspect/plan-identity.mjs",
+        "sonnet"
+      ],
       "timeoutMs": 180000
     },
     {
       "name": "verdict",
-      "cmd": ["node", "tools/inspect/verdict.mjs", "sonnet"]
+      "cmd": [
+        "node",
+        "tools/inspect/verdict.mjs",
+        "sonnet",
+        "original"
+      ]
     },
     {
       "name": "disagree",
-      "cmd": ["node", "tools/inspect/disagree.mjs", "sonnet", "--strict"]
+      "cmd": [
+        "node",
+        "tools/inspect/disagree.mjs",
+        "sonnet",
+        "original",
+        "--strict"
+      ]
     },
     {
       "name": "repeatability",
-      "cmd": ["node", "tools/inspect/repeatability.mjs", "sonnet"],
+      "cmd": [
+        "node",
+        "tools/inspect/repeatability.mjs",
+        "sonnet"
+      ],
       "slow": true,
       "timeoutMs": 600000
     }
-  ]
+  ],
+  "note": "Sonnet's own suites (formerly run_all.mjs tiers 0-2) live here since 2026-12-04, each with sabotage modes planted in the data or code under test, never in an assertion. Two plants found blind spots on the way in: timeline's 'scenes enable in order' checked only the ends (swapscene passed), and inventory.mjs could not exit 1 at all."
 }

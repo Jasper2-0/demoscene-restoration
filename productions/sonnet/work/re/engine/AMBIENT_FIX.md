@@ -8,7 +8,7 @@ Claim under test: `D3DRS_AMBIENTMATERIALSOURCE` defaults to `D3DMCS_MATERIAL`, n
 must NOT be multiplied by the vertex diffuse.
 
 ## Log
-- [t0] Located shader in `web-sonnet/js/minid3d8.js` ~line 694-722. Current model:
+- [t0] Located shader in `web/js/minid3d8.js` ~line 694-722. Current model:
   `lit = uAmbient + sum(att*(Ld*ndl + La)); dif.rgb = dif.rgb * lit`.
   Comment cites D3D8_API.md 9.2 item 5.
 - [t1] DOCS VERIFIED (subagent, MS Learn + Wine + DXVK):
@@ -40,7 +40,7 @@ must NOT be multiplied by the vertex diffuse.
   CLAIM FULLY HOLDS. Proceeding with the fix.
 
 ## The fix (implemented)
-`web-sonnet/js/minid3d8.js`:
+`web/js/minid3d8.js`:
 - new `uniform vec3 uMatAmbient` (D3DMATERIAL8.Ambient.rgb), uploaded from
   `SetMaterial()`; GLSL default 0 matches D3D's all-zero default material.
 - VS lighting now accumulates two sums instead of one:
@@ -53,7 +53,7 @@ must NOT be multiplied by the vertex diffuse.
   DIFFUSEMATERIALSOURCE guard unchanged (COLOR1). Const comment at line 127 fixed.
 
 ## Test correction (explicit)
-`web-sonnet/test/minid3d8_test.html` had ONE check encoding the wrong model:
+`web/test/minid3d8_test.html` had ONE check encoding the wrong model:
   'vertex diffuse REPLACES the material diffuse (COLORVERTEX/D3DMCS_COLOR1)'
   — red vertex diffuse + ambient-only, expected 128,0,0 (i.e. ambient tinted by
   the vertex). Under the correct model it is 128,128,128. It failed 115/116.
@@ -100,9 +100,9 @@ uLighting=1 and ambSum != 0.
 
 ## Final verification
 - `test/minid3d8_test.html`: **116/116** (one check corrected, see above).
-- `web-sonnet/test/{integration,timeline,text,generate}_test.mjs`: ALL PASS.
+- `web/test/{integration,timeline,text,generate}_test.mjs`: ALL PASS.
 - `js/meshgen_test.mjs`: **369/369**. (Note: the path in the brief was
-  `web-sonnet/js/meshgen_test.mjs`; the file is at `js/meshgen_test.mjs`.)
+  `web/js/meshgen_test.mjs`; the file is at `js/meshgen_test.mjs`.)
 - Sweep median RMSE 27.06 before AND after (one snapshot, `--tag=before` /
   `--tag=after`, no `--seq`, no concurrent sweep). Nothing got worse.
 - Object 10 (0x2300..0x2b00, D3DRS_AMBIENT 0xFFFFFFFF with lighting off via flag

@@ -1,0 +1,121 @@
+{
+  "production": "sonnet",
+  "tag": "original",
+  "blessedAt": "2026-12-04T14:07:42.067Z",
+  "fromRun": "2026-12-04T14:04:56.849Z",
+  "query": "?inspect=1&quality=original",
+  "capture": "productions/sonnet/work/reference/sonnet_ref.mkv",
+  "captureSha256": "1774250c9e29ff56fcb40a13b01dc3dac4cd8cb03619687fee4e24e26dce78aa",
+  "step": 2,
+  "samples": 223,
+  "medianR": 0.9453,
+  "medianRmse": 23.24,
+  "instrument": {
+    "medianCeiling": 0.9992,
+    "saturatedParts": 1,
+    "partsWithCeiling": 10,
+    "totalReachableGain": 0.66
+  },
+  "parts": [
+    {
+      "name": "scene 5 — autumn forest",
+      "samples": 36,
+      "medianR": 0.6949,
+      "medianRmse": 27.15,
+      "meanOurs": 56.6,
+      "meanRef": 56.4,
+      "ceiling": 0.9887,
+      "headroom": -0.2938
+    },
+    {
+      "name": "scene 2 — trees/butterflies",
+      "samples": 25,
+      "medianR": 0.9099,
+      "medianRmse": 18.29,
+      "meanOurs": 59.2,
+      "meanRef": 55.1,
+      "ceiling": 0.9751,
+      "headroom": -0.0652
+    },
+    {
+      "name": "scene 7 — winter",
+      "samples": 25,
+      "medianR": 0.9332,
+      "medianRmse": 28.1,
+      "meanOurs": 110,
+      "meanRef": 106.7,
+      "ceiling": 0.9957,
+      "headroom": -0.0625
+    },
+    {
+      "name": "scene 1 — lakes",
+      "samples": 15,
+      "medianR": 0.9484,
+      "medianRmse": 18.89,
+      "meanOurs": 73.9,
+      "meanRef": 70.7,
+      "ceiling": 0.9987,
+      "headroom": -0.0503
+    },
+    {
+      "name": "title / poem only",
+      "samples": 19,
+      "medianR": 0.9536,
+      "medianRmse": 7.25,
+      "meanOurs": 51.8,
+      "meanRef": 48.6,
+      "ceiling": 1,
+      "headroom": -0.0464
+    },
+    {
+      "name": "scene 4 — beach / sunset",
+      "samples": 25,
+      "medianR": 0.951,
+      "medianRmse": 25.53,
+      "meanOurs": 114,
+      "meanRef": 111.8,
+      "ceiling": 0.9905,
+      "headroom": -0.0395
+    },
+    {
+      "name": "scene 0 — spires",
+      "samples": 15,
+      "medianR": 0.9641,
+      "medianRmse": 21.44,
+      "meanOurs": 161.5,
+      "meanRef": 163.9,
+      "ceiling": 0.9998,
+      "headroom": -0.0357
+    },
+    {
+      "name": "scene 3 — cloud sea",
+      "samples": 15,
+      "medianR": 0.9646,
+      "medianRmse": 28.02,
+      "meanOurs": 157.5,
+      "meanRef": 158.4,
+      "ceiling": 0.9999,
+      "headroom": -0.0353
+    },
+    {
+      "name": "scene 8 — finale",
+      "samples": 41,
+      "medianR": 0.9726,
+      "medianRmse": 23.14,
+      "meanOurs": 155.8,
+      "meanRef": 155.9,
+      "ceiling": 0.9992,
+      "headroom": -0.0266
+    },
+    {
+      "name": "credits",
+      "samples": 6,
+      "medianR": 1,
+      "medianRmse": 5.81,
+      "meanOurs": 0.3,
+      "meanRef": 0.3,
+      "ceiling": 1,
+      "headroom": 0
+    }
+  ]
+}

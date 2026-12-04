@@ -31,6 +31,10 @@ const { RESOURCES } = await import(path.join(WORK, 'work/js/resources.mjs'));
 const { runTexgen } = await import(path.join(WORK, 'work/js/texgen.mjs'));
 const MG = await import(path.join(WORK, 'work/js/meshgen.mjs'));
 
+// SABOTAGE (work/verify/gates.json), planted in the PORT's output, never in a fixture:
+//   texgen — program 4's port output off by 128 in one byte (beyond every tolerance)
+//   camera — CameraPath.evaluate's position nudged by 0.01 units
+const SABOTAGE = process.env.ORACLE_SABOTAGE ?? '';
 let fails = 0;
 const ok = (c, msg, extra = '') => {
   console.log((c ? 'PASS' : 'FAIL') + '  ' + msg + (extra ? `   [${extra}]` : ''));
@@ -62,6 +66,7 @@ for (const c of cases) {
   const id = man.call.args[0];
   const emuPix = fs.readFileSync(path.join(texDir, c, 'pixels.bin'));  // BGRA
   const r = runTexgen(RESOURCES[id]);                                   // RGBA
+  if (SABOTAGE === 'texgen' && id === 4) r.rgba[100] = (r.rgba[100] + 128) & 0xff;
   if (r.width * r.height * 4 !== emuPix.length) {
     ok(false, `prog ${id}: dimensions`, `${r.width}x${r.height} vs ${emuPix.length / 4} texels`);
     continue;
@@ -170,6 +175,14 @@ if (!fs.existsSync(treeDir)) {
 // ------------------------------------------------------------------- splines
 console.log('\ncamera splines — port CameraPath vs the emulated FUN_004058a6');
 const { CameraPath } = await import(path.join(WORK, 'work/js/camera.mjs'));
+if (SABOTAGE === 'camera') {
+  const evaluate = CameraPath.prototype.evaluate;
+  CameraPath.prototype.evaluate = function (t) {
+    const r = evaluate.call(this, t);
+    r.position = r.position.map((v) => v + 0.01);
+    return r;
+  };
+}
 const splineDir = path.join(FIX, 'spline');
 if (!fs.existsSync(splineDir)) {
   ok(false, 'spline fixtures present (run re/oracle/targets/spline.py)');

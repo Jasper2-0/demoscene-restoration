@@ -81,6 +81,6 @@ INFERRED: the impostor canopy is ~2x too wide — from bbox vs camera framing;
 
 ## Audit
 
-`node web-sonnet/test/provenance.mjs` lists every constant table entry that
+`node web/test/provenance.mjs` lists every constant table entry that
 carries no provenance tag or address citation. It is a **reminder, not a
 gate** — it cannot know whether a citation is honest, only whether one exists.

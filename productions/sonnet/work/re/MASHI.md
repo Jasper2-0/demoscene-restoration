@@ -20,9 +20,9 @@ Output: `dist/sonnet-mashi/index.html`, one self-extracting file.
 | size | ~600 KB | **74,729 B** |
 | for | publishing, every harness | delivery / size-coding |
 
-**The runtime is NOT forked.**  Everything under `web-sonnet/js/`, `js/` and
+**The runtime is NOT forked.**  Everything under `web/js/`, `js/` and
 `audio/` compiles exactly as tested.  The only target-specific source is
-`web-sonnet/mashi/entry.js`, which supplies the three things `index.html` used
+`web/mashi/entry.js`, which supplies the three things `index.html` used
 to carry (markup, styles, the `node:fs` import map) and answers the runtime's
 three fetches out of memory.  A size build that quietly diverges is a second
 port to verify, and this project already has enough to verify.
@@ -40,7 +40,7 @@ Three consequences drive the whole build:
 1. **The packed JS is a FUNCTION BODY, not a module.**  No `import`, `export` or
    `import.meta` survives — hence esbuild `format: 'iife'`, with
    `import.meta.url` substituted for one fixed synthetic base
-   (`https://sonnet.invalid/web-sonnet/js/main.js`, never fetched).  `main.js`
+   (`https://sonnet.invalid/web/js/main.js`, never fetched).  `main.js`
    derives its data roots from that URL and `entry.js` re-derives the identical
    strings, so the pre-registered paths cannot drift from the runtime's.
 2. **The payload arrives as `arguments[0]`.**  Captured in a `banner`, because
@@ -99,14 +99,14 @@ already.
 Bundle composition after minification (36 modules, 262,015 B):
 
 ```
-  49757  18.9%  web-sonnet/js/minid3d8.js
-  42148  16.0%  web-sonnet/js/scene7.js
-  29346  11.1%  web-sonnet/js/xm.js
+  49757  18.9%  web/js/minid3d8.js
+  42148  16.0%  web/js/scene7.js
+  29346  11.1%  web/js/xm.js
   24401   9.2%  re/text/poem.json
   18862   7.1%  js/meshgen.mjs
   17022   6.5%  js/texgen.mjs
-  12279   4.7%  web-sonnet/js/main.js
-  11099   4.2%  web-sonnet/assets/timeline.json
+  12279   4.7%  web/js/main.js
+  11099   4.2%  web/assets/timeline.json
 ```
 
 ## Getting the last 9.2 KB — the cut-list
@@ -161,7 +161,7 @@ nothing to answer it with.
   build hoists its static import block and wraps the remainder in an async IIFE,
   stripping the two `export const`s — safe precisely because nothing imports
   `main.js`.  If an importer is ever added, this transform must change.
-* **`node:fs` is aliased** to `web-sonnet/js/node_fs.js` at build time — the
+* **`node:fs` is aliased** to `web/js/node_fs.js` at build time — the
   same mapping `index.html`'s import map performs.
 * **`WARM_MODE` resolves to `auto` when `location.hostname === ''`** (i.e.
   `file://`), so a packed build opened locally probes for a warm-store manifest.
@@ -173,15 +173,15 @@ nothing to answer it with.
 
 ---
 
-# The fork — `web-sonnet-mashi/` (Jasper's call, 2026-08-12)
+# The fork — `web-mashi/` (Jasper's call, 2026-08-12)
 
-> "create a copy of the current web-sonnet we have, we're not going to touch the
-> original, call it web-sonnet-mashi, that's the version we're going to optimize
+> "create a copy of the current web we have, we're not going to touch the
+> original, call it web-mashi, that's the version we're going to optimize
 > for compression with mashi, our goal is to get it to compress smaller than 64kb"
 
-`work-sonnet/web-sonnet-mashi/` is that copy (`js/`, `assets/`, `index.html`,
+`web-mashi/` is that copy (`js/`, `assets/`, `index.html`,
 `mashi/entry.js`; the `test/` harness deliberately did not come along).
-`work-sonnet/web-sonnet/` is now **untouched** by this target — the entry shim
+`web/` is now **untouched** by this target — the entry shim
 moved into the fork.  The shared generator libraries `js/` and `audio/` are
 still shared, unforked, and imported by both.
 
@@ -219,16 +219,16 @@ never execute, comment-stripped and ranked.  **63,488 bytes of dead code:**
 
 ```
    dead     of    %   file
-  17941  43915   41%   web-sonnet/js/xm.js
-  13836  68537   20%   web-sonnet/js/minid3d8.js
+  17941  43915   41%   web/js/xm.js
+  13836  68537   20%   web/js/minid3d8.js
    6931  39538   18%   js/meshgen.mjs          <- SHARED, would need forking
-   5831  18824   31%   web-sonnet/js/main.js
+   5831  18824   31%   web/js/main.js
    5581  30534   18%   js/texgen.mjs           <- SHARED
-   3604   4780   75%   web-sonnet/js/warmstore.js   (already stubbed by the build)
-   3065  68190    4%   web-sonnet/js/scene7.js
-   1439   2861   50%   web-sonnet/js/node_compat.js
-   1368  14552    9%   web-sonnet/js/text.js
-   1113  11677   10%   web-sonnet/js/flare.js
+   3604   4780   75%   web/js/warmstore.js   (already stubbed by the build)
+   3065  68190    4%   web/js/scene7.js
+   1439   2861   50%   web/js/node_compat.js
+   1368  14552    9%   web/js/text.js
+   1113  11677   10%   web/js/flare.js
 ```
 
 ⚠ **A second browser page is a second V8 isolate**, so the live pass's coverage
@@ -568,8 +568,8 @@ known and measured, and the fork's cost starts accruing instead: two copies of
 the runtime, and a delivery artifact whose only defence against silent drift is
 that someone remembers to run `tools/compare_mashi.mjs`.
 
-**Goal:** delete `work-sonnet/web-sonnet-mashi/` entirely.
-`./build-sonnet-mashi.sh` builds the pack from `work-sonnet/web-sonnet/` — the
+**Goal:** delete `web-mashi/` entirely.
+`./build-sonnet-mashi.sh` builds the pack from `web/` — the
 same tree the harnesses drive and `run-verify.sh` blesses.
 
 ## What is actually forked
@@ -586,7 +586,7 @@ Six files, and they are NOT six equal problems:
 | `scene7.js` | 12 | **pinning** — `AUTHENTIC`/`SHADOW_BAKE` become constants |
 
 Plus two fork-only files that are NOT a fork problem and should simply move to a
-neutral home (`web-sonnet/mashi/`): `entry.js` and `poem_decode.js`.
+neutral home (`web/mashi/`): `entry.js` and `poem_decode.js`.
 
 ## The mechanism already exists, and most of the work is done
 
@@ -611,7 +611,7 @@ were edited by hand instead. Re-express each as the same kind of transform:
 
 ## Acceptance test — do not accept it on inspection
 
-The unforked build is correct only if, with `web-sonnet-mashi/` deleted:
+The unforked build is correct only if, with `web-mashi/` deleted:
 
 * `./build-sonnet-mashi.sh` still packs **≤ 64,860 B** and passes the 64k gate;
 * `tools/compare_mashi.mjs` is still 17/17 identical against the readable build;

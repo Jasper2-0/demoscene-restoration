@@ -69,7 +69,7 @@ vec3 straight into `instance+0x88` with **no height query of its own**
 
 ### So every spire's base sits at y = 0 in the original.
 
-`web-sonnet/js/scene7.js` line ~1101 passed `seed = ci` and `snap = true`:
+`web/js/scene7.js` line ~1101 passed `seed = ci` and `snap = true`:
 ```
 scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent, desc.waterLevel, hFn, ci, true)
 ```
@@ -241,7 +241,7 @@ does not apply to draw-count shifts here.
 Tests: `meshgen_test` 369/369, `minid3d8_test` 116/116, `integration_test`,
 `timeline_test`, `text_test` all ALL PASS.
 
-Files touched: `web-sonnet/js/scene7.js` only (the array-A `scatterC` call and the
+Files touched: `web/js/scene7.js` only (the array-A `scatterC` call and the
 two comment blocks that described it wrongly).  A temporary `globalThis.__spireProbe`
 dump was added to `render()` for the investigation and has been removed; re-add it
 just after `const proj = cam.projectionMatrix();` if the camera/instance state is

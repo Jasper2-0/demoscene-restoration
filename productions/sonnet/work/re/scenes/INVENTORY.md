@@ -1,6 +1,6 @@
 # Per-scene system inventory
 
-**Generated — do not hand-edit the table.** `node web-sonnet/test/inventory.mjs`
+**Generated — do not hand-edit the table.** `node web/test/inventory.mjs`
 (add `--md` for this format). Jasper, 2026-08-08: *"perhaps first we should
 build a general inventory of whether all objects and systems are present in
 each scene?"*

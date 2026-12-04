@@ -3,7 +3,7 @@
 `re/oracle/` runs functions from the original binary (`unpacked/sonnet_img.bin`,
 VA 0x401000 == file offset 0) under unicorn-engine 2.1.4 (QEMU TCG) and dumps
 their outputs as fixtures the JS port's suites compare against
-(`web-sonnet/test/oracle_test.mjs`). "It's a port — whatever the original does
+(`web/test/oracle_test.mjs`). "It's a port — whatever the original does
 is the right answer" (Jasper, 2026-08-11); this is the machine that asks it.
 
 ## Layout
@@ -19,7 +19,7 @@ is the right answer" (Jasper, 2026-08-11); this is the machine that asks it.
       tree.py         milestone 3 — FUN_00409d45 cold-called, 2 chain proofs
     fixtures/<target>/<case>/{manifest.json, *.bin}
 
-Run: `re/oracle/.venv/bin/python re/oracle/targets/<t>.py` from `work-sonnet/`.
+Run: `re/oracle/.venv/bin/python re/oracle/targets/<t>.py` from `work/`.
 
 ## Results so far (2026-08-11)
 

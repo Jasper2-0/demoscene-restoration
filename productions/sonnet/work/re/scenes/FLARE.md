@@ -256,7 +256,7 @@ beyond the fog-derived far plane (scene 4's is 1000).
 
 ## 7. What the port does
 
-`web-sonnet/js/flare.js`, a 1:1 transcription of the above.
+`web/js/flare.js`, a 1:1 transcription of the above.
 
 * `SyncOcclusionQuery.sample(x, y, marker) -> fraction in [0,1]` is the **single
   point** at which the query touches the device. `Flare` never calls
@@ -460,7 +460,7 @@ root cause as obj 7's `0x1428` — still the demo's single worst frame at 81.5.
 > ### ⚠ THE TWO TABLES ABOVE ARE CAPTURE-PATH MEASUREMENTS, AND FOR OBJECT 5 THAT
 > ### MAKES THEM WRONG ABOUT LIVE PLAYBACK. Corrected the same day.
 >
-> `web-sonnet/test/flare_live.mjs` now traces the flare **per frame during real
+> `web/test/flare_live.mjs` now traces the flare **per frame during real
 > playback**, and object 5 is not pinned at all:
 >
 > | segment | on-screen | visible | flips | `cur` |
@@ -588,7 +588,7 @@ probably alongside a fix to `updateOffline` so the warm-up and the live path
 agree about occlusion. Until then the structural finding stands as analysis
 only.
 
-### THAT INSTRUMENT NOW EXISTS: `web-sonnet/test/flare_live.mjs` (2026-08-11)
+### THAT INSTRUMENT NOW EXISTS: `web/test/flare_live.mjs` (2026-08-11)
 
 Plays the demo for real at six start positions and records `cur`, `visible`,
 `fraction` and `onScreen` **every animation frame** (an in-page rAF recorder, not
@@ -597,8 +597,8 @@ integrator and drop the flips being counted). Baseline saved as
 `verify/flare_live_base.json`, captured from the build Jasper confirmed good.
 
 ```
-node web-sonnet/test/flare_live.mjs --tag=base          # capture a baseline
-node web-sonnet/test/flare_live.mjs --compare=base      # judge a change
+node web/test/flare_live.mjs --tag=base          # capture a baseline
+node web/test/flare_live.mjs --compare=base      # judge a change
 ```
 
 The diagnostic number is **`flips`** — how often the verdict changes. Both

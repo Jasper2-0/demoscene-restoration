@@ -37,6 +37,10 @@ const puppeteer = require('puppeteer-core');
 
 const { decodePNG } = await import(path.join(WORK, 'work/js/png.mjs'));
 
+// SABOTAGE (work/verify/gates.json), planted in what the BROWSER generated:
+//   texgen — one byte of texture program 5's browser output flipped
+//   xm     — one byte of the browser-built module flipped
+const SABOTAGE = process.env.GENERATE_SABOTAGE ?? '';
 let fails = 0;
 const ok = (c, msg, extra = '') => {
   console.log((c ? 'PASS' : 'FAIL') + '  ' + msg + (extra ? `   [${extra}]` : ''));
@@ -122,7 +126,7 @@ const coldState = await probeBuiltState(page);
 
 // --------------------------------------------------------------------- textures
 console.log('\ntextures — browser texgen vs baked/tex/*.png');
-const texResults = await page.evaluate(async () => {
+const texResults = await page.evaluate(async (SABOTAGE) => {
   const { RESOURCES } = await import('/work/js/resources.mjs');
   const { runTexgen } = await import('/work/js/texgen.mjs');
   const out = [];
@@ -130,6 +134,7 @@ const texResults = await page.evaluate(async () => {
     // 11 is the font strip: its only op is 17, which is the GDI atlas and is not a
     // pixel program at all. Compared separately below.
     const r = runTexgen(RESOURCES[id]);
+    if (SABOTAGE === 'texgen' && id === 5) r.rgba[1000] ^= 1;
     let h = 0x811c9dc5;
     for (let i = 0; i < r.rgba.length; i++) {
       h ^= r.rgba[i];
@@ -138,7 +143,7 @@ const texResults = await page.evaluate(async () => {
     out.push({ id, w: r.width, h: r.height, hash: h });
   }
   return out;
-});
+}, SABOTAGE);
 
 const fnv = (buf) => {
   let h = 0x811c9dc5;
@@ -219,18 +224,19 @@ console.log(`  inked texels: generated ${atlasCmp.ink}, baked ${bakedInk}, ` +
 
 // ----------------------------------------------------------------------- module
 console.log('\nmodule — browser buildXm vs extracted/sonnet.xm');
-const xmCmp = await page.evaluate(async () => {
+const xmCmp = await page.evaluate(async (SABOTAGE) => {
   const { installBuffer, preloadFile } = await import('/web/js/node_compat.js');
   installBuffer();
   await preloadFile(new URL('/work/unpacked/sonnet_img.bin', location.href).href);
   const t0 = performance.now();
   const { buildXm } = await import('/work/audio/writexm.mjs');
   const b = buildXm({ panMode: 'correct' });
+  if (SABOTAGE === 'xm') b[4000] ^= 1;
   const ms = performance.now() - t0;
   let h = 0x811c9dc5;
   for (let i = 0; i < b.length; i++) { h ^= b[i]; h = Math.imul(h, 0x01000193) >>> 0; }
   return { length: b.length, hash: h >>> 0, ms };
-});
+}, SABOTAGE);
 const refXm = fs.readFileSync(path.join(WORK, 'work/extracted/sonnet.xm'));
 ok(xmCmp.length === refXm.length && xmCmp.hash === fnv(refXm),
    'module: browser-generated XM is byte-identical to extracted/sonnet.xm',

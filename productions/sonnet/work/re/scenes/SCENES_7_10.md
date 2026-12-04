@@ -1,6 +1,6 @@
 # Sonnet — objects 7, 8, 9, 10 (the last four scenes)
 
-What `web-sonnet/js/scene7.js` … `scene10.js` implement, what the reverse
+What `web/js/scene7.js` … `scene10.js` implement, what the reverse
 engineering confirmed, what it corrected, and what is still missing.
 
 All VAs are image VAs (`unpacked/sonnet_img.bin`, VA `0x401000` = file offset 0).
@@ -716,7 +716,7 @@ dissolving away. Measured — see 11.5.
 
 ### 11.4 Measured — the composite, whole sweep
 
-`node web-sonnet/test/sweep.mjs`, 354 samples, `--quality=original`, cold
+`node web/test/sweep.mjs`, 354 samples, `--quality=original`, cold
 warm-up, same cached reference frames throughout. "Before" is the consolidated
 tree (`CONSOLIDATION.md` §5's 27.49 median, reproduced exactly on this harness).
 
@@ -986,11 +986,11 @@ which this work owns, and (1) would move every scene's pacing.
 | suite | result |
 |---|---|
 | `js/meshgen_test.mjs` | **369 / 369** (`js/meshgen.mjs` was not modified) |
-| `web-sonnet/test/minid3d8_test.html` via `run_minid3d8_test.mjs` | **116 / 116** |
-| `web-sonnet/test/integration_test.mjs` | ALL PASS |
-| `web-sonnet/test/timeline_test.mjs` | ALL PASS (207 events) |
-| `web-sonnet/test/text_test.mjs` | ALL PASS |
-| `web-sonnet/test/warm_equiv_test.mjs` | **6 FAILED**, one more than before — see below |
+| `web/test/minid3d8_test.html` via `run_minid3d8_test.mjs` | **116 / 116** |
+| `web/test/integration_test.mjs` | ALL PASS |
+| `web/test/timeline_test.mjs` | ALL PASS (207 events) |
+| `web/test/text_test.mjs` | ALL PASS |
+| `web/test/warm_equiv_test.mjs` | **6 FAILED**, one more than before — see below |
 
 `warm_equiv_test.mjs` exists to *prove a negative* ("incremental warm-up is NOT
 equivalent, do not use it"), so its failures are its output, not a regression.
@@ -1004,14 +1004,14 @@ the conclusion is unchanged: **never pass `--seq` for a reported number.**
 
 The 354-sample numbers in §11.4 were taken at 12:21 from `results_cloudfull.json`.
 A **confirmation re-run four minutes later was contaminated**: another agent
-working in the same tree edited `web-sonnet/js/main.js` mid-run, flipping
+working in the same tree edited `web/js/main.js` mid-run, flipping
 `ASSET_MODE` from `generated` to `baked`, and started its own concurrent sweep.
 Two headless Chromes and a changed asset path make any overlapping capture
 meaningless. §11.4's figures are the clean ones (baseline and after taken from
 the same tree, four minutes and one file apart).
 
 **If you re-run the sweep, check `pgrep -f sweep.mjs` and `git status`/mtimes on
-`web-sonnet/js/` first.** The sweep takes several minutes and gives no error when
+`web/js/` first.** The sweep takes several minutes and gives no error when
 another process changes the code under it.
 
 The contaminated run did finish (`results_final.json`, 12:37) and is worth one

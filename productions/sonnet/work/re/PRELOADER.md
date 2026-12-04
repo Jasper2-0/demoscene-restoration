@@ -1,7 +1,7 @@
 # Sonnet — the preloader, and the port that generates its content at load
 
-Status: **implemented**. `web-sonnet/js/preloader.js` is the port of `FUN_004010dc`;
-`web-sonnet/js/assets.js` + `js/fontgen.js` + `js/node_compat.js` move the font atlas
+Status: **implemented**. `web/js/preloader.js` is the port of `FUN_004010dc`;
+`web/js/assets.js` + `js/fontgen.js` + `js/node_compat.js` move the font atlas
 and the whole module off the download and onto the machine that is watching.
 
 ---
@@ -150,18 +150,18 @@ makes — `ctx.font` ≡ `CreateFontA`, `fillText` ≡ `TextOutA`, `getImageData
 `GetDIBits`, `fillStyle`/no-clear ≡ `SetTextColor`/`SetBkMode(TRANSPARENT)` — and the
 substitution is safe **because the consumer scans the atlas for glyph extents**
 (§18: `FUN_00406c98` walks each 128-row band column by column and splits at the blank
-columns) rather than trusting metrics. `web-sonnet/js/fontgen.js` is that port, kept
+columns) rather than trusting metrics. `web/js/fontgen.js` is that port, kept
 line-for-line comparable with `js/bake_font.mjs`.
 
 **The module.** `audio/writexm.mjs` rebuilds the XM from the four embedded streams
 and is byte-identical to `extracted/sonnet.xm` — verified, not assumed. It is Node
 code (`node:fs`, `Buffer`) and belongs to the audio work, so rather than porting it
-the browser is given the two facilities it uses: `web-sonnet/js/node_compat.js`
+the browser is given the two facilities it uses: `web/js/node_compat.js`
 (a `Buffer` over `Uint8Array`, a file registry, an empty `process`) plus a `node:fs`
 entry in index.html's import map.
 
 `?assets=baked` keeps the whole download path, and `baked/` stays the regression
-corpus. `node web-sonnet/test/generate_test.mjs` is the test that uses it as one.
+corpus. `node web/test/generate_test.mjs` is the test that uses it as one.
 
 ---
 
@@ -224,7 +224,7 @@ transferred, pool warmed first):
 So four workers would cut ~400 ms off a ~1000 ms boot, and more than four is worse
 (the tail is five long programs, not 27 equal ones). **It cannot be wired up from
 the files this task owns.** `texgenImage`'s memo table is a module-private
-`const _texgenCache = new Map()` inside `web-sonnet/js/scene7.js`, and the scenes
+`const _texgenCache = new Map()` inside `web/js/scene7.js`, and the scenes
 call `texgenImage` directly, so a worker-computed image has no way in. The enabling
 change is one line in `scene7.js`:
 
@@ -310,14 +310,14 @@ audio streams (69 KB gzipped by itself). The four streams are 367,502 bytes of t
 
 | file | what |
 |---|---|
-| `web-sonnet/js/preloader.js` | `FUN_004010dc` — the lattice, the palette, the poem line |
-| `web-sonnet/js/fontgen.js` | texgen op 17 on a canvas; the atlas, generated |
-| `web-sonnet/js/assets.js` | generate-vs-download seam, and the payload numbers |
-| `web-sonnet/js/node_compat.js` | `Buffer` + a file registry, so `audio/*.mjs` runs unmodified |
-| `web-sonnet/js/node_fs.js` | the `node:fs` import-map target |
-| `web-sonnet/index.html` | the import map |
-| `web-sonnet/js/main.js` | boot order, the progress model, `window.__sonnetTimings` |
-| `web-sonnet/test/generate_test.mjs` | generated-vs-baked, in a real browser |
+| `web/js/preloader.js` | `FUN_004010dc` — the lattice, the palette, the poem line |
+| `web/js/fontgen.js` | texgen op 17 on a canvas; the atlas, generated |
+| `web/js/assets.js` | generate-vs-download seam, and the payload numbers |
+| `web/js/node_compat.js` | `Buffer` + a file registry, so `audio/*.mjs` runs unmodified |
+| `web/js/node_fs.js` | the `node:fs` import-map target |
+| `web/index.html` | the import map |
+| `web/js/main.js` | boot order, the progress model, `window.__sonnetTimings` |
+| `web/test/generate_test.mjs` | generated-vs-baked, in a real browser |
 
 Debug seams: `?assets=baked`, `?preload=0|1`, `window.__sonnetTimings`, and
 `window.__sonnetPreloader` (set `.progress = 100*(1-f)` then `.draw()` to repaint the
@@ -326,7 +326,7 @@ loading screen at any fraction — the only way to screenshot a canvas created w
 
 ## 6. Known issue found while verifying — NOT this work's
 
-`web-sonnet/test/warm_equiv_test.mjs` fails on this tree, with **6–7 of 18 positions
+`web/test/warm_equiv_test.mjs` fails on this tree, with **6–7 of 18 positions
 differing and the count varying run to run**. All the failures are inside the rain
 (from 0x1b00) and snow (from 0x2000) windows. It fails identically with
 `?assets=baked` (7, 6, 6 over three runs) and with generation on (7, 6, 6), so it is

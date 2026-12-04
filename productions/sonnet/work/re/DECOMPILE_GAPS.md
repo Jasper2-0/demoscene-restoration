@@ -65,7 +65,7 @@ Signals worth counting, cheapest first:
 
 The infrastructure already exists: `re/tools/xray.py` disassembles and resolves
 float constants, `re/oracle/names.json` is the VA→name→JS-symbol port map, and
-`web-sonnet/test/provenance.mjs` is the precedent for a report-only auditor that
+`web/test/provenance.mjs` is the precedent for a report-only auditor that
 ranks rather than gates. `re/tools/decompile_audit.py` should produce one line
 per ported function, sorted by shortfall, and tier 0 of `run-verify.sh` should
 print the top N. It is a REMINDER, not a gate — same contract as `provenance`.

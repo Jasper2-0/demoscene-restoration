@@ -25,6 +25,16 @@ const ENTRY = path.join(WORK, 'web/js/main.js');
 // Reached only via the import map in index.html.
 const IMPORT_MAP_TARGETS = ['web/js/node_fs.js'];
 
+// SABOTAGE (work/verify/gates.json):
+//   missing  — web/js/flare.js unreadable, as if it had been renamed under its importer
+//   importmap — the import map's target points at a file that is not there
+const SABOTAGE = process.env.MODULEGRAPH_SABOTAGE ?? '';
+if (SABOTAGE === 'importmap') IMPORT_MAP_TARGETS[0] = 'web/js/node_fs_gone.js';
+const readSource = (file) => {
+  if (SABOTAGE === 'missing' && file.endsWith(path.join('web', 'js', 'flare.js'))) throw new Error('sabotage');
+  return fs.readFileSync(file, 'utf8');
+};
+
 const seen = new Set();
 const missing = [];
 
@@ -32,7 +42,7 @@ function walk(file) {
   if (seen.has(file)) return;
   let src;
   try {
-    src = fs.readFileSync(file, 'utf8');
+    src = readSource(file);
   } catch {
     missing.push(path.relative(WORK, file));
     return;

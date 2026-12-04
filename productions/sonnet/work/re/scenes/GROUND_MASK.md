@@ -339,7 +339,7 @@ rather say which evidence I am relying on than average them together.
 
 ## 5. The sweep
 
-`node web-sonnet/test/sweep.mjs --quality=remaster --tag=groundmask` (default cold
+`node web/test/sweep.mjs --quality=remaster --tag=groundmask` (default cold
 warm-up, never `--seq`; `pgrep -f sweep.mjs` was clean before starting):
 
 ```

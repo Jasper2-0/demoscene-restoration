@@ -15,7 +15,7 @@ to the byte — packed with **ryg's packer** (the PE sections are named
 `rygs and` / `packer. `; the nfo thanks "Ryg (Packer)"). An aPLib-style LZ
 (MSB-first tag bits, gamma lengths, offset thresholds 0x7D00/0x500/0x7F,
 simplified: repeat-offset on gamma==2 is unconditional), followed by an E8/E9
-call filter with exactly 0x851 rel32 fixups. `work-sonnet/unpack.py` unpacks it
+call filter with exactly 0x851 rel32 fixups. `work/unpack.py` unpacks it
 statically and byte-faithfully — the stub was transcribed from ndisasm at file
 offset 0xfcc0. OEP 0x4042d3. See `re/ANALYSIS.md` §1.
 
@@ -64,7 +64,7 @@ shared with `re/tools/xray.py` and `re/oracle/*`. `js` is the port-map half.
 
 | VA | name | port |
 |---|---|---|
-| `0x4010dc` | progressTick | web-sonnet/js/preloader.js:tick |
+| `0x4010dc` | progressTick | web/js/preloader.js:tick |
 | `0x401341` | rand01 | js/meshgen.mjs:rand01 |
 | `0x401555` | vec3_zero |  |
 | `0x401558` | vec3_set |  |
@@ -102,7 +102,7 @@ shared with `re/tools/xray.py` and `re/oracle/*`. `js` is the port-map half.
 | `0x40449f` | mesh_alloc? |  |
 | `0x4045dd` | mesh_setMaterial |  |
 | `0x4045f1` | mesh_computeNormals | js/meshgen.mjs:computeNormals |
-| `0x405082` | lensFlare | web-sonnet/js/flare.js |
+| `0x405082` | lensFlare | web/js/flare.js |
 | `0x40523d` | vec3_add |  |
 | `0x405271` | vec3_mul |  |
 | `0x4052a5` | sceneNode_ctor |  |
@@ -110,29 +110,29 @@ shared with `re/tools/xray.py` and `re/oracle/*`. `js` is the port-map half.
 | `0x405a29` | splineLoad | js/camera.mjs |
 | `0x405f0e` | scene_addChild |  |
 | `0x4078b6` | scatter | js/meshgen.mjs:scatter |
-| `0x4080e0` | waterGlitter | web-sonnet/js/flare.js |
+| `0x4080e0` | waterGlitter | web/js/flare.js |
 | `0x408d5f` | treeHost_ctor |  |
 | `0x409ca6` | emit_quad |  |
 | `0x409ccd` | emit_grid_quad |  |
 | `0x409d45` | buildTree | js/meshgen.mjs:buildTree |
 | `0x40a186` | lsysNode | js/meshgen.mjs |
 | `0x40a952` | lsysChild |  |
-| `0x40a9ad` | leafFall | web-sonnet/js/scene7.js:#stepLeaves |
-| `0x40abed` | impostorBake | web-sonnet/js/scene7.js:bakeImpostors |
-| `0x40b0b0` | buildBillboards | web-sonnet/js/scene7.js |
+| `0x40a9ad` | leafFall | web/js/scene7.js:#stepLeaves |
+| `0x40abed` | impostorBake | web/js/scene7.js:bakeImpostors |
+| `0x40b0b0` | buildBillboards | web/js/scene7.js |
 | `0x40bb14` | swayUpdate | js/meshgen.mjs |
 | `0x40bc63` | buildRevolution | js/meshgen.mjs |
-| `0x40bfc1` | spireGrow | web-sonnet/js/scene7.js |
+| `0x40bfc1` | spireGrow | web/js/scene7.js |
 | `0x40c721` | buildDandelion | js/meshgen.mjs:buildDandelion |
-| `0x40cfed` | propUpdate | web-sonnet/js/scene7.js:#stepProps |
+| `0x40cfed` | propUpdate | web/js/scene7.js:#stepProps |
 | `0x40de2a` | vec3_normalize |  |
-| `0x40de4e` | lensDroplets | web-sonnet/js/scene7.js |
-| `0x40e058` | buildTerrain | js/meshgen.mjs:buildTerrain + web-sonnet/js/scene7.js:bakeGroundTexture |
+| `0x40de4e` | lensDroplets | web/js/scene7.js |
+| `0x40e058` | buildTerrain | js/meshgen.mjs:buildTerrain + web/js/scene7.js:bakeGroundTexture |
 | `0x40e842` | worldToMap | js/meshgen.mjs:worldToMap |
 | `0x40e8fb` | shadowAt | js/meshgen.mjs:shadowAt |
 | `0x40e923` | shadowBake | js/meshgen.mjs:buildShadowMap |
-| `0x40f42f` | buildRibbons | web-sonnet/js/scene7.js |
-| `0x40f5a8` | ribbonUpdate | web-sonnet/js/scene7.js |
+| `0x40f42f` | buildRibbons | web/js/scene7.js |
+| `0x40f5a8` | ribbonUpdate | web/js/scene7.js |
 | `0x40f803` | buildBirds | js/meshgen.mjs:buildFlock |
-| `0x40fba1` | birdFlight | web-sonnet/js/scene7.js |
+| `0x40fba1` | birdFlight | web/js/scene7.js |
 | `0x416036` | texgen | js/texgen.mjs:runTexgen |

@@ -1,5 +1,11 @@
 // sweep.mjs — the whole-timeline verification sweep.
 //
+// NOT THE CLAIM PATH (2026-12-04). Claims, verdicts and baselines come from the repo-wide
+// tools/inspect/sweep.mjs (which generalises this file) through work/run-verify.sh and
+// work/verify/gates.json. This stays for what only it draws: contact sheets, worst.png and the
+// RMSE-vs-position timeline. Its own verdict.mjs and run_all.mjs are gone, so nothing rules on
+// its results.json any more.
+//
 // Individual scenes have been spot-checked at a handful of positions each. This
 // measures the port AS A WHOLE: it walks the entire runtime at a fixed row
 // interval, renders our frame, pulls the matching reference frame, scores them,
@@ -280,7 +286,7 @@ const EXTRA_PARAMS = (LIGHTING_ARG ? `&lighting=${LIGHTING_ARG}` : '')
 
 // The warm store (js/warmstore.js) makes the three boots ~15x cheaper and is
 // equivalence-guarded by generate_test.mjs. `--cold` forces every boot to
-// generate live — REQUIRED for a blessed baseline (run-verify.sh --bless), and
+// generate live — REQUIRED for a cold run (run-verify.sh --bless blesses through tools/inspect now), and
 // the summary records which mode produced the numbers.
 const COLD = argv.includes('--cold');
 if (!COLD) {

@@ -1,8 +1,8 @@
 # TEXT_ENGINE.md — Sonnet's text engine (timeline object 1) and compositor (object 0)
 
 The demo *is* a poem, and object 1 is the renderer that draws it. This document is the
-reverse engineering behind `web-sonnet/js/text.js` and `web-sonnet/js/compositor.js`,
-plus the runtime that drives them (`web-sonnet/js/main.js`).
+reverse engineering behind `web/js/text.js` and `web/js/compositor.js`,
+plus the runtime that drives them (`web/js/main.js`).
 
 Every constant below was read out of `unpacked/sonnet_img.bin` at its VA
 (`VA 0x401000 == offset 0`). Every function reference is to `re/out/sonnet.c` unless

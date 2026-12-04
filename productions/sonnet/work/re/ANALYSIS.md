@@ -13,7 +13,7 @@ scene.org/pouet check).
   thresholds 0x7D00/0x500/0x7F) but *simplified*: repeat-offset on gamma==2 is
   unconditional (no last-was-literal state). Followed by an **E8/E9 call filter**:
   exactly 0x851 (2129) rel32 fixups, stored as marker byte 0x05 + 24-bit big-endian.
-- **Statically unpacked** by `work-sonnet/unpack.py` → `unpacked/sonnet_img.bin`
+- **Statically unpacked** by `work/unpack.py` → `unpacked/sonnet_img.bin`
   (541,299 B, image VA 0x401000..0x485273). Deterministic, byte-faithful to the stub
   (transcribed from ndisasm at file 0xfcc0).
 - **OEP = 0x4042d3** (stub's final `jmp`).
@@ -163,4 +163,4 @@ the whole 470 s song renders sample-for-sample identically.
    engine (GDI rasterizer semantics: font height, weight, AA mode of 2001-era GDI —
    node-canvas + real Times New Roman for baking); music format → .XM for xm.js;
    timeline/track VM.
-4. Port skeleton `web-sonnet/` mirroring web-lv/ structure.
+4. Port skeleton `web/` mirroring web-lv/ structure.

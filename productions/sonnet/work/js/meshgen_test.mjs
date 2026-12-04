@@ -24,6 +24,20 @@ import {
 } from './scene_desc.mjs';
 import { CameraPath, bfloat16, hermite, decodeCameraPaths, cameraResourcesForScene } from './camera.mjs';
 
+// SABOTAGE (productions/sonnet/work/verify/gates.json), planted in the generators under test:
+//   winding  — setTri stores every triangle with two corners swapped (a reversed winding)
+//   keycount — camera-path resource 36's key-count byte off by one (a corrupted extraction).
+//              STRUCTURAL on purpose: this suite checks camera resources for shape (length,
+//              key count, monotonic t), not values — a flipped POSITION byte passes here
+//              (measured, 2026-12-04). The values are oracle_test's: every path against the
+//              emulated FUN_004058a6.
+const SABOTAGE = process.env.MESHGEN_SABOTAGE ?? '';
+if (SABOTAGE === 'winding') {
+  const setTri = Mesh.prototype.setTri;
+  Mesh.prototype.setTri = function (t, a, b, c) { return setTri.call(this, t, a, c, b); };
+}
+if (SABOTAGE === 'keycount') RESOURCES[36][2] += 1;
+
 let pass = 0, fail = 0;
 const failures = [];
 function ok(name, cond, detail = '') {

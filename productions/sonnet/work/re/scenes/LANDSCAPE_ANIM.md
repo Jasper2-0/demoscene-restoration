@@ -231,7 +231,7 @@ ring at `+0x2c/0x30/0x34/0x3c` when `ftol(dot(up, camForward-ish)) > rand()`; th
 quad is built from two random numbers with the constants `[0x418f90]`=0.12,
 `[0x418f8c]`=`[0x418f88]`=0.16, `[0x418f84]`=0.2133, `[0x418e1c]`=-0.5.  Not ported.
 
-## 7. What was ported into `web-sonnet/js/scene7.js`
+## 7. What was ported into `web/js/scene7.js`
 
 | system | function | status |
 |---|---|---|
@@ -346,7 +346,7 @@ placement is imperfect (`MG.buildRibbon` is medium confidence), but suppressing
 geometry the original draws to buy 1.5 RMSE would be the wrong trade.
 
 ### Suites
-`js/meshgen_test.mjs` 369/369, `web-sonnet/test/{integration,timeline,text}_test.mjs`
+`js/meshgen_test.mjs` 369/369, `web/test/{integration,timeline,text}_test.mjs`
 ALL PASS. `js/meshgen.mjs` was not modified.
 
 ### A trap the motion work exposed: the particles must integrate during the WARM-UP

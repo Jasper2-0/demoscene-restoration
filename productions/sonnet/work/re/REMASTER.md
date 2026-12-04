@@ -116,7 +116,7 @@ blur modes. Also run it on **real programs**, not just synthetic input: several 
 textures are baked lighting solutions rather than surface detail and will tolerate error
 differently.
 
-Deliverable: `work-sonnet/js/kernel_scaling_test.mjs` + a short findings note, then wire
+Deliverable: `work/js/kernel_scaling_test.mjs` + a short findings note, then wire
 the winner into `texgen.mjs`.
 
 ## 4. Mesh tessellation — MUCH harder here than on the sibling projects

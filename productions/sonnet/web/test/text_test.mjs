@@ -24,6 +24,12 @@ const { CHAR_MAP, buildGlyphTable, K, BAR_COLORS, TextEngine, SceneObjectBase } 
 const { Compositor } = await import(join(WEB, 'js/compositor.js'));
 const { Timeline, seek, positionToSeconds } = await import(join(WEB, 'js/timeline.js'));
 
+// SABOTAGE (work/verify/gates.json), planted in what the port uses:
+//   charmap — 'z' maps to 'y''s glyph in the port's character table
+//   atlas   — the left quarter of the font atlas's coverage blanked (a truncated bake)
+const SABOTAGE = process.env.TEXT_SABOTAGE ?? '';
+if (SABOTAGE === 'charmap') CHAR_MAP[0x7a] = 24;
+
 let fails = 0;
 const ok = (c, msg, extra = '') => {
   console.log((c ? 'PASS' : 'FAIL') + '  ' + msg + (extra ? `   [${extra}]` : ''));
@@ -48,6 +54,7 @@ cv.getContext('2d').drawImage(img, 0, 0);
 const rgba = cv.getContext('2d').getImageData(0, 0, img.width, img.height).data;
 const cov = new Uint8Array(img.width * img.height);
 for (let i = 0; i < cov.length; i++) cov[i] = rgba[i * 4 + 2];
+if (SABOTAGE === 'atlas') for (let y = 0; y < img.height; y++) cov.fill(0, y * img.width, y * img.width + img.width / 4);
 
 const uv = buildGlyphTable(cov, img.width, img.height);
 ok(img.width === 2048 && img.height === 512, 'atlas: 2048x512', `${img.width}x${img.height}`);

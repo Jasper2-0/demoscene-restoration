@@ -37,12 +37,23 @@ const ok = (c, msg, extra = '') => {
   if (!c) fails++;
 };
 
+// SABOTAGE (work/verify/gates.json): STREAM_SABOTAGE=extradraw serves work/js/meshgen.mjs with
+// one extra rand() at the top of buildTree — a single draw the original does not make, which must
+// move every stamp after it. Rewritten as served; the source tree is never touched.
+const SABOTAGE = process.env.STREAM_SABOTAGE ?? '';
+const PLANT = ['  if (seed !== null) srand(seed);\n  const leafHalfWidth', '  if (seed !== null) srand(seed);\n  rand();\n  const leafHalfWidth'];
+if (SABOTAGE && SABOTAGE !== 'extradraw') { console.error(`unknown STREAM_SABOTAGE=${SABOTAGE}`); process.exit(2); }
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
   '.json': 'application/json', '.png': 'image/png', '.bin': 'application/octet-stream' };
 const server = http.createServer((req, res) => {
   const rel = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '') || 'index.html';
   try {
-    const data = fs.readFileSync(path.join(WORK, rel));
+    let data = fs.readFileSync(path.join(WORK, rel));
+    if (SABOTAGE && rel === 'work/js/meshgen.mjs') {
+      const src = data.toString('utf8');
+      if (!src.includes(PLANT[0])) throw new Error('sabotage: buildTree preamble not found');
+      data = Buffer.from(src.replace(PLANT[0], PLANT[1]));
+    }
     res.writeHead(200, { 'Content-Type': MIME[path.extname(rel)] || 'application/octet-stream' });
     res.end(data);
   } catch { res.writeHead(404); res.end(); }
