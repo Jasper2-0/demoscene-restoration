@@ -556,9 +556,17 @@ try {
   const draw = () => {
     if (pendingResize) { pendingResize = false; present.set(null); }
     const now = fixedTime ?? clock.timeSeconds();
-    if (displayedHistory.length && now < displayedHistory.at(-1)) displayedHistory = [];
+    // The history holds FLOAT instants, the unit renderAt reads ([0x55a1ac] is a float). Raw
+    // doubles let one instant count twice: when the clock repeated a reading, `now` was not
+    // pushed again, yet displayedThrough's `h < seconds` kept the raw entry whenever fround
+    // rounded up, beside `seconds` itself. That one frame integrated a phantom extra call, the
+    // next dropped it, and modes 2–4 re-simulated from their first call (fps-live.mjs,
+    // 2026-12-04: callbacks to 230 ms through mode 3). A repeated float instant is the frame
+    // already displayed, as a repeated raw reading always was.
+    const instant = Math.fround(now);
+    if (displayedHistory.length && instant < displayedHistory.at(-1)) displayedHistory = [];
     const info = renderAt(now, { history: displayedHistory.length ? displayedHistory : null });
-    if (!(displayedHistory.length && now === displayedHistory.at(-1))) displayedHistory.push(now);
+    if (!(displayedHistory.length && instant === displayedHistory.at(-1))) displayedHistory.push(instant);
     if (fixedTime !== null) return;             // ?t= renders exactly one frame
     // The side-effect-free "is the show running" observable for harnesses
     // (launcher-inert); they must not ask the clock themselves.

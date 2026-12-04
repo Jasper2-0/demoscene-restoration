@@ -198,10 +198,25 @@ export class EnergiaMode3LatticeEffect {
     // so in a run of consecutive calls it is the previous call's last surface normal, (y 11, x 11):
     // call stream s200 200.2 s / 200.3 s and s183 carry 200.1 s's / 200.2 s's. On the first call
     // of a run the entering effect's leftover is not modelled: beginFrame's (0, 0, 1) stands.
+    //
+    // The entry normal is CACHED by the call sequence it comes from (its length and last time).
+    // Live, the show clock (the <audio> element's currentTime) often reads the same value on two
+    // display frames; main.js then hands this the same calls again, and replaying calls.slice(0,
+    // −1) — one SHORTER than what the simulation holds — made replay() start over from the mode's
+    // first call: 35 ms at 185 s growing to 220 ms by 230 s, every few frames (fps-live.mjs,
+    // 2026-12-04). Same value either way; only the re-simulation is gone.
     let entryNormal = null;
     if (calls.length > 1) {
-      this.simulation.replay(calls.slice(0, -1));
-      entryNormal = energiaMode3Strips(this.simulation.grid).surface.at(-1).vertices.at(-2).normal;
+      // keyed on the WHOLE sequence (every t), so two different histories can never share it
+      const prior = this.entryCalls, n = calls.length - 1;
+      let same = prior !== undefined && prior.length === n;
+      for (let i = 0; same && i < n; i++) same = prior[i] === calls[i].t;
+      if (!same) {
+        this.simulation.replay(calls.slice(0, -1));
+        this.entryNormal = energiaMode3Strips(this.simulation.grid).surface.at(-1).vertices.at(-2).normal;
+        this.entryCalls = calls.slice(0, -1).map((c) => c.t);
+      }
+      entryNormal = this.entryNormal;
     }
     this.simulation.replay(calls);
     const { previous } = calls.at(-1);

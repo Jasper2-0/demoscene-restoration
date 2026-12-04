@@ -62,6 +62,10 @@ export async function launch({
   autoplay = true,          // most restorations start audio without a gesture
   headless = 'new',
   extraArgs = [],
+  // `null`: the page takes the real window's size and devicePixelRatio instead of puppeteer's
+  // emulated 800x600 at 1 — what a headful measurement of the live page needs. Left undefined,
+  // puppeteer's default stands (every existing caller).
+  defaultViewport = undefined,
 } = {}) {
   const puppeteer = require('puppeteer-core');
   // Chrome refuses to start as root without --no-sandbox, which is every
@@ -84,6 +88,7 @@ export async function launch({
   // Chrome's start alone has taken longer, and a launch timeout is not a finding.
   const browser = await puppeteer.launch({
     executablePath: findChrome(executablePath), headless, args,
+    ...(defaultViewport !== undefined ? { defaultViewport } : {}),
     timeout: Number(process.env.HARNESS_LAUNCH_TIMEOUT_MS ?? 120000),
   });
 
