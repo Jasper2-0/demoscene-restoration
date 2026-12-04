@@ -1,0 +1,77 @@
+{
+ "what": "REMASTER ONLY (?remaster, mgl.meshDetail > 1): higher-resolution versions of the overlays the show draws, bound in place of the originals (main.js). Never loaded on the default page.",
+ "provenance": "Upscaled by the maintainer (coat / Solar) from the original demo.dat images, 2026-12-04. Matched to their originals by content (downscaled, r >= 0.988, runner-up <= 0.81); D2_3 comes from D2_3inv.jpg, the same picture at 640x480 (r 0.998 against D2_3). Each scaled by one gain (per channel for the colour D4_3) so its mean equals the original's, gray ones stored single-channel, libjpeg-turbo cjpeg -quality 85 -optimize -progressive (PSNR 40-53 dB against the gain-matched upscale).",
+ "caveat": "The upscaler re-read some of the small numeric labels (e.g. D4_4 26276.8 -> 26276.6, D4_1 2152 -> 2162); the maintainer accepted them as they are.",
+ "files": [
+  {
+   "replaces": "D4_4.jpg",
+   "originalSha256": "e2f32d3360a75214e82afdb116665a13894d3c5bbdf64fae5e22b0ead464a3d7",
+   "file": "overlays/D4_4.jpg",
+   "width": 1774,
+   "height": 887,
+   "channels": 1,
+   "gainToOriginalMean": 0.9958,
+   "sha256": "c8931ee60ce28ef8a75e4ec968d54c06a68aef407af81dbe9f2577613f1cbc7a",
+   "bytes": 135589
+  },
+  {
+   "replaces": "D2_2.jpg",
+   "originalSha256": "952047f5202d3581eae0f37ef70671edba3f0486303980477801b8850f02382f",
+   "file": "overlays/D2_2.jpg",
+   "width": 1254,
+   "height": 1254,
+   "channels": 1,
+   "gainToOriginalMean": 1.0113,
+   "sha256": "0c20f00b7adfe665c31888f8909f376b4bfe0b4bbed1e145901b4b39512e875a",
+   "bytes": 77273
+  },
+  {
+   "replaces": "D5_2.jpg",
+   "originalSha256": "b51d57e6dcdc91879d5d92b1d6458a6fea46ecd0059bf1ef1a382d14a331ac4e",
+   "file": "overlays/D5_2.jpg",
+   "width": 1774,
+   "height": 887,
+   "channels": 1,
+   "gainToOriginalMean": 1.0026,
+   "sha256": "a4b576332ea289fc9254563f08a25e7e81695169ba1a1bdc74694f3bb2813569",
+   "bytes": 32146
+  },
+  {
+   "replaces": "D4_3.jpg",
+   "originalSha256": "7659c78815550dc0d62facd9d5311203c80accf8146742af3e2fc918e5d6b072",
+   "file": "overlays/D4_3.jpg",
+   "width": 1774,
+   "height": 887,
+   "channels": 3,
+   "gainToOriginalMean": [
+    0.9847,
+    0.9847,
+    0.9858
+   ],
+   "sha256": "bfa77c58e20823d19c42ea139908957bff019c0717945cb50a2b538e9a978736",
+   "bytes": 170513
+  },
+  {
+   "replaces": "D4_1.jpg",
+   "originalSha256": "583a1268c4a81287ff21d1853f7ac5134a0eae89907b53cfdbfc79185f4136ae",
+   "file": "overlays/D4_1.jpg",
+   "width": 1774,
+   "height": 887,
+   "channels": 1,
+   "gainToOriginalMean": 1.0266,
+   "sha256": "e8effa4b201d4242a8e6b8e9118c58110ef27bc86f9466b87e6a2b9ab9ce810e",
+   "bytes": 108563
+  },
+  {
+   "replaces": "D2_3.jpg",
+   "originalSha256": "ad25abcda7d096dab5652a18443576a6ecc0384deec0c983d738d8d9e0eeaad0",
+   "file": "overlays/D2_3.jpg",
+   "width": 1448,
+   "height": 1086,
+   "channels": 1,
+   "gainToOriginalMean": 1.0098,
+   "sha256": "2efcb83bba99faaae8e8be326a740dda03c5dd332a4ee0a2cf25d95c9241ec29",
+   "bytes": 65447
+  }
+ ]
+}

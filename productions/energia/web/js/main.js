@@ -210,6 +210,30 @@ try {
     const image = await assets.loadImage(name);
     return [name, mgl.createTextureFromImage(image, true, true)];
   })));
+  // ?remaster only: the maintainer's upscales of the overlays the show draws (web/remaster/
+  // overlays.json says where each comes from). Bound IN PLACE OF the original texture object —
+  // so every user of it (the overlays, the end fade's D4_3) gets it — and only while the render
+  // scale refines (mgl.meshDetail > 1): at scale 1 the originals are bound, which remaster-inert
+  // holds. Without ?remaster nothing here runs, not even the fetch.
+  if (parameters.has('remaster')) {
+    const manifest = await (await fetch('./remaster/overlays.json')).json();
+    const byOriginal = new Map();
+    await Promise.all(manifest.files.map(async ({ replaces, file }) => {
+      const original = overlayTextures.get(replaces);
+      if (!original) throw new Error(`remaster overlay ${file} replaces ${replaces}, which no effect loads`);
+      const image = new Image();
+      image.src = `./remaster/${file}`;
+      await image.decode();
+      byOriginal.set(original, mgl.createTextureFromImage(image, true, true));
+    }));
+    // looked up per call, so a tool that wraps the prototype's bindTexture later still sees it
+    mgl.bindTexture = function bindRemastered(tex) {
+      const use = (this.meshDetail ?? 1) > 1 ? (byOriginal.get(tex) ?? tex) : tex;
+      if (use !== tex) window.__energiaRemasterOverlayBinds = (window.__energiaRemasterOverlayBinds ?? 0) + 1;
+      return Object.getPrototypeOf(this).bindTexture.call(this, use);
+    };
+    window.__energiaRemasterOverlays = byOriginal;
+  }
   const textureOverlay = new TextureOverlayEffect(mgl, overlayTextures);
   const [waveBytes, twirlBytes, dispBytes] = await Promise.all([
     assets.loadBytes('wave1.raw').then((bytes) => new Uint8Array(bytes)),

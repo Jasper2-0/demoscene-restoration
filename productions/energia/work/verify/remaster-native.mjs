@@ -66,6 +66,7 @@
 //   stale      1.0371      0.9991     ROUND-TRIP alone
 //   hollowspheres (2026-12-04) SPHERES alone (refined draws counted, nothing drawn differently)
 //   flatballs  (2026-12-04) DETAIL alone: mode 4's metaballs drawn from the original arrays
+//   lowoverlays (2026-12-04) DETAIL alone: the upscaled overlays never bound
 //   nodetail   (2026-12-04) DETAIL alone: meshDetail 1, cylinder 840 verts (want 7198),
 //              late cylinder 9360 corners (want 84240); with the spheres: 0 refined draws
 //
@@ -133,7 +134,9 @@ const PATCH = {
   },
   // The metaballs alone left at the original's 32³ facets (refine-metaballs.js bypassed):
   // DETAIL must fail on them while every other refined mesh still passes.
-  flatballs: 'NO_METABALLS',   // the NO_METABALLS expression (defined below), resolved where `patch` is built
+  flatballs: 'NO_METABALLS',
+  // The upscaled overlays loaded but never bound (the substitution emptied): DETAIL must fail.
+  lowoverlays: 'NO_OVERLAYS',   // the NO_METABALLS expression (defined below), resolved where `patch` is built
   // MESH DETAIL left at 1: the wave field and both cylinders keep the original's density at
   // 1920x1440, so their facets show at three times their 640x480 size. present.js sets
   // mgl.meshDetail to the rounded render scale; pinned here, DETAIL must fail.
@@ -237,6 +240,9 @@ const SPHERE_DRAWS = `window.__energiaScenes.get('freak.exp')?.renderer.refineDr
 // The same page with ONLY the sphere refinement switched off (the hook unset, so the renderer
 // issues the original draw) — the frame the INK/STRUCTURE bounds were measured for.
 const NO_SPHERES = `(() => { const r = window.__energiaScenes.get('freak.exp')?.renderer; if (r) r.refineDraw = null; })()`;
+// upscaled-overlay binds so far (main.js counts them); the substitution emptied turns them off.
+const OVERLAY_BINDS = `window.__energiaRemasterOverlayBinds ?? 0`;
+const NO_OVERLAYS = `window.__energiaRemasterOverlays?.clear()`;
 // mode 4's refined renders so far (mode4-metaballs.js counts them).
 const METABALL_RENDERS = `window.__energiaMode4Metaballs?.refinedRenders ?? 0`;
 // ONLY the metaball refinement off: mode 4 renders as at detail 1 (its original arrays), every
@@ -267,12 +273,14 @@ async function shoot(label, extra, plan = null, patch = null, also = null) {
       });
       const refinedBefore = await api.page.evaluate(SPHERE_DRAWS);
       const ballsBefore = await api.page.evaluate(METABALL_RENDERS);
+      const overlaysBefore = await api.page.evaluate(OVERLAY_BINDS);
       const { pngPath } = await api.render(s.part, s.local);
       const vpCalls = await api.page.evaluate(() => window.__vpCalls);
       const spheresRefined = (await api.page.evaluate(SPHERE_DRAWS)) > refinedBefore;
       const metaballsRefined = (await api.page.evaluate(METABALL_RENDERS)) > ballsBefore;
+      const overlaysRefined = (await api.page.evaluate(OVERLAY_BINDS)) > overlaysBefore;
       rows.push({ key: `${s.part}@${s.local}`, part: s.part, png: keep(pngPath),
-                  vpAtStart, latched: vpCalls === 0, spheresRefined, metaballsRefined });
+                  vpAtStart, latched: vpCalls === 0, spheresRefined, metaballsRefined, overlaysRefined });
     }
     const shape = await api.page.evaluate(() => {
       const c = document.querySelector('canvas');
@@ -290,6 +298,9 @@ async function shoot(label, extra, plan = null, patch = null, also = null) {
         spheres: window.__energiaScenes.get('freak.exp')?.renderer.refineDraw?.stats ?? null,
         // mode 4's last render (refine-metaballs.js): null when it drew the original arrays
         metaballs: window.__energiaMode4Metaballs?.fineStats ?? null,
+        // the maintainer's upscaled overlays (main.js): loaded, and bound in place of the originals
+        overlays: window.__energiaRemasterOverlays?.size ?? 0,
+        overlayBinds: window.__energiaRemasterOverlayBinds ?? 0,
       };
     });
     console.log(`  rendered ${label}: ${rows.length} samples at ${shape.canvasW}x${shape.canvasH}`);
@@ -333,6 +344,7 @@ console.log(`remaster-native energia${SAB ? `  [SABOTAGE ${SAB}]` : ''}`);
 // trivially 1.000 — so SIZE has to be what fails.
 const nativeExtra = SAB === 'nosize' ? ['remaster=640'] : [`remaster=${WIDTH}`];
 const patch = PATCH[SAB] === 'NO_METABALLS' ? NO_METABALLS
+  : PATCH[SAB] === 'NO_OVERLAYS' ? NO_OVERLAYS
   : PATCH[SAB] ? `(${PATCH[SAB].toString()})()` : null;
 
 const A = await shoot('A (640x480)', ['remaster=640']);
@@ -376,14 +388,17 @@ if (nativeSized) {
   const metaballsOk = mb && mb.detail === m && mb.coarseTriangles > 0 && mb.fineTriangles === mb.coarseTriangles * m * m
     && mb.lineSegments === mb.linePairs * m;
   if (sh.meshDetail !== k || sh.cylinderDetail !== k || sh.lateDetail !== k
-      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate || !spheresOk || !metaballsOk) {
+      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate || !spheresOk || !metaballsOk
+      || sh.overlays !== 6 || !(sh.overlayBinds > 0)) {
     fail(`DETAIL: meshDetail ${sh.meshDetail}, cylinder ${sh.cylinderDetail} (${sh.cylinderVerts} verts, `
       + `want ${wantCyl}), late cylinder ${sh.lateDetail} (${sh.lateVerts} corners, want ${wantLate}), `
       + `freak spheres ${sp ? `${sp.spheres} found, ${sp.refinedDraws} refined draws` : 'no refiner'}, `
-      + `metaballs ${mb ? `x${mb.detail}, ${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} pairs -> ${mb.lineSegments} lines` : 'not refined'} (want x${m}); expected detail ${k}`);
+      + `metaballs ${mb ? `x${mb.detail}, ${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} pairs -> ${mb.lineSegments} lines` : 'not refined'} (want x${m}), `
+      + `upscaled overlays ${sh.overlays} loaded (want 6), bound ${sh.overlayBinds} times; expected detail ${k}`);
   } else ok(`DETAIL: procedural meshes refined x${k} (cylinder ${wantCyl} verts, late cylinder ${wantLate} corners); `
     + `freak's ${sp.spheres} spheres drawn refined ${sp.refinedDraws} times; metaballs x${m} `
-    + `(${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} wireframe pairs, each bent in ${m})`);
+    + `(${mb.coarseTriangles} -> ${mb.fineTriangles} triangles, ${mb.linePairs} wireframe pairs, each bent in ${m}); `
+    + `${sh.overlays} upscaled overlays bound ${sh.overlayBinds} times`);
 }
 
 // ---- SPHERES (2026-12-04, decided by the maintainer): freak's refined spheres are an INTENDED
@@ -403,10 +418,13 @@ if (nativeSized) {
 // NO_METABALLS) and nothing else.
 const sphereIdx = N.rows.map((r, i) => (r.spheresRefined ? i : -1)).filter((i) => i >= 0);
 const ballIdx = N.rows.map((r, i) => (r.metaballsRefined ? i : -1)).filter((i) => i >= 0);
-const refinedIdx = [...new Set([...sphereIdx, ...ballIdx])].sort((a, b) => a - b);
+// OVERLAYS (2026-12-04, same rule): the maintainer's upscaled overlays (web/remaster/overlays.json)
+// are sharper than the 640x480 frame's; measured at introduction: structure worst 0.9941.
+const overlayIdx = N.rows.map((r, i) => (r.overlaysRefined ? i : -1)).filter((i) => i >= 0);
+const refinedIdx = [...new Set([...sphereIdx, ...ballIdx, ...overlayIdx])].sort((a, b) => a - b);
 const S = refinedIdx.length
-  ? await shoot(`N without sphere/metaball refinement (${refinedIdx.length} samples)`, nativeExtra,
-    refinedIdx.map((i) => N.plan[i]), patch, `${NO_SPHERES}; ${NO_METABALLS}`)
+  ? await shoot(`N without sphere/metaball/overlay refinement (${refinedIdx.length} samples)`, nativeExtra,
+    refinedIdx.map((i) => N.plan[i]), patch, `${NO_SPHERES}; ${NO_METABALLS}; ${NO_OVERLAYS}`)
   : null;
 const sphereless = new Map(refinedIdx.map((i, j) => [i, S.rows[j]]));   // the unrefined render
 
@@ -425,7 +443,7 @@ const sphereless = new Map(refinedIdx.map((i, j) => [i, S.rows[j]]));   // the u
   }
 
   // each refinement's own effect, against the 640x480 frame and against the unrefined native one
-  for (const [NAME, idx] of [['SPHERES', sphereIdx], ['METABALLS', ballIdx]]) {
+  for (const [NAME, idx] of [['SPHERES', sphereIdx], ['METABALLS', ballIdx], ['OVERLAYS', overlayIdx]]) {
     if (!idx.length) {
       if (nativeSized) fail(`${NAME}: no sample drew refined ${NAME.toLowerCase()} — nothing to hold`);
       continue;

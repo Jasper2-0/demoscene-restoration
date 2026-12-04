@@ -36,7 +36,7 @@
       "name": "remaster-native",
       "cmd": ["node", "productions/energia/work/verify/remaster-native.mjs"],
       "sabotage": {
-        "REMASTER_NATIVE_SABOTAGE": ["pen", "nodetail", "flatballs", "hollowspheres", "nosize", "viewport", "warp", "flat", "stale"]
+        "REMASTER_NATIVE_SABOTAGE": ["pen", "nodetail", "flatballs", "lowoverlays", "hollowspheres", "nosize", "viewport", "warp", "flat", "stale"]
       },
       "timeoutMs": 1800000
     },

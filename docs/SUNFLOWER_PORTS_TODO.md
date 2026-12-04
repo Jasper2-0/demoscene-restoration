@@ -247,6 +247,13 @@ The authentic port stays the default; everything here is behind `?remaster`, and
   does not hide it under the now-rounder surface. Capped at k=2 for the frame budget (k=3: sync
   median 17.6 ms, k=2: 13.9, `work/tools/bench-remaster.mjs`). DETAIL check, sabotage
   `flatballs`; like the spheres, INK/STRUCTURE on those samples read the unrefined render.
+- [x] Upscaled overlays: the maintainer's upscales of the six overlays the show draws (D2_2,
+  D2_3, D4_1, D4_3, D4_4, D5_2) in `web/remaster/overlays/`, provenance in
+  `web/remaster/overlays.json` (matched by content, gain-matched to the originals' means, gray
+  ones single-channel, JPEG q85: 5.9 MB of PNG → 590 KB). Bound in place of the original texture
+  objects while `meshDetail > 1`; fetched only with `?remaster`. Not in `web/assets/`, which
+  holds the extraction byte for byte. DETAIL checks they are loaded and bound, sabotage
+  `lowoverlays`. The upscaler re-read some small labels (8→6); accepted as they are.
 - [ ] Line rasterisation: decide whether remastered lines should be antialiased (the original
   asked for GL_LINE_SMOOTH, whose coverage is implementation-defined — INVENTORY), and if so
   how, without leaving [0.98, 1.05].
