@@ -643,6 +643,10 @@ try {
   } catch { /* no manifest reachable: schedule works, scores will not align */ }
 
   let lastState = null;
+  // The EXP scenes by file name, for tools/inspect/web/facets.js, which names each EXP draw
+  // "scene.exp › mesh" so a person can point at an object. Read-only; nothing in the page
+  // reads it back. Wonder publishes the same map as __wonderScenes.
+  window.__energiaScenes = scenes;
   window.__demo = {
     id: 'energia',
     schedule: () => CLIPS.map((c) => ({

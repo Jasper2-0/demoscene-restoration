@@ -127,3 +127,18 @@ textarea:focus { outline: none; border-color: var(--accent); }
 .layerRow .d.hurts { color: var(--bad); }
 #layerNote { color: var(--dim); margin-top: 6px; }
 #layerNote b { color: var(--mid); }
+
+/* Facet overlay (facets.js): above the region overlay, click-through until enabled. */
+.overlay.facets { pointer-events: none; cursor: pointer; }
+.facetKey { font-size: 11px; margin-bottom: 6px; }
+.facetKey .sw, .facetRow .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin: 0 3px 0 6px; }
+.facetRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; cursor: pointer;
+  padding: 3px 0; font-size: 12px; border-bottom: 1px solid rgba(255,255,255,.04); }
+.facetRow .nm { flex: 1 1 calc(100% - 24px); overflow-wrap: anywhere; }
+.facetRow > .dim { margin-left: 18px; flex: 1; }
+.facetRow .nm b { font-weight: 500; }
+.facetRow > .dim { font-size: 11px; }
+.facetRow:hover { background: rgba(79,209,255,.10); }
+.facetRow .v { font-variant-numeric: tabular-nums; }
+.facetRow.sel { background: rgba(255,255,255,.08); }
+#facetPick { margin-top: 8px; font-size: 12px; line-height: 1.5; }

@@ -9,6 +9,10 @@
     <span class="spacer"></span>
     <label>show <input id="showIssues" type="checkbox" checked> issues</label>
     <label>show <input id="showRef" type="checkbox" checked> reference</label>
+    <label title="mark polygon edges that would show at remaster size">facets <input id="facetsOn" type="checkbox"></label>
+    <select id="facetsTarget" title="the remaster width the sagitta is scaled to">
+      <option value="1280">1280</option><option value="1920" selected>1920</option><option value="2560">2560</option><option value="3840">3840</option>
+    </select>
     <button id="prev" title="previous sample">◀</button>
     <button id="next" title="next sample">▶</button>
   </header>
@@ -20,6 +24,7 @@
         <div class="frameBox">
           <iframe id="demo" title="demo"></iframe>
           <canvas class="overlay" id="ovOurs"></canvas>
+          <canvas class="overlay facets" id="ovFacets"></canvas>
         </div>
       </div>
       <div class="pane" id="refPane">
@@ -46,6 +51,14 @@
         </div>
         <div id="layers"></div>
         <div id="layerNote"></div>
+      </div>
+      <div class="block" id="facetBlock" hidden>
+        <div class="h">draw functions · facets at remaster size</div>
+        <div class="dim facetKey"><i class="sw" style="background:#3fae5a"></i>&lt;0.5px
+          <i class="sw" style="background:#e0a52c"></i>0.5–1 <i class="sw" style="background:#e5483b"></i>≥1px visible
+          · hover a function to outline it, click to pin and see its facets</div>
+        <div id="facetList"></div>
+        <div id="facetPick"></div>
       </div>
       <div class="block">
         <div class="h">resources</div>

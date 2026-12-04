@@ -14,6 +14,7 @@
 // frame, here is the original, and here is what the renderer thought it was
 // drawing" without a human copying timestamps between two tools.
 import { defaultPlan } from '../plan.mjs';
+import { installFacets } from './facets.js';
 
 const qs = new URLSearchParams(location.search);
 const PROD = qs.get('prod') ?? 'lapsus';
@@ -874,6 +875,10 @@ addEventListener('keydown', (e) => {
 });
 $('#showIssues').onchange = draw;
 $('#showRef').onchange = () => $('#stage').classList.toggle('solo', !$('#showRef').checked);
+
+// Facet overlay (facets.js): a remaster aid. It wraps __demo.render, so every step,
+// scrub and layer solo repaints it; off, it is inert.
+installFacets({ demo, $, rerender: renderCurrent });
 
 await refreshRegions();
 layout();
