@@ -50,6 +50,10 @@ export function installFacets({ demo, $, rerender, onToggle = () => {} }) {
     on: $('#facetsOn'), target: $('#facetsTarget'), canvas: $('#ovFacets'),
     block: $('#facetBlock'), list: $('#facetList'), pick: $('#facetPick'),
   };
+  if (Object.values(ui).some((el) => !el)) {
+    console.warn('[facets] panel elements missing (stale index.html?) — panel disabled');
+    return { repaint() {}, enabled: false };
+  }
   const st = { installed: false, enabled: false, muted: new Set(), edges: [], sites: new Map(), selected: null, bufW: 640, bufH: 480, error: null };
 
   const k = () => Number(ui.target.value) / st.bufW;

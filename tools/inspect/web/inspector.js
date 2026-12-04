@@ -878,7 +878,11 @@ $('#showRef').onchange = () => $('#stage').classList.toggle('solo', !$('#showRef
 
 // Facet overlay (facets.js): a remaster aid. It wraps __demo.render, so every step,
 // scrub and layer solo repaints it; off, it is inert.
-installFacets({ demo, $, rerender: renderCurrent });
+// NEVER ALLOWED TO BREAK THE INSPECTOR: this runs before go(0), so a throw here would stop the
+// first render and leave the demo pane black (an ?inspect=1 page draws nothing by itself) — e.g.
+// a cached index.html from before the panel existed, with none of its elements.
+try { installFacets({ demo, $, rerender: renderCurrent }); }
+catch (e) { console.warn('[inspect] facets panel unavailable:', e); }
 
 await refreshRegions();
 layout();
