@@ -40,6 +40,16 @@ const inspect = parameters.has('inspect');
 // Both modes skip the soundtrack, the AudioContext and the transport.
 const headless = fixedTime !== null || inspect;
 const debug = parameters.has('debug');
+// THE REMASTER IS WHAT A VIEWER GETS (the maintainer's call, 2026-12-04): the player — no ?t=,
+// no ?inspect=1 — runs as if ?remaster were given, unless ?original asks for the 640x480 port.
+// The measured paths are untouched: ?t= and ?inspect=1 stay the authentic artifact every
+// baseline, sweep and inertness gate is defined on, and take ?remaster only when it is written.
+// Implemented by adding the flag to `parameters` before anything reads it, so the presenter and
+// every `parameters.has('remaster')` below see exactly what an explicit ?remaster would give.
+const original = parameters.has('original');
+if (original) parameters.delete('remaster');
+else if (!headless && !parameters.has('remaster')) parameters.set('remaster', '');
+document.documentElement.dataset.version = parameters.has('remaster') ? 'remaster' : 'original';
 if (parameters.has('embedded')) document.documentElement.classList.add('embedded');
 
 // THE CLASS STATE IS DECIDED HERE, BEFORE THE FIRST await AND BEFORE ANY PAINT.
@@ -678,8 +688,10 @@ try {
   }));
   // Comparison offset from prod.json rather than a constant here, so a
   // re-measured alignment does not need a code change. Null until measured.
+  // ?inspect only: prod.json sits two levels above web/, so a published site (whose root IS
+  // web/) answered every viewer's load with a 404 for a value only the tooling reads.
   let captureOffsetS = 0;
-  try {
+  if (inspect) try {
     const pj = await (await fetch(new URL('../../prod.json', import.meta.url))).json();
     captureOffsetS = (pj.captures?.[0]?.alignmentOffsetMs ?? 0) / 1000;
   } catch { /* no manifest reachable: schedule works, scores will not align */ }

@@ -6,6 +6,7 @@
 #   ./scripts/publish-pages.sh ixalance-js   ~/Developer/pages/ixalance-js
 #   ./scripts/publish-pages.sh sonnet        ~/Developer/pages/sonnet-webgl
 #   ./scripts/publish-pages.sh wonder        ~/Developer/pages/wonder-webgl
+#   ./scripts/publish-pages.sh energia       ~/Developer/pages/sunflower_energia
 #   ./scripts/publish-pages.sh planet-potion ~/Developer/pages/planet-potion-webgl
 #   ./scripts/publish-pages.sh lapsus        ~/Developer/pages/maturefurk_lapsus
 #   ./scripts/publish-pages.sh wunderbar     ~/Developer/pages/bahnhof_wunderbar
@@ -83,6 +84,16 @@ case "$PROD" in
                 [ -z "$STALE" ] || {
                   echo "error: $SRC is stale — $STALE is newer than the build." >&2
                   echo "       run ./scripts/build-wonder.sh first" >&2; exit 1; } ;;
+  # energia publishes from its BUILT tree, with wonder's staleness guard: see wonder above.
+  energia)      SRC=dist/energia-webgl; SHIP_METHOD=0
+                [ -f "$SRC/index.html" ] || { echo "error: run ./scripts/build-energia.sh first" >&2; exit 1; }
+                STAMP=dist/.energia-webgl.stamp
+                [ -f "$STAMP" ] || {
+                  echo "error: no $STAMP — run ./scripts/build-energia.sh first" >&2; exit 1; }
+                STALE=$(find productions/energia/web -type f -newer "$STAMP" -print -quit)
+                [ -z "$STALE" ] || {
+                  echo "error: $SRC is stale — $STALE is newer than the build." >&2
+                  echo "       run ./scripts/build-energia.sh first" >&2; exit 1; } ;;
   # state-of-mind publishes from its BUILT tree so the four build guards
   # (runtime data, GPU-free source shape, gates, dist verify) always run before
   # anything ships. The experimental WebGL renderer lives in a sibling
@@ -149,7 +160,7 @@ case "$PROD" in
                 STALE=$(find productions/contour/web -type f -newer "$STAMP" -print -quit)
                 [ -z "$STALE" ] || { echo "error: $SRC is stale — $STALE is newer than the build." >&2
                   echo "       run ./scripts/build-contour.sh first" >&2; exit 1; } ;;
-  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|planet-potion|state-of-mind|nowhere|lapsus|wunderbar|push-the-tempo|motus|contour} <path-to-repo-checkout>" >&2; exit 2 ;;
+  *) echo "usage: $0 {lost-vegas|cookie-thing|ixalance-js|sonnet|wonder|energia|planet-potion|state-of-mind|nowhere|lapsus|wunderbar|push-the-tempo|motus|contour} <path-to-repo-checkout>" >&2; exit 2 ;;
 esac
 [ -n "$TARGET" ] || { echo "usage: $0 $PROD <path-to-repo-checkout> [--staging]" >&2; exit 2; }
 if [ "$STAGING" = 1 ]; then

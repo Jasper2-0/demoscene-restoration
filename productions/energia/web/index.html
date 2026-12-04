@@ -104,6 +104,12 @@
     .src { margin-top: 22px; font-size: 12px; }
     .src a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
     .src a:hover { color: var(--accent); }
+    /* main.js sets html[data-version] before the first paint: the card offers the OTHER one. */
+    .version { margin-top: 10px; font-size: 12px; color: var(--dim); }
+    .version a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+    .version a:hover { color: var(--accent); }
+    html[data-version="remaster"] .version .is-original,
+    html[data-version="original"] .version .is-remaster { display: none; }
 
     #status { position: fixed; inset: auto 1rem 1rem; z-index: 3; opacity: .75;
               pointer-events: none; text-shadow: 0 0 12px #000; }
@@ -120,7 +126,8 @@
        LAUNCHER STAYS — in an iframe a gesture is the only way to start audio. */
     html.embedded #status,
     html.embedded .keys,
-    html.embedded .src { display: none; }
+    html.embedded .src,
+    html.embedded .version { display: none; }
   </style>
 </head>
 <body>
@@ -147,6 +154,12 @@
 
     <div class="keys">
       <kbd>enter</kbd> start &middot; <kbd>space</kbd> pause &middot; <kbd>f</kbd> fullscreen
+    </div>
+    <div class="version">
+      <span class="is-remaster">remaster, at your screen's resolution &middot;
+        <a href="?original">play the original 640&times;480</a></span>
+      <span class="is-original">the original 640&times;480 &middot;
+        <a href="./">play the remaster</a></span>
     </div>
     <div class="src">
       <a href="https://github.com/Jasper2-0/demoscene-restoration">source and restoration notes</a>
