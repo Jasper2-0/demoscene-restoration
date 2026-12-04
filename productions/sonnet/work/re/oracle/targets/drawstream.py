@@ -74,6 +74,7 @@ SPRITE_INIT_VA = 0x4026be   # FUN_004026be — allocates DAT_00474880, the 2D
                             # state helper) faults reading flags at +0xc, 135
                             # draws into the frame.
 
+PASS_VA = 0x406004         # FUN_00406004(this, t) — one scene pass: six masked walks
 TRAVERSAL_VA = 0x405f8b     # FUN_00405f8b(this, mask, t, mode) — the MASKED scene
                             # graph walk. FUN_00406004 calls it four times per
                             # pass (masks 2, 0xc, 2, 4), and `#drawAll` in the
@@ -118,8 +119,23 @@ def set_clock(emu, ms):
 
     Strictly better than winebox's SUNF_QPC_HOLD — no binary patch ships, no
     environment variable, and the value is exact rather than a held counter that
-    the demo samples whenever it happens to look."""
+    the demo samples whenever it happens to look.
+
+    THE PATCH MUST BE FLUSHED, and for months it was not. Unicorn (QEMU) caches
+    the translated block at CLOCK_VA the first time it runs, and a later
+    mem_write to that code does NOT invalidate it, so every call returned the
+    FIRST value written — 0, from the setup call. Every frame then saw
+    dt = 0: the m8 sunset ramp sat at t = 0 although m8 fired and +0x145 read 1,
+    and re/scenes/DRAW_ORDER.md blamed the event replay ("flag145 never armed")
+    and ruled per-draw state and vertex data out of every comparison.
+    Measured 2026-12-04: writes of 100, 200, 300 returned 100, 100, 100 without
+    the flush and 100, 200, 300 with it. The read-back below keeps it that way."""
     emu.write(CLOCK_VA, b'\xb8' + struct.pack('<I', int(ms) & 0xffffffff) + b'\xc3')
+    emu.uc.ctl_remove_cache(CLOCK_VA, CLOCK_VA + 6)
+    got = emu.call(CLOCK_VA)
+    if got != (int(ms) & 0xffffffff):
+        raise RuntimeError(f'set_clock({ms}): the clock returns {got} — a stale '
+                           f'translation of the patched code at {CLOCK_VA:#x}')
 
 
 def main():
@@ -186,7 +202,19 @@ def main():
 
     # Tag draws by traversal. __thiscall: this in ECX, mask/t/mode on the stack.
     from unicorn.x86_const import UC_X86_REG_ESP
-    walk = {'n': -1, 'mask': None, 'mode': None}
+    # `pass` counts FUN_00406004 calls IN THIS FRAME (reset with the frame below);
+    # `n` is the walk within that pass, 0..5. FUN_00405f8b has no other caller
+    # (out/sonnet.c), and FUN_00406004 calls it exactly six times — masks 1, 4, 2,
+    # 0xc, 2, 4 — so (pass, n) names a walk without depending on which walks
+    # happened to emit draws. The PORT tags its draws with the same `pass`
+    # (tools/record-minid3d8-draws.mjs: one #drawAll per FUN_00406004 call), which
+    # is what lets tools/compare-drawstream.mjs pair streams pass by pass.
+    walk = {'pass': -1, 'n': -1, 'mask': None, 'mode': None}
+
+    def on_pass(uc, address, size, user):
+        walk['pass'] += 1
+        walk['n'] = -1
+        walk['mask'] = walk['mode'] = None
 
     def on_walk(uc, address, size, user):
         esp = uc.reg_read(UC_X86_REG_ESP)
@@ -194,6 +222,7 @@ def main():
         walk['n'] += 1
         walk['mask'] = mask
         walk['mode'] = mode & 0xff
+    emu.uc.hook_add(UC_HOOK_CODE, on_pass, begin=PASS_VA, end=PASS_VA)
     emu.uc.hook_add(UC_HOOK_CODE, on_walk, begin=TRAVERSAL_VA, end=TRAVERSAL_VA)
     d3d.walk = walk
 
@@ -218,6 +247,15 @@ def main():
     for idx in scenes:
         this = emu.alloc(0x2000)
         emu.set_u32(this, vt)
+        # THE TIME BASE, which the FACTORY sets and no constructor does.
+        # FUN_00402e4e creates each object, stores `+0x0c = 0x41f00000` (30.0f),
+        # and only then calls slot 0. Skipping the store left +0x0c = 0, so
+        # FUN_004060db's dt = elapsed / (1000 / +0x0c) was elapsed / inf = 0 on
+        # every frame: with the clock also frozen (set_clock), no ramp, camera or
+        # cloud ever advanced. Measured 2026-12-04 at the beach: m8 fired, +0x145
+        # read 1, lastMs advanced once the clock was flushed, and dt stayed 0
+        # until this store.
+        emu.set_u32(this + 0x0c, 0x41f00000)
         emu.call(CTOR_VA, this=this)
         objs[idx] = this
     print(f'constructed {len(scenes)} objects, seed {emu.seed:#010x}', flush=True)
@@ -306,6 +344,7 @@ def main():
             # Keep only the LAST frame: the fake device clears on Present, and
             # nothing calls Present here, so clear explicitly per frame.
             d3d.draws = []
+            walk['pass'] = -1; walk['n'] = -1; walk['mask'] = walk['mode'] = None
             d3d.frames += 1
             emu.call(render_va, layer, this=this, timeout_s=3600)
         partial = None
@@ -335,9 +374,14 @@ def main():
     record = {
         'api': {'name': 'd3d8', 'version': 8},
         'side': 'original',
+        # The command that reproduces THIS fixture: --pos when it was given (it
+        # decides the instant; --frames is then unused), else --frames/--ms.
         'source': f'oracle/targets/drawstream.py --scenes {args.scenes} '
-                  f'--render {args.render} --frames {args.frames}',
-        'at': {'position': None, 'scene': args.render, 'songMs': last_ms},
+                  f'--render {args.render} '
+                  + (f'--pos {args.pos}' if args.pos else
+                     f'--frames {args.frames}' + (f' --ms {args.ms}' if args.ms is not None else '')),
+        'at': {'position': (f'0x{int(args.pos, 16):04x}' if args.pos else None),
+               'scene': args.render, 'songMs': last_ms},
         'frame': d3d.frames - 1,
         'partial': partial,
         'draws': draws,

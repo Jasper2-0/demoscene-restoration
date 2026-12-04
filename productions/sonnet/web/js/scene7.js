@@ -3634,6 +3634,7 @@ export class Landscape {
   // FUN_00408eef — the render.
   // -------------------------------------------------------------------------
   render(layer, ctx) {
+    this.passIndex = -1;   // #drawAll's per-frame count — a TAG for recorders, see there
     if (!this.built || !this.visible) return;
     const d3d = this.d3d, desc = this.desc;
     this.position = ctx.position;
@@ -4132,12 +4133,24 @@ export class Landscape {
    * model is right, because they should resolve together with this one.
    */
   #drawAll(d3d, reflected) {
-    if (reflected) {
-      for (const m of this.meshes) drawMesh(d3d, m);
-      return;
+    // TRAVERSAL TAG, inert: each #drawAll stands for one FUN_00406004 call, so the
+    // k-th call this frame is the original's pass k. tools/record-minid3d8-draws.mjs
+    // copies `d3d.drawPass` onto every draw, and the oracle tags its draws with the
+    // same per-frame pass index (re/oracle/targets/drawstream.py, PASS_VA), which
+    // lets compare-drawstream.mjs pair the two streams pass by pass. Nothing reads it
+    // on the render path. The WALK within a pass (mask/mode) is not tagged here: the
+    // port has no +0xa4 model yet (re/scenes/DRAW_ORDER.md §4).
+    d3d.drawPass = { pass: ++this.passIndex, reflected };
+    try {
+      if (reflected) {
+        for (const m of this.meshes) drawMesh(d3d, m);
+        return;
+      }
+      for (const m of this.meshes) if (m !== this.terrainMesh) drawMesh(d3d, m);
+      if (this.terrainMesh) drawMesh(d3d, this.terrainMesh);
+    } finally {
+      d3d.drawPass = null;
     }
-    for (const m of this.meshes) if (m !== this.terrainMesh) drawMesh(d3d, m);
-    if (this.terrainMesh) drawMesh(d3d, this.terrainMesh);
   }
 
   /** FUN_00408dfc / FUN_00408dd1 — reflect every drawable about the water plane. */

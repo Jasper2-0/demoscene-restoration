@@ -161,6 +161,11 @@ await withPage({ root: cfg.root, path: cfg.page,
         xform: Object.fromEntries(Object.entries(TS).map(([k, s]) => [k, mat(self, s)])),
         state: { ...(self.rs ?? {}) },
         tss: [...(self.tss ?? [])].map((s) => ({ ...s })),
+        // The traversal the port is in, when it publishes one (sonnet: scene7.js
+        // #drawAll sets d3d.drawPass = {pass, reflected}). Same field name and same
+        // per-frame `pass` numbering as the oracle's walk tag, so the comparer can
+        // pair pass by pass. Absent outside a scene pass (sky, flare, text…).
+        ...(self.drawPass ? { walk: { ...self.drawPass } } : {}),
       });
 
       const wrap = (name, fn) => { const orig = P[name]; P[name] = fn(orig); };

@@ -359,6 +359,27 @@ port maintains it for its own purposes.
 
 # ⚠ WHAT THE ORACLE CAN AND CANNOT ANSWER
 
+> **CORRECTED 2026-12-04 — the diagnosis below is wrong; the scoping it led to is lifted.**
+> The event replay always worked: probed in the emulated object, `m8` fires at 0x1500
+> and `+0x145` reads 1. Time never advanced, for two reasons in the harness:
+>
+> 1. `set_clock` patched the code at `0x402f01` and Unicorn kept executing its FIRST
+>    translation (writes of 100, 200, 300 returned 100, 100, 100), so the clock read 0
+>    forever. Fixed by flushing the translated block (`uc.ctl_remove_cache`) and
+>    reading the clock back after every patch.
+> 2. The time base `+0x0c` was 0: the FACTORY (`FUN_00402e4e`) stores 30.0f there
+>    before calling slot 0, and the oracle called slot 0 on a zeroed allocation, so
+>    `dt = elapsed / (1000 / 0) = 0` even with a working clock.
+>
+> With both fixed the beach at 0x151f gives fog **0xFFBCA1B2** (ramp t ≈ 0.30) against
+> the port's **0xFFBDA1B1** — no longer 0xFFC8C8FF. The remaining ±1 in R and B, in
+> opposite directions, fits truncation (ftol) where the port rounds: open, not fixed.
+> Per-draw state and vertex data ARE comparable now, with one caveat: the port
+> captures SETTLE_MS (half a row) later than the position it is given, so time-evolved
+> values need the oracle at the port's songMs, not its position.
+> Every drawstream fixture was re-recorded on the fixed harness, tagged per pass.
+
+
 Scoping statement for everything above. Learned by getting it wrong twice.
 
 `targets/drawstream.py` replays the script and steps a clock, but **its

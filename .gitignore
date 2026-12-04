@@ -113,6 +113,9 @@ productions/*/work/verify/*
 # fresh clone that cannot run the container can still run the gates that read it.
 # Only the accounting fields are kept — the full per-list geometry is ~7 MB and stays out.
 !productions/*/work/verify/oracle-*.json
+# Pins a structural gate rules against (sonnet's drawstream-pins.json: per-scene
+# agreement with the original's draw stream). Blessed facts, like the baseline.
+!productions/*/work/verify/*-pins.json
 # Large call-stream oracles are stored gzipped (energia's oracle-callstream-*.json.gz:
 # s183 exceeds the pre-commit 10 MB limit as JSON).
 !productions/*/work/verify/oracle-*.json.gz

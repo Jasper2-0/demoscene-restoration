@@ -1,0 +1,167 @@
+{
+  "note": "Structural agreement of the port's D3D8 stream with the emulated original's, per scene (web/test/drawstream_structure_test.mjs). Pins are TODAY'S state including known divergences — a floor, not a target. Move them only with --bless, in the commit that earned the change.",
+  "scenes": {
+    "scene0_57228ms": {
+      "pos": "0x051f",
+      "obj": 3,
+      "drawsOriginal": 82,
+      "drawsPort": 83,
+      "shapeAgree": 82,
+      "firstDiff": 82,
+      "passes": {
+        "0": {
+          "agree": 80,
+          "firstDiff": 80,
+          "a": 82,
+          "b": 80
+        }
+      }
+    },
+    "scene1_88532ms": {
+      "pos": "0x081f",
+      "obj": 4,
+      "drawsOriginal": 6,
+      "drawsPort": 9,
+      "shapeAgree": 3,
+      "firstDiff": 2,
+      "passes": {
+        "0": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 4,
+          "b": 2
+        }
+      }
+    },
+    "scene2_119836ms": {
+      "pos": "0x0b1f",
+      "obj": 5,
+      "drawsOriginal": 272,
+      "drawsPort": 273,
+      "shapeAgree": 262,
+      "firstDiff": 0,
+      "passes": {
+        "0": {
+          "agree": 260,
+          "firstDiff": 0,
+          "a": 272,
+          "b": 269
+        }
+      }
+    },
+    "scene3_172010ms": {
+      "pos": "0x101f",
+      "obj": 6,
+      "drawsOriginal": 9,
+      "drawsPort": 10,
+      "shapeAgree": 7,
+      "firstDiff": 6,
+      "passes": {
+        "0": {
+          "agree": 4,
+          "firstDiff": 4,
+          "a": 7,
+          "b": 5
+        }
+      }
+    },
+    "scene4_224184ms": {
+      "pos": "0x151f",
+      "obj": 7,
+      "drawsOriginal": 171,
+      "drawsPort": 173,
+      "shapeAgree": 164,
+      "firstDiff": 133,
+      "passes": {
+        "0": {
+          "agree": 67,
+          "firstDiff": -1,
+          "a": 67,
+          "b": 67
+        },
+        "1": {
+          "agree": 66,
+          "firstDiff": 66,
+          "a": 104,
+          "b": 67
+        }
+      }
+    },
+    "scene5_249782ms": {
+      "pos": "0x173c",
+      "obj": 8,
+      "drawsOriginal": 15,
+      "drawsPort": 15,
+      "shapeAgree": 3,
+      "firstDiff": 2,
+      "passes": {
+        "0": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 5,
+          "b": 5
+        },
+        "1": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 8,
+          "b": 6
+        }
+      }
+    },
+    "scene5_264456ms": {
+      "pos": "0x1916",
+      "obj": 8,
+      "drawsOriginal": 14,
+      "drawsPort": 15,
+      "shapeAgree": 3,
+      "firstDiff": 2,
+      "passes": {
+        "0": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 5,
+          "b": 5
+        },
+        "1": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 7,
+          "b": 6
+        }
+      }
+    },
+    "scene7_328532ms": {
+      "pos": "0x1f1f",
+      "obj": 9,
+      "drawsOriginal": 6,
+      "drawsPort": 7,
+      "shapeAgree": 4,
+      "firstDiff": 0,
+      "passes": {
+        "0": {
+          "agree": 1,
+          "firstDiff": 0,
+          "a": 6,
+          "b": 3
+        }
+      }
+    },
+    "scene8_380706ms": {
+      "pos": "0x241f",
+      "obj": 10,
+      "drawsOriginal": 6,
+      "drawsPort": 6,
+      "shapeAgree": 3,
+      "firstDiff": 2,
+      "passes": {
+        "0": {
+          "agree": 0,
+          "firstDiff": 0,
+          "a": 4,
+          "b": 2
+        }
+      }
+    }
+  }
+}

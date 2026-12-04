@@ -9,7 +9,16 @@
 //             digest, then the state in force — paired by SUBMISSION ORDER.
 // UNITS:      counts are vertices, never triangles. `stride` is bytes.
 //
-//   node tools/compare-drawstream.mjs <a.jsonl> <b.jsonl> [--limit N] [--state]
+//   node tools/compare-drawstream.mjs <a.jsonl> <b.jsonl> [--limit N] [--state] [--json]
+//
+// --json prints ONE JSON summary instead of the report (drawsA/B, shapeAgree, firstDiff,
+// and per pass when both sides are pass-tagged) — what a gate reads.
+//
+// PASS BY PASS, when both sides carry `walk.pass` (the oracle: the k-th FUN_00406004
+// call this frame; sonnet's port: the k-th #drawAll). Whole-frame pairing by order
+// lets ONE divergence shift every later pair — the beach's reflection and main passes
+// read as one long mismatch after draw 133. Within a pass, a divergence stays in that
+// pass, so "the reflection pairs, the main pass diverges at its draw 66" is an address.
 //
 // Reads tools/DRAWSTREAM.md envelopes and nothing else, so it does not care which
 // machine produced either side — a browser wrapping MiniD3D8, or an x86 emulator
@@ -44,6 +53,8 @@ if (files.length !== 2) {
 }
 const LIMIT = Number(opt('limit', 20));
 const SHOW_STATE = argv.includes('--state');
+const JSON_OUT = argv.includes('--json');
+const say = JSON_OUT ? () => {} : (...a) => console.log(...a);
 
 const load = (f) => {
   const line = readFileSync(f, 'utf8').split('\n').find((l) => l.trim());
@@ -72,13 +83,13 @@ for (const [f, r] of [[files[0], A], [files[1], B]]) {
 }
 
 const label = (r, f) => `${r.side ?? '?'} (${f.split('/').pop()})`;
-console.log(`A = ${label(A, files[0])}   ${A.draws.length} draws, ` +
+say(`A = ${label(A, files[0])}   ${A.draws.length} draws, ` +
             `${A.draws.reduce((n, d) => n + d.vertexCount, 0)} vertices`);
-console.log(`B = ${label(B, files[1])}   ${B.draws.length} draws, ` +
+say(`B = ${label(B, files[1])}   ${B.draws.length} draws, ` +
             `${B.draws.reduce((n, d) => n + d.vertexCount, 0)} vertices`);
-console.log(`A at ${JSON.stringify(A.at)}`);
-console.log(`B at ${JSON.stringify(B.at)}`);
-console.log();
+say(`A at ${JSON.stringify(A.at)}`);
+say(`B at ${JSON.stringify(B.at)}`);
+say();
 
 // The shape of a draw, WITHOUT identity that cannot line up across recorders.
 // Texture ids are creation-order on both sides and their pools differ, so they
@@ -104,35 +115,64 @@ const agree = rows.filter((r) => r.same).length;
 const vboth = rows.filter((r) => r.vsame !== null);
 const vagree = vboth.filter((r) => r.vsame).length;
 
-console.log(`shape agreement (prim:vertexCount:stride): ${agree}/${n}`);
+say(`shape agreement (prim:vertexCount:stride): ${agree}/${n}`);
 if (vboth.length) {
-  console.log(`vertex-data agreement: ${vagree}/${vboth.length}` +
+  say(`vertex-data agreement: ${vagree}/${vboth.length}` +
               (vagree === vboth.length ? '' : '   (--verts on both sides to compare bytes)'));
 }
-console.log(firstDiff < 0
+say(firstDiff < 0
   ? '\nno shape divergence — every draw pairs'
   : `\nFIRST SHAPE DIVERGENCE AT DRAW ${firstDiff}. Everything before it pairs, which is\n` +
     'what makes this an address rather than a score: the frame is identical up to\n' +
     'here and the demo takes a different turn at this draw.');
-console.log();
+say();
 
 const show = firstDiff < 0 ? rows.slice(0, LIMIT)
   : rows.slice(Math.max(0, firstDiff - 3), Math.max(0, firstDiff - 3) + LIMIT);
-console.log('  draw  A shape              B shape              verts  A tex / B tex');
+say('  draw  A shape              B shape              verts  A tex / B tex');
 for (const r of show) {
   const mark = r.same ? (r.vsame === false ? ' ~' : '  ') : ' *';
   const v = r.vsame === null ? ' - ' : r.vsame ? ' = ' : ' X ';
-  console.log(`${mark}${String(r.i).padStart(5)}  ${r.sa.padEnd(20)} ${r.sb.padEnd(20)} ` +
+  say(`${mark}${String(r.i).padStart(5)}  ${r.sa.padEnd(20)} ${r.sb.padEnd(20)} ` +
               `${v}   ${r.ta} / ${r.tb}`);
 }
-console.log('\n  * shape differs   ~ same shape, different vertex bytes   = bytes equal');
+say('\n  * shape differs   ~ same shape, different vertex bytes   = bytes equal');
 
 if (SHOW_STATE && firstDiff >= 0) {
   const a = A.draws[firstDiff], b = B.draws[firstDiff];
-  console.log(`\nstate at draw ${firstDiff}:`);
+  say(`\nstate at draw ${firstDiff}:`);
   for (const k of ['state', 'tss', 'xform']) {
-    console.log(`  ${k}:`);
-    console.log(`    A ${JSON.stringify(a?.[k])?.slice(0, 300)}`);
-    console.log(`    B ${JSON.stringify(b?.[k])?.slice(0, 300)}`);
+    say(`  ${k}:`);
+    say(`    A ${JSON.stringify(a?.[k])?.slice(0, 300)}`);
+    say(`    B ${JSON.stringify(b?.[k])?.slice(0, 300)}`);
   }
+}
+
+// ---- pass by pass
+const passOf = (d) => (d?.walk && Number.isInteger(d.walk.pass) && d.walk.pass >= 0 ? d.walk.pass : null);
+const tagged = (r) => r.draws.some((d) => passOf(d) !== null);
+const passes = [];
+if (tagged(A) && tagged(B)) {
+  const ids = [...new Set([...A.draws, ...B.draws].map(passOf).filter((p) => p !== null))].sort((x, y) => x - y);
+  say('\npass by pass (draws outside any pass are left out here):');
+  say('  pass  A draws  B draws  shape agree  first divergence (index within the pass)');
+  for (const p of ids) {
+    const a = A.draws.filter((d) => passOf(d) === p), b = B.draws.filter((d) => passOf(d) === p);
+    let agreeP = 0, firstP = -1;
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+      const same = a[i] && b[i] && shape(a[i]) === shape(b[i]);
+      if (same) agreeP++; else if (firstP < 0) firstP = i;
+    }
+    passes.push({ pass: p, a: a.length, b: b.length, agree: agreeP, firstDiff: firstP });
+    say(`  ${String(p).padStart(4)}  ${String(a.length).padStart(7)}  ${String(b.length).padStart(7)}  ` +
+        `${`${agreeP}/${Math.max(a.length, b.length)}`.padStart(11)}  ${firstP < 0 ? 'none — pairs fully' : firstP}`);
+  }
+} else {
+  say('\n(no pass-by-pass section: ' + (tagged(A) ? 'B' : 'A') + ' carries no walk.pass tags)');
+}
+
+if (JSON_OUT) {
+  process.stdout.write(JSON.stringify({
+    drawsA: A.draws.length, drawsB: B.draws.length, shapeAgree: agree, firstDiff, passes,
+  }) + '\n');
 }
