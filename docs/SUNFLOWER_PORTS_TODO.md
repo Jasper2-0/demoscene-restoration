@@ -92,9 +92,11 @@ References:
   common scene model.
 - [x] Implement `sampleScene(scene, frame)` with hierarchy, pivots, cameras,
   targets, roll, FOV, and lights.
-- [~] Validate the native Energia camera/object basis composition at
+- [x] Validate the native Energia camera/object basis composition at
   `0x417720`/`0x41b720` against aligned managed-scene frames. Keep any required
   conversion in the EXP adapter; generic MiniGL remains standard OpenGL.
+  Settled by the call stream, not frames: every managed-scene draw's modelview and projection
+  agree at s60 (kurwa2_, freak), s90 (kurwa) and s145 (scene6) — `callstream` gate.
 - [x] Validate exact stream consumption, names, counts, indices, and track
   bounds for all 19 Wonder and seven Energia scenes.
 - [x] Snapshot parser summaries so format changes fail loudly.
@@ -136,15 +138,25 @@ References:
 
 ### Rendering and sequencing
 
-- [~] Decode RGB and single-channel RAW assets according to their confirmed
-  consumers.
+- [x] Decode RGB and single-channel RAW assets according to their confirmed
+  consumers. `s.raw`/`sb.raw` (logo, s8/s13) and `DISP2.raw`/`wave1.raw` (late cylinder, s250)
+  agree in the draw stream, and `mesa-frames` holds their pixels against the original's own
+  calls replayed in Mesa (s8 1.31, s13 1.78, s250 1.24 mean |d|).
 - [x] Render one animated SUNF scene exercising arrays, normals, lighting, and
   sphere mapping as a vertical slice.
 - [x] Encode the four managed scene instances as independent timeline layers.
-- [~] Recover the complete overlapping master phase-gate ladder.
-- [~] Recover constructor parameters and direct filename associations.
-- [~] Port and sign off effects chronologically, including feedback,
-  compositing, displacement, overlays, and the late section.
+- [~] Recover the complete overlapping master phase-gate ladder. Every layer set agrees on
+  both sides of every switch (21 `callstream` windows); the switch INSTANTS are pinned only at
+  22.914 s, 55.059 s and 182.0–182.1 s. 56, 82, 122, 132, 136, 157 and 233 are bracketed by
+  windows, not pinned, and `show-data.js` carries them unannotated, so `exe-constants` does not
+  hold them. Closing this: annotate each with its VA, or record a window across each switch.
+- [~] Recover constructor parameters and direct filename associations. Every parameter the
+  draw stream depends on agrees in its windows (e.g. scene speeds 0.86 / 2.2 / 0.56, INVENTORY
+  row 9), and every filename binds the texture the original binds (texture first-bind identity is
+  gate-held); the parameters are not yet address-annotated for `exe-constants`.
+- [x] Port and sign off effects chronologically, including feedback,
+  compositing, displacement, overlays, and the late section. All 18 INVENTORY rows AGREE;
+  signed off 2026-12-03 (§5).
   - [x] Port the 0–56 wave/dot renderer, four design cuts, opening dot/logo
     overlays, and repeated `0x40f070` cylinder from executable instructions.
   - [x] Port compositor mode 2, including camera TCB, particle forces,
