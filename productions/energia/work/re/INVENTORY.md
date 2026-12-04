@@ -98,6 +98,24 @@ Order of work: one window per row, earliest first. Each window is recorded
 (`record-stepped.sh`), parsed, compared, fixed, then blessed into the `callstream` gate — and only
 then does the row's state change.
 
+## Deviations that executable evidence cannot settle (consolidated 2026-12-04)
+
+The answer to docs/SUNFLOWER_PORTS_TODO.md §5 "Document every deviation". Each was accepted as
+OPEN by the maintainer at sign-off (2026-12-03); the evidence is in the paragraphs above.
+
+| # | what | port does | why it cannot be settled | bound |
+|---|---|---|---|---|
+| D1 | GL_LINE_SMOOTH coverage (scene streaks 0x41b490, mode 4 wireframe) | WebGL aliased lines | coverage is implementation-defined in GL; Mesa's kernel is not the original's, 2000-era drivers varied, the capture is too soft for 1 px lines | the whole remaining port-vs-Mesa gap at s57/s60/s90 (cut the line blocks: 0.65–1.05, the level of every other window) |
+| D2 | frame cadence of modes 2–4 (fixed 1/24 s steps, camera reads the previous call's clock) | assumes 1/30 s frames | the capture machine's cadence is unknown; the draw stream agrees at whatever cadence the recorder ran | modes 2–4 only; time-driven effects do not depend on it (no drift at s20–s178) |
+| D3 | load-time rule that fills the boxes'/scenes' +0x18 normal arrays | OBSERVED arrays from the original (`extract-normal-arrays.mjs`, data/normal-lines.json) | the rule itself is not recovered (UNKNOWN); its OUTPUT is the original's own | none in pixels: the arrays are the recorded ones |
+| D4 | mode 3's entry normal in an unbroken show | (0,0,1), the GL default — what the recorder observes | a jumping recorder cannot reach 182 s without a jump; the value would be the last immediate glNormal before it | first two skymap vertices of the single frame at 182.1 s |
+
+NOT DEVIATIONS, VERIFICATION GAPS — properties the `callstream` gate does not hold yet, with no
+known disagreement: the texture environment, the unit-1 texture matrix, texture contents per bind,
+buffer-drawn vertex positions (row 3's cylinder: matrices only), mode 3's orange colour
+(unannotated constant). And CAPTURE DISAGREEMENTS that are not port defects: s178, where the
+capture differs from the original's own Mesa frame by 18.7 while the port is 0.82 from it.
+
 ## Shared MiniGL sphere-map change (c5650f4) — effect on other productions
 
 Measured 2026-12-03 by rendering every 2 s of each production's inspect plan at c5650f4^ and at

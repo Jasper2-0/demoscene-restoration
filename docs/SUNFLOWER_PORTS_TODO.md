@@ -179,7 +179,10 @@ References:
   montages (Wonder). Energia is verified by its call stream instead
   (`productions/energia/work/re/ORACLE_WORKFLOW.md`): pixel montages are a last look, not sign-off.
 - [ ] Document every deviation that cannot be settled from executable evidence
-  or the compressed 30-fps captures.
+  or the compressed 30-fps captures (Wonder).
+- [x] The same for Energia: `productions/energia/work/re/INVENTORY.md` § "Deviations that
+  executable evidence cannot settle" — four (D1–D4), each accepted OPEN at sign-off, plus the
+  gate's known verification gaps.
 - [x] Add README, methodology, provenance, licensing, and original credits to
   each standalone site.
 - [ ] Add independent distribution and publication entries.
