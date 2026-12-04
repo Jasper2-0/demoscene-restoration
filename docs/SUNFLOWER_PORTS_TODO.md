@@ -230,6 +230,14 @@ The authentic port stays the default; everything here is behind `?remaster`, and
   original's own vertices (`web/js/effects/refine.js`), the late cylinder's per-corner shading
   kept at the original triangles' scale. Chosen over sampling the height maps finer (a different
   picture: new bumps, 7–9% brighter). `remaster-native` DETAIL check, sabotage `nodetail`.
+- [x] EXP spheres: freak.exp's 54 geospheres split k×k per triangle onto their own sphere
+  (`web/js/remaster-spheres.js`, via the shared `ExpSceneRenderer.refineDraw` hook — unset
+  everywhere else, so the draw call is unchanged). Only meshes that ARE spheres (one radius,
+  closed, folds < 60°; `node tools/inspect/exp.mjs energia`) — kurwa/kurwa2_/scene6 cylinders
+  and nowheretorun's boxes stay as recorded. Lines are design elements and never refined: the
+  0x41b490 normal streaks keep coming from the original vertices. CPU-lit colours, texgen
+  normals and texcoords are interpolated across the original triangle. DETAIL check reads the
+  refiner's own draw count.
 - [ ] Line rasterisation: decide whether remastered lines should be antialiased (the original
   asked for GL_LINE_SMOOTH, whose coverage is implementation-defined — INVENTORY), and if so
   how, without leaving [0.98, 1.05].

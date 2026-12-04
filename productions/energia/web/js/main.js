@@ -1,3 +1,4 @@
+import { createSphereRefiner } from './remaster-spheres.js';
 import { AssetCatalog } from './shared/asset-catalog.js';
 import { applyBackbuffer } from './present.js';
 import { MediaShowClock } from './shared/audio-clock.js';
@@ -151,6 +152,8 @@ try {
     // GL lighting is never enabled by the executable (every recorded window only disables it):
     // managed scenes are lit on the CPU (cpuLighting, 0x41b8c0); nowheretorun is unlit.
     const renderer = new ExpSceneRenderer(mgl, scene, assets, { lighting: false, sphereMap: true });
+    // ?remaster only (mgl.meshDetail > 1): spheres drawn finer — remaster-spheres.js. Inert at 1.
+    renderer.refineDraw = createSphereRefiner(scene, mgl);
     return [name, { scene, renderer }];
   }));
   const scenes = new Map(sceneEntries);

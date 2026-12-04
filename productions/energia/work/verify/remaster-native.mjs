@@ -64,8 +64,9 @@
 //   warp       0.5375      0.4277     INK, STRUCTURE, both ISOLATIONs
 //   flat       0.0000      (flat)     INK, STRUCTURE, COVERAGE, both ISOLATIONs
 //   stale      1.0371      0.9991     ROUND-TRIP alone
+//   hollowspheres (2026-12-04) SPHERES alone (refined draws counted, nothing drawn differently)
 //   nodetail   (2026-12-04) DETAIL alone: meshDetail 1, cylinder 840 verts (want 7198),
-//              late cylinder 9360 corners (want 84240)
+//              late cylinder 9360 corners (want 84240); with the spheres: 0 refined draws
 //
 // MESH DETAIL (2026-12-04). With the wave field and both cylinders refined ×3 (refine.js:
 // the original's vertices, spline-filled between), the clean run reads ink worst 1.0371,
@@ -123,6 +124,12 @@ const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : nul
 // query parameters, so nothing here appears in shipped code (nowhere established
 // the technique; energia's pen is likewise reachable only by monkeypatching).
 const PATCH = {
+  // SPHERES' own mode: the refiner runs and counts (so DETAIL passes) but its result is thrown
+  // away and the original arrays are drawn — a refinement that changes nothing.
+  hollowspheres: () => {
+    const r = window.__energiaScenes.get('freak.exp').renderer, inner = r.refineDraw;
+    r.refineDraw = Object.assign((...a) => { inner(...a); return null; }, { stats: inner.stats });
+  },
   // MESH DETAIL left at 1: the wave field and both cylinders keep the original's density at
   // 1920x1440, so their facets show at three times their 640x480 size. present.js sets
   // mgl.meshDetail to the rounded render scale; pinned here, DETAIL must fail.
@@ -221,9 +228,16 @@ const INSTRUMENT = `(${(() => {
   proto.viewport = function counted(...a) { window.__vpCalls++; return inner.apply(this, a); };
 }).toString()})()`;
 
-async function shoot(label, extra, plan = null, patch = null) {
+// freak.exp's refined-sphere draws so far (remaster-spheres.js counts them); 0 without a refiner.
+const SPHERE_DRAWS = `window.__energiaScenes.get('freak.exp')?.renderer.refineDraw?.stats?.refinedDraws ?? 0`;
+// The same page with ONLY the sphere refinement switched off (the hook unset, so the renderer
+// issues the original draw) — the frame the INK/STRUCTURE bounds were measured for.
+const NO_SPHERES = `(() => { const r = window.__energiaScenes.get('freak.exp')?.renderer; if (r) r.refineDraw = null; })()`;
+
+async function shoot(label, extra, plan = null, patch = null, also = null) {
   return withDemo('energia', extra, async (api) => {
     if (patch) await api.page.evaluate(patch);
+    if (also) await api.page.evaluate(also);
     await api.page.evaluate(INSTRUMENT);
     const use = plan ?? samplePlan(api.schedule);
     const rows = [];
@@ -233,10 +247,12 @@ async function shoot(label, extra, plan = null, patch = null) {
         const gl = document.querySelector('canvas').getContext('webgl2');
         return Array.from(gl.getParameter(gl.VIEWPORT));
       });
+      const refinedBefore = await api.page.evaluate(SPHERE_DRAWS);
       const { pngPath } = await api.render(s.part, s.local);
       const vpCalls = await api.page.evaluate(() => window.__vpCalls);
+      const spheresRefined = (await api.page.evaluate(SPHERE_DRAWS)) > refinedBefore;
       rows.push({ key: `${s.part}@${s.local}`, part: s.part, png: keep(pngPath),
-                  vpAtStart, latched: vpCalls === 0 });
+                  vpAtStart, latched: vpCalls === 0, spheresRefined });
     }
     const shape = await api.page.evaluate(() => {
       const c = document.querySelector('canvas');
@@ -251,6 +267,7 @@ async function shoot(label, extra, plan = null, patch = null) {
         cylinderVerts: window.__energiaHardcodedCylinder?.geometry.positions.length / 3,
         lateDetail: window.__energiaLateCylinder?.detail ?? null,
         lateVerts: (window.__energiaLateCylinder?.fine ?? window.__energiaLateCylinder?.geometry)?.indices.length,
+        spheres: window.__energiaScenes.get('freak.exp')?.renderer.refineDraw?.stats ?? null,
       };
     });
     console.log(`  rendered ${label}: ${rows.length} samples at ${shape.canvasW}x${shape.canvasH}`);
@@ -326,24 +343,65 @@ const nativeSized = (() => {
 if (nativeSized) {
   const k = Math.round(SCALE), sh = N.shape;
   const wantCyl = ((40 - 1) * k + 1) * (20 * k + 1), wantLate = (40 - 1) * k * 40 * k * 6;
+  // freak.exp's spheres (remaster-spheres.js): 54 qualify, and the plan's freak samples must have
+  // drawn refined — every refined triangle becomes k² of them, so corners per draw are a multiple of 3k².
+  const sp = sh.spheres;
+  const spheresOk = sp && sp.spheres === 54 && sp.refinedDraws > 0 && sp.refinedCorners % (3 * k * k) === 0;
   if (sh.meshDetail !== k || sh.cylinderDetail !== k || sh.lateDetail !== k
-      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate) {
+      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate || !spheresOk) {
     fail(`DETAIL: meshDetail ${sh.meshDetail}, cylinder ${sh.cylinderDetail} (${sh.cylinderVerts} verts, `
-      + `want ${wantCyl}), late cylinder ${sh.lateDetail} (${sh.lateVerts} corners, want ${wantLate}); expected detail ${k}`);
-  } else ok(`DETAIL: procedural meshes refined x${k} (cylinder ${wantCyl} verts, late cylinder ${wantLate} corners)`);
+      + `want ${wantCyl}), late cylinder ${sh.lateDetail} (${sh.lateVerts} corners, want ${wantLate}), `
+      + `freak spheres ${sp ? `${sp.spheres} found, ${sp.refinedDraws} refined draws` : 'no refiner'}; expected detail ${k}`);
+  } else ok(`DETAIL: procedural meshes refined x${k} (cylinder ${wantCyl} verts, late cylinder ${wantLate} corners); `
+    + `freak's ${sp.spheres} spheres drawn refined ${sp.refinedDraws} times`);
 }
+
+// ---- SPHERES (2026-12-04, decided by the maintainer): freak's refined spheres are an INTENDED
+// change of picture — round outlines, and a sphere map that follows the round surface instead of
+// stretching across the original's large triangles (remaster-spheres.js). On those samples the
+// 640x480 frame is no longer what the native one should resemble, so INK and STRUCTURE there
+// read a second native render with ONLY the sphere refinement off (NO_SPHERES): the bounds keep
+// holding everything else in those frames, unmoved. The spheres' own effect is REPORTED, and
+// asserted only to exist (a refiner that changed nothing would otherwise pass unnoticed).
+// Measured at introduction: worst ink 1.0520, worst structure 0.9598, both at
+// main_effect_410f90@2.164 (freak over the main triangles) — outside [0.98, 1.05] / 0.995.
+const sphereIdx = N.rows.map((r, i) => (r.spheresRefined ? i : -1)).filter((i) => i >= 0);
+const S = sphereIdx.length
+  ? await shoot(`N without sphere refinement (${sphereIdx.length} samples)`, nativeExtra,
+    sphereIdx.map((i) => N.plan[i]), patch, NO_SPHERES)
+  : null;
+const sphereless = new Map(sphereIdx.map((i, j) => [i, S.rows[j]]));
 
 // ---- INK, STRUCTURE, VIEWPORT, COVERAGE
 {
   const rows = [];
   for (let i = 0; i < A.rows.length; i++) {
-    const a = stats(A.rows[i].png), n = stats(N.rows[i].png);
+    const nRow = sphereless.get(i) ?? N.rows[i];
+    const a = stats(A.rows[i].png), n = stats(nRow.png);
     const ink = a.mean > 0.5 ? n.mean / a.mean : 1;
     const isFlat = a.variance < FLAT_VAR && n.variance < FLAT_VAR;
     const r = isFlat ? null
-      : pearson(blocks(N.rows[i].png, N.shape.canvasW, N.shape.canvasH, BX, BY),
+      : pearson(blocks(nRow.png, N.shape.canvasW, N.shape.canvasH, BX, BY),
                 blocks(A.rows[i].png, A.shape.canvasW, A.shape.canvasH, BX, BY));
     rows.push({ ...A.rows[i], ink, r, isFlat, nativeVp: N.rows[i].vpAtStart });
+  }
+
+  // the spheres' own effect, against the 640x480 frame and against the sphereless native one
+  if (sphereIdx.length) {
+    let worstInk = 1, worstR = 1, worstKey = '', changed = 0;
+    for (const i of sphereIdx) {
+      const a = stats(A.rows[i].png), n = stats(N.rows[i].png), sOnly = stats(sphereless.get(i).png);
+      const ink = a.mean > 0.5 ? n.mean / a.mean : 1;
+      const r = pearson(blocks(N.rows[i].png, N.shape.canvasW, N.shape.canvasH, BX, BY),
+                        blocks(A.rows[i].png, A.shape.canvasW, A.shape.canvasH, BX, BY));
+      if (Math.abs(Math.log(ink)) > Math.abs(Math.log(worstInk))) { worstInk = ink; worstKey = N.rows[i].key; }
+      if (r < worstR) worstR = r;
+      if (Math.abs(n.mean - sOnly.mean) > 1e-6 || Math.abs(n.variance - sOnly.variance) > 1e-6) changed++;
+    }
+    console.log(`\n  spheres: ${sphereIdx.length} samples drew refined spheres; against 640x480 there `
+      + `ink worst ${worstInk.toFixed(4)} (${worstKey}), structure worst ${worstR.toFixed(4)} — reported, not bounded`);
+    if (!changed) fail(`SPHERES: refined and sphereless renders are identical on all ${sphereIdx.length} samples — the refinement draws nothing different`);
+    else ok(`SPHERES: refinement visible on ${changed}/${sphereIdx.length} samples; INK/STRUCTURE there read the sphereless render`);
   }
 
   const worstInk = (xs) => xs.reduce((a, b) =>

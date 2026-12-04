@@ -345,7 +345,7 @@ export class ExpSceneRenderer {
         ? this._cpuLightColors(index, mesh, geometry, meshMatrix, sampled, color, opacity,
           cpuLighting.directions?.[index] ?? null)
         : null;
-      mgl.drawElements(
+      const drawArgs = [
         geometry.positions,
         environmentUnits?.has(0) ? environmentTexcoords : geometry.texcoords,
         drawIndices, vertexColors,
@@ -354,7 +354,12 @@ export class ExpSceneRenderer {
         normalDirections?.[index] ? this._directionNormals(index, mesh, normalDirections[index]) : geometry.normals,
         null,
         environmentUnits?.has(1) ? environmentTexcoords : geometry.texcoords,
-      );
+      ];
+      // REMASTER HOOK. `refineDraw` is unset unless a production installs one (energia's
+      // ?remaster sphere refinement); it may return finer arrays of the same layout, or null to
+      // draw the original. Unset, this is the same drawElements call with the same arrays.
+      const refined = this.refineDraw ? this.refineDraw(index, mesh, drawArgs) : null;
+      mgl.drawElements(...(refined ?? drawArgs));
       mgl.popMatrix();
     });
     if (normalLines) this._normalLines(selectedMeshes, meshMatrixOverrides, normalLines);
