@@ -1,5 +1,5 @@
 import { buildEnergiaHardcodedCylinder } from './hardcoded-cylinder.js';
-import { refineCylinderPositions } from './refine.js';
+import { refineCylinderPositions, immediateLayout, submitImmediate } from './refine.js';
 
 const SEGMENTS = 40;   // length and radial, +0x1c = +0x20 = 0x28
 
@@ -108,9 +108,26 @@ export function deformEnergiaLateCylinder(
  * pattern exactly; refining them per fine triangle turned them into fine hatching (2026-12-04).
  */
 export function buildFineLateCylinderTriangles(
-  fine, k, coarsePositions, coarseWeights, finePositions, expandedPositions, colors,
+  fine, k, coarsePositions, coarseWeights, finePositions, expandedPositions, colors, map = null,
 ) {
   refineCylinderPositions(coarsePositions, SEGMENTS, SEGMENTS, k, finePositions);
+  if (map) {
+    // The fast path (2026-12-04): the corner → coarse-triangle mapping and the alphas depend only
+    // on the mesh layout (fineLateCylinderMap, once per detail); the same expressions as below.
+    const { vertex, srcA, srcB, srcC, w0, w1, w2, alpha } = map;
+    for (let out = 0; out < vertex.length; out++) {
+      const v = vertex[out];
+      const b0 = Math.fround(coarseWeights[srcA[out]] * 1), b1 = Math.fround(coarseWeights[srcB[out]] * 1);
+      const b2 = Math.fround(coarseWeights[srcC[out]] * 0.5);
+      const br = w0[out] * b0 + w1[out] * b1 + w2[out] * b2;
+      expandedPositions[out * 3] = finePositions[v * 3];
+      expandedPositions[out * 3 + 1] = finePositions[v * 3 + 1];
+      expandedPositions[out * 3 + 2] = finePositions[v * 3 + 2];
+      colors[out * 4] = br; colors[out * 4 + 1] = br; colors[out * 4 + 2] = br;
+      colors[out * 4 + 3] = alpha[out];
+    }
+    return;
+  }
   const stride = SEGMENTS + 1, fineStride = SEGMENTS * k + 1;
   const alphas = [FIRST_ALPHA, SECOND_ALPHA, THIRD_ALPHA];
   const idx = fine.indices;
@@ -135,6 +152,32 @@ export function buildFineLateCylinderTriangles(
       colors[out * 4 + 3] = w[0] * alphas[0] + w[1] * alphas[1] + w[2] * alphas[2];
     }
   }
+}
+
+/** The layout-only half of buildFineLateCylinderTriangles, computed once per detail. */
+export function fineLateCylinderMap(fine, k) {
+  const stride = SEGMENTS + 1, fineStride = SEGMENTS * k + 1;
+  const alphas = [FIRST_ALPHA, SECOND_ALPHA, THIRD_ALPHA];
+  const idx = fine.indices, n = idx.length;
+  const m = { vertex: new Int32Array(n), srcA: new Int32Array(n), srcB: new Int32Array(n), srcC: new Int32Array(n),
+    w0: new Float64Array(n), w1: new Float64Array(n), w2: new Float64Array(n), alpha: new Float64Array(n) };
+  for (let t = 0; t < n; t += 3) {
+    let rs = 0, cs = 0;
+    for (let j = 0; j < 3; j++) { rs += Math.floor(idx[t + j] / fineStride); cs += idx[t + j] % fineStride; }
+    const R = Math.min(Math.floor(rs / 3 / k), SEGMENTS - 2), C = Math.min(Math.floor(cs / 3 / k), SEGMENTS - 1);
+    const lower = (rs / 3 / k - R) >= (cs / 3 / k - C);
+    const a = R * stride + C, b = (R + 1) * stride + C, c = R * stride + C + 1, d = (R + 1) * stride + C + 1;
+    const corners = lower ? [a, b, d] : [a, d, c];
+    for (let j = 0; j < 3; j++) {
+      const v = idx[t + j], out = t + j;
+      const fr = Math.floor(v / fineStride) / k - R, fc = (v % fineStride) / k - C;
+      const w = lower ? [1 - fr, fr - fc, fc] : [1 - fc, fr, fc - fr];
+      m.vertex[out] = v; m.srcA[out] = corners[0]; m.srcB[out] = corners[1]; m.srcC[out] = corners[2];
+      m.w0[out] = w[0]; m.w1[out] = w[1]; m.w2[out] = w[2];
+      m.alpha[out] = w[0] * alphas[0] + w[1] * alphas[1] + w[2] * alphas[2];
+    }
+  }
+  return m;
 }
 
 export function buildEnergiaLateCylinderTriangles(
@@ -192,6 +235,7 @@ export class EnergiaLateCylinderEffect {
     this.fine = detail === 1 ? null : buildEnergiaHardcodedCylinder({
       lengthSegments: SEGMENTS, radialSegments: SEGMENTS, length: 500, radius: 80, detail,
     });
+    this.fineMap = this.fine ? fineLateCylinderMap(this.fine, detail) : null;   // layout only, once
     const drawn = this.fine ?? this.geometry;
     this.scratch = new Float32Array(this.geometry.positions.length);
     this.positions = new Float32Array(this.geometry.positions.length);
@@ -251,7 +295,7 @@ export class EnergiaLateCylinderEffect {
     if (this.fine) {
       buildFineLateCylinderTriangles(
         this.fine, this.detail, this.positions, this.weights, this.finePositions,
-        this.expandedPositions, this.colors,
+        this.expandedPositions, this.colors, this.fineMap,
       );
     } else {
       buildEnergiaLateCylinderTriangles(
@@ -301,7 +345,30 @@ export class EnergiaLateCylinderEffect {
     // immediate buffer, so only then is a copy split — at a triangle boundary, which GL_TRIANGLES
     // permits without changing a pixel.
     const batch = this.detail === 1 ? n : 60000;
-    for (let copy = 0; copy < 6; copy++) {
+    if (this.fine) {
+      // ?remaster: the same records vertex3 would write (refine.js submitImmediate), built once
+      // and submitted for all six copies — 6 × n per-corner calls were most of this frame's CPU.
+      const L = immediateLayout(mgl), S = L.stride;
+      const block = (this.block?.length === n * S) ? this.block : (this.block = new Float32Array(n * S));
+      const uv1 = mgl.curUV[1], nrm = mgl.curNormal;
+      for (let v = 0; v < n; v++) {
+        const o = v * S;
+        block[o + L.pos] = P[v * 3]; block[o + L.pos + 1] = P[v * 3 + 1]; block[o + L.pos + 2] = P[v * 3 + 2];
+        block[o + L.uv0] = T[v * 2]; block[o + L.uv0 + 1] = T[v * 2 + 1];
+        block[o + L.uv1] = uv1[0]; block[o + L.uv1 + 1] = uv1[1];
+        block[o + L.color] = C[v * 4]; block[o + L.color + 1] = C[v * 4 + 1];
+        block[o + L.color + 2] = C[v * 4 + 2]; block[o + L.color + 3] = C[v * 4 + 3];
+        block[o + L.normal] = nrm[0]; block[o + L.normal + 1] = nrm[1]; block[o + L.normal + 2] = nrm[2];
+      }
+      for (let copy = 0; copy < 6; copy++) {
+        for (let start = 0; start < n; start += batch) submitImmediate(mgl, mgl.TRIANGLES, block, start, Math.min(batch, n - start));
+        mgl.scale(0.8, 0.8, 0.8);
+        mgl.rotate(30, 0, 1, 0);
+      }
+      // leave the current colour / texcoord where the per-corner calls would have
+      mgl.color4(C[(n - 1) * 4], C[(n - 1) * 4 + 1], C[(n - 1) * 4 + 2], C[(n - 1) * 4 + 3]);
+      mgl.texCoord2(T[(n - 1) * 2], T[(n - 1) * 2 + 1]);
+    } else for (let copy = 0; copy < 6; copy++) {
       for (let start = 0; start < n; start += batch) {
         mgl.begin(mgl.TRIANGLES);
         for (let v = start; v < Math.min(start + batch, n); v++) {

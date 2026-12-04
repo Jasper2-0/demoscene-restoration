@@ -18,7 +18,7 @@ import {
 } from './effects/late-overlay.js';
 import { EnergiaMainTriangleEffect } from './effects/main-triangles.js';
 import { EnergiaMode2ParticleEffect } from './effects/mode2-particles.js';
-import { assumedDisplayed, integratingCalls } from './effects/integrating-clock.js';
+import { assumedDisplayed, createIntegrator } from './effects/integrating-clock.js';
 import { EnergiaMode3LatticeEffect } from './effects/mode3-lattice.js';
 import { EnergiaMode4MetaballEffect, energiaMode4State, energiaMode4TextureMatrix } from './effects/mode4-metaballs.js';
 import { EnergiaOpeningDotsEffect } from './effects/opening-dots.js';
@@ -336,6 +336,12 @@ try {
   // gates them with the timeline clips; the clip test is the same float comparison.
   const MODE_CLIPS = { 2: 'compositor_mode_2', 3: 'main_effect_mode_3_overlay', 4: 'compositor_mode_4' };
   const modeActive = (mode, t32) => showTimeline.active(t32).some((clip) => clip.id === MODE_CLIPS[mode]);
+  // integratingCalls(mode, displayed, modeActive), incrementally (integrating-clock.js): the same
+  // calls, without re-walking the whole history every frame.
+  const integrate = createIntegrator((t32) => {
+    const ids = new Set(showTimeline.active(t32).map((clip) => clip.id));
+    return new Set([2, 3, 4].filter((mode) => ids.has(MODE_CLIPS[mode])));
+  });
   const displayedThrough = (seconds, history) => (history
     ? [...history.filter((h) => h < seconds), seconds]
     : assumedDisplayed(seconds, 50));
@@ -355,7 +361,7 @@ try {
       const displayed = displayedThrough(seconds, history);
       const previous = displayed.at(-2);
       const calls = previous != null && modeActive(4, Math.fround(previous))
-        ? integratingCalls(4, displayed.slice(0, -1), modeActive) : [];
+        ? integrate(4, displayed.slice(0, -1)) : [];
       if (calls.length) {
         mgl.matrixMode(mgl.TEXTURE);
         mgl.loadMatrix({ m: energiaMode4TextureMatrix(energiaMode4State(calls).camera) });
@@ -459,7 +465,7 @@ try {
       textureOverlay.render('D5_2.jpg');
     }
     if (activeClips.some((clip) => clip.id === 'compositor_mode_2')) {
-      mode2Particles.render(integratingCalls(2, displayedThrough(seconds, history), modeActive));
+      mode2Particles.render(integrate(2, displayedThrough(seconds, history)));
     }
     if (activeClips.some((clip) => clip.id === 'transition_wave_dot')) {
       waveField.render(seconds, { cameraStart: 82 });
@@ -486,7 +492,7 @@ try {
     // Native compositor mode 3 is submitted after 0x410f90 and before the
     // nowheretorun.exp / 0x413050 late overlay pair.
     if (activeClips.some((clip) => clip.id === 'main_effect_mode_3_overlay')) {
-      mode3Lattice.render(integratingCalls(3, displayedThrough(seconds, history), modeActive));
+      mode3Lattice.render(integrate(3, displayedThrough(seconds, history)));
     }
     if (lateOverlayClip) {
       if (mainTrianglesActive || sceneClips.length) frame = renderLateScene(false);
@@ -494,7 +500,7 @@ try {
     }
     // Mode 4 follows 0x413050 in the native master frame; only 0x40f930 comes after it.
     if (activeClips.some((clip) => clip.id === 'compositor_mode_4')) {
-      mode4Metaballs.render(integratingCalls(4, displayedThrough(seconds, history), modeActive));
+      mode4Metaballs.render(integrate(4, displayedThrough(seconds, history)));
     }
     // 0x40f930, unconditionally last: the opening fade from black and the 233 s ending fade.
     if (!onlyOverride && onlyEffects.size === 0) fadeOverlay.render(seconds, { history });

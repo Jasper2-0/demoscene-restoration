@@ -79,20 +79,51 @@ function solve4(M, r) {
   return x;
 }
 
-/** Barycentric grid of one triangle split k×k: [w0, w1, w2] per sub-triangle corner. */
+/** Barycentric grid of one triangle split k×k: weights (3 per sub-corner) and, per sub-corner,
+ *  which original corner it IS (0–2), or −1. Same order and winding as the first version. */
 function splitPattern(k) {
+  const pts = [];
   const pt = (a, b) => [(k - a - b) / k, a / k, b / k];
-  const out = [];
   for (let b = 0; b < k; b++) for (let a = 0; a + b < k; a++) {
-    out.push(pt(a, b), pt(a + 1, b), pt(a, b + 1));                                  // same winding
-    if (a + b < k - 1) out.push(pt(a + 1, b), pt(a + 1, b + 1), pt(a, b + 1));
+    pts.push(pt(a, b), pt(a + 1, b), pt(a, b + 1));                                  // same winding
+    if (a + b < k - 1) pts.push(pt(a + 1, b), pt(a + 1, b + 1), pt(a, b + 1));
   }
-  return out;
+  const w = new Float64Array(pts.length * 3), exact = new Int8Array(pts.length);
+  pts.forEach((p, i) => { w.set(p, i * 3); exact[i] = p.indexOf(1); });
+  return { w, exact, count: pts.length };
+}
+
+/**
+ * dst[o] = Σ_j w_j · src[v_j] per sub-corner, `size` wide; an original corner copies exactly.
+ * The same expression, in the same order, as the first (closure-per-vertex) version.
+ */
+function interpolate(src, size, indices, pattern, dst) {
+  const { w, exact, count } = pattern, tris = indices.length / 3;
+  let o = 0;
+  for (let t = 0; t < tris; t++) {
+    const v0 = indices[t * 3] * size, v1 = indices[t * 3 + 1] * size, v2 = indices[t * 3 + 2] * size;
+    for (let p = 0; p < count; p++, o += size) {
+      const x = exact[p];
+      if (x >= 0) {
+        const s = x === 0 ? v0 : x === 1 ? v1 : v2;
+        for (let e = 0; e < size; e++) dst[o + e] = src[s + e];
+        continue;
+      }
+      const w0 = w[p * 3], w1 = w[p * 3 + 1], w2 = w[p * 3 + 2];
+      for (let e = 0; e < size; e++) dst[o + e] = w0 * src[v0 + e] + w1 * src[v1 + e] + w2 * src[v2 + e];
+    }
+  }
 }
 
 /**
  * ExpSceneRenderer.refineDraw for one scene. `drawArgs` is the renderer's drawElements argument
  * list: [positions, uvs, indices, colors, normals, mode, uvs1], positions in MODEL space.
+ *
+ * PERFORMANCE (2026-12-04, bench-remaster.mjs): the first version re-interpolated every attribute
+ * of all 54 spheres every frame through per-vertex closures — ~9 ms of a 1920 freak frame. Only
+ * the CPU-lit colours change per frame. Positions and normals are cached per source array (the
+ * renderer replaces, never rewrites, both); texcoords are compared by CONTENT, because
+ * geometry.environmentTexcoords is rewritten in place. Same values as before, bit for bit.
  */
 export function createSphereRefiner(scene, mgl) {
   const spheres = scene.meshes.map(meshSphere);
@@ -100,6 +131,11 @@ export function createSphereRefiner(scene, mgl) {
   // what it actually did — read by remaster-native's DETAIL check, so a refiner that never ran
   // (or always returned null) fails there rather than passing on a flag
   const stats = { spheres: spheres.filter(Boolean).length, refinedDraws: 0, refinedCorners: 0 };
+  const sameContent = (a, copy) => {
+    if (!copy || a.length !== copy.length) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== copy[i]) return false;
+    return true;
+  };
   const refine = (index, mesh, drawArgs) => {
     const k = mgl.meshDetail ?? 1;
     const sphere = spheres[index];
@@ -112,62 +148,63 @@ export function createSphereRefiner(scene, mgl) {
         || (colors && colors.length !== vertexCount * 4) || (normals && normals.length !== vertexCount * 3)) return null;
 
     const pattern = patterns.get(k) ?? patterns.set(k, splitPattern(k)).get(k);
-    const tris = indices.length / 3, n = tris * pattern.length;
+    const n = (indices.length / 3) * pattern.count;
     const key = `${index}|${k}|${n}`;
     let out = scratch.get(key);
     if (!out) {
       out = {
-        positions: new Float32Array(n * 3), uvs: uvs ? new Float32Array(n * 2) : null,
-        uvs1: uvs1 && uvs1 !== uvs ? new Float32Array(n * 2) : null,
-        colors: colors ? new Float32Array(n * 4) : null, normals: normals ? new Float32Array(n * 3) : null,
+        positions: new Float32Array(n * 3), uvs: null, uvs1: null, colors: null, normals: null,
         indices: Uint32Array.from({ length: n }, (_, i) => i),
       };
       scratch.set(key, out);
     }
-    const { centre: c, radius: R } = sphere;
-    // Positions are model-space and constant per mesh (geometry.positions is built once); only
-    // the colours (CPU lighting) and normals change per frame. Re-derived if the array changes.
-    const positionsDone = out.positionSource === positions;
-    out.positionSource = positions;
-    let o = 0;
-    for (let t = 0; t < tris; t++) {
-      const v = [indices[t * 3], indices[t * 3 + 1], indices[t * 3 + 2]];
-      for (const w of pattern) {
-        const exact = w.indexOf(1);   // an original corner: copy every attribute untouched
-        if (exact >= 0) {
-          const s = v[exact];
-          if (!positionsDone) out.positions.set(positions.subarray(s * 3, s * 3 + 3), o * 3);
-          if (out.uvs) out.uvs.set(uvs.subarray(s * 2, s * 2 + 2), o * 2);
-          if (out.uvs1) out.uvs1.set(uvs1.subarray(s * 2, s * 2 + 2), o * 2);
-          if (out.colors) out.colors.set(colors.subarray(s * 4, s * 4 + 4), o * 4);
-          if (out.normals) out.normals.set(normals.subarray(s * 3, s * 3 + 3), o * 3);
-          o++; continue;
-        }
-        const lerp = (src, size, dst) => {
-          for (let e = 0; e < size; e++) dst[o * size + e] = w[0] * src[v[0] * size + e] + w[1] * src[v[1] * size + e] + w[2] * src[v[2] * size + e];
-        };
-        if (!positionsDone) {   // position: on the mesh's own sphere
-          lerp(positions, 3, out.positions);
-          const dx = out.positions[o * 3] - c[0], dy = out.positions[o * 3 + 1] - c[1], dz = out.positions[o * 3 + 2] - c[2];
-          const s = R / (Math.hypot(dx, dy, dz) || 1);
-          out.positions[o * 3] = c[0] + dx * s; out.positions[o * 3 + 1] = c[1] + dy * s; out.positions[o * 3 + 2] = c[2] + dz * s;
-        }
-        if (out.uvs) lerp(uvs, 2, out.uvs);
-        if (out.uvs1) lerp(uvs1, 2, out.uvs1);
-        if (out.colors) lerp(colors, 4, out.colors);
-        if (out.normals) {
-          // direction interpolated, magnitude kept as the corners' weighted magnitude
-          lerp(normals, 3, out.normals);
-          let mag = 0;
-          for (let j = 0; j < 3; j++) mag += w[j] * Math.hypot(normals[v[j] * 3], normals[v[j] * 3 + 1], normals[v[j] * 3 + 2]);
-          const l = Math.hypot(out.normals[o * 3], out.normals[o * 3 + 1], out.normals[o * 3 + 2]) || 1;
-          for (let e = 0; e < 3; e++) out.normals[o * 3 + e] *= mag / l;
-        }
-        o++;
+    // positions: interpolated, then onto the mesh's own sphere — once per source array
+    if (out.positionSource !== positions || out.indexSource !== indices) {
+      interpolate(positions, 3, indices, pattern, out.positions);
+      const { centre: c, radius: R } = sphere, P = out.positions, { exact, count } = pattern;
+      for (let i = 0; i < n; i++) {
+        if (exact[i % count] >= 0) continue;   // an original corner: untouched
+        const dx = P[i * 3] - c[0], dy = P[i * 3 + 1] - c[1], dz = P[i * 3 + 2] - c[2];
+        const s = R / (Math.hypot(dx, dy, dz) || 1);
+        P[i * 3] = c[0] + dx * s; P[i * 3 + 1] = c[1] + dy * s; P[i * 3 + 2] = c[2] + dz * s;
       }
+      out.positionSource = positions; out.indexSource = indices;
+      out.normalSource = out.uvCopy = out.uv1Copy = null;   // the corner layout may have moved
+    }
+    if (uvs && !sameContent(uvs, out.uvCopy)) {
+      out.uvs ??= new Float32Array(n * 2);
+      interpolate(uvs, 2, indices, pattern, out.uvs);
+      out.uvCopy = Float32Array.from(uvs);
+    }
+    if (uvs1 && uvs1 !== uvs && !sameContent(uvs1, out.uv1Copy)) {
+      out.uvs1 ??= new Float32Array(n * 2);
+      interpolate(uvs1, 2, indices, pattern, out.uvs1);
+      out.uv1Copy = Float32Array.from(uvs1);
+    }
+    if (colors) {   // CPU lighting: every frame
+      out.colors ??= new Float32Array(n * 4);
+      interpolate(colors, 4, indices, pattern, out.colors);
+    }
+    if (normals && out.normalSource !== normals) {
+      // direction interpolated, magnitude kept as the corners' weighted magnitude
+      out.normals ??= new Float32Array(n * 3);
+      interpolate(normals, 3, indices, pattern, out.normals);
+      const N = out.normals, { w, exact, count } = pattern, tris = indices.length / 3;
+      for (let t = 0, o = 0; t < tris; t++) {
+        const v = [indices[t * 3] * 3, indices[t * 3 + 1] * 3, indices[t * 3 + 2] * 3];
+        const m = v.map((b) => Math.hypot(normals[b], normals[b + 1], normals[b + 2]));
+        for (let p = 0; p < count; p++, o++) {
+          if (exact[p] >= 0) continue;
+          let mag = 0;
+          for (let j = 0; j < 3; j++) mag += w[p * 3 + j] * m[j];
+          const l = Math.hypot(N[o * 3], N[o * 3 + 1], N[o * 3 + 2]) || 1;
+          for (let e = 0; e < 3; e++) N[o * 3 + e] *= mag / l;
+        }
+      }
+      out.normalSource = normals;
     }
     stats.refinedDraws++; stats.refinedCorners += n;
-    return [out.positions, out.uvs ?? uvs, out.indices, out.colors, out.normals, mode,
+    return [out.positions, uvs ? out.uvs : uvs, out.indices, colors ? out.colors : colors, normals ? out.normals : normals, mode,
       uvs1 ? (uvs1 === uvs ? out.uvs : out.uvs1) : uvs1];
   };
   refine.stats = stats;

@@ -1,4 +1,4 @@
-import { refineGrid } from './refine.js';
+import { refineGrid, immediateLayout, submitImmediate } from './refine.js';
 import { Mat4 } from '../shared/mathlib.js';
 // 0x411ba0 stores every rounded value with FISTP under the default control word (no FLDCW in the
 // function): round to nearest, ties to EVEN. Math.round rounds ties up — at 8.0 s that sampled
@@ -148,58 +148,64 @@ function buildGrid(bytes, seconds, secondPass) {
 // original's own linear spacing. The grid keeps breathing because the coarse grid does. The
 // normal keeps the original's rule (a cross of two vertex POSITIONS, 0x401dd0), applied to the
 // finer vertices, so the sphere map follows the smooth surface.
-function buildFineGrid(bytes, seconds, secondPass, detail) {
+//
+// Triangles, winding and per-triangle normals exactly as drawGrid above, at the finer size.
+// Typed arrays and prebuilt immediate records (refine.js submitImmediate) rather than an object
+// per vertex and three calls per corner (2026-12-04, bench-remaster.mjs): the first version's
+// frames are reproduced bit for bit. MiniGL holds 65536 vertices, so the batch is split at
+// triangle boundaries every few rows (the detail-1 path keeps its single, recorded batch).
+const fine = { pos: null, gray: null, block: null };
+function drawFinePass(mgl, bytes, seconds, secondPass, detail) {
   const coarse = buildGrid(bytes, seconds, secondPass);
-  const fine = [];
-  const { fineRows, fineCols } = refineGrid({
+  const { fineRows: H, fineCols: W, data } = refineGrid({
     rows: coarse.height, cols: coarse.width, components: 2, k: detail,
     get: (r, c, comp) => {
       const v = coarse.vertices[r * coarse.width + c];
       return comp === 0 ? v.position[1] : v.color[0];
     },
-    set: (r, c, comp, value) => { (fine[r * ((coarse.width - 1) * detail + 1) + c] ??= [0, 0])[comp] = value; },
   });
-  const vertices = new Array(fineRows * fineCols);
-  for (let row = 0; row < fineRows; row++) {
-    for (let column = 0; column < fineCols; column++) {
-      const [y, g] = fine[row * fineCols + column];
-      const gray = Math.max(0, Math.min(1, g));
-      vertices[row * fineCols + column] = {
-        // column / detail first: on a coarse vertex that is the original's integer index exactly,
-        // so x and z are the original's to the bit (column / (fineCols − 1) can differ by an ulp)
-        position: [column / detail / (coarse.width - 1) * 6000 - 3000, y, row / detail / (coarse.height - 1) * 6000 - 3000],
-        color: [gray, gray, gray, 155 / 255],
-      };
-    }
+  if (!fine.pos || fine.pos.length < W * H * 3) { fine.pos = new Float64Array(W * H * 3); fine.gray = new Float64Array(W * H); }
+  const pos = fine.pos, gray = fine.gray;
+  for (let row = 0; row < H; row++) for (let column = 0; column < W; column++) {
+    const i = row * W + column;
+    pos[i * 3] = column / detail / (coarse.width - 1) * 6000 - 3000;
+    pos[i * 3 + 1] = data[i * 2];
+    pos[i * 3 + 2] = row / detail / (coarse.height - 1) * 6000 - 3000;
+    gray[i] = Math.max(0, Math.min(1, data[i * 2 + 1]));
   }
-  return { width: fineCols, height: fineRows, vertices };
-}
-// MiniGL's immediate buffer holds 65536 vertices; a ×3 grid can exceed it. GL_TRIANGLES may be
-// split at any triangle boundary without changing a pixel, so the fine path ends and restarts
-// the batch every few rows. (The detail-1 path keeps its single batch — the call stream holds it.)
-function drawFineGrid(mgl, grid) {
-  const { width, height, vertices } = grid;
-  const rowsPerBatch = Math.max(1, Math.floor(60000 / (6 * (width - 1))));
-  for (let start = 0; start < height - 1; start += rowsPerBatch) {
-    mgl.begin(mgl.TRIANGLES);
-    for (let row = start; row < Math.min(start + rowsPerBatch, height - 1); row++) {
-      for (let column = 0; column < width - 1; column++) {
-        const a = vertices[row * width + column];
-        const b = vertices[row * width + column + 1];
-        const c = vertices[(row + 1) * width + column];
-        const d = vertices[(row + 1) * width + column + 1];
-        mgl.normal3(...positionCross(a.position, b.position));
-        emitVertex(mgl, c); emitVertex(mgl, b); emitVertex(mgl, a);
-        mgl.normal3(...positionCross(c.position, d.position));
-        emitVertex(mgl, d); emitVertex(mgl, b); emitVertex(mgl, c);
-      }
-    }
-    mgl.end();
+  const L = immediateLayout(mgl), S = L.stride, n = (W - 1) * (H - 1) * 6;
+  if (!fine.block || fine.block.length < n * S) fine.block = new Float32Array(n * S);
+  const B = fine.block, uv0 = mgl.curUV[0], uv1 = mgl.curUV[1], alpha = 155 / 255;
+  let o = 0, nx = 0, ny = 0, nz = 0, lastGray = 0;
+  const emit = (i) => {
+    B[o + L.pos] = pos[i * 3]; B[o + L.pos + 1] = pos[i * 3 + 1]; B[o + L.pos + 2] = pos[i * 3 + 2];
+    B[o + L.uv0] = uv0[0]; B[o + L.uv0 + 1] = uv0[1]; B[o + L.uv1] = uv1[0]; B[o + L.uv1 + 1] = uv1[1];
+    const g = gray[i];
+    B[o + L.color] = g; B[o + L.color + 1] = g; B[o + L.color + 2] = g; B[o + L.color + 3] = alpha;
+    B[o + L.normal] = nx; B[o + L.normal + 1] = ny; B[o + L.normal + 2] = nz;
+    o += S; lastGray = g;
+  };
+  // positionCross(p, q) for vertices i (p) and j (q), into nx ny nz
+  const cross = (i, j) => {
+    const p0 = pos[i * 3], p1 = pos[i * 3 + 1], p2 = pos[i * 3 + 2], q0 = pos[j * 3], q1 = pos[j * 3 + 1], q2 = pos[j * 3 + 2];
+    nx = Math.fround(q2 * p1 - q1 * p2); ny = Math.fround(q0 * p2 - p0 * q2); nz = Math.fround(p0 * q1 - q0 * p1);
+  };
+  for (let row = 0; row < H - 1; row++) for (let column = 0; column < W - 1; column++) {
+    const a = row * W + column, b = a + 1, c = a + W, d = c + 1;
+    cross(a, b); emit(c); emit(b); emit(a);
+    cross(c, d); emit(d); emit(b); emit(c);
   }
+  // batches at triangle boundaries, a whole number of rows each
+  const perBatch = Math.max(1, Math.floor(60000 / (6 * (W - 1)))) * (W - 1) * 6;
+  for (let start = 0; start < n; start += perBatch) submitImmediate(mgl, mgl.TRIANGLES, B, start, Math.min(perBatch, n - start));
+  // leave the current colour and normal where the per-corner calls would have
+  mgl.color4(lastGray, lastGray, lastGray, alpha);
+  mgl.normal3(nx, ny, nz);
 }
+
 function drawPass(mgl, bytes, seconds, secondPass) {
   const detail = mgl.meshDetail ?? 1;
-  if (detail > 1) drawFineGrid(mgl, buildFineGrid(bytes, seconds, secondPass, detail));
+  if (detail > 1) drawFinePass(mgl, bytes, seconds, secondPass, detail);
   else drawGrid(mgl, buildGrid(bytes, seconds, secondPass));
 }
 

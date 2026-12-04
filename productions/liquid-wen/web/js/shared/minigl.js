@@ -347,6 +347,29 @@ function defaultTextureUnit() {
   };
 }
 
+/** A copy of a texture-unit env (makeTextureUnit's shape): what structuredClone produced. */
+function cloneEnv(env) {
+  const channel = (c) => ({ ...c, sources: c.sources.slice(), operands: c.operands.slice() });
+  return { ...env, color: env.color.slice(), rgb: channel(env.rgb), alpha: channel(env.alpha) };
+}
+
+// The combiner index lists _applyCommonUniforms uploads, per env OBJECT. Envs are replaced, never
+// mutated (texEnv), so an object's packed form cannot go stale.
+const packedEnvs = new WeakMap();
+function packEnv(env) {
+  let p = packedEnvs.get(env);
+  if (p) return p;
+  const pad = (list, fill) => [...list, fill].slice(0, 4);
+  p = {
+    rgbSources: Int32Array.from(pad(env.rgb.sources, 'zero'), (v) => COMBINE_SOURCES[v]),
+    rgbOperands: Int32Array.from(pad(env.rgb.operands, 'src_color'), (v) => COMBINE_OPERANDS[v]),
+    alphaSources: Int32Array.from(pad(env.alpha.sources, 'zero'), (v) => COMBINE_SOURCES[v]),
+    alphaOperands: Int32Array.from(pad(env.alpha.operands, 'src_alpha'), (v) => COMBINE_OPERANDS[v]),
+  };
+  packedEnvs.set(env, p);
+  return p;
+}
+
 export class MiniGL {
   /**
    * @param {HTMLCanvasElement|WebGL2RenderingContext} target
@@ -773,7 +796,11 @@ export class MiniGL {
   /** Configure the active unit's fixed-function texture environment. */
   texEnv(config) {
     const unit = this.textureUnits[this.activeTextureUnit];
-    const next = structuredClone(unit.env);
+    // An explicit copy of the env's fixed shape, not structuredClone: the shared scene renderer
+    // sets the env once per mesh, and nowheretorun's 256 boxes made the clone ~1 ms of an Energia
+    // frame (bench-remaster.mjs, 2026-12-04). The env is REPLACED, never mutated (unit.env = next
+    // below), which is also what lets _applyCommonUniforms cache its packed form per object.
+    const next = cloneEnv(unit.env);
     if (config.mode !== undefined) {
       if (!(config.mode in ENV_MODES)) throw new Error(`unknown texture env mode ${config.mode}`);
       next.mode = config.mode;
@@ -904,7 +931,9 @@ export class MiniGL {
   cullFace(face) { this.gl.cullFace(face); }
   lineWidth(width) {
     this.requestedLineWidth = width;
-    const range = this.gl.getParameter(this.gl.ALIASED_LINE_WIDTH_RANGE);
+    // A context constant, read once: getParameter is a synchronous driver round trip, and the
+    // EXP scenes set a width per mesh (~4% of a 56–82 s frame, bench-remaster.mjs 2026-12-04).
+    const range = this.lineWidthRange ??= this.gl.getParameter(this.gl.ALIASED_LINE_WIDTH_RANGE);
     this.gl.lineWidth(Math.max(range[0], Math.min(range[1], width)));
   }
   pointSize(size) {
@@ -959,15 +988,12 @@ export class MiniGL {
       gl.uniform1i(this.uSphereMap[index], unit.sphereMap ? 1 : 0);
       gl.uniform1i(this.uTexMode[index], ENV_MODES[env.mode]);
       gl.uniform1i(this.uCombineRGB[index], COMBINE_OPS[env.rgb.operation]);
-      const rgbSources = [...env.rgb.sources, 'zero'].slice(0, 4);
-      const rgbOperands = [...env.rgb.operands, 'src_color'].slice(0, 4);
-      const alphaSources = [...env.alpha.sources, 'zero'].slice(0, 4);
-      const alphaOperands = [...env.alpha.operands, 'src_alpha'].slice(0, 4);
-      gl.uniform4iv(this.uSourceRGB[index], rgbSources.map((value) => COMBINE_SOURCES[value]));
-      gl.uniform4iv(this.uOperandRGB[index], rgbOperands.map((value) => COMBINE_OPERANDS[value]));
+      const packed = packEnv(env);   // the same four index lists, built once per env object
+      gl.uniform4iv(this.uSourceRGB[index], packed.rgbSources);
+      gl.uniform4iv(this.uOperandRGB[index], packed.rgbOperands);
       gl.uniform1i(this.uCombineAlpha[index], COMBINE_OPS[env.alpha.operation]);
-      gl.uniform4iv(this.uSourceAlpha[index], alphaSources.map((value) => COMBINE_SOURCES[value]));
-      gl.uniform4iv(this.uOperandAlpha[index], alphaOperands.map((value) => COMBINE_OPERANDS[value]));
+      gl.uniform4iv(this.uSourceAlpha[index], packed.alphaSources);
+      gl.uniform4iv(this.uOperandAlpha[index], packed.alphaOperands);
       gl.uniform4fv(this.uEnvColor[index], env.color);
       gl.uniform2f(this.uCombineScale[index], env.rgb.scale, env.alpha.scale);
     }
