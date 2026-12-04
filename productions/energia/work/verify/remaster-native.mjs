@@ -64,6 +64,16 @@
 //   warp       0.5375      0.4277     INK, STRUCTURE, both ISOLATIONs
 //   flat       0.0000      (flat)     INK, STRUCTURE, COVERAGE, both ISOLATIONs
 //   stale      1.0371      0.9991     ROUND-TRIP alone
+//   nodetail   (2026-12-04) DETAIL alone: meshDetail 1, cylinder 840 verts (want 7198),
+//              late cylinder 9360 corners (want 84240)
+//
+// MESH DETAIL (2026-12-04). With the wave field and both cylinders refined ×3 (refine.js:
+// the original's vertices, spline-filled between), the clean run reads ink worst 1.0371,
+// median 1.0073 (0.9995 before), structure worst 0.9959 (0.9991 before) — the refined
+// surfaces trace the same shapes on a smoother path, so they agree with the 640x480 frame a
+// little less than the bare resolution change did, and stay inside the same bounds. Those
+// bounds were NOT moved. (Sampling the height maps finer instead read 7–9% brighter on those
+// parts and was rejected by the maintainer as a different picture.)
 //
 // `pen` is energia's own mode: the pen pinned at 1, which is exactly the state the
 // port was in before the remaster's first correction. INK and STRUCTURE are not
@@ -113,6 +123,13 @@ const med = (a) => (a.length ? [...a].sort((x, y) => x - y)[a.length >> 1] : nul
 // query parameters, so nothing here appears in shipped code (nowhere established
 // the technique; energia's pen is likewise reachable only by monkeypatching).
 const PATCH = {
+  // MESH DETAIL left at 1: the wave field and both cylinders keep the original's density at
+  // 1920x1440, so their facets show at three times their 640x480 size. present.js sets
+  // mgl.meshDetail to the rounded render scale; pinned here, DETAIL must fail.
+  nodetail: () => {
+    const mgl = [...window.__energiaScenes.values()][0].renderer.mgl;
+    Object.defineProperty(mgl, 'meshDetail', { get: () => 1, set: () => {}, configurable: true });
+  },
   // ENERGIA'S OWN: the pen left at 1. MiniGL.lineScale is what scales GL line
   // widths with the render scale (present.js); pinned at 1, every line is a third
   // as heavy at 1920x1440. Measured before the correction existed: mode 2 at
@@ -228,6 +245,12 @@ async function shoot(label, extra, plan = null, patch = null) {
         canvasW: c.width, canvasH: c.height,
         viewport: Array.from(c.getContext('webgl2').getParameter(c.getContext('webgl2').VIEWPORT)),
         present: p && { w: p.w, h: p.h, scale: p.scale, fallback: p.fallback, samples: p.samples },
+        // what the procedural meshes ACTUALLY drew at (each effect rebuilds on first render)
+        meshDetail: [...window.__energiaScenes.values()][0].renderer.mgl.meshDetail ?? 1,
+        cylinderDetail: window.__energiaHardcodedCylinder?.detail ?? null,
+        cylinderVerts: window.__energiaHardcodedCylinder?.geometry.positions.length / 3,
+        lateDetail: window.__energiaLateCylinder?.detail ?? null,
+        lateVerts: (window.__energiaLateCylinder?.fine ?? window.__energiaLateCylinder?.geometry)?.indices.length,
       };
     });
     console.log(`  rendered ${label}: ${rows.length} samples at ${shape.canvasW}x${shape.canvasH}`);
@@ -295,6 +318,20 @@ const nativeSized = (() => {
   ok(`SIZE: N really rendered at ${WIDTH}x${HEIGHT}, scale ${SCALE}, MSAA ${p.samples}x`);
   return true;
 })();
+
+// ---- DETAIL: the procedural meshes refined at the render scale (present.js, refine.js).
+// Read from the effects themselves after the plan rendered them, not from the flag: a mesh that
+// never rebuilt would pass a flag check. 40 rings x 21 and 40 x 40 x 6 are the originals; at k
+// they are ((40−1)k+1)·(20k+1) vertices and (40−1)k·40k·6 corners.
+if (nativeSized) {
+  const k = Math.round(SCALE), sh = N.shape;
+  const wantCyl = ((40 - 1) * k + 1) * (20 * k + 1), wantLate = (40 - 1) * k * 40 * k * 6;
+  if (sh.meshDetail !== k || sh.cylinderDetail !== k || sh.lateDetail !== k
+      || sh.cylinderVerts !== wantCyl || sh.lateVerts !== wantLate) {
+    fail(`DETAIL: meshDetail ${sh.meshDetail}, cylinder ${sh.cylinderDetail} (${sh.cylinderVerts} verts, `
+      + `want ${wantCyl}), late cylinder ${sh.lateDetail} (${sh.lateVerts} corners, want ${wantLate}); expected detail ${k}`);
+  } else ok(`DETAIL: procedural meshes refined x${k} (cylinder ${wantCyl} verts, late cylinder ${wantLate} corners)`);
+}
 
 // ---- INK, STRUCTURE, VIEWPORT, COVERAGE
 {

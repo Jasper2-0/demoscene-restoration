@@ -15,6 +15,8 @@
 // addresses at a uniform 16-byte stride, stepping +336 (= 21 vertices) per row —
 // 40 rings of 20+1 seam. Its quad walk (v, v+21, v+22, v, v+22, v+1) submits
 // 39 * 20 * 6 = 4,680 vertices, exactly the group size the oracle reports.
+import { refineCylinderPositions } from './refine.js';
+
 const LENGTH_SEGMENTS = 40;
 const RADIAL_SEGMENTS = 20;
 const LENGTH = 400;
@@ -51,16 +53,26 @@ export function buildEnergiaHardcodedCylinder({
   radialSegments = RADIAL_SEGMENTS,
   length = LENGTH,
   radius = RADIUS,
+  // REMASTER ONLY (`?remaster`, mgl.meshDetail): k > 1 refines the SAME cylinder — the first
+  // ring and the ring pitch keep the original's (lengthStep - length)/2 and lengthStep/k, so the
+  // span is unchanged ((L−1)·k+1 rings), u still runs 0..1, and R·k segments close the same
+  // circle. Every original vertex is still a vertex. At 1 this is the original arithmetic.
+  detail = 1,
 } = {}) {
+  const lengthStepOriginal = Math.fround(length / lengthSegments);
+  if (detail !== 1) {
+    lengthSegments = (lengthSegments - 1) * detail + 1;
+    radialSegments *= detail;
+  }
   const radialStride = radialSegments + 1;
   const vertexCount = lengthSegments * radialStride;
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
   const texcoords = new Float32Array(vertexCount * 2);
   const indices = new Uint32Array((lengthSegments - 1) * radialSegments * 6);
-  const lengthStep = Math.fround(length / lengthSegments);
+  const lengthStep = detail === 1 ? lengthStepOriginal : lengthStepOriginal / detail;
   const angleStep = Math.fround(6.2831853 / radialSegments);
-  let x = (lengthStep - length) * 0.5;
+  let x = (lengthStepOriginal - length) * 0.5;
 
   for (let lengthIndex = 0; lengthIndex < lengthSegments; lengthIndex++) {
     const u = Math.fround(lengthIndex / (lengthSegments - 1));
@@ -201,15 +213,27 @@ export class EnergiaHardcodedCylinderEffect {
     this.waveBytes = waveBytes;
     this.twirlBytes = twirlBytes;
     this.textures = textures;
-    this.geometry = buildEnergiaHardcodedCylinder();
-    this.scratch = new Float32Array(this.geometry.positions.length);
-    this.positions = new Float32Array(this.geometry.positions.length);
-
     const gl = mgl.gl;
     this.positionBuffer = gl.createBuffer();
     this.normalBuffer = gl.createBuffer();
     this.texcoordBuffer = gl.createBuffer();
     this.indexBuffer = gl.createBuffer();
+    this._setDetail(1);
+  }
+
+  /** Build (or, under ?remaster, rebuild at mgl.meshDetail) the mesh and its static buffers. */
+  _setDetail(detail) {
+    const gl = this.mgl.gl;
+    this.detail = detail;
+    // The ORIGINAL mesh is always what gets displaced; under ?remaster (detail > 1) its displaced
+    // positions are then spline-refined (refine.js) into the finer mesh's layout, whose radial
+    // normals, texcoords and indices come from the builder at that detail.
+    this.coarse = detail === 1 ? null : buildEnergiaHardcodedCylinder();
+    this.geometry = buildEnergiaHardcodedCylinder({ detail });
+    const deformed = this.coarse ?? this.geometry;
+    this.scratch = new Float32Array(deformed.positions.length);
+    this.coarsePositions = this.coarse ? new Float32Array(this.coarse.positions.length) : null;
+    this.positions = new Float32Array(this.geometry.positions.length);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.normalBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.geometry.normals, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.texcoordBuffer);
@@ -248,10 +272,19 @@ export class EnergiaHardcodedCylinderEffect {
   render(seconds, { startSeconds, texture }) {
     const { mgl } = this;
     const gl = mgl.gl;
+    const detail = mgl.meshDetail ?? 1;   // ?remaster only; 1 on the authentic path
+    if (detail !== this.detail) this._setDetail(detail);
     const state = energiaHardcodedCylinderState(seconds, startSeconds);
-    deformEnergiaHardcodedCylinder(
-      this.geometry, this.waveBytes, this.twirlBytes, seconds, this.scratch, this.positions,
-    );
+    if (this.coarse) {
+      deformEnergiaHardcodedCylinder(
+        this.coarse, this.waveBytes, this.twirlBytes, seconds, this.scratch, this.coarsePositions,
+      );
+      refineCylinderPositions(this.coarsePositions, LENGTH_SEGMENTS, RADIAL_SEGMENTS, this.detail, this.positions);
+    } else {
+      deformEnergiaHardcodedCylinder(
+        this.geometry, this.waveBytes, this.twirlBytes, seconds, this.scratch, this.positions,
+      );
+    }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.positionBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.positions, gl.DYNAMIC_DRAW);
 

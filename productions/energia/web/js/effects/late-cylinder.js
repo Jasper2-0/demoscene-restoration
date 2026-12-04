@@ -1,4 +1,7 @@
 import { buildEnergiaHardcodedCylinder } from './hardcoded-cylinder.js';
+import { refineCylinderPositions } from './refine.js';
+
+const SEGMENTS = 40;   // length and radial, +0x1c = +0x20 = 0x28
 
 const MAP_SIZE = 256;
 const MAP_PERIOD = 255;
@@ -96,6 +99,44 @@ export function deformEnergiaLateCylinder(
   return { positions: result, weights: resultWeights, state };
 }
 
+/**
+ * REMASTER ONLY (`?remaster`, detail k > 1). The fine mesh's triangle soup, from the ORIGINAL
+ * displaced mesh: positions spline-refined (refine.js) through every original vertex, and each
+ * fine corner's colour and alpha evaluated — by barycentric weights — on the COARSE triangle that
+ * contains it, from that triangle's own per-corner values (brightness weight·(corner 2 ? ½ : 1),
+ * alphas 0.9 / 0.31 / 0.531). So the shading gradients keep the original triangles' scale and
+ * pattern exactly; refining them per fine triangle turned them into fine hatching (2026-12-04).
+ */
+export function buildFineLateCylinderTriangles(
+  fine, k, coarsePositions, coarseWeights, finePositions, expandedPositions, colors,
+) {
+  refineCylinderPositions(coarsePositions, SEGMENTS, SEGMENTS, k, finePositions);
+  const stride = SEGMENTS + 1, fineStride = SEGMENTS * k + 1;
+  const alphas = [FIRST_ALPHA, SECOND_ALPHA, THIRD_ALPHA];
+  const idx = fine.indices;
+  for (let t = 0; t < idx.length; t += 3) {
+    // the coarse cell and triangle that hold this fine triangle (by its centroid)
+    let rs = 0, cs = 0;
+    for (let j = 0; j < 3; j++) { rs += Math.floor(idx[t + j] / fineStride); cs += idx[t + j] % fineStride; }
+    const R = Math.min(Math.floor(rs / 3 / k), SEGMENTS - 2), C = Math.min(Math.floor(cs / 3 / k), SEGMENTS - 1);
+    const lower = (rs / 3 / k - R) >= (cs / 3 / k - C);   // (a, b, d) when fr ≥ fc, else (a, d, c)
+    const a = R * stride + C, b = (R + 1) * stride + C, c = R * stride + C + 1, d = (R + 1) * stride + C + 1;
+    const corners = lower ? [a, b, d] : [a, d, c];
+    const bright = corners.map((src, n) => Math.fround(coarseWeights[src] * (n === 2 ? 0.5 : 1)));
+    for (let j = 0; j < 3; j++) {
+      const v = idx[t + j], out = t + j;
+      const fr = Math.floor(v / fineStride) / k - R, fc = (v % fineStride) / k - C;
+      const w = lower ? [1 - fr, fr - fc, fc] : [1 - fc, fr, fc - fr];
+      const br = w[0] * bright[0] + w[1] * bright[1] + w[2] * bright[2];
+      expandedPositions[out * 3] = finePositions[v * 3];
+      expandedPositions[out * 3 + 1] = finePositions[v * 3 + 1];
+      expandedPositions[out * 3 + 2] = finePositions[v * 3 + 2];
+      colors[out * 4] = br; colors[out * 4 + 1] = br; colors[out * 4 + 2] = br;
+      colors[out * 4 + 3] = w[0] * alphas[0] + w[1] * alphas[1] + w[2] * alphas[2];
+    }
+  }
+}
+
 export function buildEnergiaLateCylinderTriangles(
   geometry, positions, weights, expandedPositions = null, colors = null,
 ) {
@@ -125,32 +166,47 @@ export class EnergiaLateCylinderEffect {
     this.dispBytes = dispBytes;
     this.waveBytes = waveBytes;
     this.texture = texture;
-    // 0x40f570 fills the SAME builder struct with its own numbers — +0x14
-    // 0x43fa0000 (500), +0x18 0x42a00000 (80), +0x1c = +0x20 = 0x28 (40) — so the
-    // length and radius are stated here now that they are no longer this effect's
-    // values masquerading as the builder's defaults. See hardcoded-cylinder.js.
-    this.geometry = buildEnergiaHardcodedCylinder({
-      lengthSegments: 40,
-      radialSegments: 40,
-      length: 500,
-      radius: 80,
-    });
-    this.scratch = new Float32Array(this.geometry.positions.length);
-    this.positions = new Float32Array(this.geometry.positions.length);
-    this.weights = new Float32Array(this.geometry.positions.length / 3);
-    this.expandedPositions = new Float32Array(this.geometry.indices.length * 3);
-    this.colors = new Float32Array(this.geometry.indices.length * 4);
-    this.expandedTexcoords = new Float32Array(this.geometry.indices.length * 2);
-    for (let output = 0; output < this.geometry.indices.length; output++) {
-      const source = this.geometry.indices[output];
-      this.expandedTexcoords[output * 2] = this.geometry.texcoords[source * 2];
-      this.expandedTexcoords[output * 2 + 1] = this.geometry.texcoords[source * 2 + 1];
-    }
-
     const gl = mgl.gl;
     this.positionBuffer = gl.createBuffer();
     this.texcoordBuffer = gl.createBuffer();
     this.colorBuffer = gl.createBuffer();
+    this._setDetail(1);
+  }
+
+  /** Build (or, under ?remaster, rebuild at mgl.meshDetail) the mesh and its scratch arrays. */
+  _setDetail(detail) {
+    const { mgl } = this;
+    this.detail = detail;
+    // 0x40f570 fills the SAME builder struct with its own numbers — +0x14
+    // 0x43fa0000 (500), +0x18 0x42a00000 (80), +0x1c = +0x20 = 0x28 (40) — so the
+    // length and radius are stated here now that they are no longer this effect's
+    // values masquerading as the builder's defaults. See hardcoded-cylinder.js.
+    // `geometry` is always the ORIGINAL mesh — it is what gets displaced. Under ?remaster
+    // (detail > 1) `fine` supplies the refined layout, texcoords and indices that are drawn.
+    this.geometry = buildEnergiaHardcodedCylinder({
+      lengthSegments: SEGMENTS,
+      radialSegments: SEGMENTS,
+      length: 500,
+      radius: 80,
+    });
+    this.fine = detail === 1 ? null : buildEnergiaHardcodedCylinder({
+      lengthSegments: SEGMENTS, radialSegments: SEGMENTS, length: 500, radius: 80, detail,
+    });
+    const drawn = this.fine ?? this.geometry;
+    this.scratch = new Float32Array(this.geometry.positions.length);
+    this.positions = new Float32Array(this.geometry.positions.length);
+    this.weights = new Float32Array(this.geometry.positions.length / 3);
+    this.finePositions = this.fine ? new Float32Array(this.fine.positions.length) : null;
+    this.expandedPositions = new Float32Array(drawn.indices.length * 3);
+    this.colors = new Float32Array(drawn.indices.length * 4);
+    this.expandedTexcoords = new Float32Array(drawn.indices.length * 2);
+    for (let output = 0; output < drawn.indices.length; output++) {
+      const source = drawn.indices[output];
+      this.expandedTexcoords[output * 2] = drawn.texcoords[source * 2];
+      this.expandedTexcoords[output * 2 + 1] = drawn.texcoords[source * 2 + 1];
+    }
+
+    const gl = mgl.gl;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.texcoordBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, this.expandedTexcoords, gl.STATIC_DRAW);
   }
@@ -181,6 +237,8 @@ export class EnergiaLateCylinderEffect {
   render(seconds) {
     const { mgl } = this;
     const gl = mgl.gl;
+    const detail = mgl.meshDetail ?? 1;   // ?remaster only; 1 on the authentic path
+    if (detail !== this.detail) this._setDetail(detail);
     const { state } = deformEnergiaLateCylinder(
       this.geometry,
       this.dispBytes,
@@ -190,13 +248,20 @@ export class EnergiaLateCylinderEffect {
       this.positions,
       this.weights,
     );
-    buildEnergiaLateCylinderTriangles(
-      this.geometry,
-      this.positions,
-      this.weights,
-      this.expandedPositions,
-      this.colors,
-    );
+    if (this.fine) {
+      buildFineLateCylinderTriangles(
+        this.fine, this.detail, this.positions, this.weights, this.finePositions,
+        this.expandedPositions, this.colors,
+      );
+    } else {
+      buildEnergiaLateCylinderTriangles(
+        this.geometry,
+        this.positions,
+        this.weights,
+        this.expandedPositions,
+        this.colors,
+      );
+    }
 
     const width = gl.drawingBufferWidth;
     const height = gl.drawingBufferHeight;
@@ -230,16 +295,22 @@ export class EnergiaLateCylinderEffect {
     // corner glColor4f / glNormal3fv / glTexCoord2fv / glVertex3fv), and after EACH copy
     // glScalef(0.8, 0.8, 0.8) then glRotatef(30, 0, 1, 0) (call-stream s250: 491517–491518).
     // The port used to rotate only, and drew through raw gl.drawArrays the recorder never saw.
-    const n = this.geometry.indices.length;
+    const n = (this.fine ?? this.geometry).indices.length;
     const P = this.expandedPositions, C = this.colors, T = this.expandedTexcoords;
+    // One batch per copy, as recorded. A ?remaster mesh can exceed MiniGL's 65536-vertex
+    // immediate buffer, so only then is a copy split — at a triangle boundary, which GL_TRIANGLES
+    // permits without changing a pixel.
+    const batch = this.detail === 1 ? n : 60000;
     for (let copy = 0; copy < 6; copy++) {
-      mgl.begin(mgl.TRIANGLES);
-      for (let v = 0; v < n; v++) {
-        mgl.color4(C[v * 4], C[v * 4 + 1], C[v * 4 + 2], C[v * 4 + 3]);
-        mgl.texCoord2(T[v * 2], T[v * 2 + 1]);
-        mgl.vertex3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      for (let start = 0; start < n; start += batch) {
+        mgl.begin(mgl.TRIANGLES);
+        for (let v = start; v < Math.min(start + batch, n); v++) {
+          mgl.color4(C[v * 4], C[v * 4 + 1], C[v * 4 + 2], C[v * 4 + 3]);
+          mgl.texCoord2(T[v * 2], T[v * 2 + 1]);
+          mgl.vertex3(P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+        }
+        mgl.end();
       }
-      mgl.end();
       mgl.scale(0.8, 0.8, 0.8);
       mgl.rotate(30, 0, 1, 0);
     }

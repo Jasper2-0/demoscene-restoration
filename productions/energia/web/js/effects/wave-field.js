@@ -1,3 +1,4 @@
+import { refineGrid } from './refine.js';
 import { Mat4 } from '../shared/mathlib.js';
 // 0x411ba0 stores every rounded value with FISTP under the default control word (no FLDCW in the
 // function): round to nearest, ties to EVEN. Math.round rounds ties up — at 8.0 s that sampled
@@ -138,6 +139,70 @@ function buildGrid(bytes, seconds, secondPass) {
   return { width, height, vertices };
 }
 
+// ---- REMASTER ONLY (`?remaster`, mgl.meshDetail > 1). Never reached at detail 1, where
+// buildGrid/drawGrid above run unchanged — remaster-inert holds that bit for bit.
+//
+// THE SAME FIELD, SMOOTHER (refine.js). The original grid is built exactly as above — its
+// animated size, its FISTP'd samples — and only then refined: (w−1)·k+1 by (h−1)·k+1 vertices,
+// heights and greys on a Catmull-Rom surface through every original vertex, x and z on the
+// original's own linear spacing. The grid keeps breathing because the coarse grid does. The
+// normal keeps the original's rule (a cross of two vertex POSITIONS, 0x401dd0), applied to the
+// finer vertices, so the sphere map follows the smooth surface.
+function buildFineGrid(bytes, seconds, secondPass, detail) {
+  const coarse = buildGrid(bytes, seconds, secondPass);
+  const fine = [];
+  const { fineRows, fineCols } = refineGrid({
+    rows: coarse.height, cols: coarse.width, components: 2, k: detail,
+    get: (r, c, comp) => {
+      const v = coarse.vertices[r * coarse.width + c];
+      return comp === 0 ? v.position[1] : v.color[0];
+    },
+    set: (r, c, comp, value) => { (fine[r * ((coarse.width - 1) * detail + 1) + c] ??= [0, 0])[comp] = value; },
+  });
+  const vertices = new Array(fineRows * fineCols);
+  for (let row = 0; row < fineRows; row++) {
+    for (let column = 0; column < fineCols; column++) {
+      const [y, g] = fine[row * fineCols + column];
+      const gray = Math.max(0, Math.min(1, g));
+      vertices[row * fineCols + column] = {
+        // column / detail first: on a coarse vertex that is the original's integer index exactly,
+        // so x and z are the original's to the bit (column / (fineCols − 1) can differ by an ulp)
+        position: [column / detail / (coarse.width - 1) * 6000 - 3000, y, row / detail / (coarse.height - 1) * 6000 - 3000],
+        color: [gray, gray, gray, 155 / 255],
+      };
+    }
+  }
+  return { width: fineCols, height: fineRows, vertices };
+}
+// MiniGL's immediate buffer holds 65536 vertices; a ×3 grid can exceed it. GL_TRIANGLES may be
+// split at any triangle boundary without changing a pixel, so the fine path ends and restarts
+// the batch every few rows. (The detail-1 path keeps its single batch — the call stream holds it.)
+function drawFineGrid(mgl, grid) {
+  const { width, height, vertices } = grid;
+  const rowsPerBatch = Math.max(1, Math.floor(60000 / (6 * (width - 1))));
+  for (let start = 0; start < height - 1; start += rowsPerBatch) {
+    mgl.begin(mgl.TRIANGLES);
+    for (let row = start; row < Math.min(start + rowsPerBatch, height - 1); row++) {
+      for (let column = 0; column < width - 1; column++) {
+        const a = vertices[row * width + column];
+        const b = vertices[row * width + column + 1];
+        const c = vertices[(row + 1) * width + column];
+        const d = vertices[(row + 1) * width + column + 1];
+        mgl.normal3(...positionCross(a.position, b.position));
+        emitVertex(mgl, c); emitVertex(mgl, b); emitVertex(mgl, a);
+        mgl.normal3(...positionCross(c.position, d.position));
+        emitVertex(mgl, d); emitVertex(mgl, b); emitVertex(mgl, c);
+      }
+    }
+    mgl.end();
+  }
+}
+function drawPass(mgl, bytes, seconds, secondPass) {
+  const detail = mgl.meshDetail ?? 1;
+  if (detail > 1) drawFineGrid(mgl, buildFineGrid(bytes, seconds, secondPass, detail));
+  else drawGrid(mgl, buildGrid(bytes, seconds, secondPass));
+}
+
 function emitVertex(mgl, vertex) {
   mgl.color4(...vertex.color);
   mgl.vertex3(...vertex.position);
@@ -210,7 +275,7 @@ export class EnergiaWaveFieldEffect {
     mgl.enableBlend(false);
     mgl.blendFunc(mgl.SRC_ALPHA, mgl.ONE_MINUS_SRC_ALPHA);
     mgl.shadeModel(mgl.FLAT);   // glShadeModel(GL_FLAT) before each pass (call streams s0–s125)
-    drawGrid(mgl, buildGrid(this.waveBytes, seconds, false));
+    drawPass(mgl, this.waveBytes, seconds, false);
 
     mgl.bindTexture(this.gradient);
     // the second pass loads its OWN camera (eye 300 lower in x), then scales, then rotates
@@ -220,7 +285,7 @@ export class EnergiaWaveFieldEffect {
     mgl.enableBlend(true);
     mgl.blendFunc(mgl.SRC_COLOR, mgl.ONE);
     mgl.shadeModel(mgl.FLAT);
-    drawGrid(mgl, buildGrid(this.waveBytes, seconds, true));
+    drawPass(mgl, this.waveBytes, seconds, true);
     // after the second pass: texgen off, SMOOTH, glDisable(GL_NORMALIZE) (s8 calls 44511–44514)
     mgl.texGenSphereMap(false);
     mgl.shadeModel(mgl.SMOOTH);

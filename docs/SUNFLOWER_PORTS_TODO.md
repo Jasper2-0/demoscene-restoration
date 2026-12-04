@@ -225,6 +225,11 @@ The authentic port stays the default; everything here is behind `?remaster`, and
 - [x] Title card: poster rendered from the port at 128 s through `?remaster=1920`
   (`work/tools/make-poster.mjs`, palette derived from it), byte-weighted loading bar, start/
   pause/fullscreen/replay; `launcher-inert` (poster/autostart/cover/stuckposter/deadend/noseek).
+- [x] Mesh detail: the wave field (0x411e10) and both cylinders (0x40f070, 0x40f570) refine
+  ×(render scale) — `mgl.meshDetail`, `?detail=N` to override — by spline-filling between the
+  original's own vertices (`web/js/effects/refine.js`), the late cylinder's per-corner shading
+  kept at the original triangles' scale. Chosen over sampling the height maps finer (a different
+  picture: new bumps, 7–9% brighter). `remaster-native` DETAIL check, sabotage `nodetail`.
 - [ ] Line rasterisation: decide whether remastered lines should be antialiased (the original
   asked for GL_LINE_SMOOTH, whose coverage is implementation-defined — INVENTORY), and if so
   how, without leaving [0.98, 1.05].

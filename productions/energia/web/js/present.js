@@ -37,7 +37,22 @@
 // The pen scales with the RESOLUTION, not with taste: a width-1 line at 640x480
 // covers 1/640 of the width, and so does a width-3 line at 1920. The remaster
 // draws the same picture with finer sampling; it does not make lines bolder.
+//
+// MESH DETAIL (remaster, 2026-12-04). The wave field and both cylinders are procedural meshes
+// whose facets grow with the resolution like the lines do: a 40-ring cylinder that read as round
+// at 640x480 shows its corners at 1920x1440 (the inspector's facet panel measured the late
+// cylinder at 15–20 px of outline error there). mgl.meshDetail = the render scale, rounded, so
+// the facets keep their 640x480 size on screen; `?detail=N` (1–6) overrides it. The effects
+// refine their own meshes from it (see each effect's REMASTER ONLY block); at scale 1 it is 1
+// and they run the original code path, which remaster-inert holds.
 import { createPresenter } from './shared/backbuffer.js';
+
+const MAX_DETAIL = 6;
+function detailFor(scale, qs) {
+  const asked = qs.get('detail');
+  if (asked !== null && /^[1-9]\d*$/.test(asked)) return Math.min(MAX_DETAIL, Number(asked));
+  return Math.max(1, Math.min(MAX_DETAIL, Math.round(scale)));
+}
 
 /**
  * Size the drawing buffer and publish `window.__energiaPresent`.
@@ -54,6 +69,9 @@ export function applyBackbuffer(canvas, mgl, qs) {
     log: (m) => console.log(`[energia] ${m}`),
     // Through `extend`, so the hook is in place before the FIRST sizing, which
     // createPresenter performs before it returns.
-    extend: () => ({ afterResize: (pick) => { mgl.lineScale = pick.scale; } }),
+    extend: () => ({ afterResize: (pick) => {
+      mgl.lineScale = pick.scale;
+      mgl.meshDetail = detailFor(pick.scale, qs);
+    } }),
   });
 }
