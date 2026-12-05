@@ -21,10 +21,17 @@
 // Anything that draws from this stream is part of the demo's determinism. Do not
 // add a private PRNG "so a module has no dependency"; add a call here instead.
 let SEED = 1 >>> 0;
+// Every srand/rand call, counted. A program that RESEEDS can end at the state it
+// started from (two programs reseeding to the same constant back to back), so
+// "did the seed change" cannot tell a reseeding program from one that draws
+// nothing; "was the generator touched" can. See scene7.js texgenImage.
+let TOUCHES = 0;
+export function rngTouches() { return TOUCHES; }
 
-export function srand(s) { SEED = s >>> 0; }
+export function srand(s) { TOUCHES++; SEED = s >>> 0; }
 
 export function rand() {
+  TOUCHES++;
   SEED = (Math.imul(SEED, 214013) + 2531011) >>> 0;
   return (SEED >>> 16) & 0x7fff;
 }

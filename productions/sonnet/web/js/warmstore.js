@@ -168,12 +168,15 @@ export function beginRecord(config) {
   const shadows = [];    // {sceneIdx, streamEntry, streamExit, bytes}
   const rec = {
     config,
-    textureObserver(id, scale, entry, streamBefore, streamAfter) {
+    textureObserver(id, scale, entry, streamBefore, streamAfter, touched) {
       textures.push({
         id, scale, w: entry.w, h: entry.h,
         // copy: the live entry keeps using its own buffer
         rgba: new Uint8ClampedArray(entry.rgba),
-        pendingStream: streamAfter !== streamBefore ? streamAfter : null,
+        // `touched` (the generator was called at all), not `streamAfter !==
+        // streamBefore`: a reseeding program can end where it began. See
+        // scene7.js texgenImage, 2026-12-05.
+        pendingStream: (touched ?? streamAfter !== streamBefore) ? streamAfter : null,
       });
     },
     shadowObserver(sceneIdx, streamEntry, streamExit, shadow) {

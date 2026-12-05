@@ -339,6 +339,7 @@ let WARM_HOOKS = {};
 export function setWarmHooks(hooks) { WARM_HOOKS = hooks || {}; }
 
 export function texgenImage(id, scale = TEX_SCALE) {
+  if (globalThis.__bakeProbe && !PREWARMING) globalThis.__bakeProbe.push(`enter texgen ${id} 0x${MG.randState().toString(16).padStart(8, '0')}`);
   const key = cacheKey(id, scale);
   let e = _texgenCache.get(key);
   if (e) {
@@ -353,6 +354,7 @@ export function texgenImage(id, scale = TEX_SCALE) {
     return e;
   }
   const streamBefore = MG.randState();
+  const touchesBefore = MG.rngTouches();
   // kernel 'continuous' and noise 'pinned' are runTexgen's own defaults and are
   // the decided policy (TEXGEN_PORT.md §7.2, §14); at scale 1 runTexgen forces
   // the literal 3x3 and the native noise, so this call is the authentic one.
@@ -366,15 +368,20 @@ export function texgenImage(id, scale = TEX_SCALE) {
   const after = MG.randState();
   if (PREWARMING) {
     // only reseeding programs leave a state to replay; a zero-consumer must be
-    // left alone or it would rewind the stream to the pre-warm's position
-    if (after !== streamBefore) e.pendingStream = after;
+    // left alone or it would rewind the stream to the pre-warm's position.
+    // "Touched the generator", NOT "changed the seed": programs 19 and 20 both
+    // reseed and end at 0x44887db1, so whichever the pre-warm ran second started
+    // and ended at the same state, was taken for a zero-consumer, and never
+    // replayed — scene 5 then built its tree from the wrong stream (the emulated
+    // original runs program 20 live there: 0xacbe7a07 -> 0x44887db1). 2026-12-05.
+    if (MG.rngTouches() !== touchesBefore) e.pendingStream = after;
   }
   // Record the exit state whether or not we are pre-warming: a program's stream
   // effect is entry-independent (op33 reseed or zero draws — the property the
   // pre-warm itself relies on), so `srand(exit)` at first use is equivalent to
   // having generated inline.  That is what lets the warm store install this
   // entry into a FUTURE boot with `pendingStream = after`.
-  WARM_HOOKS.textureObserver?.(id, scale, e, streamBefore, after);
+  WARM_HOOKS.textureObserver?.(id, scale, e, streamBefore, after, MG.rngTouches() !== touchesBefore);
   _texgenCache.set(key, e);
   return e;
 }
@@ -1276,8 +1283,14 @@ export class Landscape {
   // FUN_004082a9 + FUN_00407983 — build everything.
   // -------------------------------------------------------------------------
   build() {
+    // PRNG state at each array builder's ENTRY, the points the oracle records
+    // (re/oracle/targets/drawstream.py BUILDERS). Inert unless __bakeProbe is set.
+    const enter = (what) => {
+      if (globalThis.__bakeProbe) globalThis.__bakeProbe.push(`enter ${what} 0x${MG.randState().toString(16).padStart(8, '0')}`);
+    };
     if (this.built) return this;
     this.built = true;
+    enter(`scene ${this.sceneIdx} build start`);
     const d3d = this.d3d;
     const desc = decodeSceneDescriptor(RESOURCES[0x1c + DESC_RES_MAP[this.sceneIdx]], this.sceneIdx);
     this.desc = desc;
@@ -1297,6 +1310,16 @@ export class Landscape {
     if (!this.cameras.length) this.cameras.push(new CameraPath(new Uint8Array([3, 0, 0])));
     this.camTimes = [];          // camera+0x110, one per path (they run independently)
 
+    // ---- THE FLARE OBJECT'S RANDOMS. FUN_004082a9 constructs the lens flare HERE
+    // (decomp line 7072, FUN_00405082), immediately before FUN_00407983 runs the
+    // heightmap program, in EVERY scene. Its sprite base class FUN_00404bb8 draws
+    // three rand01() per record for the record's offset, and the flare has one
+    // record. The flare itself is built by flare.js after this method; only its
+    // place in the PRNG stream is reproduced here. Found 2026-12-05 by seed probes
+    // at every builder entry, port against the emulated original (DRAW_ORDER.md).
+    enter('flare sprite ctor');
+    for (let i = 0; i < 3; i++) MG.rand01();
+
     // ---- heightmap: texgen program desc+0x3f, native 128x128, blue channel only
     // NOT quality-gated, deliberately: this image is terrain DATA, not a surface.
     // It is read as a 128*128 Int32Array and handed to MG.buildTerrain, so at any
@@ -1305,6 +1328,16 @@ export class Landscape {
     const hm = texgenImage(desc.heightmapTexProg, 1);
     const hmap = new Int32Array(128 * 128);
     for (let i = 0; i < hmap.length; i++) hmap[i] = hm.argb[i] & 0xff;
+
+    // ---- the two GROUND programs, generated HERE, before the terrain and its
+    // shadow bake. FUN_00407983 runs FUN_00416036(desc+0x4d) and (desc+0x4e) right
+    // after the heightmap and before FUN_0040e058 (decomp, the two 0x100x100 calls
+    // ahead of the terrain). The port generated them later, in the ground bake —
+    // after the shadow bake — so a program that draws randoms moved the bake's
+    // entry state: scene 5's bake was entered at 0xacbe7a07 where the emulated
+    // original has 0x44887db1. The ground bake below now gets cache hits.
+    texgenImage(desc.groundTexProgA);
+    texgenImage(desc.groundTexProgB);
 
     // ---- terrain (FUN_0040e058)
     const terr = MG.buildTerrain(hmap, desc.terrainGridN, desc.terrainScale);
@@ -1338,6 +1371,7 @@ export class Landscape {
       // are installed and the stream jumps to the recorded exit.  Any mismatch
       // (an upstream draw-order change, a flag difference) falls through to the
       // live bake below, so the cache can never mask a stream-order change.
+      enter(`scene ${this.sceneIdx} shadow-bake entry`);
       const entryState = MG.randState();
       const warm = WARM_HOOKS.shadowProvider?.(this.sceneIdx, entryState);
       if (warm) {
@@ -1348,6 +1382,7 @@ export class Landscape {
         this.shadow = MG.buildShadowMap(terr.map256, desc.terrainScale, desc.sunPosition);
         WARM_HOOKS.shadowObserver?.(this.sceneIdx, entryState, MG.randState(), this.shadow);
       }
+      enter(`scene ${this.sceneIdx} shadow-bake exit`);
     } else {
       this.shadow = null;
     }
@@ -1514,10 +1549,64 @@ export class Landscape {
       }
     }
 
+    // ---- trees (array E) — BUILT HERE, before arrays B/C/D/F, as FUN_00407983 does
+    // (decomp: FUN_00409d45 under `desc[0x4f] & 8` directly after FUN_0040e058,
+    // then B, C, D, F). The order matters twice: registration order is draw
+    // order (the walk), and the tree's leaves are kept by `rand() >= threshold`,
+    // so its position in the PRNG stream decides its leaf count. Built after F,
+    // scene 5's tree drew after the billboards and had 15960 leaf indices where
+    // the emulated original has 16380 (drawstream fixture scene5_249782ms).
+    this.trees = [];
+    if (desc.flag.buildTrees && desc.arrays.E.length) {
+      const bark = texgenTexture(d3d, TEX.BRANCH);
+      const leafImg = texgenImage(TEX.LEAF);
+      // MESHGEN_PORT §2: the autumn colour is a per-texel TEXTURE modulate on the
+      // generated leaf texture, not a vertex colour.
+      const tint = desc.leafColour >>> 0;
+      const leaf = new Uint32Array(leafImg.argb.length);
+      for (let i = 0; i < leaf.length; i++) leaf[i] = MG.modulateARGB(leafImg.argb[i], tint);
+      const leafTex = d3d.createTexture(leaf, leafImg.w, leafImg.h, { levels: 0 });
+      for (const rec of desc.arrays.E) {
+        enter('E tree');
+        const y = MG.terrainHeight(terr, rec.position[0], rec.position[2]);
+        const t = MG.buildTree({
+          branchRadius: rec.branchRadius, levelTaper: rec.levelTaper, bend: rec.bend,
+        });
+        const pos = [rec.position[0], F(rec.position[1] + y), rec.position[2]];
+        const s = [rec.scale, rec.scale, rec.scale];
+        for (const key of ['branches', 'leaves']) {
+          const m = t[key];
+          if (!m) continue;
+          m.pos = pos.slice(); m.scale = s.slice();
+          m.material = key === 'branches'
+            ? { texture0: bark, texture1: null, flags: 0x0000, alphaRef: 0x80 }
+            // FUN_00409d45's last line overwrites the material ctor's default
+            // 0x80 with 0xF0: leafMesh->material[0x14] = 0xf0.  At 0x80 each
+            // 40x40 leaf quad renders as a fat opaque blob; at 0xF0 only the
+            // leaf's solid core survives.  See REVIEW_FIXES.md §3c.
+            : { texture0: leafTex, texture1: null, flags: 0x0300, alphaRef: 0xf0 };
+          this.meshes.push(m);
+        }
+        // ---- leaf animation records.  The loop that BUILDS them (and draws
+        // its 32 randoms per leaf) now lives inside `MG.buildTree`, where
+        // `FUN_00409d45` has it — see meshgen.mjs and SCENE2_TODO.md §1.1.
+        // Nothing draws between `buildTree` and here, so moving it left this
+        // path's stream order untouched; what it fixed is the OTHER caller,
+        // `bakeTreeSet`, which was skipping the draws entirely.
+        t.T = 0;
+        t.active = false;                    // +0x24, set by event m9
+        t.leafActive = true;                 // +0x25, the literal `leavesVisible`
+        t.worldPos = pos.slice();
+        t.meshScale = s.slice();
+        this.trees.push(t);
+      }
+    }
+
     // ---- array B — the terrain-following curtains (beach grass), scene 4 only
     this.curtains = [];
     if (desc.flag.buildB && desc.arrays.B.length) {
       for (const rec of desc.arrays.B) {
+        enter('B curtain');
         // ORDER MATTERS: FUN_0040c1b2 emits the geometry FIRST (drawing W*H
         // randoms for the per-station height jitter) and only then bakes its
         // own 256x256 texture (2 randoms per column).  The port had the texture
@@ -1613,6 +1702,7 @@ export class Landscape {
       let rts = null;
       const hFn = (x, z) => MG.terrainHeight(terr, x, z);
       desc.arrays.C.forEach((rec, ci) => {
+        enter('C/D cluster');
         const positions = scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent,
           desc.waterLevel, hFn, ci);
         // the first-call guard, in the original's position: after this record's
@@ -1677,6 +1767,7 @@ export class Landscape {
       const rts2 = bakeImpostors(d3d, 2, desc.fogColour);
       const hFn1 = (x, z) => MG.terrainHeight(terr, x, z);
       desc.arrays.D.forEach((rec, di) => {
+        enter('C/D cluster');
         // PINNED: seed = the RECORD INDEX.  The array-D scatter is the call at
         // VA 0x407e4b — identified by its descriptor offsets (count 0x1953,
         // centre 0x1955, extent 0x1961) — and its seed is `push [ebp-0x4]`, the
@@ -1730,6 +1821,7 @@ export class Landscape {
         if (globalThis.__bakeProbe) {
           globalThis.__bakeProbe.push('arrayF pre-buildDandelion 0x' + MG.randState().toString(16));
         }
+        enter('F prop');
         const dd = MG.buildDandelion();          // geometry: 4352 draws
         MG.buildDandelionRecords(dd);            // the tail: 512 draws
         if (globalThis.__bakeProbe) {
@@ -1776,52 +1868,6 @@ export class Landscape {
       }
     }
 
-    // ---- trees (array E)
-    this.trees = [];
-    if (desc.flag.buildTrees && desc.arrays.E.length) {
-      const bark = texgenTexture(d3d, TEX.BRANCH);
-      const leafImg = texgenImage(TEX.LEAF);
-      // MESHGEN_PORT §2: the autumn colour is a per-texel TEXTURE modulate on the
-      // generated leaf texture, not a vertex colour.
-      const tint = desc.leafColour >>> 0;
-      const leaf = new Uint32Array(leafImg.argb.length);
-      for (let i = 0; i < leaf.length; i++) leaf[i] = MG.modulateARGB(leafImg.argb[i], tint);
-      const leafTex = d3d.createTexture(leaf, leafImg.w, leafImg.h, { levels: 0 });
-      for (const rec of desc.arrays.E) {
-        const y = MG.terrainHeight(terr, rec.position[0], rec.position[2]);
-        const t = MG.buildTree({
-          branchRadius: rec.branchRadius, levelTaper: rec.levelTaper, bend: rec.bend,
-        });
-        const pos = [rec.position[0], F(rec.position[1] + y), rec.position[2]];
-        const s = [rec.scale, rec.scale, rec.scale];
-        for (const key of ['branches', 'leaves']) {
-          const m = t[key];
-          if (!m) continue;
-          m.pos = pos.slice(); m.scale = s.slice();
-          m.material = key === 'branches'
-            ? { texture0: bark, texture1: null, flags: 0x0000, alphaRef: 0x80 }
-            // FUN_00409d45's last line overwrites the material ctor's default
-            // 0x80 with 0xF0: leafMesh->material[0x14] = 0xf0.  At 0x80 each
-            // 40x40 leaf quad renders as a fat opaque blob; at 0xF0 only the
-            // leaf's solid core survives.  See REVIEW_FIXES.md §3c.
-            : { texture0: leafTex, texture1: null, flags: 0x0300, alphaRef: 0xf0 };
-          this.meshes.push(m);
-        }
-        // ---- leaf animation records.  The loop that BUILDS them (and draws
-        // its 32 randoms per leaf) now lives inside `MG.buildTree`, where
-        // `FUN_00409d45` has it — see meshgen.mjs and SCENE2_TODO.md §1.1.
-        // Nothing draws between `buildTree` and here, so moving it left this
-        // path's stream order untouched; what it fixed is the OTHER caller,
-        // `bakeTreeSet`, which was skipping the draws entirely.
-        t.T = 0;
-        t.active = false;                    // +0x24, set by event m9
-        t.leafActive = true;                 // +0x25, the literal `leavesVisible`
-        t.worldPos = pos.slice();
-        t.meshScale = s.slice();
-        this.trees.push(t);
-      }
-    }
-
     // ---- array A — the surface-of-revolution "grass blade" spires.
     //
     // FUN_004082a9's `desc[0x4f] & 2` block, which sits between the array-F
@@ -1847,6 +1893,7 @@ export class Landscape {
       const hFn = (x, z) => MG.terrainHeight(terr, x, z);
       const spireTex = texgenTexture(d3d, TEX.SPIRE);
       desc.arrays.A.forEach((rec) => {
+        enter('A spire');
         // seed is the LITERAL 1 for every array-A cluster — it is NOT the loop
         // index, so two clusters would scatter identically.  Scene 0 has one.
         const positions = scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent,
@@ -1880,6 +1927,7 @@ export class Landscape {
     this.flocks = [];
     if (desc.flag.buildBirds && desc.arrays.G.length) {
       for (const rec of desc.arrays.G) {
+        enter('G bird');
         const f = MG.buildFlock({
           count: rec.instanceCount, centre: rec.centre, A: rec.radius,
           amp: rec.amp, species: rec.species,
@@ -1915,6 +1963,7 @@ export class Landscape {
       }
     }
 
+    enter('glitter');
     // ---- WATER GLITTER (FUN_004080e0), built HERE: the original calls it at
     // 0x407244, after every array generator and before FUN_0040ec28's cloud
     // composite.  Its 512 RNG draws therefore sit between the birds and the
@@ -1923,15 +1972,25 @@ export class Landscape {
     // The anchor is the SUN DROPPED ONTO THE WATER: `Landscape+0x3c` is the
     // lens flare, 0x407084 writes `desc+0x32` (sunPosition) into its record 0,
     // and FUN_004080e0 copies that with y forced to 0.
+    // BUILT IN EVERY SCENE. FUN_004080e0 is called unconditionally (0x407244);
+    // `desc[0x4f] & 1` gates only the DRAW (0x409884). Its 128-record sprite object
+    // FUN_00404bb8 first draws 3 rand01() per record (384), then the build loop
+    // draws 4 per record (512). The port used to build it only under the flag, so
+    // every scene without glitter skipped 896 randoms: the emulated original's
+    // scene 2 enters this builder at 0x0cdba8cf and leaves at 0x2d4f124f, exactly
+    // 896 steps (DRAW_ORDER.md, 2026-12-05).
+    for (let i = 0; i < 128 * 3; i++) MG.rand01();
+    const glitterRecs = MG.buildWaterGlitter(desc.sunPosition);
     this.glitter = null;
     if (desc.flag.waterGlitter) {
-      this.glitter = MG.buildWaterGlitter(desc.sunPosition);
+      this.glitter = glitterRecs;
       this.glitterTex = texgenTexture(d3d, TEX.FLARE);      // Landscape+0x38
       // FUN_00401c67(mat, this[0x38], 0, 0x891) at 0x408109.
       this.glitterMat = { texture0: this.glitterTex, texture1: null,
                           flags: 0x891, alphaRef: 0x80 };
     }
 
+    enter('clouds');
     // ---- clouds
     this.cloud = null;
     this.cloudNoise = this.cloudBlit = this.cloudRT = null;
@@ -2054,6 +2113,7 @@ export class Landscape {
       this.cloudByte = desc.cloudParam;
     }
 
+    enter('precip');
     // ---- precipitation (FUN_0040d1f1)
     this.precip = null;
     if (desc.flag.buildPrecip && desc.precipCount > 0) {
@@ -2168,6 +2228,7 @@ export class Landscape {
     // agrees on every cloud scene: its 1350/48-vertex sky draw is issued OUTSIDE
     // any FUN_00406004 pass (oracle `walk.in: null`), never in a walk. It used to
     // be pushed onto this.meshes, i.e. drawn inside both walks. See #drawSky.
+    enter(`scene ${this.sceneIdx} build end`);
     return this;
   }
 

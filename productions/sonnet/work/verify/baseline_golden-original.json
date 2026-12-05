@@ -1,31 +1,31 @@
 {
   "production": "sonnet",
   "tag": "original",
-  "blessedAt": "2026-12-05T01:59:31.082Z",
-  "fromRun": "2026-12-05T01:56:39.124Z",
+  "blessedAt": "2026-12-05T06:50:42.323Z",
+  "fromRun": "2026-12-05T02:27:41.194Z",
   "query": "?inspect=1&quality=original",
   "capture": "productions/sonnet/work/reference/sonnet_ref.mkv",
   "captureSha256": "1774250c9e29ff56fcb40a13b01dc3dac4cd8cb03619687fee4e24e26dce78aa",
   "step": 2,
   "samples": 223,
-  "medianR": 0.9489,
-  "medianRmse": 22.77,
+  "medianR": 0.9492,
+  "medianRmse": 22.46,
   "instrument": {
     "medianCeiling": 0.9992,
     "saturatedParts": 1,
     "partsWithCeiling": 10,
-    "totalReachableGain": 0.67
+    "totalReachableGain": 0.58
   },
   "parts": [
     {
       "name": "scene 5 — autumn forest",
       "samples": 36,
-      "medianR": 0.6947,
-      "medianRmse": 27.16,
-      "meanOurs": 56.6,
+      "medianR": 0.7784,
+      "medianRmse": 26.24,
+      "meanOurs": 55.9,
       "meanRef": 56.4,
       "ceiling": 0.9887,
-      "headroom": -0.294
+      "headroom": -0.2103
     },
     {
       "name": "scene 2 — trees/butterflies",
@@ -40,19 +40,19 @@
     {
       "name": "scene 7 — winter",
       "samples": 25,
-      "medianR": 0.9338,
-      "medianRmse": 27.87,
-      "meanOurs": 110,
+      "medianR": 0.9332,
+      "medianRmse": 26.62,
+      "meanOurs": 108,
       "meanRef": 106.7,
       "ceiling": 0.9957,
-      "headroom": -0.0619
+      "headroom": -0.0625
     },
     {
       "name": "scene 1 — lakes",
       "samples": 15,
       "medianR": 0.949,
       "medianRmse": 18.89,
-      "meanOurs": 73.8,
+      "meanOurs": 73.7,
       "meanRef": 70.7,
       "ceiling": 0.9987,
       "headroom": -0.0497
@@ -80,32 +80,32 @@
     {
       "name": "scene 3 — cloud sea",
       "samples": 15,
-      "medianR": 0.9646,
-      "medianRmse": 28.03,
-      "meanOurs": 157.5,
+      "medianR": 0.965,
+      "medianRmse": 27.04,
+      "meanOurs": 158.3,
       "meanRef": 158.4,
       "ceiling": 0.9999,
-      "headroom": -0.0353
+      "headroom": -0.0349
     },
     {
       "name": "scene 4 — beach / sunset",
       "samples": 25,
-      "medianR": 0.9591,
-      "medianRmse": 23.54,
+      "medianR": 0.959,
+      "medianRmse": 23.47,
       "meanOurs": 114.2,
       "meanRef": 111.8,
       "ceiling": 0.9905,
-      "headroom": -0.0314
+      "headroom": -0.0315
     },
     {
       "name": "scene 8 — finale",
       "samples": 41,
-      "medianR": 0.9726,
-      "medianRmse": 23.14,
-      "meanOurs": 155.8,
+      "medianR": 0.9727,
+      "medianRmse": 23.33,
+      "meanOurs": 156.5,
       "meanRef": 155.9,
       "ceiling": 0.9992,
-      "headroom": -0.0266
+      "headroom": -0.0265
     },
     {
       "name": "credits",

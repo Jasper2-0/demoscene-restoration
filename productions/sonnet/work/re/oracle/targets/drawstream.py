@@ -181,7 +181,7 @@ def main():
     # is SHADOW_DRAWS unconditional draws.
     emu.write(0x40e923, b'\xc2\x0c\x00')
     from unicorn import UC_HOOK_CODE
-    from unicorn.x86_const import UC_X86_REG_ECX
+    from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_ESP
 
     # Per-scene bake boundaries, in the SAME units the port records for its warm
     # store (js/warmstore.js `shadows[]`: streamEntry / streamExit around
@@ -199,6 +199,32 @@ def main():
                       'streamEntry': f'0x{entry:08x}',
                       'streamExit': f'0x{emu.seed:08x}'})
     emu.uc.hook_add(UC_HOOK_CODE, on_bake, begin=0x40e923, end=0x40e923)
+
+    # PRNG state at the ENTRY of each array builder FUN_00407983 calls, in build
+    # order. The port records the same points (scene7.js, `__bakeProbe`), so a
+    # wrong build order or a stray rand() shows up as the first entry that differs.
+    # Added 2026-12-05 for scene 5's tree (wrong leaf count in either order).
+    BUILDERS = {0x409d45: 'E tree', 0x40c1b2: 'B curtain', 0x40b0b0: 'C/D cluster',
+                0x40c721: 'F prop', 0x40bc63: 'A spire', 0x40f803: 'G bird',
+                0x4080e0: 'glitter', 0x40ec28: 'clouds', 0x40d1f1: 'precip'}
+    builder_entries = []
+
+    def on_builder(uc, address, size, user):
+        builder_entries.append({'scene': cur_scene[0], 'builder': BUILDERS[address],
+                                'seed': f'0x{emu.seed:08x}'})
+    for va in BUILDERS:
+        emu.uc.hook_add(UC_HOOK_CODE, on_builder, begin=va, end=va)
+
+    # FUN_00416036(id, w, h, buf) — every texgen program run (cdecl; id at [esp+4]).
+    # A cache HIT draws no randoms, so the seed trail shows which runs were live.
+    def on_texgen(uc, address, size, user):
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        builder_entries.append({'scene': cur_scene[0], 'builder': f'texgen {emu.u32(esp + 4) & 0xff}',
+                                'seed': f'0x{emu.seed:08x}'})
+    emu.uc.hook_add(UC_HOOK_CODE, on_texgen, begin=0x416036, end=0x416036)
+    # Texgen already ran (the border build) before this hook existed, so its
+    # translation block is cached WITHOUT the hook: flush it, as set_clock does.
+    emu.uc.ctl_remove_cache(0x416036, 0x416037)
 
     # Tag draws by traversal. __thiscall: this in ECX, mask/t/mode on the stack.
     from unicorn.x86_const import UC_X86_REG_ESP
@@ -335,6 +361,8 @@ def main():
         for b in [x for x in bakes if x['scene'] == idx]:
             print(f'  bake  scene {idx}  entry {b["streamEntry"]}  '
                   f'exit {b["streamExit"]}', flush=True)
+        for e in [x for x in builder_entries if x['scene'] == idx]:
+            print(f'  enter scene {idx}  {e["builder"]:12} seed {e["seed"]}', flush=True)
 
     this = objs[args.render]
 

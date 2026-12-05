@@ -85,8 +85,8 @@ export const QUAD_ALT    = [0, 2, 3, 3, 1, 0];   // [0x418eec]
 // load-bearing.  Re-exported so existing callers (MG.srand / MG.rand / ...)
 // are unchanged.
 // ---------------------------------------------------------------------------
-import { srand, rand, randState } from './rng.mjs';
-export { srand, rand, randState };
+import { srand, rand, randState, rngTouches } from './rng.mjs';
+export { srand, rand, randState, rngTouches };
 
 // ---------------------------------------------------------------------------
 // Mesh container — FUN_004042f6, object size 0xcc, vtable PTR_FUN_00418290.
