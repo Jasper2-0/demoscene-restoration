@@ -3975,7 +3975,22 @@ export class Landscape {
       d3d.setLighting(savedLighting, savedAmbient);
     }
 
-    // ---- WATER GLITTER, drawn between the terrain and the water surface, on
+    // ---- the water surface, then the glitter ON it. FUN_00408eef lines 346-353:
+    //   if (waterLevel > 0) { SetRenderState(0x98, 0); (+0x44)->draw;
+    //                         if (desc[0x4f] & 1) (+0x40)->draw }    ; the glitter
+    // The emulated beach agrees: 5766 (water) then 768 (glitter). The port used to
+    // draw the glitter first, under a comment saying "water surface last".
+    // VA 0x409885: CLIPPLANEENABLE finally goes off here — the water sheet is
+    // the first thing since the reflection allowed to draw below the waterline.
+    if (hasWaterNow) {
+      d3d.SetRenderState(D3DRS_CLIPPLANEENABLE, 0);
+      this.waterMesh.pos[1] = desc.waterLevel;
+      if (!String(globalThis.__waterDbg || '').includes('nosurface')) {
+        drawMesh(d3d, this.waterMesh);
+      }
+    }
+
+    // ---- WATER GLITTER, drawn right AFTER the water surface, on
     // the original's own gates (0x409884): `waterLevel > 0` AND `desc[0x4f] & 1`.
     //
     // `FUN_00404dbb` (the sprite class's vtbl[1]) builds each quad in VIEW
@@ -4048,15 +4063,22 @@ export class Landscape {
       d3d.SetTransform(D3DTS_VIEW, view);
     }
 
-    // ---- water surface last (the original draws it after everything else).
-    // VA 0x409885: CLIPPLANEENABLE finally goes off here — the water sheet is
-    // the first thing since the reflection allowed to draw below the waterline.
-    if (hasWaterNow) {
-      d3d.SetRenderState(D3DRS_CLIPPLANEENABLE, 0);
-      this.waterMesh.pos[1] = desc.waterLevel;
-      if (!String(globalThis.__waterDbg || '').includes('nosurface')) {
-        drawMesh(d3d, this.waterMesh);
-      }
+    // ---- the FLARE MARKER (FUN_0040520d, decomp line 372), then — in a hiResWater
+    // scene — the TERRAIN (line 374), which the main walk skipped. Between the marker
+    // and the read-back (line 381) only this terrain and the curtain below are drawn,
+    // so they are the only things that can occlude the sun's marker.
+    // `__flareTail` exists only under ?flare=tail (flare.js); otherwise the flare
+    // keeps its marker-last order at the very end of the frame.
+    if (this.__flareTail) this.__flareTail('marker', view, proj);
+    if (desc.flag.hiResWater && this.terrainMesh && !this.terrainMesh.hidden) {
+      // UNLIT: FUN_00406004 returns with lighting off and ambient white, and
+      // nothing turns it back on. The emulated original's draw (scene4_224184ms,
+      // draw 136) carries LIGHTING 0 / AMBIENT 0xffffffff; the port's, drawn in
+      // the walk, carried 1 / 0x1f1f1f1f.
+      const savedLighting = d3d.getLightingFlag();
+      const savedAmbient = d3d.setLighting(0, 0xffffffff);
+      drawMesh(d3d, this.terrainMesh);
+      d3d.setLighting(savedLighting, savedAmbient);
     }
 
     // ---- THE GRASS CURTAIN, drawn HERE and only here.  FUN_00408eef,
@@ -4076,8 +4098,12 @@ export class Landscape {
       for (const m of this.curtains) drawMesh(d3d, m);
     }
 
-    // ---- the cloud sky (decomp line 383), before the precipitation (line 390).
+    // ---- the flare's READ-BACK (FUN_004050ed, line 381), the cloud sky (383),
+    // the flare SPRITE (the flare node's own draw, line 387, far plane 10000), then
+    // the precipitation (390).
+    if (this.__flareTail) this.__flareTail('query', view, proj);
     this.#drawSky(d3d);
+    if (this.__flareTail) this.__flareTail('sprite', view, proj);
 
     // ---- precipitation.  FUN_0040d5c6 both integrates and emits, using the
     // camera's inverted matrix as the quad basis and the camera's XZ as the
@@ -4176,8 +4202,7 @@ export class Landscape {
     // only draw, the beach's reflection pass as its draw 0 — and the beach's main
     // pass not at all. This method used to move it LAST in every main pass, a
     // generalisation of the beach's main pass that put it out of place everywhere
-    // else. (Its exact slot in the hiResWater tail is still open: it stays after
-    // the walk here.)
+    // else. Its slot in the tail is after the water, the glitter and the flare marker.
     const terrainInTail = !reflected && this.desc && this.desc.flag.hiResWater;
     const tag = (m) => {
       const flags = m.nodeFlags ?? MESH_NODE_FLAGS;
@@ -4193,8 +4218,8 @@ export class Landscape {
         for (const m of this.meshes) { tag(m); drawMesh(d3d, m); }
         return;
       }
+      // The terrain is drawn by render()'s tail instead, after the flare marker.
       for (const m of this.meshes) if (m !== this.terrainMesh) { tag(m); drawMesh(d3d, m); }
-      if (this.terrainMesh) { d3d.drawPass = null; drawMesh(d3d, this.terrainMesh); }
     } finally {
       d3d.drawPass = null;
     }

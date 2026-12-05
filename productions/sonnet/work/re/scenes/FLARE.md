@@ -709,3 +709,43 @@ the visible one, and the sun's screen position at `0x1428` sits *below* the
 horizon line, which points at the water/terrain depth writes rather than the
 grass. **Next action for object 7 is the curtain's density, not the flare.**
 Tracked in `SCENE4_BEACH.md`.
+
+## Round 3 (2026-12-05) — the marker goes down in the RENDER TAIL, which is neither "early" nor "last"
+
+The emulated original's draw stream (re/oracle, walk-tagged fixtures) shows the marker,
+an untextured 4-vertex quad with ZFUNC LESSEQUAL and alpha blending off, issued OUTSIDE
+every FUN_00406004 pass, in FUN_00408eef's tail. The decomp agrees line for line:
+
+    372  FUN_0040520d(flare)            ; lay the marker (FUN_00402788)
+    374  if (desc & 0x2000) terrain->draw  ; the beach's terrain, unlit
+    378  if (desc & 4) curtain->draw       ; the grass
+    381  FUN_004050ed(flare, dt)         ; read the 4x4 back (FUN_00402907), integrate
+    383  if (desc[0x50] & 2) sky->draw
+    387  flare->draw                     ; the sprite, far plane 10000
+    390  precipitation; 396 ribbons
+
+So between marker and read-back only the beach terrain and the grass curtain can cover
+the sun. Rain, ribbons and the sky come after the read-back and cannot. Both earlier
+models were wrong: "early" put the rain in between (forest pinned shut), and "last" put
+nothing in between (beach pinned open). The port now follows the tail
+(flare.js `__flareTail`, called from scene7.js). `?flare=last` keeps the old order for A/B.
+
+`flare_live.mjs --seconds=20` (work/verify/flare_live_{base20,tail20}.json):
+
+| segment | marker LAST (old default) | marker in the TAIL (default) |
+|---|---|---|
+| grove (obj 5) | 60.6% vis, 9 flips | 60.8% vis, 9 flips |
+| beach (obj 7) | 100.0% vis, 0 flips, **FAIL pinned open** | **60.0% vis, 21 flips, pulsing** (reference: on in 22/40) |
+| forest A (obj 8) | 57.7% vis, 1 flip | 57.2% vis, 1 flip |
+| forest B (obj 8) | 0.0%, shut (correct) | 0.0%, shut (correct) |
+| cloud sea (obj 6) | 79.1% vis, 1 flip | 79.1% vis, 1 flip |
+| spires (obj 3) | 100.0%, open (correct) | 100.0%, open (correct) |
+
+Why the beach was pinned open: in the opening seconds the sun sits behind the island and
+its grass (sun at ~324,252 in an 640x480 frame). The reference capture shows no sun there
+at all. With marker-last the marker was drawn over the finished grass and always read back.
+Per-draw sampling of the 4x4 block in live playback shows the 8192-vertex curtain draw
+turning the block from the marker colour to grass green.
+
+The 6-second default window gives the beach "PINNED SHUT", because those 6 s are all
+island. That is a window artefact, not a failure: the sun first comes out at about 11 s.

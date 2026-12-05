@@ -18,7 +18,7 @@
 // sky.  The demo then CopyRects/LockRects a 4x4 block of the back buffer at
 // that position and asks: did ANY of those sixteen pixels come out as the
 // marker colour?  Yes -> the sun is visible, grow the flare; no -> shrink it.
-// The flare sprite itself is then drawn last, over everything, additive with
+// The flare sprite is drawn after the read-back and the cloud sky, additive with
 // ZFUNC = ALWAYS: it does not need depth testing, because the query has already
 // shrunk it to nothing whenever the sun is behind something.
 //
@@ -488,7 +488,19 @@ export function installFlare(Landscape, texgenImage, opts = {}) {
   // scenes exactly as they were before this file existed, so the sweep can quote
   // a before/after RMSE without editing anything.
   // ---------------------------------------------------------------------------
-  // ⚠ THE MARKER/DRAW SPLIT IS OFF BY DEFAULT AND SHOULD STAY THAT WAY.
+  // ⚠ SUPERSEDED 2026-12-05 — read with the `tail` block below. The table here
+  // compared marker-EARLY with marker-LAST, and both are wrong: the original lays
+  // the marker in the render TAIL (FUN_00408eef line 372), after the scene pass but
+  // before the beach terrain and the grass curtain. Measured with flare_live.mjs
+  // --seconds=20 (work/verify/flare_live_{base20,tail20}.json):
+  //             marker LAST (old default)   marker in the TAIL (now default)
+  //   beach      100.0% vis,  0 flips  FAIL    60.0% vis, 21 flips  ok (ref on 22/40)
+  //   the other five segments unchanged to within 0.5 points.
+  // Marker-last let the beach sun blaze over the island in the opening seconds,
+  // where the reference capture shows no sun at all; the grass is what hides it.
+  //
+  // (Original text follows.)
+  // THE MARKER/DRAW SPLIT IS OFF BY DEFAULT AND SHOULD STAY THAT WAY.
   //
   // `?flare=split` opts into it. It is kept only as executable evidence for the
   // conclusion in FLARE.md; it is NOT a work in progress. Measured with
@@ -508,20 +520,58 @@ export function installFlare(Landscape, texgenImage, opts = {}) {
   // the whole of "the sun is gone from the forest scene", and it is a property
   // of drawing the marker early, not of any bug the split was meant to fix.
   //
-  // Marker-LAST is the original's mechanism, exactly as this file's header
-  // describes it: the quad goes down at z = 1.0 with ZFUNC = LESSEQUAL AFTER the
+  // [Superseded: see above.] Marker-LAST was taken to be the original's mechanism: the quad goes down at z = 1.0 with ZFUNC = LESSEQUAL AFTER the
   // depth-writing geometry, so it survives only where nothing wrote depth. That
   // model accounts for every segment above, including the grove pulsing (its
   // leaves are alpha-TESTED, so they do write depth) and the beach not (its
   // grass curtain is `0x1050`, ZWRITEENABLE = 0, so it cannot reject anything).
   // ---------------------------------------------------------------------------
-  let off = false, legacy = true;
+  // THE DEFAULT SINCE 2026-12-05: THE ORIGINAL'S ORDER, as the emulated original's draw stream
+  // shows it (re/scenes/DRAW_ORDER.md, 2026-12-05): the marker is laid down in
+  // FUN_00408eef's tail (line 372) after the whole scene pass, then only the
+  // hiResWater terrain and the grass curtain are drawn, then the read-back (381),
+  // the cloud sky (383) and the sprite (387); rain and ribbons come after. That is
+  // NOT the reverted "split" (marker before the scene pass): here nothing
+  // alpha-blended sits between marker and read-back except the curtain.
+  let off = false, legacy = true, tail = false;
   try {
     const q = new URLSearchParams(location.search).get('flare');
     off = q === '0';
+    // `?flare=last` restores the marker-last order (all three steps at frame end)
+    // for A/B; `?flare=split` the reverted marker-before-the-scene experiment.
+    tail = q !== 'last' && q !== 'split';
     legacy = q !== 'split';
   } catch { /* node */ }
   if (off) return Landscape;
+  if (tail) {
+    /** Stages called from scene7's render tail. Same arithmetic as the default
+     *  path: the n-1 extra `update(1)` steps run before the marker, then one
+     *  read-back step of `n > 0 ? 1 : 0`, then the sprite. */
+    proto.__flareTail = function __flareTail(stage, view, proj) {
+      const f = this.flare;
+      if (!f || !this.built || !this.visible) return;
+      if (stage === 'marker') {
+        if (typeof this.sunY === 'number' && this.sunY !== null) f.pos[1] = this.sunY;
+        const n = this.simStepsThisCall | 0;
+        for (let i = 1; i < n; i++) f.update(1.0);
+        f.probe(view, proj, (this.fogColour >>> 0));
+        f.restoreTransforms(view, proj);
+        this.__flareTailFrame = 1;
+      } else if (stage === 'query' && this.__flareTailFrame === 1) {
+        f.update((this.simStepsThisCall | 0) > 0 ? 1.0 : 0);
+        this.__flareTailFrame = 2;
+      } else if (stage === 'sprite' && this.__flareTailFrame === 2) {
+        const cs = camState(this);
+        if (!cs) return;
+        const savedFar = cs.cam.far;
+        cs.cam.far = K.FLARE_FAR;
+        const projFar = cs.cam.projectionMatrix();
+        cs.cam.far = savedFar;
+        f.draw(view, projFar, proj);
+        this.__flareTailFrame = 3;
+      }
+    };
+  }
 
   const origBuild = proto.build;
   const origReset = proto.reset;
@@ -634,12 +684,19 @@ export function installFlare(Landscape, texgenImage, opts = {}) {
     // ONCE — so the extra steps are pure ramp integration and the final one
     // carries the draw. (The precip path in scene7 is split the same way.)
     const n = this.simStepsThisCall | 0;
+    if (tail && this.__flareTailFrame) {
+      // The tail stages ran; a frame that reached 'marker' but not 'sprite' would
+      // be a scene7 bug — say so rather than draw the sun twice or not at all.
+      if (this.__flareTailFrame !== 3) console.warn('flare: tail stages incomplete', this.__flareTailFrame);
+      this.__flareTailFrame = 0;
+    } else {
     for (let i = 1; i < n; i++) f.update(1.0);
     const stepDt = n > 0 ? 1.0 : 0;
     if (legacy) {
       f.step({ view, proj, projFar, dt: stepDt, clearColour: (this.fogColour >>> 0) });
     } else {
       f.stepQuery({ view, proj, projFar, dt: stepDt, clearColour: (this.fogColour >>> 0) });
+    }
     }
 
     // Diagnostics for test/sweep.mjs.  Read-only; nothing here feeds the image.

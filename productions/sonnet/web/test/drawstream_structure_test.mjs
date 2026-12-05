@@ -41,7 +41,8 @@
 //   the first divergence, so a change that moves it earlier is caught even when the
 //   frame still scores the same.
 //
-// LIMITATIONS: the pins encode TODAY'S known divergences (open issues, not targets), so
+// LIMITATIONS: a recorder whose headless Chrome dies mid-recording is retried ONCE
+//   (logged); this is not a measured failure. The pins encode TODAY'S known divergences (open issues, not targets), so
 //   this guards against regression, not toward fidelity. Fixtures recorded before
 //   2026-12-04 ran on a frozen emulated clock (drawstream.py set_clock) and are not used.
 //   All nine scenes take ~26 s (measured 2026-12-04), so the gate is in the fast set.
@@ -88,8 +89,19 @@ try {
     if (!(scene in OBJ_FOR_SCENE) || !pos) { fail(`${name}: fixture has no scene/position (${JSON.stringify(oracle.at)})`); continue; }
     if (oracle.partial) { fail(`${name}: the oracle frame is PARTIAL — not comparable`); continue; }
     const portFile = path.join(tmp, `${name}.jsonl`);
-    execFileSync('node', ['tools/record-minid3d8-draws.mjs', 'sonnet', '--pos', pos,
+    const record = () => execFileSync('node', ['tools/record-minid3d8-draws.mjs', 'sonnet', '--pos', pos,
       '--obj', String(OBJ_FOR_SCENE[scene]), '--out', portFile], { cwd: REPO, stdio: 'pipe', maxBuffer: 1 << 28 });
+    // ONE retry, and only when the BROWSER died (the tab or target vanished
+    // mid-recording). That is not a measurement: seen twice on 2026-12-05 under
+    // memory pressure, once at scene 8 ("Target closed") and once at scene 5
+    // ("frame got detached"), each time on an unchanged tree that recorded fine on
+    // the next run. Any other failure, or a second crash, still fails the gate.
+    try { record(); } catch (e) {
+      const why = String(e.stderr ?? '') + String(e.message ?? '');
+      if (!/Target closed|frame got detached|Session closed/.test(why)) throw e;
+      console.log(`  retry ${name}: the browser died while recording (${why.match(/Target closed|frame got detached|Session closed/)[0]}) — recording once more`);
+      record();
+    }
     if (SABOTAGE === 'dropdraw') {
       const r = JSON.parse(fs.readFileSync(portFile, 'utf8').split('\n')[0]);
       r.draws.shift();

@@ -1,20 +1,20 @@
 {
   "production": "sonnet",
   "tag": "original",
-  "blessedAt": "2026-12-05T00:31:00.225Z",
-  "fromRun": "2026-12-05T00:26:31.552Z",
+  "blessedAt": "2026-12-05T01:59:31.082Z",
+  "fromRun": "2026-12-05T01:56:39.124Z",
   "query": "?inspect=1&quality=original",
   "capture": "productions/sonnet/work/reference/sonnet_ref.mkv",
   "captureSha256": "1774250c9e29ff56fcb40a13b01dc3dac4cd8cb03619687fee4e24e26dce78aa",
   "step": 2,
   "samples": 223,
-  "medianR": 0.9479,
-  "medianRmse": 23.14,
+  "medianR": 0.9489,
+  "medianRmse": 22.77,
   "instrument": {
     "medianCeiling": 0.9992,
     "saturatedParts": 1,
     "partsWithCeiling": 10,
-    "totalReachableGain": 0.68
+    "totalReachableGain": 0.67
   },
   "parts": [
     {
@@ -68,16 +68,6 @@
       "headroom": -0.0464
     },
     {
-      "name": "scene 4 — beach / sunset",
-      "samples": 25,
-      "medianR": 0.951,
-      "medianRmse": 25.53,
-      "meanOurs": 114.2,
-      "meanRef": 111.8,
-      "ceiling": 0.9905,
-      "headroom": -0.0395
-    },
-    {
       "name": "scene 0 — spires",
       "samples": 15,
       "medianR": 0.9641,
@@ -96,6 +86,16 @@
       "meanRef": 158.4,
       "ceiling": 0.9999,
       "headroom": -0.0353
+    },
+    {
+      "name": "scene 4 — beach / sunset",
+      "samples": 25,
+      "medianR": 0.9591,
+      "medianRmse": 23.54,
+      "meanOurs": 114.2,
+      "meanRef": 111.8,
+      "ceiling": 0.9905,
+      "headroom": -0.0314
     },
     {
       "name": "scene 8 — finale",

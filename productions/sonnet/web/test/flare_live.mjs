@@ -74,7 +74,10 @@ const opt = (k, d) => {
   return a === undefined ? d : a.slice(k.length + 3);
 };
 const TAG = opt('tag', '');
-const SECONDS = Number(opt('seconds', '6'));
+// 20, not 6: the beach's first ~11 s are the island, where the sun is behind the grass
+// and SHUT IS CORRECT (the reference shows no sun). A 6-second window saw only that and
+// called the original's order "pinned shut" (FLARE.md round 3, 2026-12-05).
+const SECONDS = Number(opt('seconds', '20'));
 const QUALITY = opt('quality', 'original');
 const VERBOSE = argv.includes('--verbose');
 

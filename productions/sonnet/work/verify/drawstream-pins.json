@@ -32,8 +32,8 @@
       "obj": 4,
       "drawsOriginal": 6,
       "drawsPort": 9,
-      "shapeAgree": 4,
-      "firstDiff": 3,
+      "shapeAgree": 6,
+      "firstDiff": 6,
       "passes": {
         "0": {
           "agree": 1,
@@ -84,8 +84,8 @@
       "obj": 6,
       "drawsOriginal": 9,
       "drawsPort": 10,
-      "shapeAgree": 7,
-      "firstDiff": 6,
+      "shapeAgree": 9,
+      "firstDiff": 9,
       "passes": {
         "0": {
           "agree": 4,
@@ -110,8 +110,8 @@
       "obj": 7,
       "drawsOriginal": 171,
       "drawsPort": 173,
-      "shapeAgree": 164,
-      "firstDiff": 133,
+      "shapeAgree": 171,
+      "firstDiff": 171,
       "passes": {
         "0": {
           "agree": 67,
@@ -152,7 +152,7 @@
       "obj": 8,
       "drawsOriginal": 15,
       "drawsPort": 15,
-      "shapeAgree": 5,
+      "shapeAgree": 7,
       "firstDiff": 3,
       "passes": {
         "0": {
@@ -262,8 +262,8 @@
       "obj": 10,
       "drawsOriginal": 6,
       "drawsPort": 6,
-      "shapeAgree": 4,
-      "firstDiff": 3,
+      "shapeAgree": 6,
+      "firstDiff": -1,
       "passes": {
         "0": {
           "agree": 1,
