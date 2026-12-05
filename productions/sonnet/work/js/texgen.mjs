@@ -48,6 +48,11 @@ const K_TEN_255 = 0.03921568766236305; // [0x419030] = 10/255
 const K_THIRD = 0.3333333432674408;    // [0x418f78]
 const HUE_NONE = 600.0;                // [0x418e88]
 const NOISE_K = 5.086418241262436e-06; // [0x419020]  rand()*K -> [0, 1/6]
+// [0x4170d0], the float32 nearest 1/32767: 3.0518509447574615e-05, just BELOW the
+// double. Op 33 scales its disc centres by it: rand() == 32767 then gives
+// 255.99999 -> column 255 where the double gives 256 -> column 0 (wrapped). That
+// one-texel shift of one disc was program 1's whole residual (912 values).
+const RAND_K = 3.0518509447574615e-05;
 const EPS_DIV = 0.0010000000474974513; // [0x418e28]
 const BIG = 1000000.0;                 // [0x41904c]
 
@@ -95,12 +100,18 @@ export class Img {
 }
 
 // FUN_00415cf8 — wrap a float coordinate into [0, n)
+// A negative coordinate is lifted by 65536 ([0x418270]) and then STORED to float32
+// (`fst dword [ebp+8]`, 0x415d38) before the floor. At 65536 the float32 step is
+// 1/256, the sampler's own fraction resolution, so -0.3 becomes 65535.69921875,
+// not 65535.7. Every caller stores the result as float32 too (sampler 0x415a94).
+// The port kept both in double, which left op 26 (rotations reach negative
+// coordinates) 1 LSB off in program 0. 2026-12-05.
 function wrapc(x, n) {
   if (n < 2) return x;
-  if (x < 0) { do { x += 65536.0; } while (x < 0); }
+  if (x < 0) { do { x += 65536.0; } while (x < 0); x = Math.fround(x); }
   else if (x < n) return x;
   const i = ftol(ffloor(x));
-  return (x - i) + (i % n);
+  return Math.fround((x - i) + (i % n));
 }
 
 // FUN_00415a71 — the sampler. Writes 4 floats into `out`.
@@ -125,13 +136,19 @@ export function sampleImg(img, out, x, y) {
   const ty = ftol(y * 256) & 0xff;
   const fy = ftol((1.0 - Math.cos((ty * (1 / 256)) * PI_F)) * 128.0) & 0xff;
   const x1 = (ix + 1) % iw, y1 = (iy + 1) % ih;
-  const wx0 = (255 - fx) * INV255, wx1 = fx * INV255;
-  const wy0 = (255 - fy) * INV255, wy1 = fy * INV255;
+  // float32 at every store, as the original (0x415b97-0x415c8c): each weight is
+  // `fstp dword`, each pairwise product is pushed as a dword, each corner is
+  // scaled by the vec4 helper 0x4132f4 (fstp per component) and the corners are
+  // summed ((a + b) + c) + d by 0x41343b (fstp per component). In double, this
+  // sampler was op 26's last 1-LSB disagreement with the original.
+  const F = Math.fround;
+  const wx0 = F((255 - fx) * INV255), wx1 = F(fx * INV255);
+  const wy0 = F((255 - fy) * INV255), wy1 = F(fy * INV255);
   const a = (iy * iw + ix) * 4, b = (iy * iw + x1) * 4;
   const c = (y1 * iw + x1) * 4, d = (y1 * iw + ix) * 4;
-  const w00 = wx0 * wy0, w10 = wx1 * wy0, w11 = wx1 * wy1, w01 = wx0 * wy1;
+  const w00 = F(wx0 * wy0), w10 = F(wx1 * wy0), w11 = F(wx1 * wy1), w01 = F(wx0 * wy1);
   for (let k = 0; k < 4; k++) {
-    out[k] = p[a + k] * w00 + p[b + k] * w10 + p[c + k] * w11 + p[d + k] * w01;
+    out[k] = F(F(F(F(p[a + k] * w00) + F(p[b + k] * w10)) + F(p[c + k] * w11)) + F(p[d + k] * w01));
   }
   return out;
 }
@@ -210,10 +227,17 @@ function boxBlur(img, N, axis) {
   tmp.filter = 0;
   img.filter = 0;
   const iw = img.iw, ih = img.ih;
-  const invN = 1.0 / N;
+  const invN = 1.0 / N;   // original: fstp dword [ebp-0x30] (see OPEN below)
   const dx = axis ? 0 : 1, dy = axis ? 1 : 0;
   const outer = axis ? iw : ih;      // lines
   const inner = axis ? ih : iw;      // along the axis
+  // OPEN (2026-12-05): the original's running sum is a 4-float struct ([ebp-0x4c])
+  // updated through float32 vec4 helpers (add 0x41343b, sub 0x414157, scale
+  // 0x4132f4, each `fstp dword` per component). Copying that (Float32Array here)
+  // brings programs 0/10/24/27 closer to the emulated original (-95 values) but
+  // moves 7 and 26 three values AWAY (op 25 output, measured by program prefixes),
+  // so something else in this blur still differs. Kept in double until that is
+  // found; adopting it would have loosened two pinned ceilings.
   const s = t0, acc = new Float64Array(4);
   for (let l = 0; l < outer; l++) {
     acc[0] = acc[1] = acc[2] = acc[3] = 0;
@@ -243,19 +267,27 @@ function boxBlur(img, N, axis) {
 // FUN_004141b9 — rotate+scale resample about the canvas centre.
 //   scale is a multiplier on the sampling step (scale > 1 shrinks the image)
 // ---------------------------------------------------------------------------
+// PRECISION, from the disassembly (0x4141de-0x414299): the two parameters are
+// float32 arguments, and every intermediate the loop reuses is STORED to a float32
+// local: rad (`fst dword [ebp+0xc]`), C = cos*scale ([ebp-0xc]), S = sin*scale
+// ([ebp-0x4]), the row terms (y-hh)*C ([ebp-0x14]) and (y-hh)*S ([ebp-0x18]), and
+// u, v are pushed to the sampler as float32 (`fstp dword [esp]`). The port kept
+// all of it in double, which put op 26 (rotate, blur, rotate back) 1 LSB off in
+// 314 values of program 0. Ops 28/21/19 amplified that to 2794 values, max 25.
+// 2026-12-05, localised by running program prefixes on the emulated original.
 function rotZoom(img, scale, angleDeg) {
   const src = img.clone();
-  const rad = angleDeg * DEG2RAD;
-  const C = Math.cos(rad) * scale;
-  const S = Math.sin(rad) * scale;
+  const rad = Math.fround(Math.fround(angleDeg) * DEG2RAD);
+  const C = Math.fround(Math.cos(rad) * Math.fround(scale));
+  const S = Math.fround(Math.sin(rad) * Math.fround(scale));
   const hw = img.iw >> 1, hh = img.ih >> 1;
   const o = t0;
   let w = 0;
   for (let y = 0; y < img.ih; y++) {
-    const ryC = (y - hh) * C, ryS = (y - hh) * S;
+    const ryC = Math.fround((y - hh) * C), ryS = Math.fround((y - hh) * S);
     for (let x = 0; x < img.iw; x++) {
-      const u = (x - hw) * C + ryS + hw;
-      const v = (ryC - (x - hw) * S) + hh;
+      const u = Math.fround((x - hw) * C + ryS + hw);
+      const v = Math.fround((ryC - (x - hw) * S) + hh);
       sampleImg(src, o, u, v);
       img.p[w] = o[0]; img.p[w + 1] = o[1]; img.p[w + 2] = o[2]; img.p[w + 3] = o[3];
       w += 4;
@@ -921,8 +953,8 @@ PIXEL_OPS[33] = (img, ctx, a, dv) => {
   const buf = new Uint8Array(n).fill(0xff);
   if (r > 0) {
     for (; count > 0; count--) {
-      const cx = ftol(rand() * (1 / 32767) * iw);
-      const cy = ftol(rand() * (1 / 32767) * ih);
+      const cx = ftol(rand() * RAND_K * iw);   // 0x414e7c: fmul dword [0x4170d0]
+      const cy = ftol(rand() * RAND_K * ih);   // 0x414e98
       for (let dy = -r; dy < r; dy++) {
         for (let dxi = -r; dxi < r; dxi++) {
           const d = Math.sqrt(dxi * dxi + dy * dy);
@@ -1327,9 +1359,10 @@ export function runTexgen(programBytes, opts = {}) {
 // >= 0.5 (and none above). The texgen oracle's +-1 tolerance hid it. Its
 // visible cost: the heightmaps came out lower, so terrain heights were too, and
 // scene 5's tree stood at y 10.75 where the emulated original has 11.5. With
-// the rounding, 12 of 27 programs are byte-identical to the emulated original
-// and 13 more differ in 1-34 channel values (0 and 1 keep a separate cause).
-// 2026-12-05.
+// the rounding, 12 of 27 programs were byte-identical to the emulated original.
+// Later the same day op 33's float32 constant, wrapc's float32 store and
+// rotZoom's float32 locals made it 14 of 27, the other 13 within 1-138 channel
+// values (web/test/oracle_test.mjs TEXGEN_DIFF_MAX). 2026-12-05.
 function rint(v) {
   const f = Math.floor(v), d = v - f;
   return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1);

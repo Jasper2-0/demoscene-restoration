@@ -48,8 +48,11 @@ const ok = (c, msg, extra = '') => {
 // not noise to widen the default over (first measured 2026-08-11):
 const TEXGEN_TOL_DEFAULT = 1;
 const TEXGEN_TOL = {
-  0: 25,   // bark: 42 texels >1, max 25 — under investigation
-  1: 5,    // leaf: 256 texels >1 (exactly 256 — one row/column?), max 5
+  0: 12,   // bark: was max 25. 2026-12-05: wrapc's float32 store + rotZoom's
+           // float32 locals (op 26) took it to 6 texels >1, max 12; the rest is
+           // the open box-blur accumulator question (texgen.mjs boxBlur).
+                    // leaf (1): was max 5 over one 4-texel-wide band; op 33's float32
+                    // [0x4170d0] made it byte-exact but 1 value — default ±1 now.
   13: 40,  // water: a SINGLE texel at Δ40 — a threshold flip on a 1-ulp input
 };
 // The ±1 bound above cannot see a BIAS: until 2026-12-05 the port truncated at
@@ -61,9 +64,10 @@ const TEXGEN_TOL = {
 // and must stay so. Lower a ceiling when a change earns it; never raise one to
 // make a run pass.
 const TEXGEN_DIFF_MAX = {
-  0: 2794, 1: 912,             // the second, still-open cause (see TEXGEN_TOL)
-  2: 4, 7: 3, 10: 15, 13: 1, 15: 4, 17: 1, 18: 9, 19: 2, 20: 6,
-  22: 6, 24: 9, 25: 6, 27: 34,
+  0: 138, 1: 1,                // were 2794 / 912 until op 33's constant and
+                               // wrapc's float32 store (2026-12-05)
+  2: 4, 7: 3, 10: 2, 13: 1, 17: 1, 18: 9, 19: 2, 20: 6,
+  24: 9, 25: 3, 27: 3,         // 15 and 22 became byte-identical (rotZoom f32)
 };
 
 // -------------------------------------------------------------------- texgen

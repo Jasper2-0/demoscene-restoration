@@ -1,0 +1,207 @@
+{
+ "production": "sonnet",
+ "note": "Every asymmetric x87 site in an adopted module's disasm needs an entry here, giving the direction as READ FROM THE INSTRUCTION and where the port implements it. tools/x87-ledger-check.mjs enforces coverage both ways. Only the texgen VM (FUN_0041224d..FUN_00416036, work/re/texgen-disasm.txt) is exported and adopted so far. The rest of sonnet_img.bin has no disasm export and is NOT ledgered: that remains open debt, not coverage.",
+ "adopted": [
+  "texgen"
+ ],
+ "sites": [
+  {
+   "module": "texgen",
+   "va": "0x00412b5c",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = cos(t*pi) from the CALL just before; [0x4170c4] = 1.0. The cosine-smoothed bilinear weight (1 - cos) for x",
+   "port": "work/js/texgen.mjs sampleLatticeScalar: (1.0 - Math.cos((tx/256)*PI_F))*128",
+   "verified": "program 3 (op 3 only, lattice sampler) is byte-identical to the emulated original; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00412b9e",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = cos(t*pi) from the CALL just before; [0x4170c4] = 1.0. The cosine-smoothed bilinear weight (1 - cos) for y",
+   "port": "work/js/texgen.mjs sampleLatticeScalar: (1.0 - Math.cos((ty/256)*PI_F))*128",
+   "verified": "program 3 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00412d86",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [ebp - 0x10]",
+   "reading": "ST0 <- [ebp-0x10] / ST0, ST0 = (float) canvas width (FILD of the movzx'd u16): lattice width / canvas width, the per-texel lattice step x",
+   "port": "work/js/texgen.mjs op 3: sx = lat.iw / img.iw",
+   "verified": "program 3 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00412db4",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [ebp - 0x10]",
+   "reading": "ST0 <- [ebp-0x10] / ST0, ST0 = (float) canvas height: lattice height / canvas height, the step y",
+   "port": "work/js/texgen.mjs op 3: sy = lat.ih / img.ih",
+   "verified": "program 3 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00412f98",
+   "mnemonic": "FDIVR",
+   "operands": "st, st(1)",
+   "reading": "ST0 <- ST1 / ST0 with ST1 = (float) canvas width ([ebp+0x14], from the size call) and ST0 = (float) arg byte 1 ([ebp-8], bar count): step = width / count",
+   "port": "work/js/texgen.mjs op 9: step = iw / count",
+   "verified": "READING ONLY: no fixture program uses op 9, so this direction has no effect evidence. Operand identities read from 0x412f64-0x412f95."
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413213",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 / ST0, ST0 = norm*norm ([ebp-0x18] squared just before); [0x4170c4] = 1.0: the Gaussian amplitude",
+   "port": "work/js/texgen.mjs op 12: amp = 1.0 / (norm * norm)",
+   "verified": "programs 5 and 6 (op 12) byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413a92",
+   "mnemonic": "FSUBRP",
+   "operands": "st(1), st",
+   "reading": "after FLD st(1): ST0 = mx, ST1 = mn; FSUBRP st(1),st -> ST1 <- ST0 - ST1 = mx - mn, pop. The hue denominator d",
+   "port": "work/js/texgen.mjs rgb2hsv: d = mx - mn",
+   "verified": "programs 0, 2, 18, 20 (op 21) differ in 0-9 values of 262144 besides 0's separate cause; a reversed d would flip every hue. Stack traced 0x413a0d-0x413a90."
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413aa4",
+   "mnemonic": "FDIVRP",
+   "operands": "st(1), st",
+   "reading": "ST0 = g - b (FSUB [ebp+0xc] = b from g), ST1 = d; FDIVRP st(1),st -> ST1 <- ST0 / ST1 = (g - b) / d, pop. The r-is-max hue branch",
+   "port": "work/js/texgen.mjs rgb2hsv: if (r === mx) f = (g - b) / d",
+   "verified": "as 0x413a92 (op 21 programs); web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413bb2",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp - 0xc]",
+   "reading": "ST0 <- [ebp-0xc] - ST0, ST0 = (float) floor(h/60): f = h/60 - i, the hue fraction",
+   "port": "work/js/texgen.mjs hsv2rgb: f = hh - i",
+   "verified": "op 21 programs (0, 2, 18, 20); web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413bc9",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = f*s: q factor (1 - f*s)",
+   "port": "work/js/texgen.mjs hsv2rgb: q = (1.0 - f * s) * v",
+   "verified": "op 21 programs; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00413bdc",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = (1 - f)*s: t factor (1 - (1 - f)*s)",
+   "port": "work/js/texgen.mjs hsv2rgb: t = (1.0 - (1.0 - f) * s) * v",
+   "verified": "op 21 programs; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00414284",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp - 0x14]",
+   "reading": "ST0 <- [ebp-0x14] - ST0, ST0 = (x - hw)*S, [ebp-0x14] = (y - hh)*C; then + hh: the rotated v coordinate",
+   "port": "work/js/texgen.mjs rotZoom: v = (ryC - (x - hw) * S) + hh",
+   "verified": "programs 0, 10, 15, 22, 27 (rotZoom) with its float32 locals ported (2026-12-05) 15 and 22 are byte-identical and 27 differs in 3 values; a reversed v mirrors the image. web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x004148f3",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp + 0x10]",
+   "reading": "ST0 <- [ebp+0x10] - ST0, ST0 = 3*t^2 ([0x4182cc] = 3.0); then + 1.0: Hermite h00 = 2t^3 - 3t^2 + 1",
+   "port": "work/js/texgen.mjs hermite: (2*t3 - 3*t2 + 1)",
+   "verified": "programs 9 and 23 (op 31/32 splines) byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00414951",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp + 0x10]",
+   "reading": "ST0 <- [ebp+0x10] - ST0, ST0 = 2*t^2 (FADD st,st); then + t: Hermite h10 = t^3 - 2t^2 + t",
+   "port": "work/js/texgen.mjs hermite: (t3 - 2*t2 + t)",
+   "verified": "programs 9 and 23 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00414979",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp + 0x10]",
+   "reading": "ST0 <- [ebp+0x10] - ST0, ST0 = t^2: Hermite h11 = t^3 - t^2",
+   "port": "work/js/texgen.mjs hermite: (t3 - t2)",
+   "verified": "programs 9 and 23 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00414dc9",
+   "mnemonic": "FISTP",
+   "operands": "dword ptr [edx]",
+   "reading": "FLD value*255 (float32), FRNDINT, FISTP dword: ROUND TO NEAREST (half to even at FPCW 0x027F), not __ftol truncation. Output channel quantiser (via FUN_00414cf7)",
+   "port": "work/js/texgen.mjs q8: rint(Math.fround(f * 255)), < 1 -> 0, > 254 -> 255",
+   "verified": "commit ebf699d: truncating here left 25/27 programs 1 low; with rounding 12/27 byte-identical. Restoring truncation fails 24 programs on the differing-value ceilings. web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415087",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 / ST0, ST0 = x1 - x0 (FISUB): the gradient slope 1/(x1 - x0)",
+   "port": "work/js/texgen.mjs op 34: k = 1.0 / (x1 - x0)",
+   "verified": "programs 8 and 9 (op 34) byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415b03",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = cos(t*pi) from the CALL just before; [0x4170c4] = 1.0. The cosine-smoothed bilinear weight (1 - cos) for x (the 4-channel sampler)",
+   "port": "work/js/texgen.mjs sampleImg: fx = (1.0 - Math.cos(...))*128",
+   "verified": "program 8 byte-identical (sampleImg); web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415b43",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [0x4170c4]",
+   "reading": "ST0 <- 1.0 - ST0, ST0 = cos(t*pi) from the CALL just before; [0x4170c4] = 1.0. The cosine-smoothed bilinear weight (1 - cos) for y (the 4-channel sampler)",
+   "port": "work/js/texgen.mjs sampleImg: fy = (1.0 - Math.cos(...))*128",
+   "verified": "program 8 byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415d54",
+   "mnemonic": "FSUBR",
+   "operands": "dword ptr [ebp + 0x8]",
+   "reading": "ST0 <- [ebp+0x8] - ST0, ST0 = (float) floor(x): the wrapped coordinate's fraction x - i",
+   "port": "work/js/texgen.mjs wrapc: (x - i) + (i % n)",
+   "verified": "program 3 byte-identical (every sampler call wraps); web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings) 2026-12-05: the float32 store before this site (0x415d38 fst dword [ebp+8], after the +65536 lift) is ported too; removing it fails programs 0, 15 and 27 on their ceilings."
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415dd7",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [ebp - 0x18]",
+   "reading": "ST0 <- [ebp-0x18] / ST0, [ebp-0x18] = (float) y, ST0 = (float) dst height; then FIMUL src height: (y / dstH) * srcH. The resample path only",
+   "port": "work/js/texgen.mjs copyImg: (y / dst.ih) * src.ih",
+   "verified": "READING ONLY: no fixture program reaches the resample path (all copies are same-size). Operands read from 0x415dbf-0x415dde."
+  },
+  {
+   "module": "texgen",
+   "va": "0x00415ee9",
+   "mnemonic": "FDIVR",
+   "operands": "dword ptr [ebp - 0x14]",
+   "reading": "same shape as 0x415dd7 in the masked copy: (y / dstH) * srcH on the resample path",
+   "port": "work/js/texgen.mjs maskedCopy -> copyImg (the original ignores the mask when resampling)",
+   "verified": "READING ONLY: no fixture program reaches it. Same instruction pattern as 0x415dd7."
+  }
+ ]
+}

@@ -191,6 +191,20 @@
         ]
       },
       "timeoutMs": 600000
+    },
+    {
+      "name": "x87-ledger",
+      "cmd": [
+        "node",
+        "tools/x87-ledger-check.mjs",
+        "sonnet"
+      ],
+      "sabotage": {
+        "X87_LEDGER_SABOTAGE": [
+          "drop",
+          "fake"
+        ]
+      }
     }
   ],
   "note": "Sonnet's own suites (formerly run_all.mjs tiers 0-2) live here since 2026-12-04, each with sabotage modes planted in the data or code under test, never in an assertion. Two plants found blind spots on the way in: timeline's 'scenes enable in order' checked only the ends (swapscene passed), and inventory.mjs could not exit 1 at all."

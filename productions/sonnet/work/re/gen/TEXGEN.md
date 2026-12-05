@@ -385,3 +385,36 @@ so those may be uninitialised-but-unused parameter slots.
   map (`FUN_0040e923`) — see `MESHGEN_notes.md` §5. So some "textures" are lighting
   solutions, not surface detail, and their resolution scaling has different visual
   consequences.
+
+## 5. 2026-12-05: float32 stores. Programs 0 and 1 were three missing roundings
+
+Method: **program prefixes on the emulated original.** Patch the program's op-count
+byte (offset 5) to k, run `FUN_00416036` under the emulator, and run the same
+k-op prefix through the port's `runTexgen`. The first k whose output differs names
+the op. That is far sharper than staring at the final image, because ops 28
+(convolution), 21 (HSV) and 19 (tone curve) amplify a 1-LSB error into ±25. Recipe:
+`work/re/oracle/emu.py` `SonnetEmu`, `emu.uc.mem_write(block + 5, bytes([k]))`
+before `INIT_VA`/`TEXGEN_VA`, same as `targets/texgen.py`.
+
+Findings, each read from the disassembly (`work/re/texgen-disasm.txt`) and each
+held by the oracle gate's per-program ceilings (removing it fails them):
+
+| site | what the original does | port had | effect |
+|---|---|---|---|
+| op 33, 0x414e7c / 0x414e98 | `fmul dword [0x4170d0]`, the float32 nearest 1/32767 (3.0518509447574615e-05, *below* the double) | double `1/32767` | `rand() == 32767` lands on column 255, not 256 → 0. One disc shifted one texel: **all** 912 of program 1's differing values |
+| wrapc, 0x415d38 | negative x lifted by +65536, then `fst dword` before the floor | double | at 65536 the float32 step is 1/256, the sampler's fraction resolution: −0.3 → 65535.69921875. Op 26's rotations reach negative coordinates: ~2700 of program 0's values |
+| rotZoom, 0x4141de–0x414299 | rad, C, S, row terms and u, v all stored as float32 | double | 15 and 22 became byte-identical; 0 lost ~430 values |
+| sampler, 0x415b97–0x415c8c | weights, pairwise products and the vec4 scale/add helpers all `fstp dword` | double | a few values in 0 and 10 |
+
+Result: 14 of 27 programs byte-identical (12 before). Program 0 went from 2794 differing
+values (max Δ25) to 138 (max Δ12); program 1 from 912 to 1.
+
+**OPEN: the box blur's accumulator.** `FUN_00413ed9` keeps its running sum in a
+4-float struct and updates it through the same float32 helpers. Porting that
+(Float32Array) takes program 0 to 47 values and 10/24/27 lower still, but moves 7 and
+26 three values *away*. Prefixes put both of those in op 25's output (26's shows only
+after op 19 amplifies a sub-LSB difference). So something else in the blur still
+differs. Candidates not yet tested: the emulated x87's own precision control (does
+unicorn honour PC = 53-bit under FPCW 0x027F, or compute in 64-bit extended?), and
+the copy back through `FUN_00415d61`. Until that is found the port keeps the double
+accumulator, because adopting the float32 one would raise two pinned ceilings.
