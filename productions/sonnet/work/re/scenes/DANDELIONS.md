@@ -149,6 +149,24 @@ paths** and the 4864-draw invariant is untouched. Measured: 0x0d00 36.94 →
 36.87, 0x0e30 16.68 → 16.57 (the stems are thin, so the metric barely moves —
 but the authentic path is now actually authentic, and the frames match by eye).
 
+### 2026-12-05 — the draw-stream oracle narrows the bug: the stem draw IS issued
+
+The emulated original's scene-2 draw stream (`work/re/oracle/fixtures/drawstream/
+scene2_119836ms`, `targets/drawstream.py`) contains the stem: a 720-vertex
+indexed draw, lit, ambient 0x1f1f1f1f, at the position the port's authentic path
+skips. So the mesh is not lost between registration and the walk. The original
+submits it, and the stem disappears INSIDE that draw: its vertices, its
+transform or its state put it somewhere it cannot be seen. That moves the
+bounded defensive look above to one draw's payload instead of the scene graph.
+
+What this means for the gates: `drawstream-structure` counts scene 2 one draw
+short on the port's authentic path (`scene2_119836ms`: original 272, agreement
+268, first divergence 11). That shortfall is this documented, author-confirmed
+divergence, pinned in `work/verify/drawstream-pins.json`, and is **accepted**:
+reproducing it as "issue the draw but make it invisible" would need the
+mechanism, which nobody has. If the mechanism is ever found, the port should
+issue the draw in the same invisible way, and the pin will move up.
+
 ## Stems too dark — the normal-vector bug (2026-08-08)
 
 Jasper: *"the dandelion stems are indeed too dark, in the original they're

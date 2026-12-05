@@ -152,18 +152,18 @@
       "obj": 8,
       "drawsOriginal": 15,
       "drawsPort": 15,
-      "shapeAgree": 13,
-      "firstDiff": 4,
+      "shapeAgree": 15,
+      "firstDiff": -1,
       "passes": {
         "0": {
-          "agree": 4,
-          "firstDiff": 2,
+          "agree": 5,
+          "firstDiff": -1,
           "a": 5,
           "b": 5,
           "walks": {
             "3": {
-              "agree": 4,
-              "firstDiff": 2,
+              "agree": 5,
+              "firstDiff": -1,
               "a": 5,
               "b": 5,
               "mask": 12,
@@ -172,14 +172,14 @@
           }
         },
         "1": {
-          "agree": 4,
-          "firstDiff": 2,
+          "agree": 5,
+          "firstDiff": -1,
           "a": 5,
           "b": 5,
           "walks": {
             "3": {
-              "agree": 4,
-              "firstDiff": 2,
+              "agree": 5,
+              "firstDiff": -1,
               "a": 5,
               "b": 5,
               "mask": 12,
@@ -194,18 +194,18 @@
       "obj": 8,
       "drawsOriginal": 14,
       "drawsPort": 15,
-      "shapeAgree": 12,
-      "firstDiff": 4,
+      "shapeAgree": 14,
+      "firstDiff": 14,
       "passes": {
         "0": {
-          "agree": 4,
-          "firstDiff": 2,
+          "agree": 5,
+          "firstDiff": -1,
           "a": 5,
           "b": 5,
           "walks": {
             "3": {
-              "agree": 4,
-              "firstDiff": 2,
+              "agree": 5,
+              "firstDiff": -1,
               "a": 5,
               "b": 5,
               "mask": 12,
@@ -214,14 +214,14 @@
           }
         },
         "1": {
-          "agree": 4,
-          "firstDiff": 2,
+          "agree": 5,
+          "firstDiff": -1,
           "a": 5,
           "b": 5,
           "walks": {
             "3": {
-              "agree": 4,
-              "firstDiff": 2,
+              "agree": 5,
+              "firstDiff": -1,
               "a": 5,
               "b": 5,
               "mask": 12,

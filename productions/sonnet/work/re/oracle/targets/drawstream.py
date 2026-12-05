@@ -388,8 +388,16 @@ def main():
         emu.call(event_va, e['m'], e.get('u32', 0), this=this)
 
     # Setup events first, as js/timeline.js's init() does.
+    # EXCEPT m3, which IS the build (FUN_00409acb case 3 -> FUN_004082a9): the
+    # loop above already performed it, in the demo's order. Replaying it built
+    # the rendered scene a SECOND time from the stream state after every build,
+    # so each fixture drew a different random instance of its own scene. Scene
+    # 5's tree had 1365 leaves instead of the 1348 its load-time build makes,
+    # which the port matches exactly. The port's build() is idempotent
+    # (scene7.js `if (this.built) return`). Found 2026-12-05 by hooking every
+    # FUN_00409d45 call: two trees in a single "scene 5" run.
     for e in mine:
-        if e['t'] == INIT_POSITION:
+        if e['t'] == INIT_POSITION and e['m'] != 3:
             fire(e)
     timed = sorted([e for e in mine if e['t'] != INIT_POSITION], key=lambda e: e['t'])
 

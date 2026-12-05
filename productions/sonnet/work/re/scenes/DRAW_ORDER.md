@@ -460,3 +460,29 @@ the port draws glitter before the water surface (the original: water 350, glitte
 scene 2 lacks one 720-vertex draw; scene 5's walk orders its 30-vertex meshes first and
 builds 15960 vertices where the original has 16380. The port's draws after the original's
 last one are objects 0/1 (the recorder never skips them), not scene divergences.
+
+## 2026-12-05 (later) — status of that open list
+
+- **Flare marker / readback / sprite, glitter vs water:** fixed in db63169. The render tail
+  is now the original's order (water -> glitter -> marker -> hiResWater terrain -> curtain ->
+  readback -> sky -> sprite -> precip -> ribbons). See FLARE.md round 3.
+- **Scene 2's missing 720-vertex draw:** the dandelion STEM. The original issues it, and it
+  does not show. The authentic path skips it on purpose. Accepted divergence, documented in
+  DANDELIONS.md ("the stem draw IS issued").
+- **Scene 5's walk order:** the trees are now built before array B, as FUN_00407983 does.
+- **Every scene build's PRNG stream:** matches the emulated original at every builder and
+  texgen entry in scenes 0-5, 7, 8 (9b2c79d, d8ff63f). Method: `__bakeProbe` in the port,
+  builder + texgen entry hooks in `targets/drawstream.py`, compared seed for seed.
+- **Scene 5's tree height** (y 10.75 vs 11.5): the texgen output quantiser truncated where
+  the original rounds (FUN_00414dbe, frndint + fistp). Fixed in ebf699d. Heightmaps and
+  terrain heights are now the original's.
+- **Scene 5's leaf count** (16176 indices vs the original's 16380): an ORACLE artifact.
+  `targets/drawstream.py` built scenes 0..N and then replayed the rendered object's setup
+  events, which include m3, the build itself (FUN_00409acb case 3). So it built the rendered
+  scene a second time from the post-build stream, and every fixture drew a different random
+  instance of its scene. Hooking every FUN_00409d45 call showed two trees in one "scene 5"
+  run: 1348 leaves at load (the port's count), 1365 in the rebuild. The replay now skips m3,
+  and all nine fixtures were re-recorded. Scene 5 at 0x173c now agrees on every draw.
+- **apitrace:** tested and negative on this host; see `work/re/oracle/ORACLE.md`
+  ("apitrace under winebox"). The draw-stream oracle (`targets/drawstream.py`) is the
+  instrument that replaced it.
