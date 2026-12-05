@@ -9,6 +9,7 @@
 // Query parameters
 //   ?pos=0xNNN         render ONE frame at that music position, no audio
 //   ?debug             stats overlay
+//   ?original          the original, exactly: an alias of ?quality=original below.
 //   ?quality=original  the original's own BEHAVIOUR as well as its resolution: the
 //                      undrawn flower stem, the vertex-normal ground mask, and a
 //                      hard 640x480 backbuffer. The default already renders at the
@@ -44,7 +45,14 @@ import { buildAtlas, buildModule, warmTextures, allTextureIds } from './assets.j
 import * as MG from '../../work/js/meshgen.mjs';
 
 const params = new URLSearchParams(location.search);
-const AUTHENTIC = params.get('quality') === 'original';
+// `?original` is the visitor-facing spelling (the title card links to it, as
+// energia's does); `?quality=original` is the one every tool, gate, baseline and
+// sweep tag is keyed on. They are the same switch: both select the authentic path.
+const AUTHENTIC = params.has('original') || params.get('quality') === 'original';
+// Which of the two this page is, on the document before first paint: the title card
+// offers the OTHER one, and launcher_test.mjs reads it to prove the alias selects
+// the authentic path (frames alone barely tell the two apart at most positions).
+document.documentElement.dataset.version = AUTHENTIC ? 'original' : 'remaster';
 const DEBUG = params.has('debug');
 const POS_PARAM = params.get('pos');
 // ?inspect=1 installs the production-agnostic tooling adapter (window.__demo,
