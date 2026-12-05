@@ -34,6 +34,7 @@ const MG = await import(path.join(WORK, 'work/js/meshgen.mjs'));
 // SABOTAGE (work/verify/gates.json), planted in the PORT's output, never in a fixture:
 //   texgen — program 4's port output off by 128 in one byte (beyond every tolerance)
 //   camera — CameraPath.evaluate's position nudged by 0.01 units
+//   floats — one probed texgen canvas float nudged by one float32 step
 const SABOTAGE = process.env.ORACLE_SABOTAGE ?? '';
 let fails = 0;
 const ok = (c, msg, extra = '') => {
@@ -48,12 +49,10 @@ const ok = (c, msg, extra = '') => {
 // not noise to widen the default over (first measured 2026-08-11):
 const TEXGEN_TOL_DEFAULT = 1;
 const TEXGEN_TOL = {
-  0: 12,   // bark: was max 25. 2026-12-05: wrapc's float32 store + rotZoom's
-           // float32 locals (op 26) took it to 6 texels >1, max 12; the rest is
-           // the open box-blur accumulator question (texgen.mjs boxBlur).
-                    // leaf (1): was max 5 over one 4-texel-wide band; op 33's float32
-                    // [0x4170d0] made it byte-exact but 1 value — default ±1 now.
-  13: 40,  // water: a SINGLE texel at Δ40 — a threshold flip on a 1-ulp input
+  // All three former exceptions closed on 2026-12-05 by porting the original's
+  // float32 stores (texgen.mjs; work/re/gen/TEXGEN.md §5): bark (0) was max 25,
+  // leaf (1) max 5, water (13) a single texel at 40. Every program is now within
+  // the default ±1, and the ceilings below say how many values may be off at all.
 };
 // The ±1 bound above cannot see a BIAS: until 2026-12-05 the port truncated at
 // the output quantiser (FUN_00414dbe is frndint + fistp, round-to-nearest), which
@@ -64,10 +63,10 @@ const TEXGEN_TOL = {
 // and must stay so. Lower a ceiling when a change earns it; never raise one to
 // make a run pass.
 const TEXGEN_DIFF_MAX = {
-  0: 138, 1: 1,                // were 2794 / 912 until op 33's constant and
-                               // wrapc's float32 store (2026-12-05)
-  2: 4, 7: 3, 10: 2, 13: 1, 17: 1, 18: 9, 19: 2, 20: 6,
-  24: 9, 25: 3, 27: 3,         // 15 and 22 became byte-identical (rotZoom f32)
+  // 2026-12-05: 24 of 27 programs byte-identical, checked on internal state
+  // (canvas floats, blur accumulator, blend inputs) against the emulated
+  // original, not only on output bytes. 0 was 2794 and 1 was 912 this morning.
+  0: 4, 2: 4, 20: 2,
 };
 
 // -------------------------------------------------------------------- texgen
@@ -115,6 +114,30 @@ if (summary.length) {
   const worst = [...summary].sort((a, b) => b.maxAbs - a.maxAbs)[0];
   console.log(`  worst program: ${worst.id} (max|Δ| ${worst.maxAbs}); ` +
     `mean exact ${(summary.reduce((a, s) => a + s.exactPct, 0) / summary.length).toFixed(1)}%`);
+}
+
+// ------------------------------------------------------- texgen float state
+// Output bytes cannot hold the port's float32 arithmetic: a float one float32
+// step off rarely flips a byte (replacing op 12's exp with Math.exp changed NO
+// output byte on 2026-12-05 while every blend input of program 14 differed).
+// These compare SHA-256 of the canvas FLOATS at points inside the emulated
+// original (work/re/oracle/targets/texgen_floats.py) with the port's, via
+// runTexgen's test-only probe. Sabotage `floats` nudges one probed float.
+{
+  const { createHash } = await import('node:crypto');
+  const CP = JSON.parse(fs.readFileSync(path.join(WORK, 'work/re/oracle/fixtures/texgen_floats/checkpoints.json'), 'utf8')).checkpoints;
+  const WHERE = { prog07_blur_in: 'blur-in', prog14_blend0_src: 'blend-src', prog17_op16_out: 'op16-out' };
+  console.log('texgen float state — canvas floats at checkpoints inside the original');
+  for (const [name, c] of Object.entries(CP)) {
+    let got = null;
+    runTexgen(RESOURCES[c.program], { probe: (where, img) => {
+      if (!got && where === WHERE[name]) got = Float32Array.from(img.p);
+    } });
+    if (got && SABOTAGE === 'floats') got[1000] = Math.fround(got[1000] * (1 + 2 ** -22));
+    const h = got ? createHash('sha256').update(new Uint8Array(got.buffer)).digest('hex') : null;
+    ok(h === c.sha256, `${name}: port canvas floats bit-identical to the original's at ${c.va}`,
+      h ? h.slice(0, 16) + ' vs ' + c.sha256.slice(0, 16) : 'probe never fired');
+  }
 }
 
 // ---------------------------------------------------------------------- tree

@@ -57,7 +57,7 @@
    "operands": "dword ptr [0x4170c4]",
    "reading": "ST0 <- 1.0 / ST0, ST0 = norm*norm ([ebp-0x18] squared just before); [0x4170c4] = 1.0: the Gaussian amplitude",
    "port": "work/js/texgen.mjs op 12: amp = 1.0 / (norm * norm)",
-   "verified": "programs 5 and 6 (op 12) byte-identical; web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+   "verified": "programs 5, 6 and 14 (op 12) byte-identical; in program 14 every layer blend's input canvas is bit-identical to the emulated original's after porting op 12's float32 stores (2026-12-05). web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
   },
   {
    "module": "texgen",
@@ -66,7 +66,7 @@
    "operands": "st(1), st",
    "reading": "after FLD st(1): ST0 = mx, ST1 = mn; FSUBRP st(1),st -> ST1 <- ST0 - ST1 = mx - mn, pop. The hue denominator d",
    "port": "work/js/texgen.mjs rgb2hsv: d = mx - mn",
-   "verified": "programs 0, 2, 18, 20 (op 21) differ in 0-9 values of 262144 besides 0's separate cause; a reversed d would flip every hue. Stack traced 0x413a0d-0x413a90."
+   "verified": "op 21 programs (0, 2, 18, 20): 18 is byte-identical and 0/2/20 differ in at most 4 channel values of 262144 (2026-12-05); a reversed d would flip every hue. Stack traced 0x413a0d-0x413a90."
   },
   {
    "module": "texgen",
@@ -75,7 +75,7 @@
    "operands": "st(1), st",
    "reading": "ST0 = g - b (FSUB [ebp+0xc] = b from g), ST1 = d; FDIVRP st(1),st -> ST1 <- ST0 / ST1 = (g - b) / d, pop. The r-is-max hue branch",
    "port": "work/js/texgen.mjs rgb2hsv: if (r === mx) f = (g - b) / d",
-   "verified": "as 0x413a92 (op 21 programs); web test oracle_test.mjs texgen section (port runTexgen vs the emulated FUN_00416036, per-program differing-value ceilings)"
+   "verified": "op 21 programs (0, 2, 18, 20): 18 is byte-identical and 0/2/20 differ in at most 4 channel values of 262144 (2026-12-05); a reversed d would flip every hue. Stack traced 0x413a0d-0x413a90."
   },
   {
    "module": "texgen",

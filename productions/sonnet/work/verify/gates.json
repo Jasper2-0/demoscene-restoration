@@ -119,7 +119,8 @@
       "sabotage": {
         "ORACLE_SABOTAGE": [
           "texgen",
-          "camera"
+          "camera",
+          "floats"
         ]
       }
     },

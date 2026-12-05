@@ -45,6 +45,7 @@ const PI_F = 3.1415927;                // qword [0x419018]
 const TWOPI_F = 6.283184;              // qword [0x419028]
 const DEG2RAD = 0.017444444820284843;  // [0x419044]  (note: uses pi=3.14)
 const K_TEN_255 = 0.03921568766236305; // [0x419030] = 10/255
+const E_F32 = 2.7182817459106445;       // [0x41828c] e as float32, the base of the original's exp
 const K_THIRD = 0.3333333432674408;    // [0x418f78]
 const HUE_NONE = 600.0;                // [0x418e88]
 const NOISE_K = 5.086418241262436e-06; // [0x419020]  rand()*K -> [0, 1/6]
@@ -72,6 +73,9 @@ export { srand, rand, randState };
 // float4 helpers (the VM's "CRect" is really a float[4])
 // ---------------------------------------------------------------------------
 const t0 = new Float64Array(4), t1 = new Float64Array(4);
+// Test-only float-state probe (oracle_test.mjs, targets/texgen_floats.py): null
+// unless runTexgen was given opts.probe; never changes what is computed.
+let PROBE = null;
 
 function ftol(x) { return Math.trunc(x); }            // FUN_00404224 (truncate)
 function ffloor(x) { return Math.floor(x); }          // FUN_004041ab
@@ -165,12 +169,18 @@ function sampleLatticeScalar(img, x, y) {
   const ty = ftol(y * 256) & 0xff;
   const fy = ftol((1.0 - Math.cos((ty * (1 / 256)) * PI_F)) * 128.0) & 0xff;
   const x1 = (ix + 1) % iw, y1 = (iy + 1) % ih;
-  const wx0 = (255 - fx) * INV255, wx1 = fx * INV255;
-  const wy0 = (255 - fy) * INV255, wy1 = fy * INV255;
-  return p[(iy * iw + x1) * 4] * wx1 * wy0
-       + p[(iy * iw + ix) * 4] * wx0 * wy0
-       + p[(y1 * iw + x1) * 4] * wy1 * wx1
-       + p[(y1 * iw + ix) * 4] * wy1 * wx0;
+  // As the original evaluates it (0x412bcb-0x412c49): wy0, wx0, wx1 are stored
+  // float32 (`fstp dword`), wy1 = fy*K stays on the x87 stack, and each term is
+  // (weight*weight)*texel, summed in this order. The port had texel*w*w in
+  // double, which left op 3's canvas 1 float32 step off in ~59k values
+  // (measured against the emulated original's canvas at blur entry, 2026-12-05).
+  const F = Math.fround;
+  const wy0 = F((255 - fy) * INV255), wx0 = F((255 - fx) * INV255), wx1 = F(fx * INV255);
+  const wy1 = fy * INV255;
+  return (((wx1 * wy0) * p[(iy * iw + x1) * 4]
+        + (wx0 * wy0) * p[(iy * iw + ix) * 4])
+        + (wy1 * wx1) * p[(y1 * iw + x1) * 4])
+        + (wy1 * wx0) * p[(y1 * iw + ix) * 4];
 }
 
 // FUN_00415d61 — copy src image into dst (resampling through the sampler when
@@ -207,9 +217,11 @@ function maskedCopy(dst, src, nib) {
 }
 
 // FUN_00412cde
+// Each channel is stored float32 (FUN_00412cde: `fstp dword [eax+k]`).
 function decodeColour(v) {
-  return [ (v >>> 24) * INV255, ((v >>> 16) & 0xff) * INV255,
-           ((v >>> 8) & 0xff) * INV255, (v & 0xff) * INV255 ];
+  const F = Math.fround;
+  return [ F((v >>> 24) * INV255), F(((v >>> 16) & 0xff) * INV255),
+           F(((v >>> 8) & 0xff) * INV255), F((v & 0xff) * INV255) ];
 }
 
 function clamp01(a) {
@@ -222,23 +234,25 @@ function clamp01(a) {
 // ---------------------------------------------------------------------------
 function boxBlur(img, N, axis) {
   if (N <= 0) return;
+  if (PROBE) PROBE('blur-in', img);
   const savedFilter = img.filter;
   const tmp = new Img(img.iw, img.ih);
   tmp.filter = 0;
   img.filter = 0;
   const iw = img.iw, ih = img.ih;
-  const invN = 1.0 / N;   // original: fstp dword [ebp-0x30] (see OPEN below)
+  const invN = Math.fround(1.0 / N);   // 0x413f54 fdiv, fstp dword [ebp-0x30]
   const dx = axis ? 0 : 1, dy = axis ? 1 : 0;
   const outer = axis ? iw : ih;      // lines
   const inner = axis ? ih : iw;      // along the axis
-  // OPEN (2026-12-05): the original's running sum is a 4-float struct ([ebp-0x4c])
-  // updated through float32 vec4 helpers (add 0x41343b, sub 0x414157, scale
-  // 0x4132f4, each `fstp dword` per component). Copying that (Float32Array here)
-  // brings programs 0/10/24/27 closer to the emulated original (-95 values) but
-  // moves 7 and 26 three values AWAY (op 25 output, measured by program prefixes),
-  // so something else in this blur still differs. Kept in double until that is
-  // found; adopting it would have loosened two pinned ceilings.
-  const s = t0, acc = new Float64Array(4);
+  // The running sum is a 4-float struct ([ebp-0x4c]) updated through float32
+  // vec4 helpers (add 0x41343b, sub 0x414157, scale 0x4132f4: `fstp dword` per
+  // component), so it is float32 here. VERIFIED on internal state 2026-12-05:
+  // hooking 0x41405c in the emulated original, all 131072 accumulator values of
+  // program 7's op 25 (both axes) are bit-identical to this one; a double sum
+  // matches 10%. (Judged by output bytes first, the float32 sum looked worse on
+  // programs 7 and 26: op 3 was feeding it a canvas 1 float32 step off, fixed
+  // by the float32 colour decode and lattice-sample stores.)
+  const s = t0, acc = new Float32Array(4);
   for (let l = 0; l < outer; l++) {
     acc[0] = acc[1] = acc[2] = acc[3] = 0;
     // prime the running sum with the first N samples
@@ -487,7 +501,9 @@ PIXEL_OPS[3] = (img, ctx, a, dv) => {
     for (let y = 0; y < img.ih; y++) {
       let lx = 0;
       for (let x = 0; x < img.iw; x++) {
-        const v = sampleLatticeScalar(lat, lx, ly);
+        // the sample is pushed as float32 (0x412e05 fstp dword [esp]) before
+        // the add helper (0x412e56) adds it to every channel of the texel
+        const v = Math.fround(sampleLatticeScalar(lat, lx, ly));
         img.p[w] += v; img.p[w + 1] += v; img.p[w + 2] += v; img.p[w + 3] += v;
         lx += sx; w += 4;
       }
@@ -548,24 +564,32 @@ PIXEL_OPS[10] = (img) => {
 // op 12 — FUN_0041310c: 2D GAUSSIAN BLOB.
 // arg: u8 spread, u8 sigma, (2 pad), u32 colour
 PIXEL_OPS[12] = (img, ctx, a, dv) => {
-  const sigma = a[1] * INV255;
-  const spread = a[0] * K_TEN_255;
+  // Every store below is a `fstp dword` in FUN_0041310c (0x413121-0x41324f).
+  // exp() is the original's pow([0x41828c] = e as float32, x): fyl2x / f2xm1 /
+  // fscale, result stored float32 (0x40416c); sqrt is the float32 0x404213.
+  // Ported 2026-12-05 after program 14's first layer blend was found fed a
+  // canvas that differed from the emulated original's in 137845 floats.
+  const F = Math.fround;
+  const sigma = F(a[1] * INV255);
+  const spread = F(a[0] * K_TEN_255);
   const col = decodeColour(dv.getUint32(4, true));
-  const hw = img.iw * 0.5, hh = img.ih * 0.5;
-  const norm = Math.sqrt(sigma * TWOPI_F);
-  const denom = sigma * sigma + sigma * sigma;
-  const amp = 1.0 / (norm * norm);
+  const hw = F(img.iw * 0.5), hh = F(img.ih * 0.5);
+  const s2pi = F(sigma * TWOPI_F);                    // [ebp-0x20], qword 6.283184
+  const denom = F((sigma * sigma) * 2);               // [ebp-0x28]
+  const norm = F(Math.sqrt(s2pi));                    // [ebp-0x18]
+  const invn2 = 1.0 / (norm * norm);                  // fdivr [1.0], on the stack
   let w = 0;
-  for (let xi = -hw; xi < hw; xi += 1.0) {
+  for (let xi = F(-hw); xi < hw; xi = F(xi + 1.0)) {
     const ax = (xi * spread) / hw;
-    const ax2 = ax * ax;
-    for (let yi = -hh; yi < hh; yi += 1.0) {
-      const ay = (yi * spread) / hh;
-      const e = Math.exp(-((ay * ay + ax2) / denom));
-      const g = amp * e;
+    const ax2 = F(ax * ax);                           // [ebp-0x24]
+    for (let yi = F(-hh); yi < hh; yi = F(yi + 1.0)) {
+      const ay = F((yi * spread) / hh);               // [ebp-0x14]
+      const arg = F(-((ay * ay + ax2) / denom));
+      const e = F(Math.pow(E_F32, arg));
+      const g = F(e * invn2);
       for (let k = 0; k < 4; k++) {
-        let v = col[k] * g;
-        img.p[w + k] = v < 0 ? 0 : v > 1 ? 1 : v;
+        const v = F(g * col[k]);                      // vec4 scale 0x4132f4
+        img.p[w + k] = v < 0 ? 0 : v > 1 ? 1 : v;     // clamp 0x41327d
       }
       w += 4;
     }
@@ -593,7 +617,7 @@ PIXEL_OPS[14] = (img, ctx, a, dv) => {
 // the original order, and block-replicates it, which makes the op exactly
 // resolution-independent.  At scale 1 both paths are identical.
 PIXEL_OPS[16] = (img, ctx, a) => {
-  const amp = a[0] * INV255;
+  const amp = Math.fround(a[0] * INV255);   // 0x41339e fstp dword [ebp-4]
   srand(a[1]);
   // Same exit-state contract as op 3 (see the long note there): this op seeds
   // itself, so its ENTRY state does not matter — but its draw count is w*h and
@@ -613,7 +637,8 @@ PIXEL_OPS[16] = (img, ctx, a) => {
     srand(_seed);
     for (let i = 0; i < want; i++) rand();
   };
-  const k = Math.sqrt(amp);
+  // 0x404213 is a FLOAT32 sqrt: fld dword; fsqrt; fstp dword; fld dword.
+  const k = Math.fround(Math.sqrt(amp));
   const S = (ctx && ctx.noisePin) ? Math.max(1, ctx.kscale | 0) : 1;
   if (S > 1 && img.iw % S === 0 && img.ih % S === 0) {
     const bw = img.iw / S, bh = img.ih / S;
@@ -631,9 +656,12 @@ PIXEL_OPS[16] = (img, ctx, a) => {
   }
   const n = img.iw * img.ih;
   for (let i = 0, b = 0; i < n; i++, b += 4) {
-    const v = rand() * (1 / 32767) * k;
+    // float32 as the original (0x4133f1-0x41340e): r = rand()*[0x4170d0] is
+    // stored, then sqrt(amp)*r is stored before the vec4 add.
+    const v = Math.fround(k * Math.fround(rand() * RAND_K));
     img.p[b] += v; img.p[b + 1] += v; img.p[b + 2] += v; img.p[b + 3] += v;
   }
+  if (PROBE) PROBE('op16-out', img);
   _restore();
 };
 
@@ -671,12 +699,15 @@ PIXEL_OPS[18] = (img, ctx, a) => {
 // op 19 — FUN_004138f9: BRIGHTNESS + CONTRAST.
 // arg: u16 brightness (255 = neutral), u8 contrast (127/128 = neutral)
 PIXEL_OPS[19] = (img, ctx, a, dv) => {
-  const bright = dv.getUint16(0, true) * INV255 - 1.0;
-  const contrast = a[2] * INV255 - 0.5;
+  // float32 as the original (0x41390e-0x4139d9): both parameters are stored,
+  // and p + bright goes through the vec4 add (0x41343b, fstp per component)
+  // before the contrast helper 0x4138bb sees it.
+  const bright = Math.fround(dv.getUint16(0, true) * INV255 - 1.0);
+  const contrast = Math.fround(a[2] * INV255 - 0.5);
   const n = img.iw * img.ih * 4;
   const p = img.p;
   for (let i = 0; i < n; i++) {
-    let x = p[i] + bright;
+    let x = Math.fround(p[i] + bright);
     x = (x >= 0.5) ? x + contrast : x - contrast;
     p[i] = x > 1 ? 1 : x < 0 ? 0 : x;
   }
@@ -957,7 +988,7 @@ PIXEL_OPS[33] = (img, ctx, a, dv) => {
       const cy = ftol(rand() * RAND_K * ih);   // 0x414e98
       for (let dy = -r; dy < r; dy++) {
         for (let dxi = -r; dxi < r; dxi++) {
-          const d = Math.sqrt(dxi * dxi + dy * dy);
+          const d = Math.fround(Math.sqrt(dxi * dxi + dy * dy));   // float32 sqrt 0x404213
           if (d > r) continue;
           let px = dxi + cx; while (px < 0) px += iw;
           let py = dy + cy; while (py < 0) py += ih;
@@ -1155,7 +1186,12 @@ function delSlot(ctx) {
 
 // FUN_004154e5 — blend one layer onto the composite.
 function blendLayer(dst, slot) {
-  const alpha = slot.opacity * 0.01;
+  if (PROBE) PROBE('blend-src', slot.img);
+  // alpha = opacity * [0x418fd8] (the float32 nearest 0.01), passed as float32
+  // (0x4154b5). In modes 0-2 the original stores f = alpha*src0 with `fst
+  // dword [ebp+0xc]` and adds THAT to channel 0, while channels 1-3 keep using
+  // the unrounded f left on the x87 stack (0x41554e, 0x41561c, 0x4156db).
+  const alpha = Math.fround(slot.opacity * 0.009999999776482582);
   const m = slot.colour >>> 0;
   const m0 = (m & 0xff000000) !== 0, m1 = (m & 0x00ff0000) !== 0,
         m2 = (m & 0x0000ff00) !== 0, m3 = (m & 0x000000ff) !== 0;
@@ -1166,19 +1202,19 @@ function blendLayer(dst, slot) {
     let f = alpha;
     switch (mode) {
       case 0:  // over
-        if (m0) { f = alpha * sp[b]; dp[b] = (1 - alpha) * dp[b] + f; }
+        if (m0) { f = alpha * sp[b]; dp[b] = (1 - alpha) * dp[b] + Math.fround(f); }
         if (m1) dp[b + 1] = f * sp[b + 1] + (1 - f) * dp[b + 1];
         if (m2) dp[b + 2] = f * sp[b + 2] + (1 - f) * dp[b + 2];
         if (m3) dp[b + 3] = f * sp[b + 3] + (1 - f) * dp[b + 3];
         break;
       case 1:  // add
-        if (m0) { f = alpha * sp[b]; dp[b] += f; }
+        if (m0) { f = alpha * sp[b]; dp[b] += Math.fround(f); }
         if (m1) dp[b + 1] += f * sp[b + 1];
         if (m2) dp[b + 2] += f * sp[b + 2];
         if (m3) dp[b + 3] += f * sp[b + 3];
         break;
       case 2:  // subtract
-        if (m0) { f = alpha * sp[b]; dp[b] -= f; }
+        if (m0) { f = alpha * sp[b]; dp[b] -= Math.fround(f); }
         if (m1) dp[b + 1] -= f * sp[b + 1];
         if (m2) dp[b + 2] -= f * sp[b + 2];
         if (m3) dp[b + 3] -= f * sp[b + 3];
@@ -1211,6 +1247,10 @@ function flatten(ctx) {
 }
 
 export function runTexgen(programBytes, opts = {}) {
+  PROBE = opts.probe ?? null;
+  try { return runTexgenInner(programBytes, opts); } finally { PROBE = null; }
+}
+function runTexgenInner(programBytes, opts) {
   const scale = opts.scale ?? 1;
   const prog = parseProgram(programBytes);
   const A = prog.A * scale, B = prog.B * scale;
@@ -1361,8 +1401,10 @@ export function runTexgen(programBytes, opts = {}) {
 // scene 5's tree stood at y 10.75 where the emulated original has 11.5. With
 // the rounding, 12 of 27 programs were byte-identical to the emulated original.
 // Later the same day op 33's float32 constant, wrapc's float32 store and
-// rotZoom's float32 locals made it 14 of 27, the other 13 within 1-138 channel
-// values (web/test/oracle_test.mjs TEXGEN_DIFF_MAX). 2026-12-05.
+// rotZoom's float32 locals made it 14 of 27; the float32 colour decode, lattice
+// sampler, blur accumulator, ops 12/16/19 and the layer blend then made it 24 of
+// 27, the other three within 4 channel values (oracle_test.mjs TEXGEN_DIFF_MAX).
+// 2026-12-05.
 function rint(v) {
   const f = Math.floor(v), d = v - f;
   return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1);

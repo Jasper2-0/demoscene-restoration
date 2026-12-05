@@ -1,0 +1,23 @@
+{
+ "note": "SHA-256 of canvas floats at fixed points inside the emulated original (targets/texgen_floats.py). Recorded, not edited.",
+ "checkpoints": {
+  "prog07_blur_in": {
+   "program": 7,
+   "va": "0x413ed9",
+   "floats": 262144,
+   "sha256": "ab4a2c958efb9c06e806603145ff0fe68f19402244eb5032f579becfdc14e2d2"
+  },
+  "prog14_blend0_src": {
+   "program": 14,
+   "va": "0x4154e5",
+   "floats": 262144,
+   "sha256": "df0beabfe5167203c079a5642ed4fc0169f4d495dfc618531062bf5cfe0d9058"
+  },
+  "prog17_op16_out": {
+   "program": 17,
+   "va": "0x413434",
+   "floats": 262144,
+   "sha256": "ca0108bc98ae495d0749ce10fa153e0c8d3146b1e766845e99d51f7b4d507e26"
+  }
+ }
+}

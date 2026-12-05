@@ -409,12 +409,46 @@ held by the oracle gate's per-program ceilings (removing it fails them):
 Result: 14 of 27 programs byte-identical (12 before). Program 0 went from 2794 differing
 values (max Δ25) to 138 (max Δ12); program 1 from 912 to 1.
 
-**OPEN: the box blur's accumulator.** `FUN_00413ed9` keeps its running sum in a
-4-float struct and updates it through the same float32 helpers. Porting that
-(Float32Array) takes program 0 to 47 values and 10/24/27 lower still, but moves 7 and
-26 three values *away*. Prefixes put both of those in op 25's output (26's shows only
-after op 19 amplifies a sub-LSB difference). So something else in the blur still
-differs. Candidates not yet tested: the emulated x87's own precision control (does
-unicorn honour PC = 53-bit under FPCW 0x027F, or compute in 64-bit extended?), and
-the copy back through `FUN_00415d61`. Until that is found the port keeps the double
-accumulator, because adopting the float32 one would raise two pinned ceilings.
+**The box blur's accumulator — RESOLVED (same day).** `FUN_00413ed9` keeps its
+running sum in a 4-float struct updated through the float32 helpers, and the port now
+does too (`Float32Array`). It first looked worse (programs 7 and 26 moved three values
+*away*) because the blur's *input* was already one float32 step off. Output bytes and
+prefixes could not see that; internal state could.
+
+Method B: **hook a VA in the emulator and dump the floats.**
+`emu.uc.hook_add(UC_HOOK_CODE, cb, begin=va, end=va)` plus
+`emu.uc.ctl_remove_cache(va, va + 1)`; read the canvas pointer from `[esp+4]` on
+entry. Compare bit for bit with the port's `Float32Array` at the same point. To isolate
+one op, inject the original's input floats into the port. The blur's 131072 accumulator
+values for program 7's op 25 (hook 0x41405c) are bit-identical once its input is.
+
+Further float32 stores found that way, each from the disassembly:
+
+| site | what the original stores float32 | found by |
+|---|---|---|
+| colour decode `FUN_00412cde` | each channel `(byte) * 1/255` | op 3's input |
+| lattice sampler (op 3) | the four weights, then the op's result | op 3's output vs the blur's input |
+| `boxBlur` 0x413ed9 / 0x41405c | `1/N` and the running sum | accumulator dump |
+| op 16, 0x413434 | amp, `k = sqrt(amp)` — 0x404213 is a float32 sqrt — and each noise value | canvas after op 16 |
+| op 19 | brightness, contrast, `p + bright` | prefixes |
+| op 33 | the distance `sqrt(dx² + dy²)` | prefixes |
+| op 12 `FUN_0041310c` | every local (σ, spread, `2πσ`, `2σ²`, the row/column terms); `exp` is `pow([0x41828c] = e as float32, x)` through fyl2x/f2xm1/fscale, stored float32; the vec4 scale | program 14's blend inputs |
+| layer blend `FUN_004154e5` | alpha = `opacity * [0x418fd8]` (float32 0.01); in modes 0–2, `f = alpha * src0` is `fst dword` before it is added to channel 0, while channels 1–3 use the unrounded f | disassembly |
+
+Program 14 shows why output bytes are not enough: its op-12 canvas differed from the
+original's in 137845 floats, yet only **one** output byte differed, and replacing the
+faithful `exp` with `Math.exp` changes no byte at all. So the oracle gate now also
+compares SHA-256 hashes of the canvas floats at three points inside the emulated
+original. They are recorded by `work/re/oracle/targets/texgen_floats.py` into
+`fixtures/texgen_floats/checkpoints.json`; the port side is `runTexgen`'s test-only
+`opts.probe`, and sabotage mode `ORACLE_SABOTAGE=floats` covers it:
+
+- program 7: blur input (op 3's lattice noise);
+- program 14: first blend source (op 12's gaussian);
+- program 17: op 16's output.
+
+Result: **24 of 27 programs byte-identical**. Programs 0, 2 and 20 each differ in at
+most 4 of 262144 channel values, by at most 1. The ceilings are pinned at exactly those
+counts (`oracle_test.mjs` `TEXGEN_DIFF_MAX`), and no per-program tolerance is left
+above ±1. Those last values are OPEN and have not been chased. Programs 0, 2 and 20
+all use op 21 (HSV), so the HSV path is the first candidate.
