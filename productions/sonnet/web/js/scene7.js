@@ -2161,8 +2161,13 @@ export class Landscape {
       Attenuation2: 0.0,
     };
 
-    // Draw order: opaque terrain/props first, then water, ribbons, clouds, precip.
-    if (this.cloudSky) this.meshes.push(this.cloudSky);
+    // THE SKY IS NOT A SCENE-GRAPH CHILD. FUN_00408eef draws it explicitly in the
+    // render tail — `if (desc[0x50] & 2) (+0xa8)->vtbl[1](0)` (decomp line 383,
+    // after the flare draw FUN_004050ed and before the precipitation) — and only
+    // clears its hidden bit after the scene pass (line 335). The emulated original
+    // agrees on every cloud scene: its 1350/48-vertex sky draw is issued OUTSIDE
+    // any FUN_00406004 pass (oracle `walk.in: null`), never in a walk. It used to
+    // be pushed onto this.meshes, i.e. drawn inside both walks. See #drawSky.
     return this;
   }
 
@@ -4071,6 +4076,9 @@ export class Landscape {
       for (const m of this.curtains) drawMesh(d3d, m);
     }
 
+    // ---- the cloud sky (decomp line 383), before the precipitation (line 390).
+    this.#drawSky(d3d);
+
     // ---- precipitation.  FUN_0040d5c6 both integrates and emits, using the
     // camera's inverted matrix as the quad basis and the camera's XZ as the
     // respawn centre — so it has to run here, after the camera is evaluated.
@@ -4160,6 +4168,17 @@ export class Landscape {
     // in the render tail (oracle `in: null`), while this loop draws it inside — the
     // comparer shows it per walk. That is #50 (re/scenes/DRAW_ORDER.md), not a tag bug.
     const pass = ++this.passIndex;
+    // THE TERRAIN IS A NORMAL CHILD — registration order, i.e. FIRST — except in
+    // the main pass of a `hiResWater` scene (desc[0x4f] & 0x2000), where FUN_00408eef
+    // draws it explicitly in the render tail instead (decomp line 373) and the walk
+    // does not. Measured on the emulated original (drawstream fixtures, 2026-12-04):
+    // scenes 2 and 7 issue it as draw 0 of the walk, scenes 1 and 8 as the walk's
+    // only draw, the beach's reflection pass as its draw 0 — and the beach's main
+    // pass not at all. This method used to move it LAST in every main pass, a
+    // generalisation of the beach's main pass that put it out of place everywhere
+    // else. (Its exact slot in the hiResWater tail is still open: it stays after
+    // the walk here.)
+    const terrainInTail = !reflected && this.desc && this.desc.flag.hiResWater;
     const tag = (m) => {
       const flags = m.nodeFlags ?? MESH_NODE_FLAGS;
       const w = walkFor(flags);
@@ -4170,11 +4189,21 @@ export class Landscape {
         for (const m of this.meshes) { tag(m); drawMesh(d3d, m); }
         return;
       }
+      if (!terrainInTail) {
+        for (const m of this.meshes) { tag(m); drawMesh(d3d, m); }
+        return;
+      }
       for (const m of this.meshes) if (m !== this.terrainMesh) { tag(m); drawMesh(d3d, m); }
-      if (this.terrainMesh) { tag(this.terrainMesh); drawMesh(d3d, this.terrainMesh); }
+      if (this.terrainMesh) { d3d.drawPass = null; drawMesh(d3d, this.terrainMesh); }
     } finally {
       d3d.drawPass = null;
     }
+  }
+
+  /** FUN_00408eef line 383: the cloud layer, drawn on its own in the render tail. */
+  #drawSky(d3d) {
+    if (!this.cloudSky || this.cloudSky.hidden || !this.desc?.flag.cloudLayer) return;
+    drawMesh(d3d, this.cloudSky);
   }
 
   /** FUN_00408dfc / FUN_00408dd1 — reflect every drawable about the water plane. */

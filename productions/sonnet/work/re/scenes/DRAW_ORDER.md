@@ -436,3 +436,27 @@ Two conclusions I drew and then had to withdraw, both from this:
 `flag145` in the emulated object, no per-frame comparison from this target means
 anything, and the leaf/cloud findings above — which are BUILD-time and so not
 affected by ramps — still carry the separate caveat about stream position.
+
+## 2026-12-05 — the sky and the terrain, from the oracle's tail tags
+
+The walk-tagged fixtures (all eight scenes, `walk.in`) settle two placements the port had wrong:
+
+- **The cloud sky is not a scene-graph child.** In every cloud scene the original issues its
+  1350/48-vertex draw *outside* any FUN_00406004 pass, after the flare marker: FUN_00408eef
+  draws it explicitly (`if (desc[0x50] & 2) (+0xa8)->vtbl[1](0)`, decomp line 383). The port
+  pushed it onto `this.meshes`, i.e. drew it inside both walks. Now `#drawSky` in the tail.
+- **The terrain is drawn in registration order (first)** in every walk except the main pass
+  of a `hiResWater` scene (desc[0x4f] & 0x2000, the beach), where line 373 draws it in the
+  tail instead. The port had generalised the beach to "terrain last in every main pass",
+  which painted over everything lying on the ground — scene 2's dandelion heads, visible in
+  the reference capture, were invisible. Restoring the order costs scene 2 medianR
+  0.9099 -> 0.8879 (the heads now render, slightly out of phase with the capture), and the
+  baseline was re-blessed for it on the user's decision.
+
+Still open, from the same comparison: the flare's marker/readback/sprite sit at the very end
+of the port's frame, where the original has marker (372) -> hiResWater terrain (374) ->
+curtain (378) -> readback (381) -> sky (383) -> sprite (387) -> precip (391) -> ribbons (396);
+the port draws glitter before the water surface (the original: water 350, glitter 353);
+scene 2 lacks one 720-vertex draw; scene 5's walk orders its 30-vertex meshes first and
+builds 15960 vertices where the original has 16380. The port's draws after the original's
+last one are objects 0/1 (the recorder never skips them), not scene divergences.
