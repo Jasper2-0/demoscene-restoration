@@ -94,8 +94,8 @@ try {
 if (!booted) {
   ok(false, 'the page reached __sonnetReady',
      errors.length ? errors.slice(0, 3).join(' | ') : 'timed out with no console error');
-  console.log('\n  The overlay markup is STATIC, so a page that loads no JS still shows');
-  console.log('  "click to start" and looks alive. Check the console errors above.');
+  console.log('\n  The title card is STATIC markup, so a page that loads no JS still shows');
+  console.log('  it and looks alive (#start stays "loading…"). Check the console errors above.');
   await browser.close();
   server.close();
   process.exit(1);

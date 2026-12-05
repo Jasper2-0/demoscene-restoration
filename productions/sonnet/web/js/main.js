@@ -61,6 +61,11 @@ const POS_PARAM = params.get('pos');
 // renders nothing until asked, so the caller drives every frame.
 const INSPECT = params.has('inspect');
 const HEADLESS = POS_PARAM !== null || INSPECT;
+// A harness page has no title card and no poster (index.html's html.headless rules).
+// Set here, at module scope, before anything can paint: a card left on a measured
+// path would sit over the canvas for anything that COMPOSITES the page rather than
+// reading the drawing buffer, and the frame would look plausible and be wrong.
+if (HEADLESS) document.documentElement.classList.add('headless');
 const PARTY = params.get('audio') === 'party';
 const ASSET_MODE = params.get('assets') === 'baked' ? 'baked' : 'generated';
 // The D3D-correct inverse-transpose normal transform + FUN_0040e923's shadow
@@ -202,7 +207,7 @@ const phase = async (name, fn) => {
 // --------------------------------------------------------------- scene jumping
 // The demo is 7:41 long, so waiting out the timeline to inspect one scene is not a
 // workflow.  Keys are bound HERE, at load, rather than inside the click-to-start
-// handler: otherwise nothing responds until the overlay has been clicked and the
+// handler: otherwise nothing responds until the show has been started and the
 // silence is indistinguishable from a broken build.
 export const SCENES = [
   ['1', 0x0000, 'title / poem'],   ['2', 0x0400, 'spires'],
@@ -221,8 +226,8 @@ addEventListener('keydown', (e) => {
   if (!hit && step === undefined) return;
   e.preventDefault();
   if (!liveJump) {
-    console.warn('sonnet: scene jump needs playback running — click the screen to ' +
-                 'start, then press 1-9/0. (Or use ?start=beach to boot into one.)');
+    console.warn('sonnet: scene jump needs playback running — press start (or Enter), ' +
+                 'then 1-9/0. (Or use ?start=beach to boot into one.)');
     return;
   }
   if (hit) liveJump(hit[1], hit[2]);
@@ -230,7 +235,10 @@ addEventListener('keydown', (e) => {
 });
 
 const canvas = document.getElementById('screen');
-const overlay = document.getElementById('overlay');
+const launch = document.getElementById('launch');
+const poster = document.getElementById('poster');
+const startButton = document.getElementById('start');
+const fullscreenButton = document.getElementById('fullscreen');
 const stats = document.getElementById('stats');
 
 // --------------------------------------------------------------------------- fit
@@ -813,7 +821,7 @@ function fatal(what, err) {
     'text-align:left;overflow:auto';
   d.textContent =
     `sonnet failed to start\n\n${what}\n\n${(err && (err.stack || err.message)) || err}\n\n` +
-    `Try:  ?quality=original      the authentic path, none of the remaster wiring\n` +
+    `Try:  ?original              the authentic path, none of the remaster wiring\n` +
     `      ?render=1              render at 640x480\n` +
     `      ?texscale=1            no texture upscaling\n` +
     `      ?assets=baked          download assets instead of generating them`;
@@ -831,7 +839,10 @@ const assets = await loadAssets().catch(e => { fatal('loading assets', e); throw
 
 if (HEADLESS) {
   // -------- single-frame debug / capture path, no audio
-  overlay.remove();
+  // The card and the poster are REMOVED, not only hidden: nothing may exist over the
+  // canvas on a measured path (launcher_test.mjs asserts both are absent).
+  launch.remove();
+  poster.remove();
   const app = await boot(assets);
   const parsePos = (pos) => Math.min(END_POSITION, typeof pos === 'string'
     ? (pos.startsWith('0x') ? parseInt(pos, 16) : parseInt(pos, 10)) : (pos | 0));
@@ -1018,9 +1029,35 @@ if (HEADLESS) {
   }
   window.__sonnetReady = true;
 } else {
-  overlay.textContent = 'click to start';
-  overlay.addEventListener('click', async () => {
-    overlay.remove();
+  // ---- THE TITLE CARD. #start (or Enter) is the gesture an AudioContext needs; the
+  // card fades and the demo's own loading screen takes over in the canvas. Only
+  // `started` stops a second start: the button stays the one mechanism a harness
+  // presses, and there is no document-wide "any key starts it".
+  const toggleFullscreen = () => {
+    // May be refused inside an iframe without allow="fullscreen"; nothing depends on
+    // it succeeding, and fit() follows the resize either way.
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+  fullscreenButton.addEventListener('click', toggleFullscreen);
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'f' || e.key === 'F') { e.preventDefault(); toggleFullscreen(); }
+  });
+  // When the show ends the card comes back, and "replay" reloads: precalc state is
+  // spent, and a fresh boot is the one path that is known to start correctly.
+  const showEnded = () => {
+    document.body.classList.remove('playing');
+    document.body.classList.add('ended');
+    startButton.textContent = 'replay';
+    startButton.addEventListener('click', () => location.reload(), { once: true });
+  };
+  let started = false;
+  const startShow = async () => {
+    if (started) return;
+    started = true;
+    document.body.classList.add('playing');
+    startButton.blur();
     // The click is the gesture an AudioContext needs, and it is also where the
     // original's loading screen belongs: everything after this point is precalc,
     // watched by the progress cloud in preloader.js.
@@ -1118,7 +1155,7 @@ if (HEADLESS) {
           `${fps} fps  quads ${app.objects[1].stats.quads}`;
       }
 
-      if (curPos >= END_POSITION) { node.disconnect(); ac.close(); return; }
+      if (curPos >= END_POSITION) { node.disconnect(); ac.close(); showEnded(); return; }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
@@ -1184,5 +1221,14 @@ if (HEADLESS) {
       console.info('scene jump: 1-9,0 = scenes, [ ] = ±1 order, , . = ±8 rows, ' +
                    'or window.__sonnetJump(0x1200)');
     }
-  }, { once: true });
+  };
+  startButton.addEventListener('click', startShow);
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || started) return;
+    e.preventDefault();
+    startShow();
+  });
+  // Only now can #start do anything: its handler exists.
+  startButton.disabled = false;
+  startButton.textContent = 'start';
 }

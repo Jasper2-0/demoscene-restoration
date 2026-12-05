@@ -5,28 +5,138 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>sonnet — threestate (Assembly 2001, 64k intro)</title>
 <style>
+  /* THE PALETTE IS DERIVED FROM THE POSTER, not chosen. make-poster.mjs prints it for
+     the frame it writes; re-run it after changing the poster:
+
+       node productions/sonnet/work/tools/make-poster.mjs --pos=0x1100 --render=3
+       palette   ground #9999ad   accent #d4d3ff   shadow #000000
+
+     Unlike energia's card, the type here is DARK on a light scrim: the poster is the
+     cloud sea, pale lavender, and the demo's own poem is set in black Times New Roman
+     on exactly that sky. The card borrows the demo's typographic voice. --ink is the
+     shadow lifted a little toward the ground; --dim is the ground darkened until it
+     reads on the scrim; --accent is the picture's lavender darkened the same way. */
+  :root {
+    --ink:    #15141f;
+    --dim:    #55556a;   /* ground #9999ad, darkened to read on the scrim */
+    --line:   #a9a8c4;
+    --accent: #5d5b9c;   /* accent #d4d3ff, darkened to read on the scrim */
+    --paper:  #eeeefa;   /* the scrim's core: the sky, lightened */
+  }
+
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
   body { display: flex; align-items: center; justify-content: center; }
   #screen { display: block; image-rendering: auto; background: #000; }
-  #overlay {
-    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    color: #c9cdd0; background: #000; cursor: pointer; z-index: 2;
-    font: 300 1.1rem/1.4 "Times New Roman", Times, serif; letter-spacing: .35em;
+
+  /* THE POSTER IS A FILE, NOT A LIVE FRAME: the precalc that would let the page render
+     one is the wait it covers, and it only starts after the click. It is a frame of
+     THIS port at 0x1100 through the remaster scales (work/tools/make-poster.mjs).
+     Letterboxed exactly where the demo will play, so the show replaces it in place.
+     A separate element rather than a background-image, so launcher_test.mjs can read
+     naturalWidth and prove the file arrived. */
+  #poster {
+    position: fixed; z-index: 1; pointer-events: none; user-select: none;
+    left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: min(100vw, calc(100vh * 4 / 3)); height: min(100vh, calc(100vw * 3 / 4));
+    object-fit: contain; opacity: 1; transition: opacity .6s ease;
   }
+  body.playing #poster { opacity: 0; }
+
+  /* THE TITLE CARD. Centred on the picture; the scrim is an ellipse of the sky's own
+     colour, opaque at its core so the type reads, falling to nothing at the edges so
+     the frame's jagged border and the sun stay visible. */
+  #launch {
+    position: fixed; inset: 0; z-index: 2;
+    display: grid; place-content: center; justify-items: center;
+    gap: 2px; padding: 24px; text-align: center; color: var(--ink);
+    font: 16px/1.5 "Times New Roman", Times, serif;
+    -webkit-text-size-adjust: 100%;
+    background: radial-gradient(34% 40% at 50% 50%, rgba(238,238,250,.94) 0%,
+      rgba(238,238,250,.86) 55%, rgba(238,238,250,.40) 82%, rgba(238,238,250,0) 100%);
+    transition: opacity .6s ease;
+  }
+  body.playing #launch { opacity: 0; pointer-events: none; }
+  body.ended   #launch { opacity: 1; pointer-events: auto; }
+
+  /* The release's own nfo sets the title letter-spaced: "s o n n e t". */
+  #launch h1 {
+    margin: 0; font-weight: 400; font-size: clamp(44px, 10vw, 104px);
+    letter-spacing: .32em; margin-right: -.32em; line-height: 1; text-transform: lowercase;
+  }
+  .by   { color: var(--accent); font-size: clamp(17px, 2.6vw, 22px); margin-top: 10px;
+          letter-spacing: .3em; margin-right: -.3em; text-transform: lowercase; }
+  .what { color: var(--dim); margin-top: 14px; font-style: italic; }
+  .crew { color: var(--dim); margin-top: 2px; max-width: 52ch; text-wrap: balance; }
+
+  .controls { display: flex; gap: 10px; align-items: center; margin-top: 24px; }
+  #start, #fullscreen {
+    padding: 9px 28px; cursor: pointer; background: transparent; color: var(--ink);
+    border: 1px solid var(--line); border-radius: 2px;
+    font: inherit; font-size: 14px; letter-spacing: .22em; text-transform: lowercase;
+    transition: border-color .2s ease, color .2s ease;
+  }
+  #fullscreen { padding: 9px 16px; color: var(--dim); }
+  #start:hover:not(:disabled), #fullscreen:hover { border-color: var(--accent); color: var(--accent); }
+  #start:disabled { opacity: .45; cursor: default; }
+
+  .keys { color: var(--dim); margin-top: 16px; font-size: 13px; }
+  .keys kbd {
+    color: var(--ink); border: 1px solid var(--line); border-radius: 2px;
+    padding: 0 5px; margin: 0 1px; font: inherit; font-size: 12px;
+  }
+  .version, .src { margin-top: 10px; font-size: 13px; color: var(--dim); }
+  .src { margin-top: 6px; }
+  .version a, .src a { color: var(--dim); text-decoration: none; border-bottom: 1px solid var(--line); }
+  .version a:hover, .src a:hover { color: var(--accent); }
+  /* main.js sets html[data-version] before the first paint: the card offers the OTHER one. */
+  html[data-version="remaster"] .version .is-original,
+  html[data-version="original"] .version .is-remaster { display: none; }
+
   #stats {
     position: fixed; left: 8px; top: 8px; z-index: 3; color: #7fa7d7;
     font: 12px/1.4 ui-monospace, Menlo, monospace; white-space: pre; pointer-events: none;
   }
+
+  /* A HARNESS PAGE HAS NO CARD AND NO POSTER. main.js adds `headless` for ?pos= and
+     ?inspect at module scope, before anything can paint, and removes both elements.
+     display:none here as well, so nothing can composite over the canvas even for the
+     instant before the script runs. */
+  html.headless #launch, html.headless #poster { display: none; transition: none; }
 </style>
 </head>
 <body>
 <canvas id="screen" width="640" height="480"></canvas>
-<div id="overlay">click to start<br>
-  <span style="font-size:.62em;opacity:.62;line-height:1.7">
-    then <b>1&ndash;9,0</b> jump to scenes &nbsp;&middot;&nbsp; <b>[ ]</b> &plusmn;1 order
-    &nbsp;&middot;&nbsp; <b>, .</b> &plusmn;8 rows<br>
-    or boot straight in with <b>?start=beach</b>
-  </span></div>
+
+<img id="poster" src="./poster.jpg" alt="">
+
+<div id="launch">
+  <h1>sonnet</h1>
+  <div class="by">threestate</div>
+  <!-- As the release's own sonnet.nfo gives it, and nothing more: no individual names
+       or roles. The nfo states none, and the databases have been wrong before. -->
+  <div class="what">four seasons in 64k &middot; assembly 2001</div>
+  <div class="crew">made by the people behind threestate and vic</div>
+
+  <div class="controls">
+    <button id="start" type="button" disabled>loading&hellip;</button>
+    <button id="fullscreen" type="button">fullscreen</button>
+  </div>
+
+  <div class="keys">
+    <kbd>enter</kbd> start &middot; <kbd>f</kbd> fullscreen &middot;
+    <kbd>1</kbd>&ndash;<kbd>9</kbd>,<kbd>0</kbd> scenes &middot; <kbd>[</kbd> <kbd>]</kbd> &plusmn;1 order
+  </div>
+  <div class="version">
+    <span class="is-remaster">remastered: finer textures, type and resolution &middot;
+      <a href="?original">play the original 640&times;480</a></span>
+    <span class="is-original">the original, as it ran in 2001 &middot;
+      <a href="./">play the remaster</a></span>
+  </div>
+  <div class="src">
+    <a href="https://github.com/Jasper2-0/demoscene-restoration">source and restoration notes</a>
+  </div>
+</div>
+
 <div id="stats"></div>
 <!--
   The audio port (audio/*.mjs) rebuilds the module from the intro's own four

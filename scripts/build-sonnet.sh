@@ -93,6 +93,13 @@ grep -q 'src="web/js/main.js"' "$OUT/index.html" \
 grep -q '"./web/js/node_fs.js"' "$OUT/index.html" \
   || { echo "error: index.html importmap rewrite did not apply" >&2; exit 1; }
 
+# The title card's poster. index.html names it "./poster.jpg", relative to the PAGE,
+# and the page now sits at the root — so the poster does too. It is not a module, so
+# modulegraph.mjs cannot list it; a missing poster would ship a card over black.
+cp "$SRC/web/poster.jpg" "$OUT/poster.jpg"
+grep -q 'src="./poster.jpg"' "$OUT/index.html" \
+  || { echo "error: index.html no longer names ./poster.jpg — update this copy" >&2; exit 1; }
+
 # A favicon, so the only request the site cannot answer stops being a 404. It
 # is not cosmetic: an unexplained 404 in the console is exactly the noise that
 # makes a real missing asset easy to miss when someone debugs a deploy.
@@ -118,7 +125,7 @@ its parametric generators, the font atlas is rasterised in the browser, and the
 music is rebuilt from four compressed streams embedded in the executable. No
 texture, mesh or audio asset is shipped.
 
-Click to start. Then:
+Press **start** (or Enter) on the title card. Then:
 
 | key | action |
 |---|---|

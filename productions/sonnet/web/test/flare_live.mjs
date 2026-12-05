@@ -158,7 +158,9 @@ async function probe(seg) {
   const url = `http://127.0.0.1:${port}/web/index.html?debug&quality=${QUALITY}` +
               `&start=0x${seg.start.toString(16)}`;
   await page.goto(url, { waitUntil: 'networkidle0' });
-  await page.click('#overlay');
+  // The title card's #start is enabled only once its handler exists (main.js).
+  await page.waitForSelector('#start:not([disabled])', { timeout: 120000 });
+  await page.click('#start');
   await page.waitForFunction('window.__sonnetClock && window.__sonnetClock.pos > 0',
     { timeout: 60000 });
 

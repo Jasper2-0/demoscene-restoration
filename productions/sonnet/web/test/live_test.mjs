@@ -56,7 +56,9 @@ page.on('console', m => {
 });
 
 await page.goto(`http://127.0.0.1:${port}/web/index.html?debug`, { waitUntil: 'networkidle0' });
-await page.click('#overlay');
+// The title card's #start is enabled only once its handler exists (main.js).
+await page.waitForSelector('#start:not([disabled])', { timeout: 120000 });
+await page.click('#start');
 await page.waitForFunction('window.__sonnetClock && window.__sonnetClock.pos > 0', { timeout: 30000 });
 
 // Sample the clock over ~4 s of playback.

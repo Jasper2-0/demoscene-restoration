@@ -206,6 +206,23 @@
           "fake"
         ]
       }
+    },
+    {
+      "name": "launcher",
+      "cmd": [
+        "node",
+        "productions/sonnet/web/test/launcher_test.mjs"
+      ],
+      "timeoutMs": 600000,
+      "sabotage": {
+        "LAUNCHER_SABOTAGE": [
+          "cover",
+          "canvas",
+          "poster",
+          "deadstart",
+          "alias"
+        ]
+      }
     }
   ],
   "note": "Sonnet's own suites (formerly run_all.mjs tiers 0-2) live here since 2026-12-04, each with sabotage modes planted in the data or code under test, never in an assertion. Two plants found blind spots on the way in: timeline's 'scenes enable in order' checked only the ends (swapscene passed), and inventory.mjs could not exit 1 at all."
