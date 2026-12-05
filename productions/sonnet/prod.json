@@ -7,9 +7,9 @@
   "platform": "Windows",
   "releaseDate": "2001-08-04",
   "party": {
-    "name": null,
-    "compo": null,
-    "ranking": null
+    "name": "Assembly 2001",
+    "compo": "Combined 64K Intro",
+    "ranking": 1
   },
   "ids": {
     "demozoo": 25849,
