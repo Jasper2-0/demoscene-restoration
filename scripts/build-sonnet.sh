@@ -135,19 +135,20 @@ Press **start** (or Enter) on the title card. Then:
 
 Useful URL parameters:
 
-**This renders at the original's resolution by default** — 640×480, 1× textures,
-1× font atlas. What it does *not* reproduce are the defects found since: the
-missing shadow bake, the normal transform, the flower stem the original never
-drew, and a stereo-panning bug in the music. Each of those has its own switch
-below, and `?quality=original` turns the lot off at once.
+**The default is the remaster**: textures re-generated at 2×, the font atlas
+at 2×, and a render scale that follows the window up to 1280×960. It also
+corrects the defects found since: the missing shadow bake, the normal
+transform, the flower stem the original never drew, and a stereo-panning bug in
+the music. **`?original`** is the 2001 build, as it ran, bugs included; the
+title card links to both.
 
 | parameter | effect |
 |---|---|
 | `?start=beach` or `?start=0x1200` | boot straight into a scene |
-| `?quality=original` | the 2001 build's own behaviour, bugs included |
-| `?texscale=2` or `4` | re-generate every texture at a finer grid |
-| `?fontscale=2`, `4`, `8` | supersample the font atlas |
-| `?render=N` | render scale (default 1 = 640×480; 6 = 3840×2880) |
+| `?original` (or `?quality=original`) | the 2001 build's own behaviour, bugs included |
+| `?texscale=1`, `2` or `4` | texture grid (default 2) |
+| `?fontscale=1`, `2`, `4`, `8` | font atlas supersampling (default 2) |
+| `?render=N` | pin the render scale (1 = 640×480; 6 = 3840×2880) |
 | `?aniso=16` | anisotropic filtering on the terrain detail map |
 | `?lighting=legacy` | disable the shadow bake + D3D-correct normals |
 | `?audio=party` | the original's stereo-panning bug |

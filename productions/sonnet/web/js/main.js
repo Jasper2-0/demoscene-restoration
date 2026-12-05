@@ -9,17 +9,22 @@
 // Query parameters
 //   ?pos=0xNNN         render ONE frame at that music position, no audio
 //   ?debug             stats overlay
+//   (default)          THE REMASTER, on the live page: textures re-generated at 2x,
+//                      the font atlas at 2x, and the render scale following the
+//                      display up to 2x (1280x960). A measured page (?inspect, ?pos)
+//                      keeps every one of those at 1 — see REMASTER_DEFAULT below.
 //   ?original          the original, exactly: an alias of ?quality=original below.
 //   ?quality=original  the original's own BEHAVIOUR as well as its resolution: the
 //                      undrawn flower stem, the vertex-normal ground mask, and a
 //                      hard 640x480 backbuffer. The default already renders at the
 //                      original's resolution, so this reverts the CORRECTIONS too.
-//   ?texscale=1|2|4    texture generation scale (default 1, the original's).
+//   ?texscale=1|2|4    texture generation scale (default 2 live, 1 when measured).
 //                      Every texgen program is RE-EVALUATED at that resolution —
 //                      see re/REMASTER_WIRING.md. Ignored under ?quality=original.
-//   ?fontscale=1|2|4|8 font atlas scale (default 1, the original's). Separate from
+//   ?fontscale=1|2|4|8 font atlas scale (default 2 live, 1 when measured). Separate from
 //                      ?texscale — see the ATLAS_SCALE note below for why.
-//   ?render=N          pin the render scale (1 = 640x480, the default; 6 = 3840x2880)
+//   ?render=N          pin the render scale (1 = 640x480; 6 = 3840x2880). Default: the
+//                      window, capped at 2, live; 1 when measured.
 //   ?bg=RRGGBB         paint the backbuffer (verification aid; the demo clears black)
 //   ?skip=0,3          omit timeline objects by index (verification aid)
 //   ?audio=party       the authentic stereo-panning bug as it played at the party
@@ -66,6 +71,17 @@ const HEADLESS = POS_PARAM !== null || INSPECT;
 // path would sit over the canvas for anything that COMPOSITES the page rather than
 // reading the drawing buffer, and the frame would look plausible and be wrong.
 if (HEADLESS) document.documentElement.classList.add('headless');
+
+// THE REMASTER IS THE DEFAULT on the live page (owner's decision 2026-12-05,
+// re/REMASTER.md, reversing the 2026-08-21 amendment). It changes DEFAULTS only:
+//   - never under ?original / ?quality=original (AUTHENTIC wins, always);
+//   - never on a measured page (?inspect, ?pos): every gate, baseline, sweep and
+//     recorder in the repo drives those, and they keep the original's scales, so no
+//     evidence recorded before this switch changes meaning;
+//   - an explicit ?texscale= / ?fontscale= / ?render= still wins everywhere.
+// So "the remaster" here is exactly the opt-ins that already existed, measured in
+// REMASTER_WIRING §6, now chosen for a visitor who asks for nothing.
+const REMASTER_DEFAULT = !AUTHENTIC && !HEADLESS;
 const PARTY = params.get('audio') === 'party';
 const ASSET_MODE = params.get('assets') === 'baked' ? 'baked' : 'generated';
 // The D3D-correct inverse-transpose normal transform + FUN_0040e923's shadow
@@ -126,11 +142,11 @@ const ASSETS = new URL('../assets/', import.meta.url).href;
 // read here and pushed into scene7.js's `setTexScale` before anything is generated:
 //
 //   ?quality=original   ->  1   byte-identical, the regression guard
-//   default             ->  1   THE ORIGINAL'S OWN TEXELS (see below)
-//   ?texscale=2|4           opt in to a re-EVALUATED finer grid (both supported and
-//                           measured — see the timings in REMASTER_WIRING §6)
+//   ?inspect / ?pos     ->  1   every measured page: the original's own texels
+//   default (live page) ->  2   THE REMASTER (REMASTER_DEFAULT above, 2026-12-05)
+//   ?texscale=1|2|4         explicit, wins everywhere except the authentic path
 //
-// THE DEFAULT IS 1, i.e. the original's resolution. It was 2 for a while, and
+// HISTORY: from 2026-08-21 to 2026-12-05 the live default was 1. It was 2 before, and
 // REMASTER_WIRING §6 still recommends 2 on the visible-gain evidence — that
 // measurement stands and is not being disputed. What changed is the question: this
 // site publishes the demo AS IT WAS, and a resolution nobody in 2001 could have seen
@@ -153,14 +169,14 @@ const ASSETS = new URL('../assets/', import.meta.url).href;
 //
 // Cost is real: 2048x512 at scale S is S^2 * 4 MB of texture. 4x = 67 MB.
 //
-// It defaults to 1 for the same reason TEX_SCALE does, and the reason is worth
-// separating from the argument above: everything in this comment about the atlas
-// being the ONE asset with a genuine higher-resolution form is still true. It is a
-// good candidate for supersampling. It is simply not what the original showed.
+// It follows TEX_SCALE's policy: 2 on the live page (the remaster default), 1 on
+// every measured page and on the authentic path. Everything above about the atlas
+// being the ONE asset with a genuine higher-resolution form is why 2 is the
+// remaster's choice; 1 is what the original showed.
 const ATLAS_SCALE = (() => {
   if (AUTHENTIC) return 1;              // the regression guard wins, always
   const q = params.get('fontscale');
-  const n = q === null ? 1 : parseInt(q, 10);   // 2, 4, 8 available via ?fontscale=
+  const n = q === null ? (REMASTER_DEFAULT ? 2 : 1) : parseInt(q, 10);   // 2, 4, 8 via ?fontscale=
   return [1, 2, 4, 8].includes(n) ? n : 1;
 })();
 const TEX_SCALE = (() => {
@@ -182,8 +198,15 @@ const TEX_SCALE = (() => {
   //
   // A constant is also the honest shape for this: the scale a visitor gets should
   // not depend on the machine they happen to open it on.
-  return 1;        // the original's own texels; ?texscale=2|4 opts out
+  // The remaster default is 2x, REMASTER_WIRING §6's own recommendation on the
+  // visible-gain evidence (1x -> 2x removes the mush; 4x is barely distinguishable
+  // at 640x480 and costs 9-15 s of precalc and 223 MB). A constant, still: the
+  // reasons the adaptive default was dropped all stand.
+  return REMASTER_DEFAULT ? 2 : 1;
 })();
+// What this page chose, for launcher_test.mjs: the remaster default must reach the
+// live page and must NOT reach ?original or a measured page.
+window.__sonnetScales = { tex: TEX_SCALE, atlas: ATLAS_SCALE, remasterDefault: REMASTER_DEFAULT };
 
 // The loading screen belongs to playback. The single-frame capture path renders one
 // warmed frame with no audio and no user gesture, so it boots straight through;
@@ -259,16 +282,17 @@ function fit() {
   canvas.style.width = Math.round(640 * s) + 'px';
   canvas.style.height = Math.round(480 * s) + 'px';
   if (!AUTHENTIC) {
-    // THE DEFAULT IS 640x480 — the resolution the demo was written for. Anything
-    // above it is opt-in via ?render=N, and the clamps below exist to keep that
-    // opt-in from asking the GPU for something it cannot give.
+    // The live page's default is the REMASTER (REMASTER_DEFAULT): the window's real
+    // pixels, capped at 2x. A measured page renders 640x480. ?render=N pins either,
+    // and the clamps below keep it from asking the GPU for what it cannot give.
     //
     // A previous default rendered at the display's real pixels, unclamped, on the
     // reasoning that a wholly PROCEDURAL production has no baked artwork imposing a
     // ceiling. That reasoning is sound and the code to act on it is still here; it
     // is simply not what a site publishing the original should do by default.
     const dpr = window.devicePixelRatio || 1;
-    const want = RENDER_CAP ?? 1;
+    // The remaster follows the window's real pixels; a measured page renders 640x480.
+    const want = RENDER_CAP ?? (REMASTER_DEFAULT ? s * dpr : 1);
     // Cap on what the GPU will actually allocate rather than an arbitrary number...
     const maxDim = d3dRef ? d3dRef.maxTextureSize ?? 8192 : 8192;
     // ...AND on a total pixel budget, because ?render=N is a user-supplied number.
@@ -284,7 +308,10 @@ function fit() {
     // So there may be one cause here or two, and nobody has re-tested since the
     // fix. Do not treat this ceiling as evidence of a render-scale defect until
     // somebody reproduces it on a build that has the AudioContext fix in it.
-    const ceiling = RENDER_CAP ?? 1;
+    // The remaster's default ceiling is 2 (1280x960): the scale that was shipped and
+    // worked before the reverted >1280x960 default above, so the unresolved report
+    // is not re-armed by a default. ?render=N lifts it explicitly.
+    const ceiling = RENDER_CAP ?? (REMASTER_DEFAULT ? 2 : 1);
     const scale = Math.max(1, Math.min(want, maxDim / 640, budgetScale, ceiling, 8));
     // Quantise to eighths: enough granularity to fill a panel exactly, few enough
     // distinct values that a resize drag does not reallocate every frame.

@@ -4,6 +4,40 @@ Same philosophy as [PTCT] and [Lost Vegas]: **the authentic path is sacred, the 
 is strictly additive and opt-out-able.** Runtime switch `?quality=original` selects the
 byte-exact original.
 
+> **AMENDED 2026-12-05 — the default is the remaster again; the original is behind `?original`.**
+>
+> Owner's decision, reversing the 2026-08-21 amendment below (kept verbatim: it records
+> why the default once went the other way). The live page now has a title card
+> (energia's pattern) offering both: the remaster by default, **`?original`** for the
+> 2001 build (an alias of `?quality=original`, which every tool still uses).
+>
+> What "the remaster" means on that page is exactly the opt-ins that already existed,
+> now chosen for a visitor who asks for nothing (`main.js` `REMASTER_DEFAULT`):
+>
+> - textures re-generated at **2x** (`REMASTER_WIRING.md` §6's recommendation);
+> - the font atlas at **2x**;
+> - the render scale **following the window, capped at 2x** (1280x960). The cap is
+>   the scale that shipped and worked before the reverted >1280x960 default (§6, "The
+>   adaptive default that was tried and dropped"): that report is unresolved, so a
+>   default must not re-arm it. `?render=N` lifts it explicitly.
+>
+> Two rules keep every piece of existing evidence valid, and `launcher_test.mjs`
+> asserts both, with sabotage:
+>
+> 1. **Measured pages are untouched.** `?inspect` and `?pos` keep every scale at 1,
+>    so the gates, the blessed baseline, the sweeps and the recorders see the same
+>    page as before.
+> 2. **The authentic path is untouched.** `?original` / `?quality=original` wins over
+>    everything, as it always has.
+>
+> Still unbuilt, and NOT part of this switch:
+>
+> - mesh tessellation (§4: ship none rather than a subtly wrong image);
+> - the tree-impostor problem (`REMASTER_WIRING.md` §10);
+> - what scaling cannot fix in the ground texture (§7).
+>
+> Each needs its own go-ahead.
+
 > **AMENDED 2026-08-21 — which way round the default sits.**
 >
 > "The default is the remaster" was true until now and is not any more. The shipped
