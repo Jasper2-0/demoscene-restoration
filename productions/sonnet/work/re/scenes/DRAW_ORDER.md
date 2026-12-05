@@ -486,3 +486,20 @@ last one are objects 0/1 (the recorder never skips them), not scene divergences.
 - **apitrace:** tested and negative on this host; see `work/re/oracle/ORACLE.md`
   ("apitrace under winebox"). The draw-stream oracle (`targets/drawstream.py`) is the
   instrument that replaced it.
+
+## 2026-12-05 (evening) — scene 8 by eye
+
+Scene 8's RMSE (~23.3) was first read as the authentic build's distance from the capture.
+**The frames said otherwise:** the port's ice carried dense, hard-edged marble stripes where
+the capture has broad, soft swirls. Every other input was checked against the emulated
+original at 0x241f first: terrain vertex bytes identical, render state and texture
+matrices identical, the stage-1 sphere-map texture within 1 in 3 values, and the stage-0
+ground bake within 2 in every value. The textures were dumped from `d3d8fake`'s backing
+store (creation-order id 98/99) and read back from GL on the port side. That left the
+shim. Its camera-space normal for `D3DTSS_TCI_CAMERASPACENORMAL` used the plain
+WORLD*VIEW, not its inverse transpose, so the world scale (2,1,2) ran the sphere map 4x too
+fast. Fixed in b788889 (minid3d8_test.html §9 holds it).
+
+Still open in scene 8: during the fade around local 39.7 s (capture 407.45 s) the port is
+brighter than the capture (frame mean 108 vs 83) with the same geometry. That is a fade
+level or timing difference, not yet investigated.
