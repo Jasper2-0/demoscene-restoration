@@ -433,7 +433,8 @@ Further float32 stores found that way, each from the disassembly:
 | op 19 | brightness, contrast, `p + bright` | prefixes |
 | op 33 | the distance `sqrt(dx² + dy²)` | prefixes |
 | op 12 `FUN_0041310c` | every local (σ, spread, `2πσ`, `2σ²`, the row/column terms); `exp` is `pow([0x41828c] = e as float32, x)` through fyl2x/f2xm1/fscale, stored float32; the vec4 scale | program 14's blend inputs |
-| layer blend `FUN_004154e5` | alpha = `opacity * [0x418fd8]` (float32 0.01); in modes 0–2, `f = alpha * src0` is `fst dword` before it is added to channel 0, while channels 1–3 use the unrounded f | disassembly |
+| layer blend `FUN_004154e5` | alpha = `opacity * [0x418fd8]` (float32 0.01) | disassembly; the double 0.01 fails program 20's ceiling |
+| layer blend `FUN_004154e5` | in modes 0–2, `f = alpha * src0` is `fst dword` before it is added to channel 0, while channels 1–3 use the unrounded f | **disassembly only**: leaving f unrounded changes no final float in any of the 27 programs, so no oracle can hold it. Ported for fidelity, not checked |
 
 Program 14 shows why output bytes are not enough: its op-12 canvas differed from the
 original's in 137845 floats, yet only **one** output byte differed, and replacing the

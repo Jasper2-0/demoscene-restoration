@@ -54,8 +54,8 @@ uninteresting; anything with `H > 4` is real data still to be identified.
 | `0x47460e` | `0x485000` | 68,082 | 1.00 | 0.0 | zero-fill |
 | `0x418dd7` | `0x41a048` | 4,721 | 0.89 | 1.2 | 103 cited constants — the float32 literal pool, analysed in re/ANALYSIS.md §7b |
 
-Of the 194 distinct data addresses the port cites in its comments,
-186 fall outside every named region above — those are the constant pool.
+Of the 196 distinct data addresses the port cites in its comments,
+188 fall outside every named region above — those are the constant pool.
 
 ## Function symbols
 
