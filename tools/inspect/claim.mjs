@@ -98,17 +98,31 @@ if (run && base) {
     p(`- instrument: median ceiling ${run.instrument.medianCeiling}, `
       + `${run.instrument.saturatedParts}/${run.instrument.partsWithCeiling} parts saturated`);
   }
+  // A part MOVED when either metric left the production's MEASURED noise
+  // (prod.json verify.noise, with verdict.mjs's fallbacks), not a hard-coded
+  // 0.005 on medianR alone. Until 2026-12-05 this block printed "no part moved
+  // beyond the measured noise" while sonnet's scene 8 had moved -0.26 RMSE
+  // against a measured partRmse noise of 0.05: it never read RMSE or the noise.
+  let measured = null;
+  try { measured = JSON.parse(fs.readFileSync(fromRepo('productions', prod, 'prod.json'), 'utf8')).verify?.noise ?? null; } catch { /* none */ }
+  const partR = measured?.partR ?? 0.02, partRmse = measured?.partRmse ?? 1.5;
   const baseParts = new Map((base.parts ?? []).map((x) => [x.name, x]));
   const moved = (run.parts ?? [])
-    .map((rp) => ({ name: rp.name, d: baseParts.has(rp.name) ? rp.medianR - baseParts.get(rp.name).medianR : null, r: rp.medianR }))
-    .filter((x) => x.d != null && Math.abs(x.d) > 0.005)
+    .filter((rp) => baseParts.has(rp.name))
+    .map((rp) => { const bp = baseParts.get(rp.name);
+      return { name: rp.name, r: rp.medianR, d: rp.medianR - bp.medianR,
+               rmse: rp.medianRmse, dRmse: (rp.medianRmse ?? 0) - (bp.medianRmse ?? 0) }; })
+    .filter((x) => Math.abs(x.d) > partR || Math.abs(x.dRmse) > partRmse)
     .sort((a, b) => a.d - b.d);
+  const sg = (v, n) => (v >= 0 ? '+' : '') + v.toFixed(n);
   if (moved.length) {
     p();
-    p('| part | medianR | delta |');
-    p('|---|--:|--:|');
-    for (const m of moved) p(`| ${m.name} | ${m.r.toFixed(4)} | ${(m.d >= 0 ? '+' : '') + m.d.toFixed(4)} |`);
-  } else { p(); p('_no part moved beyond the measured noise._'); }
+    p(`Parts beyond ${measured ? 'the measured' : 'the DEFAULT (unmeasured)'} noise (partR ${partR}, partRmse ${partRmse}):`);
+    p();
+    p('| part | medianR | delta | medianRmse | delta |');
+    p('|---|--:|--:|--:|--:|');
+    for (const m of moved) p(`| ${m.name} | ${m.r.toFixed(4)} | ${sg(m.d, 4)} | ${m.rmse?.toFixed(2)} | ${sg(m.dRmse, 2)} |`);
+  } else { p(); p(`_no part moved beyond ${measured ? 'the measured' : 'the DEFAULT (unmeasured)'} noise (partR ${partR}, partRmse ${partRmse})._`); }
 } else {
   p();
   p(`_${run ? 'no blessed baseline' : 'no sweep run.json'} — metric deltas unavailable._`);

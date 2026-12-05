@@ -494,7 +494,10 @@ Scene 8's RMSE (~23.3) was first read as the authentic build's distance from the
 the capture has broad, soft swirls. Every other input was checked against the emulated
 original at 0x241f first: terrain vertex bytes identical, render state and texture
 matrices identical, the stage-1 sphere-map texture within 1 in 3 values, and the stage-0
-ground bake within 2 in every value. The textures were dumped from `d3d8fake`'s backing
+ground bake within 2 in every value. (Correction, same day: the ground bake's
+difference is not scattered noise. It is one-sided: the port is +1 in about 99.5% of
+its RGB values. That is a systematic rounding bias, too small to explain the stripes,
+but still OPEN.) The textures were dumped from `d3d8fake`'s backing
 store (creation-order id 98/99) and read back from GL on the port side. That left the
 shim. Its camera-space normal for `D3DTSS_TCI_CAMERASPACENORMAL` used the plain
 WORLD*VIEW, not its inverse transpose, so the world scale (2,1,2) ran the sphere map 4x too
@@ -502,4 +505,5 @@ fast. Fixed in b788889 (minid3d8_test.html §9 holds it).
 
 Still open in scene 8: during the fade around local 39.7 s (capture 407.45 s) the port is
 brighter than the capture (frame mean 108 vs 83) with the same geometry. That is a fade
-level or timing difference, not yet investigated.
+level or timing difference, not yet investigated. Also open: the port's camera appears
+about 0.5 s ahead of the capture in this scene.
