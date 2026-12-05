@@ -633,6 +633,7 @@ uniform mat4 uWVP;      // WORLD*VIEW*PROJECTION, D3D row-major, uploaded verbat
 uniform mat4 uWV;       // WORLD*VIEW  — fog distance and the camera-space normal
 uniform mat4 uWorld;    // WORLD       — lighting and the world-space clip plane
 uniform mat3 uNormalMat; // inverse transpose of WORLD's 3x3 — D3D FF normal transform
+uniform mat3 uCamNormalMat; // inverse transpose of WORLD*VIEW's 3x3 — the camera-space normal
 
 // --- fixed-function lighting (D3D8_API.md §4.3, §9.2 item 5) --------------
 uniform bool  uLighting;
@@ -764,7 +765,16 @@ void main() {
   vDiffuseFlat = dif;
 
   // --- texcoords -----------------------------------------------------------
-  vec3 camNormal = (uWV * vec4(aNormal, 0.0)).xyz;
+  // D3DTSS_TCI_CAMERASPACENORMAL is the vertex normal in CAMERA space, which the
+  // FF pipeline gets the same way as the lighting normal: by the INVERSE
+  // TRANSPOSE of WORLD*VIEW, not by WORLD*VIEW. Until 2026-12-05 this was the
+  // plain WV, which under a non-uniform node scale amplifies the scaled axes
+  // instead of shrinking them. Scene 8's terrain (world scale 2,1,2) drew its
+  // stage-1 sphere map 4x too fast across x/z: dense, hard ice stripes where the
+  // capture has broad soft ones. Found by matching everything else first: the
+  // emulated original's vertex bytes, state, texture matrices and both texture
+  // images agree with the port's. 'world' (?lighting=legacy) keeps the old path.
+  vec3 camNormal = uCamNormalMat * aNormal;
   vUV0 = genTexcoord(uTCI.x, uTTFF.x, uTexM0, camNormal, uFlipV.x);
   vUV1 = genTexcoord(uTCI.y, uTTFF.y, uTexM1, camNormal, uFlipV.y);
 
@@ -1053,7 +1063,7 @@ export class MiniD3D8 {
     this.prog = prog;
     const U = (n) => gl.getUniformLocation(prog, n);
     this.u = {
-      WVP: U('uWVP'), WV: U('uWV'), world: U('uWorld'), normalMat: U('uNormalMat'),
+      WVP: U('uWVP'), WV: U('uWV'), world: U('uWorld'), normalMat: U('uNormalMat'), camNormalMat: U('uCamNormalMat'),
       tex0: U('uTex0'), tex1: U('uTex1'),
       stage: U('uStage'), texFactor: U('uTexFactor'), shadeFlat: U('uShadeFlat'),
       lighting: U('uLighting'), ambient: U('uAmbient'), numLights: U('uNumLights'),
@@ -1098,6 +1108,7 @@ export class MiniD3D8 {
     this._wv = new D3DMatrix();
     this._wvp = new D3DMatrix();
     this._nrm = new Float32Array(9);   // normalMatrix3 scratch
+    this._nrmWV = new Float32Array(9); // the same for WORLD*VIEW (camera-space normal)
     // Which matrix lights the normals.  'world' is what this shim always did;
     // 'inverse' is what D3D's FF pipeline actually does.  See setNormalTransform.
     this._normalMode = 'world';
@@ -1410,6 +1421,10 @@ export class MiniD3D8 {
         this._normalMode === 'inverse'
           ? normalMatrix3(this.transforms[D3DTS_WORLD].m, this._nrm)
           : worldMatrix3(this.transforms[D3DTS_WORLD].m, this._nrm));
+      gl.uniformMatrix3fv(this.u.camNormalMat, false,
+        this._normalMode === 'inverse'
+          ? normalMatrix3(this._wv.m, this._nrmWV)
+          : worldMatrix3(this._wv.m, this._nrmWV));
       this._matDirty = false;
     }
     if (this._texMatDirty[0]) {

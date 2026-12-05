@@ -1,15 +1,15 @@
 {
   "production": "sonnet",
   "tag": "original",
-  "blessedAt": "2026-12-05T07:35:02.889Z",
-  "fromRun": "2026-12-05T07:25:22.064Z",
+  "blessedAt": "2026-12-05T10:12:39.966Z",
+  "fromRun": "2026-12-05T09:05:44.445Z",
   "query": "?inspect=1&quality=original",
   "capture": "productions/sonnet/work/reference/sonnet_ref.mkv",
   "captureSha256": "1774250c9e29ff56fcb40a13b01dc3dac4cd8cb03619687fee4e24e26dce78aa",
   "step": 2,
   "samples": 223,
   "medianR": 0.9536,
-  "medianRmse": 22.21,
+  "medianRmse": 22.08,
   "instrument": {
     "medianCeiling": 0.9992,
     "saturatedParts": 1,
@@ -40,12 +40,12 @@
     {
       "name": "scene 7 — winter",
       "samples": 25,
-      "medianR": 0.9391,
+      "medianR": 0.9389,
       "medianRmse": 26.35,
-      "meanOurs": 108.7,
+      "meanOurs": 108.6,
       "meanRef": 106.7,
       "ceiling": 0.9957,
-      "headroom": -0.0566
+      "headroom": -0.0568
     },
     {
       "name": "scene 1 — lakes",
@@ -100,12 +100,12 @@
     {
       "name": "scene 8 — finale",
       "samples": 41,
-      "medianR": 0.9726,
-      "medianRmse": 23.36,
-      "meanOurs": 156.7,
+      "medianR": 0.9735,
+      "medianRmse": 23.1,
+      "meanOurs": 158,
       "meanRef": 155.9,
       "ceiling": 0.9992,
-      "headroom": -0.0266
+      "headroom": -0.0257
     },
     {
       "name": "credits",

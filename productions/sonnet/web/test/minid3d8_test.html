@@ -551,6 +551,25 @@ identityTransforms();
   clearTo(BLACK);
   drawQuad(quad(-0.5, 0.5, 0.5, -0.5, { normal: [1, 0, 0] }));
   checkRGB('normal (1,0,0) maps to uv (1.0, 0.5) — off the white patch', px(0, 0), 0, 0, 0);
+
+  // NON-UNIFORM WORLD SCALE (2026-12-05). The camera-space normal is the normal
+  // under the INVERSE TRANSPOSE of WORLD*VIEW, as for lighting: a world x-scale
+  // of 4 shrinks nx by 4. Normal (0.2,0,1) -> nx 0.05 -> u 0.525, on the white
+  // patch; the plain WV transform (the shim's bug until today, still the
+  // ?lighting=legacy path) gives nx 0.8 -> u 0.9, black. Scene 8's terrain
+  // (world scale 2,1,2) drew its sphere map 4x too fast under the bug.
+  d3d.SetTransform(D3DTS_WORLD, D3DMatrix.scaling(4, 1, 1));
+  d3d.setNormalTransform('inverse');
+  clearTo(BLACK);
+  drawQuad(quad(-0.1, 0.1, 0.1, -0.1, { normal: [0.2, 0, 1] }));
+  checkRGB('world scale (4,1,1): camera-space normal uses the inverse transpose (u 0.525, white)',
+    px(0, 0), 255, 255, 255);
+  d3d.setNormalTransform('world');
+  clearTo(BLACK);
+  drawQuad(quad(-0.1, 0.1, 0.1, -0.1, { normal: [0.2, 0, 1] }));
+  checkRGB("world scale (4,1,1): legacy 'world' mode keeps the plain transform (u 0.9, black)",
+    px(0, 0), 0, 0, 0);
+  d3d.SetTransform(D3DTS_WORLD, new D3DMatrix());
   d3d.setTexTransform(0, 0);
   check('setTexTransform(0,0) restores TTFF=DISABLE and TCI=stage',
     d3d.GetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS) === D3DTTFF_DISABLE &&

@@ -394,6 +394,14 @@ possible an exception or a `console.warn` on unexpected input.
    `D3DTSS_TCI_CAMERASPACENORMAL`, consistently with the lighting path. Real
    2001 drivers may have normalised it. Flip with
    `new MiniD3D8(canvas, { sphereMapNormalize: true })`.
+   *Not* uncertain, and fixed 2026-12-05: the camera-space normal is transformed by
+   the **inverse transpose** of WORLD*VIEW (`uCamNormalMat`), like the lighting
+   normal, when `setNormalTransform('inverse')` is in force (sonnet's default). It
+   was the plain WORLD*VIEW, which under a non-uniform node scale amplifies the
+   scaled axes instead of shrinking them: sonnet's scene 8 terrain (world scale
+   2,1,2) drew its stage-1 sphere map 4x too fast across x/z. Found with
+   everything else matched to the emulated original (vertex bytes, state, texture
+   matrices, both textures); held by minid3d8_test.html §9.
 4. **`D3DRS_RANGEFOGENABLE`.** Only set if the card reported
    `D3DPRASTERCAPS_FOGRANGE`. The shim assumes it was on (radial distance);
    `new MiniD3D8(canvas, { rangeFogSupported: false })` reproduces a card
