@@ -28,7 +28,9 @@ const cap = captureOf(prodName);
 const outDir = flag('out', fromRepo('productions', prodName, 'work/verify/frames'));
 fs.mkdirSync(outDir, { recursive: true });
 const tag = extra.length ? '_' + extra.join('_').replace(/[^\w.-]/g, '') : '';
-const base = `${part}_t${local}${tag}`;
+// A part name is a label, not a path: sonnet's "scene 2 — trees/butterflies" and
+// "scene 4 — beach / sunset" put a '/' into the filename, which made copyFile throw ENOENT.
+const base = `${part.replace(/[\\/]/g, '-')}_t${local}${tag}`;
 
 await withDemo(prodName, extra, async (api) => {
   const t = api.captureTime(part, local);
