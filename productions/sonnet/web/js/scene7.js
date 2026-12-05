@@ -1317,6 +1317,16 @@ export class Landscape {
     // record. The flare itself is built by flare.js after this method; only its
     // place in the PRNG stream is reproduced here. Found 2026-12-05 by seed probes
     // at every builder entry, port against the emulated original (DRAW_ORDER.md).
+    // Before it, FUN_004082a9 runs FUN_00416036(13) and (14) (decomp lines 7022,
+    // 7031) — the water and flare textures — in every scene. Only the FIRST run
+    // of each is live (the cache), and program 14 reseeds: the port reached both
+    // later (14 after scene 0's build, 13 inside scene 1), so scene 1 replayed
+    // 14's reseed in the middle of its build and the bake was entered at
+    // 0x23fc9127 where the emulated original has 0x7b4ba91d. 2026-12-05. Same
+    // default scale as their later uses (water plane, flare.js, glitter), so
+    // those are cache hits.
+    texgenImage(TEX.WATER);
+    texgenImage(TEX.FLARE);
     enter('flare sprite ctor');
     for (let i = 0; i < 3; i++) MG.rand01();
 
@@ -1509,46 +1519,6 @@ export class Landscape {
       this.waterMesh = w;
     }
 
-    // ---- ribbons: 32 strips, only in the hi-res-water branch
-    this.ribbons = [];
-    if (desc.hasWater && desc.flag.hiResWater) {
-      for (let i = 0; i < 32; i++) {
-        const r = MG.buildRibbon(i);
-        const m = r.mesh || r;
-        // CORRECTION (FUN_0040f42f @ 0x40f42f): the strip's material is texgen
-        // program 8 at 256x256 with flags 0x11 (additive, CULLMODE NONE) — the
-        // port had texgen 13 (the water texture) and 0x1051.
-        m.material = { texture0: texgenTexture(d3d, TEX.RIBBON), texture1: null,
-          flags: 0x11, alphaRef: 0x80 };
-        // The original sets +0xc8 |= 2 during the update loop (so the scene
-        // graph skips the strip) and clears it again in the render's tail,
-        // where all 32 are drawn explicitly.  The port keeps them out of
-        // `this.meshes` and draws them last, which is the same thing.
-        m.hidden = false;
-        // CORRECTION (FUN_004082a9 @ 0x408814-0x408851): the build LOOP writes
-        // the strip's node transform after `FUN_0040f42f` returns, and the port
-        // transcribed only the generator, so every strip stayed at scale 1 at
-        // the world origin — a 200x72 field with |r| 110..296 and y 0.2..3.3,
-        // i.e. sitting ON the island's beach terrace instead of out on the sea,
-        // where the additive material blew the sand out to white.
-        //
-        //   00408825  lea esi,[ebx+0x4c]     ; src = Landscape+0x4c, terrainScale
-        //   00408828  add edi,0x94           ; dst = mesh+0x94, the node SCALE triple
-        //   00408831  movsd / movsd / movsd  ; 12 bytes — the whole vec3
-        //   0040883E  fld dword [eax+0x10]   ; desc+0x10 = waterLevel
-        //   00408847  fadd dword [0x4170d4]  ; + 0.5
-        //   00408851  fstp dword [eax+0x8c]  ; -> mesh+0x8c = pos.Y
-        //
-        // +0x94..0x9c is the same scale triple `FUN_004082a9` copies onto the
-        // water plane (see #stepWater's note) — the strips ride the landscape's
-        // scale — and only pos.Y is written, so X and Z stay at the origin.
-        m.scale = desc.terrainScale.slice();
-        m.pos = [0, F(desc.waterLevel + 0.5), 0];
-        r._phase0 = (r.state || {}).phase;
-        this.ribbons.push(r);
-      }
-    }
-
     // ---- trees (array E) — BUILT HERE, before arrays B/C/D/F, as FUN_00407983 does
     // (decomp: FUN_00409d45 under `desc[0x4f] & 8` directly after FUN_0040e058,
     // then B, C, D, F). The order matters twice: registration order is draw
@@ -1702,9 +1672,9 @@ export class Landscape {
       let rts = null;
       const hFn = (x, z) => MG.terrainHeight(terr, x, z);
       desc.arrays.C.forEach((rec, ci) => {
-        enter('C/D cluster');
         const positions = scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent,
           desc.waterLevel, hFn, ci);
+        enter('C/D cluster');   // at FUN_0040b0b0's entry, i.e. AFTER the scatter, like the oracle hook
         // the first-call guard, in the original's position: after this record's
         // scatter, before its yaws.
         const _preBakeState = MG.randState();
@@ -1767,7 +1737,6 @@ export class Landscape {
       const rts2 = bakeImpostors(d3d, 2, desc.fogColour);
       const hFn1 = (x, z) => MG.terrainHeight(terr, x, z);
       desc.arrays.D.forEach((rec, di) => {
-        enter('C/D cluster');
         // PINNED: seed = the RECORD INDEX.  The array-D scatter is the call at
         // VA 0x407e4b — identified by its descriptor offsets (count 0x1953,
         // centre 0x1955, extent 0x1961) — and its seed is `push [ebp-0x4]`, the
@@ -1779,6 +1748,7 @@ export class Landscape {
         // right all along.)
         const positions = scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent,
           desc.waterLevel, hFn1, di);
+        enter('C/D cluster');   // at FUN_0040b0b0's entry, after the scatter
         const phases = new Float32Array(rec.instanceCount);
         for (let i = 0; i < rec.instanceCount; i++) phases[i] = F(MG.rand01() * F(2 * Math.PI));
         const yaw = [];
@@ -1891,13 +1861,18 @@ export class Landscape {
     this.spires = [];
     if (desc.flag.buildA && desc.arrays.A.length) {
       const hFn = (x, z) => MG.terrainHeight(terr, x, z);
-      const spireTex = texgenTexture(d3d, TEX.SPIRE);
       desc.arrays.A.forEach((rec) => {
-        enter('A spire');
         // seed is the LITERAL 1 for every array-A cluster — it is NOT the loop
         // index, so two clusters would scatter identically.  Scene 0 has one.
         const positions = scatterC(rec.instanceCount, rec.boxCentre, rec.boxExtent,
           desc.waterLevel, hFn, 1, false);
+        enter('A spire');
+        // The texture INSIDE FUN_0040bc63, i.e. after the scatter: the emulated
+        // original enters texgen 2 at the spire's entry state (0x0677d621, the
+        // scatter's exit). The port generated it before the scatter, where the
+        // scatter's srand(1) then discarded program 2's effect on the stream and
+        // the spires' delays drew from the wrong state. 2026-12-05.
+        const spireTex = texgenTexture(d3d, TEX.SPIRE);
         const tmpl = MG.buildRevolution(rec.radius, rec.heightRatio, rec.rings, rec.segments);
         const meshes = MG.instanceRevolution(tmpl, positions);
         // FUN_0040bc63 gives every instance FUN_00401c67(mat, texgen 2 @256x256,
@@ -1928,11 +1903,16 @@ export class Landscape {
     if (desc.flag.buildBirds && desc.arrays.G.length) {
       for (const rec of desc.arrays.G) {
         enter('G bird');
+        // The texture FIRST: FUN_0040f803 runs FUN_00416036(10 or 9) on entry,
+        // before any per-bird rand. Program 10 reseeds, so generating it after
+        // the flock (as the port did) threw the flock's draws away: scene 2's
+        // glitter was entered at 0x70d500cf where the emulated original has
+        // 0x0cdba8cf (the 2048-draw gap). 2026-12-05.
+        const tex = texgenTexture(d3d, rec.species === 0 ? TEX.BIRD_S0 : TEX.BIRD_S1);
         const f = MG.buildFlock({
           count: rec.instanceCount, centre: rec.centre, A: rec.radius,
           amp: rec.amp, species: rec.species,
         });
-        const tex = texgenTexture(d3d, rec.species === 0 ? TEX.BIRD_S0 : TEX.BIRD_S1);
         for (const b of f.birds) {
           b.mesh.material = { texture0: tex, texture1: null, flags: 0x1310, alphaRef: 0x80 };
           // FUN_0040f803 never writes the bird object's +0x94 scale: `b.scale`
@@ -1960,6 +1940,56 @@ export class Landscape {
         f._home = f.birds.map(b => ({ pos: b.mesh.pos.slice(), euler: b.euler.slice() }));
         f._homeT = f.T;
         this.flocks.push(f);
+      }
+    }
+
+    // ---- ribbons: 32 strips, only in the hi-res-water branch.
+    // BUILT HERE, after every array generator and the birds and just before the
+    // glitter: FUN_004082a9 runs the FUN_0040f42f loop at line 7230, after
+    // FUN_00407983 returns. The port built them ahead of the trees, which put 32
+    // strips' draws in front of scene 4's curtain (the emulated original enters
+    // B at the bake exit 0xe929e52c; the port entered it at 0x72b8b3a8, the
+    // original's last ribbon entry). 2026-12-05.
+    this.ribbons = [];
+    if (desc.hasWater && desc.flag.hiResWater) {
+      for (let i = 0; i < 32; i++) {
+        // The texture BEFORE the strip's randoms: FUN_0040f42f calls
+        // FUN_00416036(8, ...) on entry (the emulated original enters texgen 8
+        // 32 times, once per strip, each ahead of that strip's draws).
+        const ribbonTex = texgenTexture(d3d, TEX.RIBBON);
+        const r = MG.buildRibbon(i);
+        const m = r.mesh || r;
+        // CORRECTION (FUN_0040f42f @ 0x40f42f): the strip's material is texgen
+        // program 8 at 256x256 with flags 0x11 (additive, CULLMODE NONE) — the
+        // port had texgen 13 (the water texture) and 0x1051.
+        m.material = { texture0: ribbonTex, texture1: null,
+          flags: 0x11, alphaRef: 0x80 };
+        // The original sets +0xc8 |= 2 during the update loop (so the scene
+        // graph skips the strip) and clears it again in the render's tail,
+        // where all 32 are drawn explicitly.  The port keeps them out of
+        // `this.meshes` and draws them last, which is the same thing.
+        m.hidden = false;
+        // CORRECTION (FUN_004082a9 @ 0x408814-0x408851): the build LOOP writes
+        // the strip's node transform after `FUN_0040f42f` returns, and the port
+        // transcribed only the generator, so every strip stayed at scale 1 at
+        // the world origin — a 200x72 field with |r| 110..296 and y 0.2..3.3,
+        // i.e. sitting ON the island's beach terrace instead of out on the sea,
+        // where the additive material blew the sand out to white.
+        //
+        //   00408825  lea esi,[ebx+0x4c]     ; src = Landscape+0x4c, terrainScale
+        //   00408828  add edi,0x94           ; dst = mesh+0x94, the node SCALE triple
+        //   00408831  movsd / movsd / movsd  ; 12 bytes — the whole vec3
+        //   0040883E  fld dword [eax+0x10]   ; desc+0x10 = waterLevel
+        //   00408847  fadd dword [0x4170d4]  ; + 0.5
+        //   00408851  fstp dword [eax+0x8c]  ; -> mesh+0x8c = pos.Y
+        //
+        // +0x94..0x9c is the same scale triple `FUN_004082a9` copies onto the
+        // water plane (see #stepWater's note) — the strips ride the landscape's
+        // scale — and only pos.Y is written, so X and Z stay at the origin.
+        m.scale = desc.terrainScale.slice();
+        m.pos = [0, F(desc.waterLevel + 0.5), 0];
+        r._phase0 = (r.state || {}).phase;
+        this.ribbons.push(r);
       }
     }
 
@@ -1994,6 +2024,16 @@ export class Landscape {
     // ---- clouds
     this.cloud = null;
     this.cloudNoise = this.cloudBlit = this.cloudRT = null;
+    if (!(desc.flag.cloudLayer && desc.cloudCount > 0)) {
+      // FUN_004082a9 calls FUN_0040ec28 UNCONDITIONALLY (line 7249); the cloud
+      // flag (desc[0x50] & 2) only hides the result. So a scene without a
+      // visible cloud layer still runs texgen 7 and draws 3 randoms per layer
+      // (desc[0x17]); nothing else in FUN_0040ec28 draws. Without this, scene
+      // 0's build ended at 0xa6d22164 where the emulated original runs texgen 7
+      // there and ends at 0x1f818a28. 2026-12-05.
+      texgenImage(TEX.CLOUD);
+      for (let i = 0; i < 3 * (desc.cloudCount | 0); i++) MG.rand01();
+    }
     if (desc.flag.cloudLayer && desc.cloudCount > 0) {
       // ---- FUN_0040ec28's FIRST HALF: the render-target composite chain.
       // It runs BEFORE the sky mesh is built and it draws 3 randoms per layer,
