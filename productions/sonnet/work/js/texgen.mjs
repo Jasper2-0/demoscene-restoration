@@ -1316,6 +1316,24 @@ export function runTexgen(programBytes, opts = {}) {
   };
 }
 
-function q8(f) { const v = ftol(f * F255); return v < 0 ? 0 : v > 255 ? 255 : v; }
+// FUN_00414cf7 -> FUN_00414dbe, per channel. The caller stores value*255 to a
+// float32 (`fmul dword [0x418268] ; fstp dword [esp]`), and FUN_00414dbe is
+//   00414DC1  fld dword [ebp+0xc]
+//   00414DC7  frndint
+//   00414DC9  fistp dword [edx]
+// i.e. ROUND TO NEAREST (half to even under FPCW 0x027F), not __ftol. Then
+// `< 1 -> 0` and `> 0xfe -> 0xff`. The port truncated, which left 25 of 27
+// programs 1 below the original in every channel value whose fraction was
+// >= 0.5 (and none above). The texgen oracle's +-1 tolerance hid it. Its
+// visible cost: the heightmaps came out lower, so terrain heights were too, and
+// scene 5's tree stood at y 10.75 where the emulated original has 11.5. With
+// the rounding, 12 of 27 programs are byte-identical to the emulated original
+// and 13 more differ in 1-34 channel values (0 and 1 keep a separate cause).
+// 2026-12-05.
+function rint(v) {
+  const f = Math.floor(v), d = v - f;
+  return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1);
+}
+function q8(f) { const v = rint(Math.fround(f * F255)); return v < 1 ? 0 : v > 254 ? 255 : v; }
 
 export { PIXEL_OPS, q8, boxBlur, convolve, rotZoom, copyImg, srand as _srand };

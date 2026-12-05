@@ -52,6 +52,19 @@ const TEXGEN_TOL = {
   1: 5,    // leaf: 256 texels >1 (exactly 256 — one row/column?), max 5
   13: 40,  // water: a SINGLE texel at Δ40 — a threshold flip on a 1-ulp input
 };
+// The ±1 bound above cannot see a BIAS: until 2026-12-05 the port truncated at
+// the output quantiser (FUN_00414dbe is frndint + fistp, round-to-nearest), which
+// left 25 of 27 programs exactly 1 low in up to half their channel values, all
+// within ±1, and the gate passed. So each program also carries a CEILING on how
+// many channel values (of w*h*4) may differ at all, pinned at the measured count
+// after the fix. Unlisted programs are byte-identical to the emulated original
+// and must stay so. Lower a ceiling when a change earns it; never raise one to
+// make a run pass.
+const TEXGEN_DIFF_MAX = {
+  0: 2794, 1: 912,             // the second, still-open cause (see TEXGEN_TOL)
+  2: 4, 7: 3, 10: 15, 13: 1, 15: 4, 17: 1, 18: 9, 19: 2, 20: 6,
+  22: 6, 24: 9, 25: 6, 27: 34,
+};
 
 // -------------------------------------------------------------------- texgen
 console.log('texgen — port runTexgen vs the emulated FUN_00416036');
@@ -71,7 +84,7 @@ for (const c of cases) {
     ok(false, `prog ${id}: dimensions`, `${r.width}x${r.height} vs ${emuPix.length / 4} texels`);
     continue;
   }
-  let maxAbs = 0, exact = 0, over1 = 0;
+  let maxAbs = 0, exact = 0, over1 = 0, differing = 0;
   const n = r.width * r.height;
   for (let i = 0; i < n; i++) {
     const db = Math.abs(emuPix[i * 4] - r.rgba[i * 4 + 2]);
@@ -79,6 +92,7 @@ for (const c of cases) {
     const dr = Math.abs(emuPix[i * 4 + 2] - r.rgba[i * 4]);
     const da = Math.abs(emuPix[i * 4 + 3] - r.rgba[i * 4 + 3]);
     const m = Math.max(db, dg, dr, da);
+    differing += (db > 0) + (dg > 0) + (dr > 0) + (da > 0);
     if (m === 0) exact++;
     if (m > 1) over1++;
     if (m > maxAbs) maxAbs = m;
@@ -88,6 +102,10 @@ for (const c of cases) {
   ok(maxAbs <= tol,
      `prog ${String(id).padStart(2)}: max|Δ| ${maxAbs} ≤ ${tol}`,
      `${(100 * exact / n).toFixed(1)}% exact, ${over1} texels >1`);
+  const cap = TEXGEN_DIFF_MAX[id] ?? 0;
+  ok(differing <= cap,
+     `prog ${String(id).padStart(2)}: ${differing} differing channel values ≤ ${cap}`,
+     cap ? 'pinned ceiling' : 'byte-identical to the emulated original');
 }
 if (summary.length) {
   const worst = [...summary].sort((a, b) => b.maxAbs - a.maxAbs)[0];
