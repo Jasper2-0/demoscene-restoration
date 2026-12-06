@@ -137,8 +137,8 @@ Next:
 
 ## The intro carries coat's .sts files verbatim (2026-12-06)
 
-coat supplied 32 Texture Studio scripts from the same backup (`originals/solar/sts/`,
-gitignored; hashes in prod.json `privateSources`). Searching the unpacked image for their
+coat supplied 32 Texture Studio scripts from the same backup, committed at the owner's request
+as the textures' source in `work/sts/` (hashes in prod.json `textureScripts`). Searching the unpacked image for their
 bytes found them, and the code that lists them.
 
 **OBSERVED — a 16-entry script table, NULL-terminated, built on the stack at 0x406ddc**
@@ -172,7 +172,8 @@ the backup is that script.
 - **Two header families.** All of coat's files, and scripts #0–4, #9–11, begin with byte
   0x01. Scripts #5–8 and #12–15 begin with 0x03 0x02/0x03 0x10 00. They are short, and
   the backup has none of them: another version of the format, another author's scripts,
-  or hand-made ones. UNKNOWN which.
+  or hand-made ones. UNKNOWN which; coat does not remember (asked 2026-12-06), so only the
+  bytes can answer it.
 - **What this settles.** The intro's textures are Texture Studio scripts, and six of them
   are coat's own saved files, unchanged. So the format is the tool's format, and the
   tool can render the same scripts. Running it under Wine gives an independent rendering
