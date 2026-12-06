@@ -136,7 +136,7 @@ Press **start** (or Enter) on the title card. Then:
 Useful URL parameters:
 
 **The default is the remaster**: textures re-generated at 2×, the font atlas
-at 2×, and a render scale that follows the window up to 1280×960. It also
+at 2×, and a render scale that follows the window's real pixels. It also
 corrects the defects found since: the missing shadow bake, the normal
 transform, the flower stem the original never drew, and a stereo-panning bug in
 the music. **`?original`** is the 2001 build, as it ran, bugs included; the

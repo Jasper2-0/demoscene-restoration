@@ -4,6 +4,26 @@ Same philosophy as [PTCT] and [Lost Vegas]: **the authentic path is sacred, the 
 is strictly additive and opt-out-able.** Runtime switch `?quality=original` selects the
 byte-exact original.
 
+> **AMENDED 2026-12-06 — the 2x render ceiling is lifted.**
+>
+> The remaster's render scale now follows the window's real pixels with no 2x cap,
+> bounded only by the existing 8.3 Mpx budget and the GPU's max texture size. The cap
+> guarded an unresolved report (black after precalc, no audio, above 1280x960). That
+> report was re-tested on a build carrying the AudioContext fix and did **not**
+> reproduce. The test was headful Chrome 158 on an Apple M5, the live path:
+>
+> - `?render=1,3,4,6` (6 clamps to 5.25x, 3360x2520 by the budget);
+> - the default path at dpr 2 in windows from 640x480 to 1920x1440;
+> - resizes from small to large mid-show.
+>
+> Every run kept audio advancing and its WebGL context. Luma matched per position
+> across scales (155/164/74/64 at four samples from 0x1100), and rAF median was
+> 16.7 ms (p95 <= 18.5 ms) at every size. That is one host, so this is a
+> non-reproduction, not a diagnosis. `launcher_test.mjs` now asserts a 1600x1200
+> window renders at 1600x1200 (sabotage `cap` puts the ceiling back and fails it).
+>
+> The amendment below still stands, except for its "capped at 2x" bullet.
+
 > **AMENDED 2026-12-05 — the default is the remaster again; the original is behind `?original`.**
 >
 > Owner's decision, reversing the 2026-08-21 amendment below (kept verbatim: it records

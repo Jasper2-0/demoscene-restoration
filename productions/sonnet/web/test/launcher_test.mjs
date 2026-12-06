@@ -59,6 +59,8 @@
 //               fontscale=2&render=2 appended before main.js runs)
 //   noremaster — the original's scales forced onto the LIVE page (?texscale=1&
 //               fontscale=1&render=1 appended before main.js runs)
+//   cap       — the old 2x render ceiling put back on the LIVE page (?render=2
+//               appended before main.js runs, on the large-window load)
 
 import { withPage } from '../../../../tools/harness/index.mjs';
 
@@ -259,6 +261,27 @@ for (const [q, want] of [['?inspect=1', 'remaster'], ['?inspect=1&original', 'or
     "?original: the original's scales (tex 1, atlas 1)", JSON.stringify(o.scales));
   ok(o.canvas[0] === 640 && o.canvas[1] === 480, '?original: drawing buffer is 640x480', o.canvas.join('x'));
   ok(o.offers.length === 1 && o.offers[0] === './', '?original: the card offers the remaster (./)', JSON.stringify(o.offers));
+}
+
+// ---- a large window: the remaster follows it PAST 2x. The 2x ceiling (1280x960) was
+// lifted on 2026-12-06 after the black-screen report it guarded did not reproduce
+// (REMASTER.md amendment). 1600x1200 at dpr 1 is scale 2.5, exactly an eighth, so
+// the drawing buffer is the window: 1600x1200. Below the 8.3 Mpx budget, which stays.
+{
+  const big = await withPage({
+    root: 'productions/sonnet', path: '/web/index.html', query: '',
+    width: 1600, height: 1200, viewport: { width: 1600, height: 1200 },
+    beforeGoto: async (page) => { if (SABOTAGE === 'cap') await addParams(page, { render: '2' }); },
+  }, async ({ page }) => {
+    await page.waitForFunction(() => document.getElementById('start')?.disabled === false, { timeout: 600000 });
+    await page.click('#start');
+    await page.waitForFunction(() => document.getElementById('screen').width !== 640,
+      { timeout: 120000 }).catch(() => {});
+    return page.evaluate(() => [document.getElementById('screen').width, document.getElementById('screen').height]);
+  });
+  console.log('plain, 1600x1200');
+  ok(big[0] === 1600 && big[1] === 1200,
+    'plain: a 1600x1200 window renders at 1600x1200 (2.5x: no 2x ceiling)', big.join('x'));
 }
 
 console.log(`\n${fails === 0 ? 'ALL PASS' : fails + ' FAILED'}`);

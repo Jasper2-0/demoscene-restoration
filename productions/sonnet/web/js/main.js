@@ -11,7 +11,7 @@
 //   ?debug             stats overlay
 //   (default)          THE REMASTER, on the live page: textures re-generated at 2x,
 //                      the font atlas at 2x, and the render scale following the
-//                      display up to 2x (1280x960). A measured page (?inspect, ?pos)
+//                      display (up to the pixel budget). A measured page (?inspect, ?pos)
 //                      keeps every one of those at 1 — see REMASTER_DEFAULT below.
 //   ?original          the original, exactly: an alias of ?quality=original below.
 //   ?quality=original  the original's own BEHAVIOUR as well as its resolution: the
@@ -24,7 +24,7 @@
 //   ?fontscale=1|2|4|8 font atlas scale (default 2 live, 1 when measured). Separate from
 //                      ?texscale — see the ATLAS_SCALE note below for why.
 //   ?render=N          pin the render scale (1 = 640x480; 6 = 3840x2880). Default: the
-//                      window, capped at 2, live; 1 when measured.
+//                      window's real pixels live (within the 8.3 Mpx budget); 1 measured.
 //   ?bg=RRGGBB         paint the backbuffer (verification aid; the demo clears black)
 //   ?skip=0,3          omit timeline objects by index (verification aid)
 //   ?audio=party       the authentic stereo-panning bug as it played at the party
@@ -194,7 +194,8 @@ const TEX_SCALE = (() => {
   // and is NOT what this returns. Two reasons it was dropped, both measured and
   // both written up in REMASTER_WIRING §6: 4x textures are 223 MB and killed the
   // renderer process on a second boot in the same tab, and the whole premise
-  // depended on fit() rendering above 1280x960, which it no longer does either.
+  // depended on fit() rendering above 1280x960, which was reverted at the time (it
+  // has since been restored, 2026-12-06; the 223 MB reason alone still stands).
   //
   // A constant is also the honest shape for this: the scale a visitor gets should
   // not depend on the machine they happen to open it on.
@@ -283,7 +284,7 @@ function fit() {
   canvas.style.height = Math.round(480 * s) + 'px';
   if (!AUTHENTIC) {
     // The live page's default is the REMASTER (REMASTER_DEFAULT): the window's real
-    // pixels, capped at 2x. A measured page renders 640x480. ?render=N pins either,
+    // pixels, within the budget below. A measured page renders 640x480. ?render=N pins either,
     // and the clamps below keep it from asking the GPU for what it cannot give.
     //
     // A previous default rendered at the display's real pixels, unclamped, on the
@@ -301,17 +302,15 @@ function fit() {
     // memory and hang right after precalc. 8.3 Mpx is a little over 4K.
     const PIXEL_BUDGET = 8.3e6;
     const budgetScale = Math.sqrt(PIXEL_BUDGET / (640 * 480));
-    // UNRESOLVED, and left that way deliberately. Lifting this ceiling was once
-    // reported to break a working demo on real hardware — black after precalc, no
-    // audio. That is the SAME symptom the AudioContext ordering bug produced (see
-    // the LIGHTING_MODE note above), and that bug has since been fixed at source.
-    // So there may be one cause here or two, and nobody has re-tested since the
-    // fix. Do not treat this ceiling as evidence of a render-scale defect until
-    // somebody reproduces it on a build that has the AudioContext fix in it.
-    // The remaster's default ceiling is 2 (1280x960): the scale that was shipped and
-    // worked before the reverted >1280x960 default above, so the unresolved report
-    // is not re-armed by a default. ?render=N lifts it explicitly.
-    const ceiling = RENDER_CAP ?? (REMASTER_DEFAULT ? 2 : 1);
+    // NO 2x CEILING (lifted 2026-12-06, re/REMASTER.md). Rendering above 1280x960
+    // was once reported to give black after precalc and no audio: the same symptom
+    // as the AudioContext ordering bug (LIGHTING_MODE note above), since fixed. It
+    // did NOT reproduce on a build with that fix — headful Chrome 158, Apple M5,
+    // render 1x to 5.25x and dpr-2 windows up to the budget, resized mid-show: audio
+    // advancing, no context loss, the same luma at the same positions, rAF median
+    // 16.7 ms throughout. One host, so a non-reproduction, not a diagnosis. If a
+    // black screen at high resolution is ever reported again, this is where to look.
+    const ceiling = RENDER_CAP ?? (REMASTER_DEFAULT ? Infinity : 1);
     const scale = Math.max(1, Math.min(want, maxDim / 640, budgetScale, ceiling, 8));
     // Quantise to eighths: enough granularity to fill a panel exactly, few enough
     // distinct values that a resize drag does not reallocate every frame.

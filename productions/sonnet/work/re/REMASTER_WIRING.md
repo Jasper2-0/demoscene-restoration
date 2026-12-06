@@ -261,10 +261,12 @@ It was dropped for two measured reasons and one design one:
 - **It depended on the render scale exceeding 1280x960**, which was itself reverted
   after a report of a black screen and no audio after precalc on real hardware.
   ⚠ That symptom is *also* what the AudioContext ordering bug produced, and that bug
-  has since been fixed at source (see `main.js`'s `LIGHTING_MODE` note). Nobody has
-  re-tested since. **There may be one cause here or two** — do not cite the render
-  ceiling as evidence of a render-scale defect until somebody reproduces it on a build
-  carrying the AudioContext fix.
+  has since been fixed at source (see `main.js`'s `LIGHTING_MODE` note).
+  **Re-tested 2026-12-06: did not reproduce** on a build carrying the fix (headful
+  Chrome 158 on an Apple M5, 1x to 5.25x, dpr-2 windows up to the 8.3 Mpx budget,
+  resized mid-show; audio advancing, no context loss, identical luma per position,
+  60 fps). The render ceiling was lifted on that evidence (`REMASTER.md`, amendment
+  of that date). One host: a non-reproduction, not a diagnosis.
 - The scale a visitor sees should not depend on the machine they happen to open it on.
 
 ## 7. THE HARD-CODED-DIMENSION AUDIT

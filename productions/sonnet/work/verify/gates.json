@@ -222,7 +222,8 @@
           "deadstart",
           "alias",
           "leak",
-          "noremaster"
+          "noremaster",
+          "cap"
         ]
       }
     }
