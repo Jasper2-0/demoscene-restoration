@@ -107,6 +107,16 @@ grep -q 'src="./poster.jpg"' "$OUT/index.html" \
 printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==' \
   | base64 --decode > "$OUT/favicon.png"
 cp "$OUT/favicon.png" "$OUT/favicon.ico"
+# ...and the page has to NAME it. Without a <link rel="icon"> a browser asks for
+# /favicon.ico at the DOMAIN root, and on a project site (jasper2-0.github.io/
+# sonnet-webgl/) that is another repo's path: 404, however many favicons this
+# tree carries. Injected here, not in web/index.html, because the source page is
+# served from productions/sonnet/web/ where no favicon exists, and the gates
+# fail a page on any 404.
+sed -i.bak 's#<title>#<link rel="icon" href="./favicon.png">\n<title>#' "$OUT/index.html" \
+  && rm -f "$OUT/index.html.bak"
+grep -q '<link rel="icon" href="./favicon.png">' "$OUT/index.html" \
+  || { echo "error: index.html favicon link was not injected" >&2; exit 1; }
 
 # GitHub Pages runs the tree through Jekyll otherwise, which mangles paths
 # beginning with _ and reinterprets .md.
