@@ -228,15 +228,29 @@ generator at 4× with its random lattices pinned to the original sample points,
 so every original pixel is reproduced exactly and the new detail is genuinely
 interpolated, not invented.
 
-### 7. Verify against the tape
-A YouTube capture of the original is the ground truth. Align it once by
-**cross-correlating its audio** against our rendered soundtrack (`numpy`), which
-gives the capture's offset to the millisecond. From then on, any music position
-maps to a video timestamp, so a headless Chrome harness can seek the port to a
-scene, screenshot the canvas, and montage it beside the reference frame. Every
-scene is signed off on a side-by-side, not on vibes.
+### 7. Verify against the original's own output, then against the tape
+Where the original can be run, **its own draw stream is the reference**: record
+the calls it makes into the graphics API under emulation (Wine in a container for
+Win32, Hatari for the ST, `qemu-user` for pure Amiga code), and diff the port's
+calls against them, draw by draw. Frames rasterised from that stream (Mesa
+replaying the trace, or the emulator's own framebuffer) are the reference for
+pixels. The reasons, and what this approach does not cover, are in
+[The draw stream outranks the tape](#the-draw-stream-outranks-the-tape) below.
 
-Some things a capture cannot settle — those go in the docs as known deviations
+A video capture of the original (usually from YouTube) still has a job, but it is
+**no longer the ground truth**.
+- Align it once by **cross-correlating its audio** against our rendered
+  soundtrack (`numpy`). That gives the capture's offset to the millisecond.
+- From then on, any music position maps to a video timestamp, so a headless
+  Chrome harness can seek the port to a scene, screenshot the canvas and montage
+  it beside the reference frame.
+- The sweep that does this across the whole timeline is the cheap, wide
+  regression net and the witness for what no trace covers.
+
+When the net and the stream disagree, the stream decides, and the disagreement
+gets written down.
+
+Some things neither source can settle. Those go in the docs as known deviations
 rather than being quietly papered over.
 
 ### 8. Measure honestly, then believe the measurement
@@ -319,6 +333,11 @@ quietly lying, so the harness rules are now explicit:
 ---
 
 ## Run the original's own code instead of reimplementing it
+
+> **Planet Potion is retracted (2026-12-06).** Emoon of tbl is porting it with
+> the original creators' blessing, so this repository's port is no longer
+> published or developed. Its code stays in `productions/planet-potion/` as the
+> record of the technique below, which stands on its own.
 
 The Planet Potion work added a technique the earlier restorations did not need,
 and it generalises: **where a subsystem is pure computation, execute the
@@ -525,9 +544,124 @@ and each one turns a habit into an exit code:
   author's prose — the author's prose is what shipped "all clean" over a red
   test.
 
+## The draw stream outranks the tape
+
+There are two ways to ask whether a port is right. The first compares its pixels
+with a **video of the original**, the capture. The second runs the original under
+**emulation** and compares the port's calls into the graphics API with the
+original's own, draw by draw. The repository began with the first. It now works
+by the second wherever the original can be made to run. The capture stays, but in
+a smaller job. This section is the argument for that order, including what it
+costs, because both halves were paid for.
+
+### What the draw stream gives that the capture cannot
+
+- **A defect has an address.** A call-stream diff says *which* draw differs and
+  in *which* parameter: a matrix entry, a texture binding, a blend mode, a vertex
+  count. A pixel score says only that a frame differs somewhere. In a demo whose
+  layers overlap, nothing more can be read from it. Energia's pixel campaign
+  scored against the capture, then against single frames of the original under
+  Wine. It reached r ≈ 0.36 and had several findings withdrawn as confounds. The
+  call-stream method that replaced it settled three of the open items and pinned
+  the rest to an exact gap (`productions/energia/work/re/INVENTORY.md`).
+- **It finds what looks plausible.** Channel 5 drew 37 of its 94 scene layers
+  from the wrong camera: Camera01 throughout a run of parts that cycles
+  Camera01–05. Every one of those frames was a well-composed picture of the right
+  scene. A trace of `morning.exe` showed Camera02 and Camera04 where the script
+  names them, and Camera01 nowhere. Sonnet's draw order diverges from the
+  original's at draw 11 of one scene. It decides what blends over what, yet a
+  pixel score sees it only as a frame that is somewhat off; the stream names the
+  draw.
+- **The ceiling is 1.0.** A capture is compressed, blurred, rescaled and sampled
+  at an unknown frame rate. Its own adjacent frames can correlate at 0.73, which
+  caps every score at 0.73 however perfect the port (see the next section). A
+  recorded call has no such limit: two recordings of Genoaux were byte-identical
+  once thread ids were stripped.
+- **Time is an input.** With the clock stepped, any instant can be recorded out
+  of order, reproducibly, without playing the show to reach it. A capture shows
+  each instant once, at whatever moment the recording machine happened to show
+  it.
+- **It does not reward fitting the wrong thing.** A port tuned toward a capture
+  learns the capture's compression and gamma. At energia's 178.6 s window the
+  port is 0.82 (mean |d| per pixel) from the original's own frame replayed in
+  Mesa. The capture is 18.7 from that same frame. The capture score dropped
+  (r 0.68 → 0.57) as the port moved *toward* the original. Read by the capture,
+  that was a regression; read by the stream, it was a fix.
+- **It is a test, not a judgement.** A blessed artifact of the original's calls
+  makes a gate that fails, can be sabotaged, and runs on a fresh clone without
+  the container, because recording needs the emulator and reading does not. A
+  capture score can only ever be a threshold somebody chose.
+
+### What the capture gives that the draw stream cannot
+
+The trade has a cost, and it is easy to stop seeing.
+
+- **The stream records what was submitted, not what was seen.** What happens
+  after the call is implementation-defined: rasterisation, line coverage,
+  dithering, fog tables, texture filtering and gamma. Energia's `GL_LINE_SMOOTH`
+  streaks are the whole remaining gap at three windows. Coverage there is
+  implementation-defined, Mesa's kernel is not a 2000-era driver, and drivers of
+  that era varied. Mesa is a *reference* rasteriser, not the party machine's
+  card. Only a capture ever saw that card.
+- **The emulator is a different machine.** A Win32 original reaches the
+  recorder through Wine, so a Direct3D title's calls pass through Wine's
+  translation before they are logged. The stubs that make recording possible (a
+  stepped clock, a no-op BASS, a fixed screen mode) are the harness's own code.
+  Energia's "+15 s hold bias" was the recorder's own three Return presses, not the
+  engine; it was caught by reading the disassembly. A stub that is wrong produces
+  a self-consistent wrong oracle, and the capture is the one witness outside the
+  apparatus.
+- **Cadence is invisible to a stepped clock.** Behaviour that depends on frame
+  rate shows up in the trace at whatever rate the recorder ran. Energia's modes
+  2–4 advance in fixed 1/24 s steps per displayed frame. Genoaux's tunnel star
+  scale depends on frame rate. Only footage carries the rate the original ran at
+  in front of an audience, and even footage hides it behind the capture's own
+  timing.
+- **Coverage.** Some originals do not yet record: Liquid's renderer stopped
+  before its first `glClear` until the screen mode was found. Some moments are out
+  of a recorder's reach, such as a state only an unbroken show reaches. Some
+  productions have no emulator set up. There, the capture is the only evidence.
+- **Breadth for free.** Once aligned, one sweep scores the whole show. A
+  recording window costs a container run and a parser. As a net for *where to
+  look*, the capture is unmatched.
+
+### The order, and what to do when they disagree
+
+1. **The original's call stream**, recorded under emulation, decides *what was
+   drawn*: draws, order, matrices, state and resources.
+2. **Frames rasterised from that stream** decide *what those calls produce* up
+   to implementation-defined behaviour: Mesa replaying the trace, or an
+   emulator's own framebuffer, as with Motus under Hatari.
+3. **The capture** decides nothing the first two cover. It is the regression net,
+   the witness for period hardware and cadence, and the only reference where no
+   recording exists.
+
+Fix toward 1 and 2. A capture score that falls while stream agreement rises is
+**not a reason to revert**. It is still reported in the claim, because a falling
+number left unexplained looks like a regression to the next reader. A gap
+between 2 and 3 is a question about the hardware, the driver or the capture, so
+it becomes a documented deviation with its bound (energia's D1–D4), not a target
+to tune toward. Never move a port away from the original's own calls to gain
+correlation with a video of it.
+
+Two limits keep this honest. A stream gate holds only what it parses: energia
+lists the texture environment and texture contents per bind as *verification
+gaps*, properties no gate holds yet, not as agreements. And the emulator layer is
+evidence about the original only as far as its own fidelity has been checked:
+
+- run a positive control through the parser;
+- show that the recorded clock is the engine's clock (read from the
+  disassembly), not the harness's;
+- record twice and get the same bytes.
+
+Where those checks have not been made, the stream is a strong hypothesis, not a
+verdict.
+
 ## The bar has a name, and the metric has a ceiling
 
-Two numbers frame every score target, and both are looked up, not chosen.
+This section is about capture scores: the regression net, and the measure for
+productions or moments no recording covers. Two numbers frame every such target,
+and both are looked up, not chosen.
 
 **The bar is the best port in the repository, not the sweep's warning
 threshold.** Wonder once cleared "no part below 0.55" — the sweep's own

@@ -69,6 +69,14 @@ Present and evaluate evidence in this order:
 External documentation may guide investigation but cannot establish authentic
 behavior. Decompiler output alone is never enough for numeric code.
 
+A **reference capture** (video of the original) is not on this list for anything a
+runtime trace covers. The original's recorded call stream, and frames rasterised
+from it (Mesa replay, an emulator's framebuffer), outrank capture pixels. Fix
+toward the stream, and report any capture-score drop that comes with it rather
+than reverting. Use the capture as the regression net, as the witness for period
+hardware and frame cadence, and as the only reference where no trace exists.
+METHOD.md, "The draw stream outranks the tape".
+
 ## Facts belong to extractors
 
 Do not hand-transcribe nontrivial constants, float tables, keyframes, layouts,

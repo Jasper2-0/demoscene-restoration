@@ -9,7 +9,8 @@ no runtime dependencies.
 The project began as **Dutch demoscene immaterial heritage work** — Aardbei and
 threestate — and the method turned out not to care about nationality. It now
 also covers Sunflower, a pan-European group whose members are mostly Polish,
-Maturefurk from Finland, and Potion from Poland. Each production's group and
+Maturefurk from Finland, SMFX, The Black Lotus, and Potion from Poland (that
+port since retracted). Each production's group and
 origin are in its own `prod.json` and in the table below.
 
 The pipeline, the tooling lessons, and the reverse-engineering findings are in
@@ -31,13 +32,14 @@ stale evidence, source, probe, and test hashes.
 | [lapsus](productions/lapsus/) | Maturefurk | 2000 | OpenGL 1.x FF | [published](https://jasper2-0.github.io/maturefurk_lapsus/) |
 | [wunderbar](productions/wunderbar/) | Bahnhof | 2005 | Direct3D 9 (HLSL) | [published](https://jasper2-0.github.io/bahnhof_wunderbar/) |
 | [push-the-tempo](productions/push-the-tempo/) | Solar | 2004 | Direct3D 9 (HLSL) | [published](https://jasper2-0.github.io/solar_push_the_tempo/) |
-| [sonnet](productions/sonnet/) | threestate | 2001 | Direct3D 8 | engineering (readable + 64k builds) |
+| [sonnet](productions/sonnet/) | threestate | 2001 | Direct3D 8 | [published](https://jasper2-0.github.io/threestate_sonnet/) (remaster; `?original` for the 2001 build) |
 | [wonder](productions/wonder/) | Sunflower | 1999 | OpenGL FF | engineering |
 | [zilog](productions/zilog/) | Sunflower | 1999 | software (320x200) | engineering scaffold |
-| [energia](productions/energia/) | Sunflower | 2001 | OpenGL FF | engineering |
+| [energia](productions/energia/) | Sunflower | 2001 | OpenGL FF | [published](https://jasper2-0.github.io/sunflower_energia/) (remaster; `?original` for the 640x480 port) |
 | [tesla](productions/tesla/) | Sunflower | 2000 | — | evidence (source-lineage study) |
-| [planet potion](productions/planet-potion/) | Potion | 2002 | Warp3D (Amiga PPC/RTG) | engineering (textures + audio computed; engine recorded) |
+| [planet potion](productions/planet-potion/) | Potion | 2002 | Warp3D (Amiga PPC/RTG) | **retracted** — Emoon of tbl is porting it with the original creators' blessing |
 | [motus](productions/motus/) | SMFX | 2019 | Atari ST (68000, software) | [published](https://jasper2-0.github.io/smfx_motus/) |
+| [contour](productions/contour/) | The Black Lotus | 1999 | Direct3D 6 | [published](https://jasper2-0.github.io/tbl_contour/) |
 
 Each production directory holds `prod.json` (provenance: demozoo/pouet ids,
 original archive URLs + SHA-256, reference-capture manifest), `work/`
@@ -72,9 +74,26 @@ node tools/fetch/scaffold.mjs <demozoo-id> --slug <slug>
 
 ## Verifying a port
 
-Two repo-level tools, both driven by one small per-production adapter
-(`tools/inspect/ADAPTER.md`), so adding a production means implementing that
-contract and nothing else.
+**The original's own draw stream is the reference** wherever the original can be
+run. `tools/winebox/` runs a Win32 original under Wine in a container and records
+every call it makes into the graphics API. Its extractors turn a recording into a
+small blessed artifact, and per-production gates (`work/verify/gates.json`) diff
+the port against it, draw by draw. Frames rasterised from the same stream (Mesa
+replaying the trace, or an emulator such as Hatari) are the reference for pixels.
+METHOD.md's "The draw stream outranks the tape" sets out why, and what the
+approach cannot see.
+
+```sh
+npm run verify:<production>                # its gates, then the machine-composed claim block
+node tools/run-gates.mjs <production> --sabotage   # and prove each gate still fails when it should
+```
+
+The **reference capture** (a video of the original) is the wide, cheap
+regression net, and the witness for what no recording covers. When it disagrees
+with the original's draw stream, the stream decides and the disagreement is
+written down. Two repo-level tools work from the capture, both driven by one
+small per-production adapter (`tools/inspect/ADAPTER.md`). Adding a production
+means implementing that contract and nothing else.
 
 ```sh
 node tools/serve.mjs <production>          # watch it
