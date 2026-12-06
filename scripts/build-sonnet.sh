@@ -109,7 +109,7 @@ printf 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGA
 cp "$OUT/favicon.png" "$OUT/favicon.ico"
 # ...and the page has to NAME it. Without a <link rel="icon"> a browser asks for
 # /favicon.ico at the DOMAIN root, and on a project site (jasper2-0.github.io/
-# sonnet-webgl/) that is another repo's path: 404, however many favicons this
+# threestate_sonnet/) that is another repo's path: 404, however many favicons this
 # tree carries. Injected here, not in web/index.html, because the source page is
 # served from productions/sonnet/web/ where no favicon exists, and the gates
 # fail a page on any 404.

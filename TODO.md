@@ -17,8 +17,8 @@ behavior, so a human signs off.
   none pushed):
   - `ptct-webgl` — METHOD.md update only.
   - `lost-vegas-webgl` — comment-only diffs from the layout migration.
-  - `sonnet-webgl` — brand-new repo holding its FIRST site copy; pushing
-    publishes an engineering build at jasper2-0.github.io/sonnet-webgl/.
+  - ~~`sonnet-webgl`~~ — published 2026-12-06 and renamed `threestate_sonnet`
+    (jasper2-0.github.io/threestate_sonnet/), built from `sonnet-debug-setup`.
   - `wonder-webgl` — repo not created yet; `scripts/publish-pages.sh wonder`
     arm is wired and `dist/wonder-webgl` passes its gates. Publication policy
     (SUNFLOWER_PORTS_TODO §5): after the 4:3 chronological signoff.

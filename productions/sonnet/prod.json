@@ -61,7 +61,7 @@
   ],
   "status": {
     "web": "engineering",
-    "pagesRepo": "sonnet-webgl"
+    "pagesRepo": "threestate_sonnet"
   },
   "verify": {
     "noise": {
