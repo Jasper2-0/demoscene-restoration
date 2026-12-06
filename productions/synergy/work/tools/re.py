@@ -15,11 +15,17 @@ OBSERVABLE: objdump's LINEAR sweep of .text. A linear sweep desynchronises after
             missing cross-reference here is not evidence of absence — check-editor-entry
             found a thunk this view had missed. Use byte scans for negatives.
 UNITS: virtual addresses, hex, image base 0x400000.
+WHICH EXE: SYN_SLUG=synergy (default) or SYN_SLUG=synergy-remix. Solar's remix is a
+            sibling build by the same coders, so the same reading aids serve both; each
+            production's listings land under its own work/re/out/.
 """
 import sys, re, struct, bisect, subprocess, os
 HERE = os.path.dirname(os.path.abspath(__file__))
-WORK = os.path.dirname(HERE)
-EXE = os.path.join(WORK, 'unpacked', 'synergy', 'synergy.unpacked.exe')
+SLUG = os.environ.get('SYN_SLUG', 'synergy')
+if SLUG not in ('synergy', 'synergy-remix'):
+    sys.exit(f'SYN_SLUG must be synergy or synergy-remix, got {SLUG!r}')
+WORK = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(HERE))), SLUG, 'work')
+EXE = os.path.join(WORK, 'unpacked', SLUG, SLUG + '.unpacked.exe')
 ASM = os.path.join(WORK, 're', 'out', 'syn.asm')
 
 def pe():

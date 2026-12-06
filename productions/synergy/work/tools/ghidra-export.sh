@@ -1,12 +1,13 @@
 #!/bin/sh
 # ghidra-export.sh — Ghidra's decompile and disassembly of the unpacked synergy exe.
 #
-#   sh productions/synergy/work/tools/ghidra-export.sh
+#   sh productions/synergy/work/tools/ghidra-export.sh                  # synergy
+#   SYN_SLUG=synergy-remix sh productions/synergy/work/tools/ghidra-export.sh   # Solar's remix
 #
 # PURPOSE:    the reading material for re.py `c` (work/re/out/syn.c, syn.dis): every function
 #             Ghidra finds, decompiled, plus its listing.
 # MODE:       EXTRACT — writes work/re/out/{syn.c,syn.dis,ghidra.log,proj/}. Decides nothing.
-# OBSERVABLE: work/unpacked/synergy/synergy.unpacked.exe (the UPX-
+# OBSERVABLE: work/unpacked/<slug>/<slug>.unpacked.exe (the UPX-
 #             unpacked image written by work/unpack.mjs), auto-analysed by Ghidra 11.3.2.
 # UNITS:      functions.
 # HOW: image `wunderbar-ghidra-arm` — Ghidra 11.3.2 with the decompiler built NATIVELY for
@@ -20,8 +21,11 @@
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
 REPO=$(cd "$HERE/../../../.." && pwd)
-EXE="$HERE/../unpacked/synergy/synergy.unpacked.exe"
-OUT="$HERE/../re/out"
+SLUG=${SYN_SLUG:-synergy}
+case "$SLUG" in synergy|synergy-remix) ;; *) echo "SYN_SLUG must be synergy or synergy-remix" >&2; exit 2 ;; esac
+WORK="$REPO/productions/$SLUG/work"
+EXE="$WORK/unpacked/$SLUG/$SLUG.unpacked.exe"
+OUT="$WORK/re/out"
 [ -f "$EXE" ] || { echo "missing $EXE — run work/unpack.mjs" >&2; exit 2; }
 mkdir -p "$OUT"; rm -rf "$OUT/proj"; mkdir -p "$OUT/proj"
 cp "$EXE" "$OUT/synergy.unpacked.exe"

@@ -62,5 +62,16 @@
     "web": "none",
     "pagesRepo": null
   },
-  "creditsSource": "From the release's own infofile.txt (crash, ravity code; coat textures; No-XS music). Pouët omits crash. The repository owner is coat. The Demozoo API refused unauthenticated requests (HTTP 403, 2026-11-29), so ids/party/links were filled by hand from Pouët."
+  "creditsSource": "From the release's own infofile.txt (Crash, Ravity code; Coat textures; No-XS music). Pouët omits Crash. The repository owner is coat. Demozoo (API, 2026-12-06) agrees on the four credits and on 1st place at Woest 2002, but gives the release date as 2002-02-23 (the party's first day) and the compo as \"Intro\"; releaseDate and party.compo here are still the hand-filled Pouët values, pending the owner.",
+  "privateSources": [
+    {
+      "what": "Solar Texture Studio v1.5, Solar's texture generator (the unpacked exe's own title string: \"Solar Texture Generator 1.3 FINAL VERSION\")",
+      "path": "originals/solar/solar-texture-studio-v1.5.exe",
+      "sha256": "7b82a251274227b67bbfe740424deb397ca422af2042a955531f5b3eae849704",
+      "bytes": 310784,
+      "fileDate": "2003-08-19",
+      "source": "coat's own backup, supplied 2026-12-06. Not public and not redistributed: gitignored like every original, and tools/fetch/originals.mjs does not read this key.",
+      "note": "UPX 1.07-packed Borland VCL app. A filter-stack texture editor: four layers, ~60 operators, .sts/.nts scripts, RAW export. File date is 18 months after the remix (Woest, Feb 2002), so it may be a later version than the one coat's remix textures were made with. Its relation to the intro's own generator is a HYPOTHESIS until matched operator by operator."
+    }
+  ]
 }

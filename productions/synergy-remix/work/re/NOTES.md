@@ -42,3 +42,95 @@ packer, parse the PE, find where the data lives and what it links against.)
   No gives a windowed "Synergy" window (794x425 client area seen by xdotool), which stayed
   black through 60 s of wall time. It may be precalculating textures (slow under
   qemu-i386), or it may be broken. A longer run is the next step.
+
+## Second pass (2026-12-06): it runs, its clock, its engine, and its texture tool
+
+Addresses are the UPX-unpacked image (`synergy-remix.unpacked.exe`, base 0x400000).
+Reading aids: the parent's tools, now parameterised —
+`SYN_SLUG=synergy-remix python3 -I productions/synergy/work/tools/re.py …` and
+`SYN_SLUG=synergy-remix sh productions/synergy/work/tools/ghidra-export.sh` (475 functions).
+
+**Kinship with Nosferatu's Synergy is NOT assumed.** With absolute addresses and call
+offsets masked, only ~22% of the remix's 16-byte code windows occur in synergy.exe. That
+is inconclusive either way (any recompile or struct change scatters bytes), so every finding
+of productions/synergy/work/re/NOTES.md is a HYPOTHESIS here until re-found in this exe.
+Re-found so far:
+
+- **OBSERVED — the engine names itself "Smelly 2"**: MessageBoxA captions "Smelly 2 MESSAGE"
+  (0x4141d4) and "Smelly 2 ERROR" (0x4141e8) at 0x40dba1 / 0x40dbb8, the second followed by
+  PostQuitMessage. (The parent readme said "no demosys"; this build has a name for one.)
+- **OBSERVED — the show clock is QueryPerformanceCounter, as in the parent.** QPF is stored
+  into the app object [0x426ca4]+0x68 (0x40da0d); 0x40dab4 refreshes the current QPC into
+  +0x70. A timer (0x40e7a7 ctor: freq as double at +0x10) starts with QPC at +0x8 (0x40e7e7)
+  and 0x40e7bb computes (app+0x70 − timer+0x8) / freq into a float at +0x18.
+- **OBSERVED — waveOutGetPosition is not the show clock.** Its one caller (0x40edf2) is the
+  music refill loop 0x40edb8: position → buffer index, mix and queue (0x40ec40) until caught
+  up, Sleep(5). So the visuals and the music are tied only by starting together, as in the
+  parent — and Wine's null audio device cannot be what blanks the picture.
+- **OBSERVED — the Fullscreen question.** 0x40dcb9: MessageBoxA(NULL, "Fullscreen",
+  "Synergy", MB_YESNO); `setne bl` against IDYES (6) stores *windowed* at app+0x7c. There is
+  no `-win` switch. The same function copies a 6-dword display config from its argument into
+  app+0x80/0x84/0x98/0x9c/0x90/0x94 — the show's own mode, still to be read (the Wine
+  back buffer below is the WINDOW's client area, not that mode).
+- **Imports** (IAT): QPF 0x412040, QPC 0x41203c, PeekMessageA 0x41210c (one caller,
+  0x40afb7), MessageBoxA 0x41211c, waveOutGetPosition 0x412134, Direct3DCreate8 0x412148
+  (the only d3d8 import, so the parent's synhook import-rename applies). GDI:
+  CreateFontA / TextOutA / CreateDIBSection — text drawn into a bitmap.
+
+**It runs under Wine (2026-12-06), contrary to the first pass.** The first pass's black
+window was not the intro failing. `productions/synergy/work/oracle/run.sh` with
+SYN_SLUG=synergy-remix photographs the Fullscreen box (dialog.png: the plain Yes/No) and
+answers No; with SYNHOOK=1 the recorder logs:
+
+- CreateDevice HAL, flags 0x80 (D3DCREATE_SOFTWARE_VERTEXPROCESSING), back buffer 794x425
+  X8R8G8B8, windowed, auto depth D24S8 (75), swap DISCARD;
+- **318 Presents, ZERO invalid texture-stage values** — the parent's COLOROP = 0x3e21af28
+  defect is not in this build;
+- the intro exits by itself between 90 and 100 s of wall time (llvmpipe under qemu-i386);
+- screenshots show the show: a chrome-like blob in gold, green and pink over a purple
+  swirl, with a row of outline squares along the bottom edge.
+
+RECORD only: the recorder v0 logs Present and SetTextureStageState, nothing else, and the
+clock is the real QPC, so no frame here is yet an instant of the show.
+
+## Solar Texture Studio — the tool the textures were made in (2026-12-06)
+
+coat (credited with the remix's textures, and the repository owner) found the tool on an
+old backup. Provenance and hash in prod.json `privateSources`; the binary is gitignored at
+`originals/solar/solar-texture-studio-v1.5.exe` and unpacked (UPX 1.07, as the intro) to
+`work/unpacked/texture-studio/texture-studio.unpacked.exe`. NOT RUN yet.
+
+OBSERVED from its strings (the unpacked image, read, not executed):
+
+- a Borland VCL application (TBitmapImage, Font.Charset, borlndmm) titled "Solar Texture
+  Generator 1.3 FINAL VERSION" — the file says v1.5, the title says 1.3;
+- a filter-stack editor: "Filters applied", "Delete filter", four layers (export buttons
+  Layer1–4), per-layer channel selectors, `cStsLoader`, `.sts` and `.nts` files, RAW export;
+- the operators: generators (Noise, Perlin Noise, Sineplasma, Subplasma, Cells,
+  Checkerboard, Grid, Circle, Square, Antialiased line, Environment Map, Environment Map With
+  Cutoff, **Windows Font**); blurs (Box, Gaussian, Directional, Radial, Normal); distorts
+  (Offset, Sine, Twirl, Rotate, Scale, Tile); colour (Brightness, Contrast, Colorize, Invert,
+  Scale Color, Sine Color, Emboss, Shade); layer ops (Add, Sub, Multiply, Max, Mix, Mix Map,
+  Copy, Copy Channel, Clear, Clear Channel).
+
+HYPOTHESIS, the reason this matters: the intro carries its textures as a compact replay of
+this tool's filter stacks (a 64k intro has no room for bitmaps), and "Generate Windows Font"
+is why the intro imports GDI text functions. If the intro's generator matches the tool
+operator for operator, the tool becomes a second oracle for texture content, and coat's
+saved .sts/.nts files, if any survive, are the textures' own source.
+
+CAVEATS, to settle rather than assume:
+- **Version.** The file is dated 2003-08-19, 18 months after Woest 2002. An operator the
+  intro has and the tool lacks (or the reverse), or a changed formula, is expected.
+- **The tool's output is not the intro's.** Even with identical operators, the intro's
+  replay may round differently (Borland vs MSVC float code). The intro's own textures,
+  read back from its memory or from the recorded uploads, stay the authority; the tool
+  explains them.
+
+Next:
+1. Find the intro's texture generator: the dispatcher over filter opcodes, its operator
+   count, and where the scripts live in .data. Compare its operators with the list above.
+2. Record textures from the intro (SetTexture/UpdateTexture/LockRect contents) — the
+   authority for every texel.
+3. The stepped clock (the parent's plan: hook QPC/QPF and PeekMessageA by IAT slot), so
+   the draw stream can be recorded at chosen instants.

@@ -2,6 +2,13 @@
 # run.sh — run the original synergy under Wine and grab its screen.
 #
 #   sh productions/synergy/work/oracle/run.sh [seconds] [outdir]
+#   SYN_SLUG=synergy-remix sh productions/synergy/work/oracle/run.sh [seconds] [outdir]
+#
+# WHICH EXE: SYN_SLUG=synergy (default; Nosferatu 2001, `-win` switch) or synergy-remix (Solar
+#             2002, same coders). The remix has no `-win`: it asks "Fullscreen" in a Yes/No
+#             MessageBoxA (0x40dcb9, MB_YESNO; any answer but IDYES stores windowed at
+#             app+0x7c). The run screenshots that box BEFORE answering (dialog.png) and then
+#             presses "n" — a box that is not the question shows up in the shot.
 #
 # PURPOSE:    does the original run under Wine, and what does it ask of Direct3D 8.
 # MODE:       RECORD — writes screenshots, window titles, wine output and (SYNHOOK=1) the
@@ -23,16 +30,22 @@
 set -eu
 SECS=${1:-90}
 HERE=$(cd "$(dirname "$0")" && pwd)
-SRC="$HERE/../unpacked/synergy"
-OUT=${2:-"$HERE/out/control"}
+SLUG=${SYN_SLUG:-synergy}
+case "$SLUG" in
+  synergy)       PACKED=synergy.exe; ARGS=-win; DIALOG=0 ;;
+  synergy-remix) PACKED='Solar-Synergy(FINAL-FINAL).exe'; ARGS=; DIALOG=1 ;;
+  *) echo "SYN_SLUG must be synergy or synergy-remix" >&2; exit 2 ;;
+esac
+SRC="$HERE/../../../$SLUG/work/unpacked/$SLUG"
+OUT=${2:-"$HERE/../../../$SLUG/work/oracle/out/control"}
 mkdir -p "$OUT"; OUT=$(cd "$OUT" && pwd)
-[ -f "$SRC/synergy.exe" ] || { echo "missing extraction — run work/unpack.mjs" >&2; exit 2; }
+[ -f "$SRC/$PACKED" ] || { echo "missing extraction — run productions/$SLUG/work/unpack.mjs" >&2; exit 2; }
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 cp -R "$SRC/." "$STAGE/"
 if [ "${SYNHOOK:-0}" = 1 ]; then
   [ -f "$HERE/synhook/synh.dll" ] || { echo "build work/oracle/synhook first (see its Makefile)" >&2; exit 2; }
-  python3 - "$STAGE/synergy.unpacked.exe" "$STAGE/syn.exe" <<'PY'
+  python3 - "$STAGE/$SLUG.unpacked.exe" "$STAGE/syn.exe" <<'PY'
 import sys
 d = open(sys.argv[1], 'rb').read()
 assert d.count(b'd3d8.dll') == 1, 'expected exactly one "d3d8.dll" in the unpacked image'
@@ -40,11 +53,11 @@ d = d.replace(b'd3d8.dll', b'synh.dll')
 assert d.count(b'd3d8.dll') == 0
 open(sys.argv[2], 'wb').write(d)
 PY
-  rm -f "$STAGE/synergy.unpacked.exe" "$STAGE/synergy.exe"
+  rm -f "$STAGE/$SLUG.unpacked.exe" "$STAGE/$PACKED"
   cp "$HERE/synhook/synh.dll" "$STAGE/synh.dll"
   echo "synhook installed (unpacked image, d3d8 import -> synh.dll)"
 else
-  rm -f "$STAGE/synergy.unpacked.exe"; mv "$STAGE/synergy.exe" "$STAGE/syn.exe"
+  rm -f "$STAGE/$SLUG.unpacked.exe"; mv "$STAGE/$PACKED" "$STAGE/syn.exe"
 fi
 echo "staged: syn.exe sha256 $(shasum -a 256 "$STAGE/syn.exe" | cut -d' ' -f1)"
 
@@ -58,8 +71,20 @@ XP=$!
 export DISPLAY=:0
 sleep 3
 cd /tmp/s
-wine syn.exe -win >/out/stdout.log 2>/out/stderr.log &
+wine syn.exe $ARGS >/out/stdout.log 2>/out/stderr.log &
 WP=$!
+if [ "$DIALOG" = 1 ]; then
+  # Wait for the Fullscreen question, photograph it, answer No (windowed).
+  i=0; W=
+  while [ "$i" -lt 120 ]; do
+    W=$(xdotool search --onlyvisible --name '^Synergy$' 2>/dev/null | head -1)
+    [ -n "$W" ] && break; sleep 1; i=$((i + 1))
+  done
+  echo "dialog window=${W:-none} after ${i}s" >> /out/windows.txt
+  sleep 2
+  xwd -root -display :0 2>/dev/null | xwdtopnm 2>/dev/null | pnmtopng > /out/dialog.png 2>/dev/null
+  [ -n "$W" ] && { xdotool windowfocus --sync "$W" 2>/dev/null; xdotool key --window "$W" n 2>/dev/null; xdotool key n 2>/dev/null; }
+fi
 t=0
 while [ "$t" -lt "$SECS" ]; do
   sleep 10; t=$((t + 10))
@@ -75,5 +100,6 @@ IN
 rm -rf "$OUT"; mkdir -p "$OUT"
 docker run --rm --platform linux/386 --cpus "${WB_CPUS:-2.5}" -e SECS="$SECS" -e WINEDLLOVERRIDES="mscoree=d" \
   -e SYN_TSS_FIX="${SYN_TSS_FIX:-1}" -e WINEDEBUG_EXTRA="${WINEDEBUG_EXTRA:-}" \
+  -e ARGS="$ARGS" -e DIALOG="$DIALOG" \
   -v "$STAGE:/demo:ro" -v "$OUT:/out" haujobb-winebox sh /demo/_run.sh
 echo "wrote $OUT: $(ls "$OUT" | tr '\n' ' ')"
