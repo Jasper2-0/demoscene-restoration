@@ -5,7 +5,7 @@
   "group": "Solar",
   "kind": "restoration",
   "platform": "Windows",
-  "releaseDate": "2002-02-15",
+  "releaseDate": "2002-02-23",
   "party": {
     "name": "Woest 2002",
     "compo": "Combined 64k/4k",
@@ -62,7 +62,7 @@
     "web": "none",
     "pagesRepo": null
   },
-  "creditsSource": "From the release's own infofile.txt (Crash, Ravity code; Coat textures; No-XS music). Pouët omits Crash. The repository owner is coat. Demozoo (API, 2026-12-06) agrees on the four credits and on 1st place at Woest 2002, but gives the release date as 2002-02-23 (the party's first day) and the compo as \"Intro\"; releaseDate and party.compo here are still the hand-filled Pouët values, pending the owner.",
+  "creditsSource": "From the release's own infofile.txt (Crash, Ravity code; Coat textures; No-XS music). Pouët omits Crash. The repository owner is coat. Demozoo (API, 2026-12-06) agrees on the four credits and on 1st place at Woest 2002. releaseDate is the party's first day, 2002-02-23, confirmed by the owner (Woest 2002 was that weekend); the earlier 2002-02-15 was wrong. Demozoo names the compo \"Intro\"; party.compo still has Pouët's \"Combined 64k/4k\".",
   "privateSources": [
     {
       "what": "Solar Texture Studio v1.5, Solar's texture generator (the unpacked exe's own title string: \"Solar Texture Generator 1.3 FINAL VERSION\")",
@@ -72,6 +72,46 @@
       "fileDate": "2003-08-19",
       "source": "coat's own backup, supplied 2026-12-06. Not public and not redistributed: gitignored like every original, and tools/fetch/originals.mjs does not read this key.",
       "note": "UPX 1.07-packed Borland VCL app. A filter-stack texture editor: four layers, ~60 operators, .sts/.nts scripts, RAW export. File date is 18 months after the remix (Woest, Feb 2002), so it may be a later version than the one coat's remix textures were made with. Its relation to the intro's own generator is a HYPOTHESIS until matched operator by operator."
+    },
+    {
+      "what": "coat's Texture Studio scripts (.sts), 32 files, 2001-2005",
+      "path": "originals/solar/sts/",
+      "sha256": {
+        "Solar.sts": "be9e1c377cdbddc31cbcdc087f32af49c9f2b6859817c51a1ad222dc1ad4109c",
+        "bot.sts": "b5e6cc1ddaf87dd94c9b806092f0aa2a5f28c720786b70369d8b671b4a305524",
+        "coat1.sts": "39aca33a89b5c657e7551a87d7affa2a0c040985b177e8305f9cfda8561442ae",
+        "coat2.sts": "41e02a71865c5b20b75ffc3e497544c72626a5c36e83274d455844ca59a9cbfe",
+        "coat3.sts": "0cd7b52814c371f2c3ab256f26e3d69c542ed5ebea48d73467ec06605d12667a",
+        "coat4.sts": "408fe8954b03735d1dd9509b59a660f9095c5e90338d03ff1683e857f8b506fe",
+        "coat5.sts": "e09fdb53efc0a2304c12539b05a9c959284e632f4fa887fb4659bb57df6846a6",
+        "coat6.sts": "f4f572bc23ecb6e86842824c5aeb0b14ee102555d6a192d2135311a1ddf86949",
+        "coat7.sts": "ea88c012c740d122a80f2ba7db3ed1cf5101ac80ddc969fac11b578f0039166e",
+        "coat8.sts": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "coat9.sts": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "crash1.sts": "9070d4daf54204de15edaccfcdbcab1738ca5919a2cd891dfef93a8d408510dc",
+        "credique.sts": "cee560f0c7bf6c9c3f024f850c40200d1ae34d446779cbbd5d413de5f6b0d751",
+        "design.sts": "436117c2c592027a2c15e1c664d9917937587986102ce9f332d797838b4edb8d",
+        "draden1.sts": "51ab15d4cf69459342ec78996a4b64bfeffca869a8b4e9eda8e8c6684092a481",
+        "draden2.sts": "4090e63960de7d5e12026d2a48c482d883ef5ec91cdf88604f63b0c44c2aa0fe",
+        "envmapje_mischien.sts": "4b0511a960df220d693d7a720ecae1d86fe57b2b120d8d36076760497fb992cd",
+        "erg_fijn.sts": "7a2e9d5fcfe57df8a3b29499afb1a5c2a71eaf50fe45dbf13956f66727371459",
+        "expect.sts": "22b9338f6c8c1847f0e5d00a9ab849ce46a4129b8e5c9f691c60bab255eafd06",
+        "gedichtje.sts": "dc16cb87c95c17d53589efaef4e71ca9f66e27756424940ad05f4617f93883a2",
+        "gridtextuur01(2).sts": "e6096c36559466090da7d9800b0c801797eaa747dbc572f557228b00a2604364",
+        "hier_gaan_we_straks_verder_mee.sts": "3161147e1e0464b21106728fde57226de7b04f92d12c532759bc982fac3717f9",
+        "huuu.sts": "77b26286bdd3a147bb4499e0958a7209ddbab988d94844e07e69f0885a77588a",
+        "ja_bot.sts": "73dae895416534ba9c40ccaed6c8c3f7a0e55a297ad8334dc1437ad9eba016a3",
+        "jippie_terug_gevonden.sts": "ebee55a495df2b5a66e948ae91759253e48c92ce3b411f797d76b4dba75cd6fa",
+        "kan_op_zich_ook_nog_wel.sts": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "logo_idee.sts": "609fa369a984c5dd3391aefae69ca4ab7d62c5feb5a199932cd4984cb25af6d5",
+        "nog_meer_wel_fijn.sts": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",
+        "paars.sts": "3ab7866fe1c4b3ba4d07738f3f6a20e2fefcf09029f1822c20fe1e1f3adff84c",
+        "paarsig.sts": "3ec2ea192e0f374ffc6a70f759318006c10bf0d56883ad551ce1b2dbd003fff3",
+        "wat_een_kleuren_pracht.sts": "54b1d19d1249f6949c753009e2dbc533021582549bcd204e1e55cf3edcb9a38c",
+        "wel_fijn.sts": "1a0e8e016705e12bcac2e81c334ac4cd8cc80ff1cc2fb2b4ed2100fa2cb0dad7"
+      },
+      "source": "coat's own backup, supplied 2026-12-06. Gitignored like every original, pending the owner's decision on committing them.",
+      "note": "Six are embedded byte for byte in the remix (coat1-5, design: scripts #0-4 and #11 of the 16-entry table built at 0x406dca); logo_idee (0.966) and coat1 (0.96) are near-variants of scripts #9 and #10. See work/re/NOTES.md."
     }
   ]
 }

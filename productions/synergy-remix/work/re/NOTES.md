@@ -134,3 +134,56 @@ Next:
    authority for every texel.
 3. The stepped clock (the parent's plan: hook QPC/QPF and PeekMessageA by IAT slot), so
    the draw stream can be recorded at chosen instants.
+
+## The intro carries coat's .sts files verbatim (2026-12-06)
+
+coat supplied 32 Texture Studio scripts from the same backup (`originals/solar/sts/`,
+gitignored; hashes in prod.json `privateSources`). Searching the unpacked image for their
+bytes found them, and the code that lists them.
+
+**OBSERVED — a 16-entry script table, NULL-terminated, built on the stack at 0x406ddc**
+(function 0x406dca, which uses the texture manager object at 0x426420). Right after it the
+code allocates 0x40000 bytes and passes 0x100, 0x100: the scripts render 256x256, 4 bytes
+per texel. The scripts sit contiguously in .data from 0x425c18 to 0x4263ed, in a different
+order from the table:
+
+| # | VA | bytes | coat's file | match |
+|---|---|---|---|---|
+| 0 | 0x425c18 | 255 | coat1.sts | **byte-identical** |
+| 1 | 0x425d17 | 128 | coat2.sts | **byte-identical** |
+| 2 | 0x425d97 | 308 | coat3.sts | **byte-identical** |
+| 3 | 0x425ecb | 200 | coat4.sts | **byte-identical** |
+| 4 | 0x425f93 | 173 | coat5.sts | **byte-identical** |
+| 5 | 0x426150 | 74 | — | none (best 0.18) |
+| 6 | 0x42619a | 78 | — | none |
+| 7 | 0x4261e8 | 53 | — | none |
+| 8 | 0x42621d | 39 | — | none |
+| 9 | 0x426244 | 261 | logo_idee.sts (261 B) | 0.966: same length, some bytes differ |
+| 10 | 0x426040 | 272 | coat1.sts (255 B) | 0.96: coat1 plus 17 bytes |
+| 11 | 0x426349 | 11 | design.sts | **byte-identical** |
+| 12 | 0x426354 | 32 | — | none |
+| 13 | 0x426374 | 33 | — | none |
+| 14 | 0x4263b6 | 55 | — | none (end bound 0x4263ed assumed) |
+| 15 | 0x426395 | 33 | — | none |
+
+Similarity is difflib's ratio against the best of the 32 files. "None" means no file of
+the backup is that script.
+
+- **Two header families.** All of coat's files, and scripts #0–4, #9–11, begin with byte
+  0x01. Scripts #5–8 and #12–15 begin with 0x03 0x02/0x03 0x10 00. They are short, and
+  the backup has none of them: another version of the format, another author's scripts,
+  or hand-made ones. UNKNOWN which.
+- **What this settles.** The intro's textures are Texture Studio scripts, and six of them
+  are coat's own saved files, unchanged. So the format is the tool's format, and the
+  tool can render the same scripts. Running it under Wine gives an independent rendering
+  of #0–4 and #11, to set against the intro's own (which stays the authority).
+- **What it does not settle.** The generator's arithmetic. The intro's replay may differ
+  from the tool's (another compiler, maybe another version of each operator), and the tool
+  on the backup is dated 2003.
+- `Solar.sts` matches hundreds of scattered short runs across .data. That is noise: the
+  file is 1728 of 2150 bytes zero.
+
+Next: decode the record format, using the nine scripts the files explain (with the tool's
+operator list and its `cStsLoader` as the reference). Then diff #9 against logo_idee and
+#10 against coat1 record by record, and find the intro's interpreter (the consumer of the
+table, past 0x406ece).
