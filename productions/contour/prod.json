@@ -93,8 +93,8 @@
     }
   ],
   "status": {
-    "web": "none",
-    "pagesRepo": null
+    "web": "published",
+    "pagesRepo": "tbl_contour"
   },
   "creditsSource": "Demozoo production 51 (read 2026-11-30 from the page; the Demozoo API refused unauthenticated requests, HTTP 403, so the fields were filled by hand). Pouet 31 lists only Jace_TBL (code), saffron and sjaak (graphics). Per-part authorship from the binary itself (class names, constructors): see work/re/NOTES.md.",
   "verify": {

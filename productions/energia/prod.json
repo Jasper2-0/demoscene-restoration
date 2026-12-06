@@ -90,8 +90,8 @@
     "dialog": false
   },
   "status": {
-    "web": "engineering",
-    "pagesRepo": null
+    "web": "published",
+    "pagesRepo": "sunflower_energia"
   },
   "verify": {
     "noise": {

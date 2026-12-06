@@ -1,5 +1,9 @@
 # Planet Potion (Potion, 2002) — port feasibility
 
+> **RETRACTED 2026-12-06.** This port is no longer developed or published: Emoon
+> of tbl is porting Planet Potion with the original creators' blessing. See
+> `productions/planet-potion/README.md`. This study is kept as a record.
+
 > **SUPERSEDED IN PART — read this as history, not as status.** This was the
 > feasibility study. The plan of record is
 > [`../productions/planet-potion/work/re/PORT_SPEC.md`](../productions/planet-potion/work/re/PORT_SPEC.md),

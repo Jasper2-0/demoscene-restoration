@@ -7,7 +7,7 @@
 #   ./scripts/publish-pages.sh sonnet        ~/Developer/pages/threestate_sonnet
 #   ./scripts/publish-pages.sh wonder        ~/Developer/pages/wonder-webgl
 #   ./scripts/publish-pages.sh energia       ~/Developer/pages/sunflower_energia
-#   ./scripts/publish-pages.sh planet-potion ~/Developer/pages/planet-potion-webgl
+#   (planet-potion: retracted 2026-12-06, refused below)
 #   ./scripts/publish-pages.sh lapsus        ~/Developer/pages/maturefurk_lapsus
 #   ./scripts/publish-pages.sh wunderbar     ~/Developer/pages/bahnhof_wunderbar
 #   ./scripts/publish-pages.sh motus         ~/Developer/pages/smfx_motus
@@ -124,7 +124,12 @@ case "$PROD" in
   # the site, unbuilt and unminified, which is the point of it — and from the
   # BUILT tree for the pack, so the 64k gate has always run before anything
   # ships. Both, into one repo. See the header.
-  planet-potion) SRC=productions/planet-potion/web
+  # RETRACTED 2026-12-06: Emoon of tbl is porting Planet Potion with the original
+  # creators' blessing (productions/planet-potion/README.md). Refused here so a
+  # stray sync cannot put this port back in front of anyone.
+  planet-potion) echo "error: planet-potion is retracted — see productions/planet-potion/README.md" >&2
+                exit 1
+                SRC=productions/planet-potion/web
                 MASHI=dist/planet-potion-mashi
                 [ -f "$MASHI/index.html" ] || { echo "error: run ./scripts/build-planet-potion-mashi.sh first" >&2; exit 1; } ;;
   # wunderbar publishes from its BUILT tree: build-wunderbar.sh gates on every fast gate,
